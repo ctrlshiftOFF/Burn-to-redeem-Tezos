@@ -21,8 +21,39 @@ const animationStyles = `
   }
   
   .typewriter-text {
+    display: inline-block;
     overflow: hidden;
     white-space: nowrap;
+    border-right: 0.15em solid #65ff63;
+    width: 0;
+    animation: typing 1.5s steps(40, end) forwards;
+  }
+  
+  .typewriter-text-slow {
+    animation: typing 2.5s steps(40, end) forwards;
+  }
+  
+  .typewriter-text-fast {
+    animation: typing 0.8s steps(30, end) forwards;
+  }
+  
+  .typewriter-container {
+    display: inline-block;
+    max-width: 100%;
+  }
+  
+  @keyframes blinkCursor {
+    from, to { border-color: transparent }
+    50% { border-color: #65ff63 }
+  }
+  
+  .typewriter-cursor {
+    display: inline-block;
+    width: 0.5em;
+    height: 1em;
+    background-color: #65ff63;
+    margin-left: 2px;
+    animation: blinkCursor 0.75s step-end infinite;
   }
   
   @keyframes floatParticle {
@@ -39,13 +70,19 @@ const animationStyles = `
     animation: floatParticle 1s ease-out forwards;
   }
 
-  @keyframes glitchText {
-    0% { transform: translate(0); }
-    20% { transform: translate(-2px, 2px); }
-    40% { transform: translate(-2px, -2px); }
-    60% { transform: translate(2px, 2px); }
-    80% { transform: translate(2px, -2px); }
-    100% { transform: translate(0); }
+  /* Novos efeitos de glitch sem tremor */
+  @keyframes glitchEffect {
+    0% { filter: contrast(1.2) hue-rotate(0deg); }
+    10% { filter: contrast(1.1) hue-rotate(1deg); }
+    20% { filter: contrast(1) hue-rotate(0deg); }
+    30% { filter: contrast(1.1) hue-rotate(-1deg); }
+    40% { filter: contrast(1.2) hue-rotate(0deg); }
+    50% { filter: contrast(1.3) hue-rotate(2deg); }
+    60% { filter: contrast(1.2) hue-rotate(0deg); }
+    70% { filter: contrast(1.1) hue-rotate(-2deg); }
+    80% { filter: contrast(1) hue-rotate(0deg); }
+    90% { filter: contrast(1.2) hue-rotate(1deg); }
+    100% { filter: contrast(1.2) hue-rotate(0deg); }
   }
 
   @keyframes glitchScreen {
@@ -61,29 +98,6 @@ const animationStyles = `
     85% { opacity: 1; }
     90% { opacity: 0.5; }
     100% { opacity: 1; }
-  }
-
-  @keyframes glitchOffset {
-    0% { transform: translate(0); }
-    10% { transform: translate(-5px, 0); }
-    12% { transform: translate(5px, 0); }
-    20% { transform: translate(0); }
-    40% { transform: translate(3px, -2px); }
-    43% { transform: translate(-3px, 2px); }
-    50% { transform: translate(0); }
-    65% { transform: translate(-2px, -3px); }
-    68% { transform: translate(2px, 3px); }
-    75% { transform: translate(0); }
-    90% { transform: translate(2px, -1px); }
-    100% { transform: translate(0); }
-  }
-
-  @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    20% { transform: translateX(-2px); }
-    40% { transform: translateX(2px); }
-    60% { transform: translateX(-2px); }
-    80% { transform: translateX(2px); }
   }
 
   @keyframes flickerLines {
@@ -122,20 +136,16 @@ const animationStyles = `
     }
   }
 
-  @keyframes distortionWave {
-    0% { transform: skew(0deg, 0deg); }
-    25% { transform: skew(3deg, 0deg); }
-    50% { transform: skew(0deg, 0deg); }
-    75% { transform: skew(-3deg, 0deg); }
-    100% { transform: skew(0deg, 0deg); }
-  }
-
+  /* Classes para aplicar os efeitos */
   .animate-glitch {
-    animation: glitchText 0.3s linear;
+    position: relative;
+    animation: glitchEffect 0.5s linear;
   }
 
   .animate-glitch-severe {
-    animation: glitchText 0.15s linear infinite;
+    position: relative;
+    animation: glitchEffect 0.3s linear infinite;
+    filter: contrast(1.2) hue-rotate(2deg);
   }
 
   .animate-screen-glitch {
@@ -155,20 +165,8 @@ const animationStyles = `
     pointer-events: none;
   }
 
-  .animate-offset {
-    animation: glitchOffset 0.5s linear;
-  }
-
-  .animate-shake {
-    animation: shake 0.1s linear infinite;
-  }
-
   .animate-rgb-split {
     animation: rgbSplit 0.5s ease-in-out infinite;
-  }
-
-  .animate-distortion-wave {
-    animation: distortionWave 1.5s ease-in-out infinite;
   }
 
   .glitch-effect-container {
@@ -193,12 +191,95 @@ const animationStyles = `
     animation: blinkDistortion 3s linear infinite;
   }
 
-  .glitch-effect-container::after {
-    background: linear-gradient(transparent 20%, rgba(101, 255, 99, 0.15) 21%, transparent 22%);
+  .scanline-effect {
+    position: absolute;
+    left: 0;
+    width: 100%;
     height: 20%;
+    background: linear-gradient(transparent 20%, rgba(101, 255, 99, 0.15) 21%, transparent 22%);
     animation: scanlineAnimation 3s linear infinite;
+    pointer-events: none;
+    z-index: 5;
   }
 `;
+
+// Componente TypewriterText que implementa o efeito de digitação letra por letra
+type TypewriterTextProps = {
+  text: string;
+  delay?: number; // Delay antes de iniciar a animação em ms
+  speed?: 'normal' | 'slow' | 'fast'; // Velocidade da animação
+  glitched?: boolean; // Se deve aplicar efeito de glitch
+  applyGlitch?: (text: string) => string; // Função para aplicar glitch ao texto
+  className?: string;
+  onComplete?: () => void; // Callback quando a animação terminar
+};
+
+const TypewriterText: React.FC<TypewriterTextProps> = ({
+  text,
+  delay = 0,
+  speed = 'normal',
+  glitched = false,
+  applyGlitch,
+  className = '',
+  onComplete
+}) => {
+  const [displayedText, setDisplayedText] = useState('');
+  const [isAnimating, setIsAnimating] = useState(true);
+  const [animationComplete, setAnimationComplete] = useState(false);
+  
+  // Determinar a velocidade da digitação em ms por caractere
+  const getCharTime = () => {
+    if (speed === 'slow') return 80;   // Mais lento: 80ms por caractere
+    if (speed === 'fast') return 25;   // Mais rápido: 25ms por caractere
+    return 40;                          // Normal: 40ms por caractere
+  };
+  
+  useEffect(() => {
+    if (!text) return;
+    
+    // Resetar o estado se o texto mudar
+    setDisplayedText('');
+    setIsAnimating(true);
+    setAnimationComplete(false);
+    
+    // Aplicar delay antes de iniciar
+    const delayTimeout = setTimeout(() => {
+      // Obter o tempo por caractere baseado na velocidade
+      const charTime = getCharTime();
+      
+      let index = 0;
+      const textArray = text.split('');
+      
+      // Função para adicionar um caractere por vez
+      const typeCharacter = () => {
+        if (index < textArray.length) {
+          setDisplayedText(prev => prev + textArray[index]);
+          index++;
+          setTimeout(typeCharacter, charTime);
+        } else {
+          setIsAnimating(false);
+          setAnimationComplete(true);
+          if (onComplete) onComplete();
+        }
+      };
+      
+      typeCharacter();
+    }, delay);
+    
+    return () => clearTimeout(delayTimeout);
+  }, [text, delay, speed, onComplete]);
+  
+  // Texto a ser exibido (aplicando glitch se necessário)
+  // Garantir que applyGlitch sempre seja chamado com displayedText e retorne uma string
+  const finalText = glitched && applyGlitch && displayedText ? applyGlitch(displayedText) : displayedText || '';
+  
+  return (
+    <span className={`typewriter-container ${className} ${glitched ? 'animate-glitch' : ''}`}>
+      {finalText}
+      {isAnimating ? <span className="typewriter-cursor"></span> : null}
+    </span>
+  );
+};
 
 export default function BurnRedeemInterface() {
   // Estados para o sistema
@@ -206,7 +287,9 @@ export default function BurnRedeemInterface() {
   const [isButtonPressed, setIsButtonPressed] = useState(false);
   const [systemMessage, setSystemMessage] = useState("SISTEMA DESLIGADO");
   const [processStatus, setProcessStatus] = useState("");
-  const [displayLog, setDisplayLog] = useState<string[]>([]);
+  const [displayLog, setDisplayLog] = useState<
+    Array<{text: string; isTyping: boolean; isComplete: boolean}>
+  >([]);
   const displayRef = useRef<HTMLDivElement>(null);
   
   // Estados de boot para cada display
@@ -261,6 +344,8 @@ export default function BurnRedeemInterface() {
 
   // Criar um estado específico para o efeito de glitch nos textos
   const [textGlitchEffect, setTextGlitchEffect] = useState(false);
+  // Estado para armazenar os textos com caracteres trocados durante glitch
+  const [glitchedTexts, setGlitchedTexts] = useState<{[key: string]: string}>({});
 
   // Adicionar mensagem ao display com efeito de digitação
   const addToDisplay = (message: string) => {
@@ -287,18 +372,42 @@ export default function BurnRedeemInterface() {
           }
         }
         
-        // Adiciona a nova mensagem com um objeto que inclui o texto e um estado para animação de digitação
-        setDisplayLog(prevLogs => [...prevLogs, line].slice(-20));
+        // Adiciona a nova mensagem como uma nova linha no log, mantendo o histórico
+        // e limitando o número total de linhas para 20
+        setDisplayLog(prevLogs => {
+          const newLogs = [...prevLogs, { text: line, isTyping: true, isComplete: false }];
+          // Se temos mais de 20 linhas, removemos as mais antigas
+          return newLogs.length > 20 ? newLogs.slice(newLogs.length - 20) : newLogs;
+        });
         
-        // Adiciona efeito de glitch ocasional quando mensagens são adicionadas
-        if (Math.random() < 0.2) { // 20% de chance
-          setTimeout(() => {
-            setDisplayGlitch(true);
+        // Marca a animação como completa após a digitação (tempo proporcional ao comprimento do texto)
+        const typingTime = Math.min(Math.max(line.length * 40, 500), 2500); // Tempo entre 500ms e 2500ms
+        
+        setTimeout(() => {
+          setDisplayLog(prevLogs => {
+            const newLogs = [...prevLogs];
+            // Encontrar o índice da linha que acabamos de adicionar
+            const targetIndex = newLogs.findIndex(item => item.text === line && item.isTyping);
+            if (targetIndex >= 0) {
+              newLogs[targetIndex] = { 
+                ...newLogs[targetIndex], 
+                isTyping: false, 
+                isComplete: true 
+              };
+            }
+            return newLogs;
+          });
+          
+          // Adiciona efeito de glitch ocasional quando mensagens são adicionadas
+          if (Math.random() < 0.2) { // 20% de chance
             setTimeout(() => {
-              setDisplayGlitch(false);
-            }, 100);
-          }, 200); // Atraso para o glitch após o texto aparecer
-        }
+              setDisplayGlitch(true);
+              setTimeout(() => {
+                setDisplayGlitch(false);
+              }, 100);
+            }, 200); // Atraso para o glitch após o texto aparecer
+          }
+        }, typingTime);
         
         // Scroll para o final do display
         setTimeout(() => {
@@ -306,8 +415,78 @@ export default function BurnRedeemInterface() {
             displayRef.current.scrollTop = displayRef.current.scrollHeight;
           }
         }, 50);
-      }, index * 500); // 500ms de atraso entre cada linha
+      }, index * 800); // Aumentado para 800ms para dar tempo à animação de digitação terminar
     });
+  };
+
+  // A função applyTextGlitch agora também deve retornar texto vazio em vez de undefined
+  const applyTextGlitch = (text: string) => {
+    if (!text) return ''; // Garantir que não retornamos undefined para texto vazio
+    if (!textGlitchEffect && !severeGlitchMode) return text;
+    
+    // Tabela de substituição de caracteres para leet speak
+    const leetMap: {[key: string]: string} = {
+      'a': '4', 'A': '4',
+      'e': '3', 'E': '3',
+      'i': '1', 'I': '1',
+      'o': '0', 'O': '0',
+      's': '5', 'S': '5',
+      't': '7', 'T': '7',
+      'g': '9', 'G': '9',
+      'l': '1', 'L': '1',
+      'z': '2', 'Z': '2',
+      'B': '8', 'b': '8',
+      'C': '(', 'c': '(',
+      'h': '#', 'H': '#'
+    };
+    
+    // Mensagens de erro que podem aparecer aleatoriamente durante glitch severo
+    const errorMessages = [
+      "ERR0R",
+      "S0CC0RR0",
+      "4JUD4",
+      "S15T3M4_C0RRUPT0",
+      "KILL_PR0C355",
+      "F4T4L_3RR0R",
+      "N40_C0NF14V3L",
+      "M3M0RY_L34K",
+      "D4T4_C0RRUPT",
+      "R3B00T_N0W",
+      "W4RN1NG",
+      "F1L3_N0T_F0UND",
+      "15_TH1S_R34L?",
+      "5Y5T3M_F41LUR3",
+      "C0MM4ND_F41L3D"
+    ];
+    
+    // Se for um glitch severo, chance de mostrar mensagem de erro
+    if (severeGlitchMode && Math.random() < 0.4) { // Aumentado de 30% para 40%
+      const randomError = errorMessages[Math.floor(Math.random() * errorMessages.length)];
+      return text.substring(0, text.length/2) + " " + randomError + " " + text.substring(text.length/2);
+    }
+    
+    // Para glitch normal, substituir alguns caracteres
+    let glitchedText = '';
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+      
+      // Chance de substituir o caractere
+      if (leetMap[char] && Math.random() < (severeGlitchMode ? 0.9 : 0.5)) { 
+        glitchedText += leetMap[char];
+      } 
+      // Chance de inserir caractere aleatório
+      else if (severeGlitchMode && Math.random() < 0.15) { 
+        const extras = ['#', '$', '%', '!', '@', '*', '^', '&', '<', '>', '|', '~'];
+        glitchedText += extras[Math.floor(Math.random() * extras.length)];
+        glitchedText += char;
+      }
+      // Manter caractere original
+      else {
+        glitchedText += char;
+      }
+    }
+    
+    return glitchedText;
   };
 
   // Função para ligar/desligar o sistema + conectar wallet
@@ -615,7 +794,7 @@ export default function BurnRedeemInterface() {
         // Desligar o glitch após um curto período
         setTimeout(() => {
           setTextGlitchEffect(false);
-        }, 150);
+        }, 400); // Aumentado de 150ms para 400ms
       }
     }, 3000);
     
@@ -655,15 +834,15 @@ export default function BurnRedeemInterface() {
             <div className="absolute bottom-3 right-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             
             {/* Display digital estilo LCD verde com altura fixa */}
-            <div className={`w-full border-4 border-zinc-800 rounded-lg p-0 font-mono h-[260px] flex flex-col relative overflow-hidden shadow-lg mb-4 flex-shrink-0 ${
-              systemPowered ? 'shadow-[0_0_15px_5px_rgba(0,255,0,0.2)]' : ''
+            <div className={`w-full border-2 border-zinc-800 rounded-lg p-0 font-mono h-[260px] flex flex-col relative overflow-hidden mb-4 flex-shrink-0 ${
+              systemPowered && controlDisplayBooted ? 'shadow-[0_0_10px_3px_rgba(0,255,0,0.15)]' : ''
             }`}>
               {/* Estrutura do LCD - fundo verde escuro mesmo quando desligado */}
               <div className="absolute inset-0 bg-[#0a290a] pointer-events-none"></div>
               
               {systemPowered && (
                 <>
-                  <div className="absolute inset-0 bg-[#126d12] pointer-events-none"></div>
+                  <div className="absolute inset-0 bg-[#126d12] box-border border border-[#1a8f1a] pointer-events-none"></div>
                   
                   {/* Efeito de textura de LCD */}
                   <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,50,0,0.1)_1px,transparent_1px)] bg-[length:3px_3px] pointer-events-none"></div>
@@ -671,6 +850,9 @@ export default function BurnRedeemInterface() {
                   
                   {/* Efeito de scan line */}
                   <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,0.07)_1px,transparent_1px)] bg-[length:100%_3px] pointer-events-none"></div>
+                  
+                  {/* Adicionando o efeito de scanline a todos os displays */}
+                  <div className="scanline-effect"></div>
                   
                   {/* Efeito de glitch para modo severo */}
                   {severeGlitchMode && (
@@ -697,7 +879,18 @@ export default function BurnRedeemInterface() {
               {/* Borda do display - SEMPRE VISÍVEL */}
               <div className="border-b-2 border-zinc-800 py-1 px-2 bg-[#0c3d0c] bg-opacity-90 relative z-10 flex-shrink-0">
                 <div className="text-xs text-[#6bd865] flex justify-between items-center">
-                  <span className={`font-bold tracking-widest ${!systemPowered ? 'opacity-0' : ''} ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}>LCD_TERMINAL</span>
+                  <span className={`font-bold tracking-widest ${!systemPowered ? 'opacity-0' : ''} ${severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''}`}>
+                    {systemPowered ? (
+                      <TypewriterText 
+                        text="LCD_TERMINAL" 
+                        glitched={severeGlitchMode || textGlitchEffect} 
+                        applyGlitch={applyTextGlitch} 
+                        speed="fast" 
+                      />
+                    ) : (
+                      <></>
+                    )}
+                  </span>
                   <span className={`h-2 w-2 rounded-full ${systemPowered ? 'bg-green-400 animate-pulse' : 'bg-red-500'} ${severeGlitchMode ? 'animate-pulse' : ''}`}></span>
                 </div>
               </div>
@@ -712,10 +905,13 @@ export default function BurnRedeemInterface() {
                   textShadow: systemPowered && controlDisplayBooted ? '0 0 6px rgba(101, 255, 99, 0.8)' : 'none',
                   fontFamily: 'monospace',
                   letterSpacing: '0.06em',
-                  lineHeight: '1.3',
+                  lineHeight: '1.5',
                   fontWeight: '500',
                   scrollbarWidth: 'thin',
-                  scrollbarColor: '#166534 #14532d'
+                  scrollbarColor: '#166534 #14532d',
+                  maxHeight: '100%',
+                  display: 'flex',
+                  flexDirection: 'column'
                 }}
               >
                 {/* Efeito de glitch ocasional */}
@@ -728,10 +924,10 @@ export default function BurnRedeemInterface() {
                 )}
                 
                 {/* Conteúdo do texto - Versão com efeito de digitação */}
-                <div className={`${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}>
-                  {displayLog.map((line, index) => (
+                <div className={`w-full flex-1 overflow-y-auto ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}>
+                  {displayLog.map((logItem, index) => (
                     <div 
-                      key={`line-${index}-${line}`} 
+                      key={`line-${index}-${logItem.text}`} 
                       className="mb-2 flex items-start"
                     >
                       {/* Prefixo de terminal > */}
@@ -741,8 +937,19 @@ export default function BurnRedeemInterface() {
                       
                       {/* Conteúdo do texto com efeito de cursor piscante no final */}
                       <div className={`relative inline-block ${textGlitchEffect || severeGlitchMode ? 'animate-glitch' : ''} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}>
-                        {line}
-                        <span className={`inline-block h-[10px] w-[6px] bg-[#65ff63] ml-1 animate-pulse opacity-80 ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}></span>
+                        {logItem.isTyping ? (
+                          <TypewriterText 
+                            text={logItem.text} 
+                            glitched={textGlitchEffect || severeGlitchMode} 
+                            applyGlitch={applyTextGlitch}
+                            speed="normal"
+                          />
+                        ) : (
+                          <span>{applyTextGlitch(logItem.text)}</span>
+                        )}
+                        {logItem.isTyping && (
+                          <span className={`inline-block h-[10px] w-[6px] bg-[#65ff63] ml-1 animate-pulse opacity-80 ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}></span>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -897,15 +1104,15 @@ export default function BurnRedeemInterface() {
             <div className="absolute bottom-3 right-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             
             {/* Display digital estilo LCD verde para o NFT de burn */}
-            <div className={`w-full border-4 border-zinc-800 rounded-lg p-0 font-mono flex-grow flex flex-col relative overflow-hidden shadow-lg ${
-              systemPowered ? 'shadow-[0_0_15px_5px_rgba(0,255,0,0.2)]' : ''
+            <div className={`w-full border-2 border-zinc-800 rounded-lg p-0 font-mono flex-grow flex flex-col relative overflow-hidden ${
+              systemPowered && burnDisplayBooted ? 'shadow-[0_0_10px_3px_rgba(0,255,0,0.15)]' : ''
             }`}>
               {/* Estrutura do LCD - fundo verde escuro mesmo quando desligado */}
               <div className="absolute inset-0 bg-[#0a290a] pointer-events-none"></div>
               
               {systemPowered && (
                 <>
-                  <div className="absolute inset-0 bg-[#126d12] pointer-events-none"></div>
+                  <div className="absolute inset-0 bg-[#126d12] box-border border border-[#1a8f1a] pointer-events-none"></div>
                   
                   {/* Efeito de textura de LCD */}
                   <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,50,0,0.1)_1px,transparent_1px)] bg-[length:3px_3px] pointer-events-none"></div>
@@ -913,6 +1120,9 @@ export default function BurnRedeemInterface() {
                   
                   {/* Efeito de scan line */}
                   <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,0.07)_1px,transparent_1px)] bg-[length:100%_3px] pointer-events-none"></div>
+                  
+                  {/* Adicionando o efeito de scanline a todos os displays */}
+                  <div className="scanline-effect"></div>
                   
                   {/* Efeito de glitch para modo severo */}
                   {severeGlitchMode && (
@@ -939,7 +1149,18 @@ export default function BurnRedeemInterface() {
               {/* Borda do display */}
               <div className="border-b-2 border-zinc-800 py-1 px-2 bg-[#0c3d0c] bg-opacity-90 relative z-10 flex-shrink-0">
                 <div className="text-xs text-[#6bd865] flex justify-between items-center">
-                  <span className={`font-bold tracking-widest ${!systemPowered ? 'opacity-0' : ''} ${severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''}`}>BURN_SELECTION</span>
+                  <span className={`font-bold tracking-widest ${!systemPowered ? 'opacity-0' : ''} ${severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''}`}>
+                    {systemPowered && burnDisplayBooted ? (
+                      <TypewriterText 
+                        text="BURN_SELECTION" 
+                        glitched={severeGlitchMode || textGlitchEffect} 
+                        applyGlitch={applyTextGlitch} 
+                        speed="fast" 
+                      />
+                    ) : (
+                      <></>
+                    )}
+                  </span>
                   <span className={`h-2 w-2 rounded-full ${systemPowered ? 'bg-green-400 animate-pulse' : 'bg-red-500'} ${severeGlitchMode ? 'animate-pulse' : ''}`}></span>
                 </div>
               </div>
@@ -989,12 +1210,16 @@ export default function BurnRedeemInterface() {
                     <div className="text-[#0a290a]">DESLIGADO</div>
                   ) : !burnDisplayBooted ? (
                     <div className="text-[#65ff63] text-center p-4 font-mono text-xs flex flex-col items-center justify-center animate-fadeIn">
-                      <div className={`mb-4 ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>INICIALIZANDO MÓDULO BURN...</div>
+                      <div className={`mb-4 ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
+                        <TypewriterText text="INICIALIZANDO MÓDULO BURN..." glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />
+                      </div>
                       <div className="w-16 h-16 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin"></div>
                     </div>
                   ) : !isConnected ? (
                     <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
-                      <span className={`${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>AGUARDANDO CONEXÃO DE WALLET</span>
+                      <span className={`${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
+                        <TypewriterText text="AGUARDANDO CONEXÃO DE WALLET" glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />
+                      </span>
                       <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin mx-auto"></div>
                     </div>
                   ) : selectedBurnToken ? (
@@ -1026,12 +1251,25 @@ export default function BurnRedeemInterface() {
                         </div>
                       </div>
                       <div className="absolute bottom-[-20px] left-0 w-full text-center">
-                        <p className={`text-[#65ff63] font-mono text-xs ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>TOKEN #{selectedBurnToken.id}</p>
+                        <p className={`text-[#65ff63] font-mono text-xs ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
+                          <TypewriterText 
+                            text={`TOKEN #${selectedBurnToken.id}`}
+                            glitched={severeGlitchMode || textGlitchEffect}
+                            applyGlitch={applyTextGlitch}
+                            speed="fast"
+                          />
+                        </p>
                       </div>
                     </div>
                   ) : (
                     <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
-                      <span className={`${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>SELECIONE UM TOKEN NO MENU ACIMA</span>
+                      <span className={`${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
+                        <TypewriterText 
+                          text="SELECIONE UM TOKEN NO MENU ACIMA"
+                          glitched={severeGlitchMode || textGlitchEffect}
+                          applyGlitch={applyTextGlitch}
+                        />
+                      </span>
                     </div>
                   )}
                 </div>
@@ -1057,15 +1295,15 @@ export default function BurnRedeemInterface() {
             <div className="absolute bottom-3 right-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             
             {/* Display digital estilo LCD verde para o NFT de redeem */}
-            <div className={`w-full border-4 border-zinc-800 rounded-lg p-0 font-mono flex-grow flex flex-col relative overflow-hidden shadow-lg ${
-              systemPowered ? 'shadow-[0_0_15px_5px_rgba(0,255,0,0.2)]' : ''
+            <div className={`w-full border-2 border-zinc-800 rounded-lg p-0 font-mono flex-grow flex flex-col relative overflow-hidden ${
+              systemPowered && redeemDisplayBooted ? 'shadow-[0_0_10px_3px_rgba(0,255,0,0.15)]' : ''
             }`}>
               {/* Estrutura do LCD - fundo verde escuro mesmo quando desligado */}
               <div className="absolute inset-0 bg-[#0a290a] pointer-events-none"></div>
               
               {systemPowered && (
                 <>
-                  <div className="absolute inset-0 bg-[#126d12] pointer-events-none"></div>
+                  <div className="absolute inset-0 bg-[#126d12] box-border border border-[#1a8f1a] pointer-events-none"></div>
                   
                   {/* Efeito de textura de LCD */}
                   <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,50,0,0.1)_1px,transparent_1px)] bg-[length:3px_3px] pointer-events-none"></div>
@@ -1073,6 +1311,9 @@ export default function BurnRedeemInterface() {
                   
                   {/* Efeito de scan line */}
                   <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,0.07)_1px,transparent_1px)] bg-[length:100%_3px] pointer-events-none"></div>
+                  
+                  {/* Adicionando o efeito de scanline a todos os displays */}
+                  <div className="scanline-effect"></div>
                   
                   {/* Efeito de glitch para modo severo */}
                   {severeGlitchMode && (
@@ -1099,7 +1340,18 @@ export default function BurnRedeemInterface() {
               {/* Borda do display */}
               <div className="border-b-2 border-zinc-800 py-1 px-2 bg-[#0c3d0c] bg-opacity-90 relative z-10 flex-shrink-0">
                 <div className="text-xs text-[#6bd865] flex justify-between items-center">
-                  <span className={`font-bold tracking-widest ${!systemPowered ? 'opacity-0' : ''} ${severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''}`}>REDEEM_TOKEN</span>
+                  <span className={`font-bold tracking-widest ${!systemPowered ? 'opacity-0' : ''} ${severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''}`}>
+                    {systemPowered && redeemDisplayBooted ? (
+                      <TypewriterText 
+                        text="REDEEM_TOKEN" 
+                        glitched={severeGlitchMode || textGlitchEffect} 
+                        applyGlitch={applyTextGlitch} 
+                        speed="fast" 
+                      />
+                    ) : (
+                      <></>
+                    )}
+                  </span>
                   <span className={`h-2 w-2 rounded-full ${systemPowered ? 'bg-green-400 animate-pulse' : 'bg-red-500'} ${severeGlitchMode ? 'animate-pulse' : ''}`}></span>
                 </div>
               </div>
@@ -1109,7 +1361,20 @@ export default function BurnRedeemInterface() {
                 <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0">
                   <div className={`${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''} ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''}`}>
                     <p className={`font-mono text-xs ${systemPowered ? 'text-[#65ff63]' : 'text-[#2a5f2a]'} ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
-                      {isConnected ? 'STATUS: PRONTO PARA RECEBER' : 'STATUS: AGUARDANDO CONEXÃO'}
+                      {isConnected ? 
+                        <TypewriterText 
+                          text="STATUS: PRONTO PARA RECEBER" 
+                          glitched={severeGlitchMode || textGlitchEffect} 
+                          applyGlitch={applyTextGlitch}
+                          speed="normal"
+                        /> : 
+                        <TypewriterText 
+                          text="STATUS: AGUARDANDO CONEXÃO" 
+                          glitched={severeGlitchMode || textGlitchEffect} 
+                          applyGlitch={applyTextGlitch}
+                          speed="normal"
+                        />
+                      }
                     </p>
                   </div>
                 </div>
@@ -1122,17 +1387,28 @@ export default function BurnRedeemInterface() {
                     <div className="text-[#0a290a]">DESLIGADO</div>
                   ) : !redeemDisplayBooted ? (
                     <div className="text-[#65ff63] text-center p-4 font-mono text-xs flex flex-col items-center justify-center animate-fadeIn">
-                      <div className={`mb-4 ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>INICIALIZANDO MÓDULO REDEEM...</div>
+                      <div className={`mb-4 ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
+                        <TypewriterText text="INICIALIZANDO MÓDULO REDEEM..." glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />
+                      </div>
                       <div className="w-16 h-16 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin"></div>
                     </div>
                   ) : !isConnected ? (
                     <div className="text-[#65ff63] text-center font-mono text-xs">
-                      <span className={`${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>AGUARDANDO CONEXÃO DE WALLET</span>
+                      <span className={`${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
+                        <TypewriterText text="AGUARDANDO CONEXÃO DE WALLET" glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />
+                      </span>
                       <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin mx-auto"></div>
                     </div>
                   ) : systemPowered && isConnected && redeemableTokens.length > 0 ? (
                     <div className={`w-full h-full flex flex-col items-center justify-center animate-fadeIn ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}>
-                      <p className={`text-[#65ff63] text-xs mb-4 font-mono ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>TOKEN DISPONÍVEL PARA RESGATE:</p>
+                      <p className={`text-[#65ff63] text-xs mb-4 font-mono ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
+                        <TypewriterText 
+                          text="TOKEN DISPONÍVEL PARA RESGATE:"
+                          glitched={severeGlitchMode || textGlitchEffect}
+                          applyGlitch={applyTextGlitch}
+                          speed="normal"
+                        />
+                      </p>
                       
                       <div className={`relative w-full h-3/4 max-w-[200px] max-h-[200px] mx-auto ${severeGlitchMode ? 'animate-glitch' : ''}`}>
                         <Image 
@@ -1152,24 +1428,22 @@ export default function BurnRedeemInterface() {
                             <div className="absolute inset-0 left-[2px] bg-[#00ff00] opacity-5 mix-blend-overlay"></div>
                             <div className="absolute inset-0 left-[-2px] bg-[#0000ff] opacity-5 mix-blend-overlay"></div>
                             {/* Novas linhas distorcidas */}
-                            <div className="absolute inset-0 left-0 top-[30%] h-[2px] w-full bg-[#65ff63] bg-opacity-20 animate-glitchLine"></div>
-                            <div className="absolute inset-0 left-0 top-[60%] h-[3px] w-full bg-[#ff2222] bg-opacity-20 animate-glitchLine"></div>
-                            <div className="absolute inset-0 top-0 left-[70%] h-full w-[1px] bg-[#ffffff] bg-opacity-30 animate-glitchVertical"></div>
+                            <div className="absolute inset-0 left-0 top-[25%] h-[3px] w-full bg-[#65ff63] bg-opacity-20 animate-glitchLine"></div>
+                            <div className="absolute inset-0 left-0 top-[75%] h-[2px] w-full bg-[#ff2222] bg-opacity-20 animate-glitchLine"></div>
+                            <div className="absolute inset-0 top-0 left-[20%] h-full w-[1px] bg-[#ffffff] bg-opacity-30 animate-glitchVertical"></div>
                           </>
                         )}
                       </div>
-                      
-                      <p className={`text-[#65ff63] font-mono text-xs mt-4 ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>NFT #{redeemableTokens[0].id}</p>
-                      <p className={`text-[#65ff63] font-mono text-xs mt-1 opacity-70 ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
-                        Será transferido após burn
-                      </p>
                     </div>
                   ) : (
-                    <div className="text-[#65ff63] text-center font-mono text-xs animate-fadeIn">
-                      <span className={`${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>NENHUM TOKEN DISPONÍVEL PARA RESGATE</span>
-                      <p className={`mt-2 opacity-70 ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
-                        Queime um token para receber uma recompensa.
-                      </p>
+                    <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
+                      <span className={`${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
+                        <TypewriterText 
+                          text="NENHUM TOKEN DISPONÍVEL PARA RESGATE"
+                          glitched={severeGlitchMode || textGlitchEffect}
+                          applyGlitch={applyTextGlitch}
+                        />
+                      </span>
                     </div>
                   )}
                 </div>
@@ -1187,30 +1461,7 @@ export default function BurnRedeemInterface() {
             </div>
           </div>
         </div>
-        
-        {/* Cabos de energia conectando os painéis */}
-        <svg className="absolute top-0 left-0 w-full h-full pointer-events-none z-10" xmlns="http://www.w3.org/2000/svg">
-          {/* Cabo entre o painel de controle e o painel burn */}
-          <path 
-            d="M 32% 50% C 35% 50%, 37.5% 50%, 41% 50%" 
-            fill="none" 
-            stroke="#fbbf24" 
-            strokeWidth="8" 
-            strokeLinecap="round"
-            filter="drop-shadow(0 0 5px rgba(251, 191, 36, 0.5))"
-          />
-          
-          {/* Cabo entre o painel burn e o painel redeem */}
-          <path 
-            d="M 62% 50% C 64% 50%, 66% 50%, 68% 50%" 
-            fill="none" 
-            stroke="#fbbf24" 
-            strokeWidth="8" 
-            strokeLinecap="round"
-            filter="drop-shadow(0 0 5px rgba(251, 191, 36, 0.5))"
-          />
-        </svg>
       </div>
     </div>
   )
-} 
+}
