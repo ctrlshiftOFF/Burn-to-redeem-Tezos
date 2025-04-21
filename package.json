@@ -13,6 +13,7 @@
     "@react-three/drei": "^9.56.24",
     "@react-three/fiber": "^8.9.1",
     "@taquito/beacon-wallet": "^17.5.2",
+    "@taquito/signer": "^21.0.4",
     "@taquito/taquito": "^17.5.2",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.0.0",
