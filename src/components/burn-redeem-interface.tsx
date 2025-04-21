@@ -272,10 +272,12 @@ const TypewriterText: React.FC<TypewriterTextProps> = ({
   // Texto a ser exibido (aplicando glitch se necessário)
   // Garantir que applyGlitch sempre seja chamado com displayedText e retorne uma string
   const finalText = glitched && applyGlitch && displayedText ? applyGlitch(displayedText) : displayedText || '';
+  // Remover quaisquer 'undefined' no final do texto
+  const safeText = finalText.replace(/undefined$/,'');
   
   return (
     <span className={`typewriter-container ${className} ${glitched ? 'animate-glitch' : ''}`}>
-      {finalText}
+      {safeText}
       {isAnimating ? <span className="typewriter-cursor"></span> : null}
     </span>
   );
@@ -397,16 +399,16 @@ export default function BurnRedeemInterface() {
             }
             return newLogs;
           });
-          
-          // Adiciona efeito de glitch ocasional quando mensagens são adicionadas
-          if (Math.random() < 0.2) { // 20% de chance
+        
+        // Adiciona efeito de glitch ocasional quando mensagens são adicionadas
+        if (Math.random() < 0.2) { // 20% de chance
+          setTimeout(() => {
+            setDisplayGlitch(true);
             setTimeout(() => {
-              setDisplayGlitch(true);
-              setTimeout(() => {
-                setDisplayGlitch(false);
-              }, 100);
-            }, 200); // Atraso para o glitch após o texto aparecer
-          }
+              setDisplayGlitch(false);
+            }, 100);
+          }, 200); // Atraso para o glitch após o texto aparecer
+        }
         }, typingTime);
         
         // Scroll para o final do display
@@ -945,10 +947,10 @@ export default function BurnRedeemInterface() {
                             speed="normal"
                           />
                         ) : (
-                          <span>{applyTextGlitch(logItem.text)}</span>
+                          <span>{applyTextGlitch(logItem.text).replace(/undefined$/,'')}</span>
                         )}
                         {logItem.isTyping && (
-                          <span className={`inline-block h-[10px] w-[6px] bg-[#65ff63] ml-1 animate-pulse opacity-80 ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}></span>
+                        <span className={`inline-block h-[10px] w-[6px] bg-[#65ff63] ml-1 animate-pulse opacity-80 ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}></span>
                         )}
                       </div>
                     </div>
@@ -1464,4 +1466,4 @@ export default function BurnRedeemInterface() {
       </div>
     </div>
   )
-}
+} 
