@@ -1,0 +1,274 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+ 
+@layer base {
+  :root {
+    --background: 222 47% 11%;
+    --foreground: 213 31% 91%;
+ 
+    --muted: 223 47% 20%;
+    --muted-foreground: 215.4 16.3% 56.9%;
+ 
+    --popover: 224 71% 4%;
+    --popover-foreground: 215 20.2% 65.1%;
+ 
+    --card: 224 71% 4%;
+    --card-foreground: 213 31% 91%;
+ 
+    --border: 216 34% 17%;
+    --input: 216 34% 17%;
+ 
+    --primary: 210 100% 53%;
+    --primary-foreground: 210 40% 98%;
+ 
+    --secondary: 222 47% 20%;
+    --secondary-foreground: 210 40% 98%;
+ 
+    --accent: 216 34% 17%;
+    --accent-foreground: 210 40% 98%;
+ 
+    --destructive: 0 63% 31%;
+    --destructive-foreground: 210 40% 98%;
+ 
+    --ring: 216 34% 17%;
+ 
+    --radius: 0.5rem;
+  }
+}
+ 
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    background-image: 
+      radial-gradient(circle at 10% 20%, rgba(20, 30, 48, 0.8) 0%, rgba(36, 59, 85, 0.1) 10%),
+      linear-gradient(to bottom, rgba(20, 30, 48, 0.8) 0%, rgba(10, 15, 24, 1) 100%);
+    background-attachment: fixed;
+  }
+}
+
+/* Grelha de fundo que imita circuitos elétricos */
+.circuit-board-background {
+  background-color: transparent;
+  background-image: 
+    linear-gradient(rgba(43, 73, 125, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(43, 73, 125, 0.1) 1px, transparent 1px);
+  background-size: 20px 20px;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+/* Efeito de pulsação */
+.pulse-effect {
+  animation: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 0.1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* Efeito de brilho para botões */
+.glow-effect {
+  box-shadow: 0 0 10px rgba(15, 97, 255, 0.6), 
+              0 0 20px rgba(15, 97, 255, 0.4);
+}
+
+/* Efeito de scanline para monitor CRT */
+.animate-scanline {
+  position: absolute;
+  width: 100%;
+  height: 4px;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 255, 0, 0.15) 50%,
+    transparent 100%
+  );
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+/* Sombra de texto para monitor CRT */
+.crt-text-shadow {
+  text-shadow: 0 0 5px rgba(0, 255, 0, 0.7);
+}
+
+/* Efeito de ruído para monitor CRT */
+.crt-noise {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.05;
+  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyCAYAAAAeP4ixAAAABmJLR0QA/wD/AP+gvaeTAAAA70lEQVRoge3ZQQ7CIBSG0Y9Fd678rWmX5gJ05bULSExjTBsKrfwDc5LZQArvFgohxMwAzsCcZRaRw5jpQDY/VLm2kEJqTWs+ufeKP1GBNEcXZK2ZbDOR+1TkCtyAlT3kBpyoVHII1F6S9m9vH9qSdeH+d0lOMRERERHZuxDCqOv0oQ3KyHIop3WkZmRFTrb7NyMPYCoVObciJ9tlI0+gnxWZupEHXc4oDUmNNEdE6nZeSEPqI7X6nJe1ZkSknqQhW0REREQkO0QakiQNSZKGJElDkqQhSdKQJGlIkjQkSRqSJA1JkoYkSUOSpCFJ0pAkaciefAFKdx3Mhe4rJQAAAABJRU5ErkJggg==");
+  pointer-events: none;
+} 
+
+/* Animações para o display LCD */
+@keyframes textDistortion {
+  0% {
+    transform: skewX(0deg);
+    filter: brightness(1);
+  }
+  20% {
+    transform: skewX(-2deg);
+    filter: brightness(1.2);
+  }
+  40% {
+    transform: skewX(0deg);
+    filter: brightness(1);
+  }
+  60% {
+    transform: skewX(1deg);
+    filter: brightness(1.1);
+  }
+  80% {
+    transform: skewX(-1deg);
+    filter: brightness(0.9);
+  }
+  100% {
+    transform: skewX(0deg);
+    filter: brightness(1);
+  }
+}
+
+@keyframes glitch {
+  0% {
+    transform: translate(0);
+  }
+  1% {
+    transform: translate(-2px, 2px);
+  }
+  2% {
+    transform: translate(-2px, -2px);
+  }
+  3% {
+    transform: translate(2px, 2px);
+  }
+  4% {
+    transform: translate(0);
+  }
+  100% {
+    transform: translate(0);
+  }
+}
+
+@keyframes glitchLine {
+  0% {
+    transform: translateX(0) scaleX(0);
+    opacity: 0;
+  }
+  10% {
+    transform: translateX(-20%) scaleX(0.5);
+    opacity: 0.6;
+  }
+  20% {
+    transform: translateX(30%) scaleX(0.8);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateX(-5%) scaleX(1);
+    opacity: 0.2;
+  }
+  40% {
+    transform: translateX(0) scaleX(1);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(0) scaleX(0);
+    opacity: 0;
+  }
+}
+
+@keyframes glitchVertical {
+  0% {
+    transform: translateY(0) scaleY(0);
+    opacity: 0;
+  }
+  10% {
+    transform: translateY(-10%) scaleY(0.5);
+    opacity: 0.6;
+  }
+  20% {
+    transform: translateY(30%) scaleY(0.8);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-5%) scaleY(1);
+    opacity: 0.2;
+  }
+  40% {
+    transform: translateY(0) scaleY(1);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scaleY(0);
+    opacity: 0;
+  }
+}
+
+/* Efeito de digitação para a última linha do terminal */
+.typewriter-effect {
+  display: inline-block;
+  overflow: hidden;
+  border-right: 0.15em solid #65ff63;
+  white-space: nowrap;
+  animation: 
+    typing 1s steps(40, end),
+    blink-caret 0.75s step-end infinite;
+}
+
+@keyframes typing {
+  from { width: 0 }
+  to { width: 100% }
+}
+
+@keyframes blink-caret {
+  from, to { border-color: transparent }
+  50% { border-color: #65ff63 }
+}
+
+/* Classes de animação para Tailwind */
+@layer utilities {
+  .animate-glitch {
+    animation: glitch 250ms linear;
+  }
+  
+  .animate-textDistortion {
+    animation: textDistortion 300ms linear;
+  }
+  
+  .animate-glitchLine {
+    animation: glitchLine 600ms linear;
+  }
+  
+  .animate-glitchVertical {
+    animation: glitchVertical 600ms linear;
+  }
+} 
+
+/* Estilo simplificado para efeito de digitação */
+.typewriter-text {
+  display: inline-block;
+  color: #65ff63;
+  text-shadow: 0 0 8px rgba(101, 255, 99, 0.5);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Animação para o cursor piscante do terminal */
+@keyframes cursorBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+} 
