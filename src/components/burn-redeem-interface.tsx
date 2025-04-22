@@ -803,12 +803,15 @@ export default function BurnRedeemInterface() {
     return () => clearInterval(textGlitchInterval);
   }, [systemPowered]);
 
+  // Banner do esquema (substituir com URI real)  
+  const schemeImageUri = 'https://placekitten.com/600/200'
+  const schemeName = 'Burn-to-Redeem Scheme'
+
   return (
     <div className="flex flex-col items-center justify-center w-full min-h-screen bg-black relative overflow-hidden">
       {/* Estilos CSS para animações */}
       <style>{animationStyles}</style>
-      
-      {/* Background com a nova imagem - sem gradientes ou overlays */}
+      {/* Backgrounds */}
       <div className="absolute inset-0 bg-black opacity-80 z-0"></div>
       <div 
         className="absolute inset-0 z-10 bg-cover bg-center" 
@@ -821,11 +824,22 @@ export default function BurnRedeemInterface() {
           height: '100vh'
         }}
       ></div>
-      
       {/* Container principal com layout ajustado */}
       <div className="flex flex-col items-center justify-center w-full max-w-7xl z-20 p-6 gap-10">
+        {/* Banner do esquema no topo */}
+        {schemeImageUri && (
+          <div className="mb-6">
+            <Image
+              src={schemeImageUri}
+              alt={schemeName}
+              width={600}
+              height={200}
+              className="rounded-md border border-green-500"
+              unoptimized
+            />
+          </div>
+        )}
         {/* Título principal */}
-        
         {/* Conteúdo principal com todos os painéis centralmente alinhados */}
         <div className="flex flex-row items-start justify-center w-full gap-8">
           {/* Painel de controle à esquerda: Display e botões */}
@@ -1401,7 +1415,11 @@ export default function BurnRedeemInterface() {
                       </span>
                       <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin mx-auto"></div>
                     </div>
-                  ) : systemPowered && isConnected && redeemableTokens.length > 0 ? (
+                  ) : !selectedBurnToken ? (
+                    <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
+                      <TypewriterText text="SELECIONE UM TOKEN NO PAINEL DE BURN" glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />
+                    </div>
+                  ) : redeemableTokens.length > 0 ? (
                     <div className={`w-full h-full flex flex-col items-center justify-center animate-fadeIn ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}>
                       <p className={`text-[#65ff63] text-xs mb-4 font-mono ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
                         <TypewriterText 
