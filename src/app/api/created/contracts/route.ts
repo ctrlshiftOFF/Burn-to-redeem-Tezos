@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+export const dynamic = 'force-dynamic';
+
+const OBJKT_GRAPHQL = 'https://data.objkt.com/v3/graphql';
+
 export async function GET(request: NextRequest) {
   try {
     const url = new URL(request.url);
@@ -8,27 +12,74 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Missing creator param' }, { status: 400 });
     }
 
-    // Definir base do TzKT: usar TZKT_API_URL se definida, senão ghostnet em dev ou mainnet em prod
-    const tzktBase = process.env.TZKT_API_URL
-      || (process.env.NODE_ENV === 'development'
-        ? 'https://api.ghostnet.tzkt.io'
-        : 'https://api.tzkt.io');
+    // Query collections created by address + collections where address is token creator
+    const query = `
+      query CreatedContracts($address: String!) {
+        created: fa(where: { creator_address: { _eq: $address }, type: { _eq: "fa2" } }, limit: 500) {
+          contract
+          name
+          logo
+          items
+          editions
+          collection_type
+        }
+        as_creator: token_creator(where: { creator_address: { _eq: $address } }, limit: 500) {
+          token {
+            fa_contract
+            fa {
+              contract
+              name
+              logo
+              items
+              editions
+              collection_type
+            }
+          }
+        }
+      }
+    `;
 
-    // Buscar tokens cujos metadados listam você como criador
-    const res = await fetch(
-      `${tzktBase}/v1/tokens?metadata.creators=${creator}&limit=10000`
-    );
-    if (!res.ok) throw new Error(`TzKT responded ${res.status}`);
-    const data = await res.json();
+    const res = await fetch(OBJKT_GRAPHQL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, variables: { address: creator } }),
+    });
 
-    // Extrair contratos únicos
-    const contracts: string[] = Array.isArray(data)
-      ? Array.from(new Set(data.map((item: any) => item.token.contract.address)))
-      : [];
+    if (!res.ok) throw new Error(`objkt responded ${res.status}`);
+    const json = await res.json();
+    if (json.errors?.length) throw new Error(json.errors[0].message);
 
-    return NextResponse.json(contracts);
+    const data = json.data;
+
+    // Merge and deduplicate by contract
+    const map = new Map<string, any>();
+    for (const fa of data.created ?? []) {
+      map.set(fa.contract, {
+        contract: fa.contract,
+        name: fa.name,
+        logo: fa.logo,
+        items: fa.items,
+        editions: fa.editions,
+        collectionType: fa.collection_type,
+      });
+    }
+    for (const tc of data.as_creator ?? []) {
+      const fa = tc.token?.fa;
+      if (fa && !map.has(fa.contract)) {
+        map.set(fa.contract, {
+          contract: fa.contract,
+          name: fa.name,
+          logo: fa.logo,
+          items: fa.items,
+          editions: fa.editions,
+          collectionType: fa.collection_type,
+        });
+      }
+    }
+
+    return NextResponse.json(Array.from(map.values()));
   } catch (err: any) {
     console.error('Error fetching created contracts:', err);
     return NextResponse.json({ error: err.message || 'Failed' }, { status: 500 });
   }
-} 
+}

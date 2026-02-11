@@ -1,0 +1,33 @@
+# Arquitetura
+
+## Visão geral
+
+O sistema é um **front-end + API** para o fluxo **Burn to Redeem** na blockchain Tezos:
+
+1. O utilizador pode **criar esquemas** em `/create` (coleções/tokens de burn e reward, limites, metadata) usando dados reais do objkt.com.
+2. Pode **simular** a página de burn-to-redeem: o esquema é guardado no localStorage e a home exibe os tokens reais e um processo de queima **mock** (sem contrato).
+3. Na **home** (`/`), com ou sem simulação: liga o “sistema”, escolhe um token para queimar e dispara o processo; em modo real (quando existir integração) chamará o contrato para queima e redeem.
+
+O backend (API Routes) usa Taquito e assinante do criador para executar transferências FA2 no fluxo de redeem.
+
+## Stack
+
+- **Front:** Next.js 14 (App Router), React 18, TypeScript, Tailwind, Framer Motion
+- **Tezos:** Taquito, Beacon Wallet (Beacon SDK)
+- **Dados:** objkt.com API v3 (GraphQL) para coleções e tokens; localStorage para esquema de simulação
+- **APIs:** Next.js Route Handlers em `src/app/api/`
+
+## Fluxos principais
+
+- **Create:** Formulário em `/create` → seleção de coleções/tokens (objkt), limites, metadata → “Create Scheme” (on-chain, quando disponível) ou “Simular” (grava esquema e redireciona para `/`).
+- **Simulação:** Esquema em localStorage → Home mostra tokens reais (burn + reward), janela de tempo e limites; botão Queimar executa apenas lógica mock (mensagens no LCD).
+- **Burn (real, futuro):** Seleção de token na home → assinatura na wallet → chamada ao contrato para queima.
+- **Redeem:** Após queima (ou em teste) → POST `/api/redeem` com contrato, endereço do utilizador e token ID → backend assina transferência FA2 do criador para o utilizador.
+
+## Decisões técnicas
+
+- **Estado global Tezos/wallet:** React Context (`TezosProvider`) com Beacon singleton para evitar double init.
+- **Dados de coleções/tokens:** Cliente GraphQL em `src/lib/objkt.ts` (chamadas no cliente a partir do Create); API routes em `/api/created/*` e `/api/wallet/[address]/tokens` também usam objkt.
+- **Simulação:** Tipo `SimulationScheme` e helpers em `src/lib/simulation-scheme.ts`; leitura/escrita em localStorage; a home decide entre tokens do esquema e tokens do contexto.
+- **Layout e rotas:** Layout raiz com `dynamic = 'force-dynamic'`; API routes com `dynamic = 'force-dynamic'` onde usam request/params.
+- **Imagens:** Next/Image com `unoptimized` para URLs externas; data URLs (preview do esquema) usam `<img>`; containers com altura fixa e `sizes` onde se usa `fill`.

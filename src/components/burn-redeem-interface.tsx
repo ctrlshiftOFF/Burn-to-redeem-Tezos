@@ -1,9 +1,11 @@
 "use client"
 
 import React, { useState, useEffect, useRef } from 'react'
+import Link from 'next/link'
 import { motion } from 'framer-motion'
 import Image from 'next/image'
 import { useTezos, NFTToken } from '@/context/tezos-context'
+import { getSimulationScheme, clearSimulationScheme, type SimulationScheme } from '@/lib/simulation-scheme'
 
 // Estilos de animação para adicionar ao Tailwind
 const animationStyles = `
@@ -306,6 +308,12 @@ export default function BurnRedeemInterface() {
   const [selectedBurnToken, setSelectedBurnToken] = useState<NFTToken | null>(null);
   const [selectedRedeemToken, setSelectedRedeemToken] = useState<NFTToken | null>(null);
   
+  // Esquema de simulação (vindo do formulário Create): dados reais dos tokens + metadata mock
+  const [simulationScheme, setSimulationScheme] = useState<SimulationScheme | null>(null);
+  useEffect(() => {
+    setSimulationScheme(getSimulationScheme());
+  }, []);
+  
   // Estados para controlar efeitos de glitch intensos
   const [severeGlitchMode, setSevereGlitchMode] = useState(false);
   const [displayFlicker, setDisplayFlicker] = useState(false);
@@ -343,6 +351,14 @@ export default function BurnRedeemInterface() {
     burnToken,
     error
   } = useTezos();
+
+  // Em modo simulação: usar tokens e reward do esquema (imagens reais); senão usar contexto ou exampleNFTs
+  const effectiveBurnTokens: NFTToken[] = simulationScheme?.burnTokens?.length
+    ? simulationScheme.burnTokens
+    : burnableTokens.length > 0 ? burnableTokens : exampleNFTs;
+  const effectiveRedeemTokens: NFTToken[] = simulationScheme?.rewardToken
+    ? [simulationScheme.rewardToken]
+    : redeemableTokens;
 
   // Criar um estado específico para o efeito de glitch nos textos
   const [textGlitchEffect, setTextGlitchEffect] = useState(false);
@@ -610,10 +626,15 @@ export default function BurnRedeemInterface() {
     }
   };
 
-  // Iniciar o processo de queima
+  // Iniciar o processo de queima (mock em modo simulação; real quando houver contrato)
   const startProcess = async () => {
-    if (!systemPowered || !isConnected || !selectedBurnToken) {
+    if (!systemPowered || !selectedBurnToken) {
       addToDisplay("ERRO: SISTEMA NÃO ESTÁ PRONTO");
+      return;
+    }
+    const isSimulation = !!simulationScheme;
+    if (!isSimulation && !isConnected) {
+      addToDisplay("ERRO: CONECTE A WALLET");
       return;
     }
     
@@ -626,8 +647,8 @@ export default function BurnRedeemInterface() {
     setDisplayShake(true);
     setDisplayOffset(true);
     
-    // Iniciar processo de burn
-    addToDisplay("INICIANDO PROCESSO DE QUEIMA...");
+    if (isSimulation) addToDisplay("[SIMULAÇÃO] INICIANDO PROCESSO DE QUEIMA...");
+    else addToDisplay("INICIANDO PROCESSO DE QUEIMA...");
     
     setTimeout(() => {
       addToDisplay(`TOKEN: #${selectedBurnToken.id}`);
@@ -637,16 +658,20 @@ export default function BurnRedeemInterface() {
         
         try {
           setTimeout(() => {
-            // Solicita explicitamente a assinatura da transação
-            addToDisplay("SOLICITANDO ASSINATURA...");
+            if (isSimulation) {
+              addToDisplay("SIMULAÇÃO: TRANSAÇÃO MOCK");
+            } else {
+              addToDisplay("SOLICITANDO ASSINATURA...");
+            }
             
             setTimeout(() => {
-              addToDisplay("CONFIRME NA SUA WALLET");
+              if (!isSimulation) addToDisplay("CONFIRME NA SUA WALLET");
               
               setTimeout(async () => {
-                // Certifique-se de que o token ID seja passado corretamente
                 try {
-                  await burnToken(selectedBurnToken.id);
+                  if (!isSimulation) {
+                    await burnToken(selectedBurnToken.id);
+                  }
                   
                   addToDisplay("ASSINATURA CONFIRMADA!");
                   
@@ -803,16 +828,17 @@ export default function BurnRedeemInterface() {
     return () => clearInterval(textGlitchInterval);
   }, [systemPowered]);
 
-  // Banner do esquema (substituir com URI real)  
-  const schemeImageUri = 'https://placekitten.com/600/200'
-  const schemeName = 'Burn-to-Redeem Scheme'
+  // Banner e nome do esquema: simulação (metadata do form) ou placeholder
+  const schemeImageUri = simulationScheme?.metadata?.schemeImageUrl ?? 'https://placekitten.com/600/200';
+  const schemeName = simulationScheme?.metadata?.name ?? 'Burn-to-Redeem Scheme';
+  const schemeDescription = simulationScheme?.metadata?.description ?? '';
 
   return (
-    <div className="flex flex-col items-center justify-center w-full min-h-screen bg-black relative overflow-hidden">
+    <div className="flex flex-col items-center justify-center w-full min-h-screen bg-[#03622c] relative overflow-hidden">
       {/* Estilos CSS para animações */}
       <style>{animationStyles}</style>
       {/* Backgrounds */}
-      <div className="absolute inset-0 bg-black opacity-80 z-0"></div>
+      <div className="absolute inset-0 bg-[#03622c] opacity-80 z-0"></div>
       <div 
         className="absolute inset-0 z-10 bg-cover bg-center" 
         style={{ 
@@ -826,17 +852,48 @@ export default function BurnRedeemInterface() {
       ></div>
       {/* Container principal com layout ajustado */}
       <div className="flex flex-col items-center justify-center w-full max-w-7xl z-20 p-6 gap-10">
-        {/* Banner do esquema no topo */}
+        {/* Banner do esquema no topo + modo simulação */}
+        {simulationScheme && (
+          <div className="mb-2 flex items-center justify-between gap-4 flex-wrap">
+            <span className="text-sm text-amber-400 font-mono px-3 py-1 rounded border border-amber-500/50 bg-amber-950/30">
+              Modo simulação — dados dos tokens reais, processo mock
+            </span>
+            <Link
+              href="/create"
+              onClick={() => { clearSimulationScheme(); setSimulationScheme(null); }}
+              className="text-xs text-[#65ff63] hover:underline"
+            >
+              Sair da simulação
+            </Link>
+          </div>
+        )}
         {schemeImageUri && (
-          <div className="mb-6">
-            <Image
-              src={schemeImageUri}
-              alt={schemeName}
-              width={600}
-              height={200}
-              className="rounded-md border border-green-500"
-              unoptimized
-            />
+          <div className="mb-2">
+            {schemeImageUri.startsWith('data:') ? (
+              <img
+                src={schemeImageUri}
+                alt={schemeName}
+                className="rounded-md border border-green-500 w-full max-w-[600px] h-[200px] object-cover"
+              />
+            ) : (
+              <Image
+                src={schemeImageUri}
+                alt={schemeName}
+                width={600}
+                height={200}
+                className="rounded-md border border-green-500"
+                unoptimized
+              />
+            )}
+            <p className="text-sm text-[#65ff63] mt-1 font-semibold">{schemeName}</p>
+            {schemeDescription && <p className="text-xs text-[#3d9b3d] mt-0.5 max-w-xl">{schemeDescription}</p>}
+          </div>
+        )}
+        {simulationScheme && (
+          <div className="mb-4 p-3 rounded-lg bg-[#0a290a] border border-[#14532d] text-xs text-[#3d9b3d] space-y-1 max-w-2xl">
+            <p><strong>Janela de tempo:</strong> {simulationScheme.startTime || '—'} até {simulationScheme.endTime || '—'}</p>
+            <p><strong>Total max:</strong> {simulationScheme.totalMax === 0 ? 'Ilimitado' : simulationScheme.totalMax} resgates no total.</p>
+            <p><strong>Max per address:</strong> {simulationScheme.perAddressMax === 0 ? 'Ilimitado' : simulationScheme.perAddressMax} resgate(s) por carteira.</p>
           </div>
         )}
         {/* Título principal */}
@@ -1030,10 +1087,10 @@ export default function BurnRedeemInterface() {
                 
                 <motion.button
                   className={`absolute inset-2 rounded-full flex items-center justify-center focus:outline-none z-20
-                    ${systemPowered && isConnected && selectedBurnToken ? 'bg-red-500' : 'bg-red-800'} 
+                    ${systemPowered && (simulationScheme || isConnected) && selectedBurnToken ? 'bg-red-500' : 'bg-red-800'} 
                     ${processStatus === "burning" ? 'scale-98' : 'scale-100'}`}
                   onClick={startProcess}
-                  whileTap={systemPowered && isConnected && selectedBurnToken ? { scale: 0.92 } : {}}
+                  whileTap={systemPowered && (simulationScheme || isConnected) && selectedBurnToken ? { scale: 0.92 } : {}}
                   transition={{ 
                     type: "spring", 
                     stiffness: 500, 
@@ -1049,7 +1106,7 @@ export default function BurnRedeemInterface() {
                       repeatType: "reverse"
                     }
                   }}
-                  disabled={!systemPowered || !isConnected || !selectedBurnToken}
+                  disabled={!systemPowered || (!simulationScheme && !isConnected) || !selectedBurnToken}
                 >
                   {/* Reflexo no botão */}
                   <div className="absolute top-1/4 left-1/4 w-1/4 h-1/4 bg-white opacity-20 rounded-full"></div>
@@ -1063,8 +1120,8 @@ export default function BurnRedeemInterface() {
                   >
                     <defs>
                       <linearGradient id="flameGradient" x1="0%" y1="100%" x2="100%" y2="0%">
-                        <stop offset="0%" stopColor={systemPowered && isConnected && selectedBurnToken ? "#FF4500" : "#666666"} />
-                        <stop offset="100%" stopColor={systemPowered && isConnected && selectedBurnToken ? "#FFA500" : "#999999"} />
+                        <stop offset="0%" stopColor={systemPowered && (simulationScheme || isConnected) && selectedBurnToken ? "#FF4500" : "#666666"} />
+                        <stop offset="100%" stopColor={systemPowered && (simulationScheme || isConnected) && selectedBurnToken ? "#FFA500" : "#999999"} />
                       </linearGradient>
                     </defs>
                     <path 
@@ -1181,8 +1238,8 @@ export default function BurnRedeemInterface() {
                 </div>
               </div>
               
-              {/* Menu de seleção - só visível após inicialização */}
-              {systemPowered && burnDisplayBooted && isConnected && (
+              {/* Menu de seleção - só visível após inicialização (em simulação não exige wallet) */}
+              {systemPowered && burnDisplayBooted && (simulationScheme || isConnected) && (
                 <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0">
                   <div className={`${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''} ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''}`}>
                     <select 
@@ -1190,10 +1247,8 @@ export default function BurnRedeemInterface() {
                         systemPowered && isConnected ? 'text-[#65ff63]' : 'text-[#2a5f2a]'
                       } ${severeGlitchMode ? 'animate-rgb-split' : ''}`}
                       onChange={(e) => {
-                        if (systemPowered && isConnected || true) { // Para fins de demonstração
-                          // Usar os exemplos de NFTs para demonstração
-                          const tokens = burnableTokens.length > 0 ? burnableTokens : exampleNFTs;
-                          const selected = tokens.find(token => token.id === e.target.value);
+                        if (systemPowered) {
+                          const selected = effectiveBurnTokens.find(token => token.id === e.target.value);
                           setSelectedBurnToken(selected || null);
                           if (selected) {
                             addToDisplay(`SELECIONADO: TOKEN #${selected.id}`);
@@ -1201,10 +1256,10 @@ export default function BurnRedeemInterface() {
                         }
                       }}
                       value={selectedBurnToken?.id || ''}
-                      disabled={!systemPowered || !isConnected}
+                      disabled={!systemPowered || (!!simulationScheme ? false : !isConnected)}
                     >
                       <option value="" className={`bg-black text-[#65ff63] ${severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''}`}>SELECIONE UM TOKEN PARA QUEIMAR</option>
-                      {(burnableTokens.length > 0 ? burnableTokens : exampleNFTs).map(token => (
+                      {effectiveBurnTokens.map(token => (
                         <option key={token.id} value={token.id} className={`bg-black text-[#65ff63] ${severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''}`}>
                           TOKEN #{token.id}: {token.name}
                         </option>
@@ -1231,7 +1286,7 @@ export default function BurnRedeemInterface() {
                       </div>
                       <div className="w-16 h-16 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin"></div>
                     </div>
-                  ) : !isConnected ? (
+                  ) : !simulationScheme && !isConnected ? (
                     <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
                       <span className={`${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
                         <TypewriterText text="AGUARDANDO CONEXÃO DE WALLET" glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />
@@ -1239,13 +1294,14 @@ export default function BurnRedeemInterface() {
                       <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin mx-auto"></div>
                     </div>
                   ) : selectedBurnToken ? (
-                    <div className={`w-full h-full max-w-[200px] max-h-[200px] mx-auto relative ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}>
+                    <div className={`w-[200px] h-[200px] mx-auto relative flex-shrink-0 ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}>
                       <div className="absolute inset-0 flex items-center justify-center">
                         <div className={`relative w-full h-full ${severeGlitchMode ? 'animate-glitch' : ''}`}>
                           <Image 
                             src={selectedBurnToken.image}
                             alt={`NFT #${selectedBurnToken.id}`}
                             fill
+                            sizes="200px"
                             className={`rounded object-contain mix-blend-screen ${severeGlitchMode ? 'animate-screen-glitch' : ''}`}
                           />
                           {/* Overlay verde para efeito de terminal */}
@@ -1377,7 +1433,7 @@ export default function BurnRedeemInterface() {
                 <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0">
                   <div className={`${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''} ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''}`}>
                     <p className={`font-mono text-xs ${systemPowered ? 'text-[#65ff63]' : 'text-[#2a5f2a]'} ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
-                      {isConnected ? 
+                      {(simulationScheme || isConnected) ? 
                         <TypewriterText 
                           text="STATUS: PRONTO PARA RECEBER" 
                           glitched={severeGlitchMode || textGlitchEffect} 
@@ -1408,7 +1464,7 @@ export default function BurnRedeemInterface() {
                       </div>
                       <div className="w-16 h-16 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin"></div>
                     </div>
-                  ) : !isConnected ? (
+                  ) : !simulationScheme && !isConnected ? (
                     <div className="text-[#65ff63] text-center font-mono text-xs">
                       <span className={`${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
                         <TypewriterText text="AGUARDANDO CONEXÃO DE WALLET" glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />
@@ -1419,7 +1475,7 @@ export default function BurnRedeemInterface() {
                     <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
                       <TypewriterText text="SELECIONE UM TOKEN NO PAINEL DE BURN" glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />
                     </div>
-                  ) : redeemableTokens.length > 0 ? (
+                  ) : effectiveRedeemTokens.length > 0 ? (
                     <div className={`w-full h-full flex flex-col items-center justify-center animate-fadeIn ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}>
                       <p className={`text-[#65ff63] text-xs mb-4 font-mono ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
                         <TypewriterText 
@@ -1430,11 +1486,12 @@ export default function BurnRedeemInterface() {
                         />
                       </p>
                       
-                      <div className={`relative w-full h-3/4 max-w-[200px] max-h-[200px] mx-auto ${severeGlitchMode ? 'animate-glitch' : ''}`}>
+                      <div className={`relative w-[200px] h-[200px] mx-auto flex-shrink-0 ${severeGlitchMode ? 'animate-glitch' : ''}`}>
                         <Image 
-                          src={redeemableTokens[0].image}
-                          alt={`NFT #${redeemableTokens[0].id}`}
+                          src={effectiveRedeemTokens[0].image}
+                          alt={`NFT #${effectiveRedeemTokens[0].id}`}
                           fill
+                          sizes="200px"
                           className={`rounded object-contain mix-blend-screen ${severeGlitchMode ? 'animate-screen-glitch' : ''}`}
                         />
                         {/* Overlay verde para efeito de terminal */}

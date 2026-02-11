@@ -1,9 +1,14 @@
 "use client"
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react'
 import { TezosToolkit } from '@taquito/taquito'
 import { BeaconWallet } from '@taquito/beacon-wallet'
 import { NetworkType } from '@airgap/beacon-sdk'
+
+// Instâncias singleton para evitar "WalletConnect Core is already initialized" (double init no Strict Mode)
+let sharedTezos: TezosToolkit | null = null
+let sharedWallet: BeaconWallet | null = null
+let sharedRpcUrl: string | null = null
 
 // Tipos
 export interface NFTToken {
@@ -60,26 +65,27 @@ export function TezosProvider({
   const [burnableTokens, setBurnableTokens] = useState<NFTToken[]>([])
   const [redeemableTokens, setRedeemableTokens] = useState<NFTToken[]>([])
 
-  // Inicializar o Tezos Toolkit e Beacon Wallet
+  // Inicializar o Tezos Toolkit e Beacon Wallet (uma única vez para evitar double init do WalletConnect)
   useEffect(() => {
     const initTezos = async () => {
       try {
-        const tezosInstance = new TezosToolkit(rpcUrl)
-        const walletInstance = new BeaconWallet({ name: 'Burn-to-Redeem App' })
-        
-        tezosInstance.setWalletProvider(walletInstance)
-        
+        let tezosInstance = sharedTezos
+        let walletInstance = sharedWallet
+        if (!walletInstance || sharedRpcUrl !== rpcUrl) {
+          tezosInstance = new TezosToolkit(rpcUrl)
+          walletInstance = new BeaconWallet({ name: 'Burn-to-Redeem App' })
+          tezosInstance.setWalletProvider(walletInstance)
+          sharedTezos = tezosInstance
+          sharedWallet = walletInstance
+          sharedRpcUrl = rpcUrl
+        }
         setTezos(tezosInstance)
         setWallet(walletInstance)
-        
-        // Verificar se já existe uma conta ativa
         const activeAccount = await walletInstance.client.getActiveAccount()
         if (activeAccount) {
           const userAddr = await walletInstance.getPKH()
           setUserAddress(userAddr)
           setIsConnected(true)
-          
-          // Buscar tokens do usuário
           fetchUserTokens(userAddr)
         }
       } catch (err) {
@@ -87,7 +93,6 @@ export function TezosProvider({
         setError("Falha ao inicializar a conexão com Tezos")
       }
     }
-    
     initTezos()
   }, [rpcUrl])
 

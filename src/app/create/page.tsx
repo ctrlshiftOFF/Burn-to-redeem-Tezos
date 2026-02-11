@@ -8,8 +8,8 @@ export default function CreatePage() {
   const { userAddress, isConnected, isConnecting, connectWallet, disconnectWallet } = useTezos();
 
   return (
-    <div className="h-screen bg-black flex flex-col items-center p-4 text-[#65ff63] font-mono">
-      <header className="w-full max-w-6xl flex justify-between items-center mb-8">
+    <div className="h-screen bg-black flex flex-col text-[#65ff63] font-mono min-h-0">
+      <header className="shrink-0 w-full max-w-6xl mx-auto px-4 py-4 flex justify-between items-center border-b border-[#14532d]">
         <h1 className="text-3xl">Create Scheme</h1>
         <div>
           {!isConnected ? (
@@ -22,10 +22,10 @@ export default function CreatePage() {
             </button>
           ) : (
             <div className="flex items-center gap-4">
-              <span>{userAddress}</span>
+              <span className="text-sm truncate max-w-[180px] sm:max-w-none">{userAddress}</span>
               <button
                 onClick={disconnectWallet}
-                className="px-4 py-1 bg-red-800 hover:bg-red-700 rounded text-sm"
+                className="px-4 py-1 bg-red-800 hover:bg-red-700 rounded text-sm shrink-0"
               >
                 Disconnect
               </button>
@@ -34,8 +34,10 @@ export default function CreatePage() {
         </div>
       </header>
 
-      <div className="w-full max-w-6xl p-4">
-        <CreateSchemeForm />
+      <div className="flex-1 min-h-0 overflow-y-auto w-full">
+        <div className="max-w-6xl mx-auto p-4 pb-12">
+          <CreateSchemeForm />
+        </div>
       </div>
     </div>
   );

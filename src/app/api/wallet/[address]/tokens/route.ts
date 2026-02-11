@@ -1,39 +1,71 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+export const dynamic = 'force-dynamic';
+
+const OBJKT_GRAPHQL = 'https://data.objkt.com/v3/graphql';
+
 export async function GET(
   request: NextRequest,
   { params }: { params: { address: string } }
 ) {
   const { address } = params;
+
   try {
-    // Definir base do TzKT via env ou usar mainnet
-    const tzktBase = process.env.TZKT_API_URL || 'https://api.tzkt.io';
-    // Buscar todos os tokens com balance > 0 para este address
-    const res = await fetch(
-      `${tzktBase}/v1/tokens/balances?account=${address}&balance.ne=0`
-    );
-    if (!res.ok) throw new Error(`TzKT responded with ${res.status}`);
-    const data = await res.json();
-    // Retornar todos os tokens, filtragem de NFTs fica no cliente
-    const tokens = data.map((item: any) => ({
-      contractAddress: item.token.contract.address,
-      tokenId: item.token.tokenId,
-      symbol: item.token.metadata?.symbol || null,
-      name: item.token.metadata?.name || null,
-      // Fallback para diferentes campos de URI
-      thumbnailUri: item.token.metadata?.thumbnailUri
-        || item.token.metadata?.artifactUri
-        || item.token.metadata?.displayUri
-        || null,
-      balance: item.balance,
-      creators: item.token.metadata?.creators || []
-    }));
+    const query = `
+      query WalletTokens($address: String!) {
+        token_holder(where: { holder_address: { _eq: $address }, quantity: { _gt: "0" } }, order_by: { last_incremented_at: desc }, limit: 500) {
+          quantity
+          token {
+            pk
+            token_id
+            name
+            thumbnail_uri
+            display_uri
+            artifact_uri
+            supply
+            fa_contract
+            fa {
+              name
+              contract
+            }
+            creators {
+              creator_address
+            }
+          }
+        }
+      }
+    `;
+
+    const res = await fetch(OBJKT_GRAPHQL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, variables: { address } }),
+    });
+
+    if (!res.ok) throw new Error(`objkt responded ${res.status}`);
+    const json = await res.json();
+    if (json.errors?.length) throw new Error(json.errors[0].message);
+
+    const tokens = (json.data.token_holder ?? []).map((th: any) => {
+      const t = th.token;
+      return {
+        contractAddress: t.fa_contract ?? t.fa?.contract ?? '',
+        tokenId: t.token_id,
+        name: t.name ?? null,
+        symbol: null,
+        thumbnailUri: t.thumbnail_uri ?? t.display_uri ?? t.artifact_uri ?? null,
+        balance: Number(th.quantity ?? 0),
+        creators: (t.creators ?? []).map((c: any) => c.creator_address),
+        collectionName: t.fa?.name ?? null,
+      };
+    });
+
     return NextResponse.json(tokens);
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error fetching tokens:', error);
     return NextResponse.json(
       { error: 'Failed to fetch tokens for wallet' },
       { status: 500 }
     );
   }
-} 
+}
