@@ -58,3 +58,7 @@ A home é toda renderizada por `BurnRedeemInterface`: banner do esquema, info de
 - `next.config.js` (images: remotePatterns para placekitten, ipfs.io), `tailwind.config.js`, `tsconfig.json`, `postcss.config.js`
 - `global.d.ts` (tipos globais)
 - `public/` — assets estáticos (ex.: `toxic-img.jpg` para o fundo da home)
+
+---
+
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*

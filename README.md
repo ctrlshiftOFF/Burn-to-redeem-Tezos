@@ -92,6 +92,14 @@ function AnimatedModel() {
 - Mantenha os modelos simples para melhor performance em dispositivos móveis
 - Considere usar níveis de detalhe (LODs) para modelos complexos
 
+## Documentação
+
+A documentação do projeto (arquitetura, setup, deploy, roadmap) está em [docs/](docs/). Ver [docs/README.md](docs/README.md) para o índice.
+
 ## Licença
 
-[MIT](LICENSE) 
+[MIT](LICENSE)
+
+---
+
+*Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16* 

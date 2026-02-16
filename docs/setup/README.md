@@ -33,19 +33,24 @@ npm start
 
 ## Variáveis de ambiente
 
-Para uso completo (redeem e APIs que dependem do criador):
+**Frontend (Shadownet / factory):**
 
-- `.env.local` (ou ambiente):
-  - `CREATOR_PRIVATE_KEY` — chave do criador (redeem).
-  - `CREATOR_ADDRESS` — endereço do criador (redeem).
-  - Opcional: `TEZOS_RPC_URL`.
+- `NEXT_PUBLIC_FACTORY_ADDRESS` — endereço do contrato Factory (KT1...) deployado na testnet. Ver [Deploy na Shadownet](deploy-shadownet.md).
+- `NEXT_PUBLIC_TEZOS_RPC_URL` — RPC da rede (ex.: `https://rpc.shadownet.teztnets.com`). Usado pelo Taquito/Beacon no browser.
 
-Ver [APIs – Variáveis de ambiente](../apis/README.md#variáveis-de-ambiente-backend).
+**Backend (redeem e APIs que dependem do criador):**
 
-Para apenas **front + simulação** (Create e Home em modo simulação) não é necessário configurar chaves; a wallet Beacon é usada só no browser para conectar no Create.
+- `.env.local` (ou `.env`): `CREATOR_PRIVATE_KEY`, `CREATOR_ADDRESS`; opcional: `TEZOS_RPC_URL`.  
+  Ver [APIs – Variáveis de ambiente](../apis/README.md#variáveis-de-ambiente-backend).
+
+Para apenas **front + simulação** (Create e Home em modo simulação) não é necessário configurar chaves; a wallet Beacon é usada só no browser. Para usar o factory on-chain, configurar `NEXT_PUBLIC_FACTORY_ADDRESS` e `NEXT_PUBLIC_TEZOS_RPC_URL`.
 
 ## Observações
 
 - Sem `CREATOR_PRIVATE_KEY`, a API `/api/redeem` não consegue assinar; o build pode mostrar aviso.
 - O front usa Beacon (wallet no browser); não é necessário configurar chave no front para conectar carteira.
 - Imagens externas: `next.config.js` inclui `remotePatterns` para `placekitten.com` e `ipfs.io` (imagens dos tokens).
+
+---
+
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*

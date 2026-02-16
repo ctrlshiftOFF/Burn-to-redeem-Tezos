@@ -11,7 +11,7 @@ Documentação do projeto: visão geral, arquitetura, features, estrutura da hom
 | [**estrutura**](./estrutura/) | Estrutura do código (pastas, componentes, lib); **[Estrutura da Home](./estrutura/home.md)** (banner, 3 painéis, simulação) |
 | [**apis**](./apis/) | Rotas de API (objkt, redeem), cliente `objkt.ts`, variáveis de ambiente |
 | [**setup**](./setup/) | Como rodar o projeto, env vars, build |
-| [**repositorio**](./repositorio/) | Organização do repo (app na raiz vs pasta `burn-to-redeem`) |
+| [**repositorio**](./repositorio/) | Organização do repo (app na raiz, contratos, scripts, docs) |
 
 ## Referências externas
 
@@ -22,3 +22,8 @@ Documentação do projeto: visão geral, arquitetura, features, estrutura da hom
 - [README principal do projeto](../README.md)
 - [Estrutura da página inicial (Home)](./estrutura/home.md)
 - [Como rodar o projeto](./setup/README.md)
+- [Deploy do factory na Shadownet](./setup/deploy-shadownet.md)
+
+---
+
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*

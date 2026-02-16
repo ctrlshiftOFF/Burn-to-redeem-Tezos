@@ -90,3 +90,7 @@ O **aspecto visual** (LCD, scanlines, glitch, efeito de digitação) mantém-se;
 - **framer-motion** para animação dos botões (power, queimar).
 - **next/link** para “Sair da simulação”.
 - CSS-in-JS (tag `<style>`) para keyframes de glitch, scanline, typewriter, etc.
+
+---
+
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*

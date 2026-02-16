@@ -44,3 +44,7 @@ O backend (API Routes) usa Taquito e assinante do criador para executar transfer
 - **Simulação:** Tipo `SimulationScheme` e helpers em `src/lib/simulation-scheme.ts`; leitura/escrita em localStorage; a home decide entre tokens do esquema e tokens do contexto.
 - **Layout e rotas:** Layout raiz com `dynamic = 'force-dynamic'`; API routes com `dynamic = 'force-dynamic'` onde usam request/params.
 - **Imagens:** Next/Image com `unoptimized` para URLs externas; data URLs (preview do esquema) usam `<img>`; containers com altura fixa e `sizes` onde se usa `fill`.
+
+---
+
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*

@@ -122,3 +122,7 @@ def burn_and_redeem(campaign_id, tokens):
 | **Fase 2** | Supabase; tabela `campaigns`; links `/burn/[slug]`; BD mapeia slug → factory + campaign_id. |
 | **Fase 3** | Analytics (tabela `analytics_events`), dashboard “Meus Schemas”, página de analytics por campanha. |
 | **Monetização** | Opção 1 (taxa fixa ao criar) e/ou Opção 2 (taxa percentual por burn); a definir no desenho final do factory. |
+
+---
+
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*

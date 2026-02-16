@@ -20,6 +20,7 @@ Referência: [Tezos – Testing on testnets](https://docs.tezos.com/developing/t
 |--------|-------------|
 | **RPC (público)** | `https://rpc.shadownet.teztnets.com` |
 | **Faucet** | https://faucet.shadownet.teztnets.com/ |
+| **Explorer (TzKT)** | https://shadownet.tzkt.io/ |
 | **Rolling Snapshot** | https://snapshots.tzinit.org/shadownet/rolling |
 | **Nome da rede** | `TEZOS_SHADOWNET_2025-08-07T20:00:00Z` |
 | **Build Octez (referência)** | `tezos/tezos:octez-v24.1-1` (ver [teztnets.com/shadownet-about](https://teztnets.com/shadownet-about)) |
@@ -28,30 +29,26 @@ Referência: [Tezos – Testing on testnets](https://docs.tezos.com/developing/t
 
 ## 3. Pré-requisitos para deploy
 
-1. **Python 3.10+** e **SmartPy** — para compilar o contrato:
-   ```bash
-   pip install smartpy-tezos
-   ```
-
-2. **octez-client** — para originar o contrato na rede:
-   - Instalar a suite Octez (ver [Tezos – How to get](https://tezos.gitlab.io/introduction/howtoget.html)) ou usar o Docker oficial:
-     ```bash
-     docker run -it --entrypoint=/bin/sh tezos/tezos:octez-v24.1-1
-     ```
-   - Para deploy **sem** correr um nó local, basta usar o **octez-client** apontando para o RPC público da Shadownet.
-
+1. **Python 3.10+** e **SmartPy** — para compilar o contrato (ver secção 5).
+2. **Node.js** e dependências do projeto (`npm install`) — para o script de deploy recomendado (Taquito + RPC forging).
 3. **Chave e tez na Shadownet:**
    - Obter tez no [Faucet Shadownet](https://faucet.shadownet.teztnets.com/) (inserir o endereço da wallet).
-   - A chave pode ser importada no `octez-client` (ver passo 4 abaixo).
+   - A chave secreta (edsk...) é usada no ficheiro `.env` pelo script Node; ver secção 7.
+
+**Alternativa:** Se preferires usar **octez-client** em vez do script Node, precisas da suite Octez (ver [Tezos – How to get](https://tezos.gitlab.io/introduction/howtoget.html)) ou Docker; ver secções 8–9.
 
 ---
 
 ## 4. Fluxo de deploy (resumo)
 
-1. **Compilar** o contrato (SmartPy) → gera ficheiros `.tz` (Michelson) em `contracts/output/factory_deploy/`.
-2. **Obter tez** na Shadownet via faucet.
-3. **Importar a chave** no octez-client com endpoint Shadownet.
-4. **Originar** o contrato com `octez-client originate contract ...` usando o código e storage gerados.
+**Método recomendado (Node.js):**
+
+1. **Compilar** o contrato (SmartPy) → gera `contracts/output/factory_deploy/step_001_cont_0_contract.json` e `step_001_cont_0_storage.json`.
+2. **Obter tez** na Shadownet via [faucet](https://faucet.shadownet.teztnets.com/).
+3. Criar **`.env`** na raiz do repo a partir de `.env.example` e preencher `DEPLOYER_PRIVATE_KEY=edsk...`.
+4. Na raiz do projeto: **`npm run deploy:factory`**. O script usa RPC forging (compatível com o protocolo 024 da Shadownet) e imprime o endereço KT1... após confirmação.
+
+**Alternativa (octez-client):** Compilar → obter tez → importar chave no octez-client → originar com os ficheiros `.tz` (secções 8–9).
 
 ---
 
@@ -77,8 +74,10 @@ python deploy.py
 
 Saída esperada:
 
-- `contracts/output/factory_deploy/step_001_cont_0_contract.tz` — código Michelson do contrato.
-- `contracts/output/factory_deploy/step_001_cont_0_storage.tz` — storage inicial em Michelson.
+- `contracts/output/factory_deploy/step_001_cont_0_contract.tz` e `step_001_cont_0_contract.json` — código do contrato.
+- `contracts/output/factory_deploy/step_001_cont_0_storage.tz` e `step_001_cont_0_storage.json` — storage inicial.
+
+O script de deploy Node (secção 10) usa os ficheiros **JSON**; o octez-client (secções 8–9) usa os `.tz`.
 
 O script `deploy.py` usa o módulo `factory` e define storage inicial (ex.: `platform_wallet`, `platform_fee` para testnet).
 
@@ -170,45 +169,59 @@ octez-client --endpoint https://rpc.shadownet.teztnets.com `
 
 ---
 
-## 10. Deploy com Node.js (Taquito) — alternativa ao octez-client
+## 10. Deploy com Node.js (Taquito) — método recomendado
 
-Se não tiveres o octez-client instalado, podes originar com um script Node que usa Taquito (já no projeto):
+O script `scripts/deploy-factory.js` usa **Taquito** e **RPC forging**: o nó da Shadownet forja a operação (serialização compatível com o protocolo 024), o script apenas assina e injeta. Assim evita-se o erro `invalid_signature` que pode ocorrer com o forger local do Taquito em redes mais recentes.
 
-1. **Compilar** o contrato (via WSL, ver secção 5).
+**Passos:**
+
+1. **Compilar** o contrato (secção 5). É necessário ter os ficheiros JSON em `contracts/output/factory_deploy/`:
+   - `step_001_cont_0_contract.json`
+   - `step_001_cont_0_storage.json`
+
 2. **Obter tez** na Shadownet (faucet, secção 6).
-3. Criar `.env` a partir do template e preencher a chave:
+
+3. **Configurar `.env`** na raiz do repositório:
    ```bash
    # Linux/macOS
    cp .env.example .env
    # Windows (PowerShell)
    Copy-Item .env.example .env
    ```
-   Editar `.env` e colar a tua chave em `DEPLOYER_PRIVATE_KEY=edsk...`. (O ficheiro `.env` não é commitado.)
+   Editar `.env` e preencher:
+   - `TEZOS_RPC_URL=https://rpc.shadownet.teztnets.com` (já no exemplo)
+   - `DEPLOYER_PRIVATE_KEY=edsk...` (chave secreta da conta com tez; ver secção 7)
 
-4. Executar o deploy:
+4. **Executar o deploy** (na raiz do projeto):
    ```bash
    npm run deploy:factory
    ```
-   O script carrega automaticamente as variáveis de `.env`. Também podes definir `TEZOS_RPC_URL` e `DEPLOYER_PRIVATE_KEY` só na shell se preferires.
-
-O script lê os ficheiros em `contracts/output/factory_deploy/` e imprime o endereço KT1... após confirmação.
+   O script carrega as variáveis de `.env`, forja a operação via RPC, assina e injeta. No fim imprime o **endereço do contrato** (KT1...) e as variáveis para a app (`NEXT_PUBLIC_FACTORY_ADDRESS`, `NEXT_PUBLIC_TEZOS_RPC_URL`).
 
 ---
 
 ## 11. Após o deploy (guardar endereço e configurar app)
 
-- **Guardar o endereço do factory (KT1...)** — será usado na app como `NEXT_PUBLIC_FACTORY_ADDRESS`.
-- **Configurar a app** para usar a Shadownet:
+- **Guardar o endereço do factory (KT1...)** — usar na app como `NEXT_PUBLIC_FACTORY_ADDRESS`.
+- **Configurar a app** para a Shadownet:
+  - `NEXT_PUBLIC_FACTORY_ADDRESS=<endereço KT1 do factory>`
   - `NEXT_PUBLIC_TEZOS_RPC_URL=https://rpc.shadownet.teztnets.com`
-  - Beacon (ou outra wallet) deve estar configurada para a rede **Shadownet** para assinar transações na mesma rede (verificar suporte da wallet).
-- **Verificar no explorador:** se existir explorador público para Shadownet, usar o endereço KT1... para confirmar o contrato e as chamadas.
+  - Beacon (ou outra wallet) deve estar configurada para a rede **Shadownet** (verificar suporte da wallet).
+- **Explorador Shadownet:** https://shadownet.tzkt.io/ — pesquisar pelo endereço KT1... para ver o contrato, storage e operações.
+
+**Exemplo (deploy de referência):** O factory deste projeto foi deployado na Shadownet em 2026-02-16. Endereço: `KT1KYodrFkdKwqTXVdGPGrBSTFCU7hm3AKVj`. Explorer: https://shadownet.tzkt.io/KT1KYodrFkdKwqTXVdGPGrBSTFCU7hm3AKVj
 
 ---
 
 ## 12. Referências no repositório
 
-- **Compilação e deploy:** `contracts/README.md` (secção "Compiling for Deployment" e "Deploying to Testnet").
+- **Compilação e deploy:** `contracts/README.md` (Compiling for Deployment, Deploy via Node, Deploying to Testnet).
+- **Script de deploy Node:** `scripts/deploy-factory.js`.
 - **Script de compilação:** `contracts/deploy.py`.
 - **Especificação do contrato:** `docs/arquitetura/contrato-factory.md`.
-- **Roadmap Fase 1 (deploy na testnet):** `docs/arquitetura/roadmap-fase-1.md` — bloco "2. Deploy do factory na testnet".
+- **Roadmap Fase 1:** `docs/arquitetura/roadmap-fase-1.md`.
 - **Referências externas (testnets):** `docs/referencias.md`.
+
+---
+
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*

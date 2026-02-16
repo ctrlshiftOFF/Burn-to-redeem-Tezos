@@ -265,3 +265,7 @@ Referências: [Burn Redeem App (Manifold Docs)](https://docs.manifold.xyz/v/mani
 | **Híbrido IPFS/Gist (Opção 3)** | Projetos que querem partilha sem manter BD própria; link = hash ou URL do JSON. |
 
 Para algo **parecido ao Manifold** (link partilhável por campanha/schema, fácil de ler e de gerir), o caminho mais alinhado com o que é **mais utilizado atualmente** é a **Opção 2 (base de dados / backend)** com um **slug ou id** na URL (ex.: `/burn/meu-evento-2025`).
+
+---
+
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*

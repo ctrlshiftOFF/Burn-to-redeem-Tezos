@@ -89,14 +89,31 @@ SMARTPY_OUTPUT_DIR=./output python deploy.py
 
 ## Deploying to Testnet (Shadownet — recommended)
 
-1. **Get test tez** from the faucet: https://faucet.shadownet.teztnets.com/
+### Deploy via Node (recommended)
 
+The project includes a Node.js script that uses Taquito and **RPC forging** (compatible with Shadownet protocol 024). From the **project root**:
+
+1. **Compile** the contract (see above) so that `contracts/output/factory_deploy/step_001_cont_0_contract.json` and `step_001_cont_0_storage.json` exist.
+2. **Get test tez** from https://faucet.shadownet.teztnets.com/
+3. Copy `.env.example` to `.env` and set `DEPLOYER_PRIVATE_KEY=edsk...` (and optionally `TEZOS_RPC_URL`).
+4. Run:
+   ```bash
+   npm run deploy:factory
+   ```
+   The script prints the contract address (KT1...) and the env vars for the app (`NEXT_PUBLIC_FACTORY_ADDRESS`, `NEXT_PUBLIC_TEZOS_RPC_URL`).
+
+**Explorer:** https://shadownet.tzkt.io/ — look up the KT1 address to verify the contract.
+
+Full guide: [docs/setup/deploy-shadownet.md](../docs/setup/deploy-shadownet.md).
+
+### Deploy via octez-client (alternative)
+
+1. **Get test tez** from https://faucet.shadownet.teztnets.com/
 2. **Import your key** into octez-client:
    ```bash
    octez-client --endpoint https://rpc.shadownet.teztnets.com import secret key mykey unencrypted:<your_key>
    ```
-
-3. **Originate the contract:**
+3. **Originate** from the `contracts/` directory:
    ```bash
    octez-client --endpoint https://rpc.shadownet.teztnets.com \
      originate contract BurnToRedeemFactory \
@@ -105,8 +122,7 @@ SMARTPY_OUTPUT_DIR=./output python deploy.py
      --init "$(cat output/factory_deploy/step_001_cont_0_storage.tz)" \
      --burn-cap 5
    ```
-
-4. **Save the contract address** (KT1...) — you'll need it for `NEXT_PUBLIC_FACTORY_ADDRESS` in the app.
+4. **Save the contract address** (KT1...) for `NEXT_PUBLIC_FACTORY_ADDRESS`.
 
 Full guide (including Windows PowerShell): [docs/setup/deploy-shadownet.md](../docs/setup/deploy-shadownet.md).
 
@@ -121,3 +137,7 @@ See [docs/arquitetura/contrato-factory.md](../docs/arquitetura/contrato-factory.
 - **Redeem credits**: On-chain tracking of who burned what; no off-chain indexer needed
 - **Checks-effects-interactions**: Storage updated before external calls (reentrancy protection)
 - **Reward protection**: Factory rejects burn tokens when no reward is available (§9.2)
+
+---
+
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*

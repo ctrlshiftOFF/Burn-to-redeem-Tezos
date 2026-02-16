@@ -8,10 +8,12 @@ Este documento detalha as tarefas da **Fase 1** do [Roadmap de implementação](
 
 ## Estado atual do projeto (referência)
 
-- **Home** (`/`): `BurnRedeemInterface` — usa um único `nftContractAddress` do contexto (um contrato fixo).
-- **Create** (`/create`): formulário para configurar esquema; hoje grava em localStorage (simulação) ou interage com contrato; **não** cria campanha no factory.
+- **Factory:** Contrato implementado (SmartPy), testado e **deployado na Shadownet** (2026-02-16). Endereço: `KT1KYodrFkdKwqTXVdGPGrBSTFCU7hm3AKVj`. Explorer: https://shadownet.tzkt.io/KT1KYodrFkdKwqTXVdGPGrBSTFCU7hm3AKVj
+- **App:** Configurável via `NEXT_PUBLIC_FACTORY_ADDRESS` e `NEXT_PUBLIC_TEZOS_RPC_URL` (ver [Setup](../setup/README.md)).
+- **Home** (`/`): `BurnRedeemInterface` — usa um único `nftContractAddress` do contexto (um contrato fixo); ainda não alimentado por factory + campaign_id.
+- **Create** (`/create`): formulário para configurar esquema; grava em localStorage (simulação); **não** chama ainda `create_campaign` no factory.
 - **Rotas:** Não existe ainda `/burn/[campaign_id]`.
-- **Contexto:** `TezosProvider` com `rpcUrl` e `nftContractAddress`; sem noção de “factory” nem “campaign_id”.
+- **Contexto:** `TezosProvider` com `rpcUrl` e `nftContractAddress`; sem noção de “factory” nem “campaign_id” no fluxo da UI.
 
 ---
 
@@ -153,12 +155,16 @@ Ajustar `TezosContext` (ou um contexto específico de “campanha ativa”) para
 
 ## Checklist de conclusão da Fase 1
 
-- [ ] Factory implementado e testado (storage, create_campaign, get_campaign, burn/redeem).
-- [ ] Factory deployado na testnet; endereço em `NEXT_PUBLIC_FACTORY_ADDRESS` (ou equivalente).
-- [ ] App usa RPC da testnet e endereço do factory.
+- [x] Factory implementado e testado (storage, create_campaign, get_campaign, burn/redeem).
+- [x] Factory deployado na testnet; endereço em `NEXT_PUBLIC_FACTORY_ADDRESS` (ou equivalente).
+- [x] App configurada para usar RPC da testnet e endereço do factory (variáveis de ambiente documentadas).
 - [ ] Rota `src/app/burn/[campaign_id]/page.tsx` existe e carrega dados da campanha do factory.
 - [ ] Na página `/burn/[campaign_id]`, queimar e resgatar funcionam para essa campanha.
 - [ ] Em `/create`, “Criar campanha” chama o factory e, após sucesso, mostra o link `/burn/[campaign_id]`.
 - [ ] Fluxo completo verificado: criar campanha → copiar link → abrir noutra sessão/anon → queimar e resgatar.
 
 Quando todos os itens estiverem concluídos, a Fase 1 está fechada e pode avançar para a Fase 2 (UX layer com Supabase e slugs).
+
+---
+
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*

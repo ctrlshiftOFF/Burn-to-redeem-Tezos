@@ -59,3 +59,7 @@ O fluxo de **simulação** (Create → Home) não usa estas APIs para o esquema:
 
 - API routes que dependem de params/request exportam `dynamic = 'force-dynamic'`.
 - Redeem usa Taquito + InMemorySigner no servidor; sem `CREATOR_PRIVATE_KEY` o redeem falha.
+
+---
+
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*

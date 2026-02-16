@@ -240,3 +240,7 @@ Para manter o fluxo **o mais seguro possível** e alinhado à documentação ofi
 ---
 
 Este documento deve ser atualizado quando a implementação fixar detalhes (ex.: formato exato dos parâmetros em Michelson, convenção de “todos os tokens” para `burn_token_ids`, e callback FA2).
+
+---
+
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*

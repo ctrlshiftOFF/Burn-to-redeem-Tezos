@@ -1,5 +1,9 @@
 # Nested big_maps e erro `unexpected_lazy_storage`
 
+**Nota:** Este problema foi resolvido no contrato atual (storage achado com big_maps globais). O documento mantém-se como referência técnica e histórico.
+
+---
+
 ## Problema
 
 O deploy do Factory na Shadownet falha com:
@@ -40,3 +44,7 @@ Depois desta refatoração, o contrato deixa de usar nested big_maps e o deploy 
 
 - [Tezos Stack Exchange: unexpected_lazy_storage](https://tezos.stackexchange.com/questions/4036/originating-a-contract-fails-with-unexpected-lazy-storage-only-when-exception)
 - Especificação do factory: [contrato-factory.md](./contrato-factory.md)
+
+---
+
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*
