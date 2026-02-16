@@ -213,11 +213,34 @@ O script `scripts/deploy-factory.js` usa **Taquito** e **RPC forging**: o nó da
 
 ---
 
-## 12. Referências no repositório
+## 12. Testar o contrato (e2e na Shadownet)
+
+Para validar o factory depois do deploy (criar campanha → depositar reward → queimar → resgatar):
+
+1. **Compilar o token FA2 de teste** (em WSL ou ambiente onde o SmartPy corre):
+   ```bash
+   cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy_fa2.py
+   ```
+   Gera `contracts/output/fa2_deploy/step_001_cont_0_contract.json` e `step_001_cont_0_storage.json`.
+
+2. **Configurar `.env`** com o endereço do factory (ex.: `NEXT_PUBLIC_FACTORY_ADDRESS=KT1...`) e a mesma chave que tem tez (`DEPLOYER_PRIVATE_KEY`).
+
+3. **Executar o teste e2e** (na raiz do projeto):
+   ```bash
+   npm run test:factory
+   ```
+   O script faz: origina o FA2 (se não existir `FA2_TOKEN_ADDRESS`), minta tokens, cria campanha, deposita reward, queima e resgata. Se aparecer `invalid_signature` ou `gas_limit_too_high`, ver nota no final da secção 10 (compatibilidade Taquito / protocolo 024).
+
+Guia detalhado: [Testar o factory na Shadownet](test-factory-shadownet.md).
+
+---
+
+## 13. Referências no repositório
 
 - **Compilação e deploy:** `contracts/README.md` (Compiling for Deployment, Deploy via Node, Deploying to Testnet).
 - **Script de deploy Node:** `scripts/deploy-factory.js`.
-- **Script de compilação:** `contracts/deploy.py`.
+- **Script de teste e2e:** `scripts/test-factory-shadownet.js`.
+- **Script de compilação:** `contracts/deploy.py` (factory), `contracts/deploy_fa2.py` (token de teste).
 - **Especificação do contrato:** `docs/arquitetura/contrato-factory.md`.
 - **Roadmap Fase 1:** `docs/arquitetura/roadmap-fase-1.md`.
 - **Referências externas (testnets):** `docs/referencias.md`.

@@ -48,16 +48,22 @@ def deploy_factory():
     # Platform fee: cost to create a campaign (0 for testnet/MVP)
     PLATFORM_FEE = sp.mutez(0)
 
+    # Community wallet: receives unclaimed rewards after 3-day grace period
+    # Replace with your actual wallet address (configurable via set_community_wallet)
+    COMMUNITY_WALLET = sp.address("tz1KpgSb8Pe7AcD3NjWddibzmNS6RhS6w8AU")
+
     # --- Originate contract ---
     factory = factory_module.BurnToRedeemFactory(
         platform_wallet=PLATFORM_WALLET,
         platform_fee=PLATFORM_FEE,
+        community_wallet=COMMUNITY_WALLET,
     )
     scenario += factory
 
     scenario.h1("Factory Contract — Deployment Compilation")
     scenario.p("Platform wallet: " + str(PLATFORM_WALLET))
     scenario.p("Platform fee: " + str(PLATFORM_FEE))
+    scenario.p("Community wallet: " + str(COMMUNITY_WALLET))
     scenario.p(
         "After compilation, use the generated .tz files "
         "with octez-client or Taquito to deploy."

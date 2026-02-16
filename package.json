@@ -11,7 +11,9 @@
     "contracts:test:fa2": "cd contracts && python fa2_test_token.py",
     "contracts:compile": "cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy.py",
     "contracts:compile:win": "cd contracts && set SMARTPY_OUTPUT_DIR=./output && python deploy.py",
-    "deploy:factory": "node scripts/deploy-factory.js"
+    "deploy:factory": "node scripts/deploy-factory.js",
+    "contracts:compile:fa2": "cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy_fa2.py",
+    "test:factory": "node scripts/test-factory-shadownet.js"
   },
   "dependencies": {
     "@airgap/beacon-sdk": "^4.5.1",

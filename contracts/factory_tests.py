@@ -10,6 +10,10 @@ Comprehensive tests for the Factory contract covering:
 6. Time window validation
 7. Limits (total_max, per_address_max)
 8. Security (unauthorized access, self-burn, etc.)
+9. Withdraw (3 modes: to_creator, to_community, burn_remaining)
+10. Claim expired (auto-transfer to community wallet after 3 days)
+11. Set community wallet (admin only)
+12. Auto-close when tokens run out
 
 Run with: python contracts/factory_tests.py
 Output in: contracts/tests/ (each scenario in a subdirectory)
@@ -37,28 +41,27 @@ from factory import factory_module
 def setup_test_env(scenario, platform_fee=sp.mutez(0)):
     """
     Creates a test environment with:
-    - admin, creator, user1, user2 accounts
+    - admin, creator, user1, user2, community accounts
     - burn_token: FA2 contract for tokens to burn
     - reward_token: FA2 contract for reward tokens
-    - factory: BurnToRedeemFactory
-    - Mints tokens and sets up operators
+    - factory: BurnToRedeemFactory with community_wallet = community
     """
     admin = sp.test_account("admin")
     creator = sp.test_account("creator")
     user1 = sp.test_account("user1")
     user2 = sp.test_account("user2")
+    community = sp.test_account("community")
 
-    # Deploy FA2 token contracts
     burn_token = fa2_test.FA2TestToken(admin.address)
     scenario += burn_token
 
     reward_token = fa2_test.FA2TestToken(admin.address)
     scenario += reward_token
 
-    # Deploy factory
     factory = factory_module.BurnToRedeemFactory(
         platform_wallet=admin.address,
         platform_fee=platform_fee,
+        community_wallet=community.address,
     )
     scenario += factory
 
@@ -67,6 +70,7 @@ def setup_test_env(scenario, platform_fee=sp.mutez(0)):
         creator=creator,
         user1=user1,
         user2=user2,
+        community=community,
         burn_token=burn_token,
         reward_token=reward_token,
         factory=factory,
@@ -79,18 +83,12 @@ def create_campaign_and_deposit(
     start_time=None, end_time=None, platform_fee=sp.mutez(0),
     reward_token_id=sp.nat(0),
 ):
-    """
-    Helper: creates a campaign and deposits reward tokens.
-    The caller should pass the correct reward_token_id.
-    """
-    # Mint reward tokens to creator
+    """Helper: creates a campaign and deposits reward tokens."""
     env.reward_token.mint(
         to_=env.creator.address,
         amount=reward_supply,
         _sender=env.admin,
     )
-
-    # Creator approves factory as operator for reward token
     env.reward_token.update_operators(
         [
             sp.variant.add_operator(
@@ -103,8 +101,6 @@ def create_campaign_and_deposit(
         ],
         _sender=env.creator,
     )
-
-    # Step 1: create_campaign
     env.factory.create_campaign(
         sp.record(
             burn_token_contract=env.burn_token.address,
@@ -121,14 +117,36 @@ def create_campaign_and_deposit(
         _sender=env.creator,
         _amount=platform_fee,
     )
-
-    # Step 2: deposit_reward
     env.factory.deposit_reward(
         reward_supply,
         _sender=env.creator,
     )
-
     return reward_token_id
+
+
+def mint_and_burn(scenario, env, user, campaign_id, token_id=None):
+    """Helper: mints a burn token to user, approves factory, and burns it."""
+    env.burn_token.mint(
+        to_=user.address, amount=sp.nat(1), _sender=env.admin
+    )
+    if token_id is None:
+        token_id = sp.nat(0)
+    env.burn_token.update_operators(
+        [
+            sp.variant.add_operator(
+                sp.record(
+                    owner=user.address,
+                    operator=env.factory.address,
+                    token_id=token_id,
+                )
+            )
+        ],
+        _sender=user,
+    )
+    env.factory.burn(
+        sp.record(campaign_id=campaign_id, token_id=token_id),
+        _sender=user,
+    )
 
 
 # ================================================================
@@ -143,12 +161,9 @@ def test_create_campaign():
 
     scenario.h1("Campaign creation flow")
 
-    # Mint 10 reward tokens to creator (token_id = 0)
     env.reward_token.mint(
         to_=env.creator.address, amount=sp.nat(10), _sender=env.admin
     )
-
-    # Creator approves factory as operator
     env.reward_token.update_operators(
         [
             sp.variant.add_operator(
@@ -161,8 +176,6 @@ def test_create_campaign():
         ],
         _sender=env.creator,
     )
-
-    # Step 1: create_campaign
     env.factory.create_campaign(
         sp.record(
             burn_token_contract=env.burn_token.address,
@@ -179,22 +192,15 @@ def test_create_campaign():
         _sender=env.creator,
     )
 
-    # Verify pending campaign exists
     scenario.verify(env.factory.data.pending_campaigns.contains(env.creator.address))
 
-    # Step 2: deposit_reward (activates campaign)
     env.factory.deposit_reward(sp.nat(10), _sender=env.creator)
 
-    # Verify campaign created
     scenario.verify(env.factory.data.next_campaign_id == sp.nat(1))
     scenario.verify(env.factory.data.campaigns.contains(sp.nat(0)))
-
-    # Verify pending removed
     scenario.verify(
         ~env.factory.data.pending_campaigns.contains(env.creator.address)
     )
-
-    # Verify reward tokens transferred to factory
     scenario.verify(
         env.reward_token.data.ledger[(env.factory.address, sp.nat(0))]
         == sp.nat(10)
@@ -217,7 +223,6 @@ def test_create_campaign_with_fee():
 
     scenario.h1("Campaign creation with platform fee")
 
-    # Fails without fee
     env.factory.create_campaign(
         sp.record(
             burn_token_contract=env.burn_token.address,
@@ -237,7 +242,6 @@ def test_create_campaign_with_fee():
         _exception="INSUFFICIENT_FEE",
     )
 
-    # Succeeds with fee
     env.factory.create_campaign(
         sp.record(
             burn_token_contract=env.burn_token.address,
@@ -270,7 +274,6 @@ def test_create_campaign_validations():
 
     scenario.h1("Campaign creation validations")
 
-    # burn_amount = 0 fails
     env.factory.create_campaign(
         sp.record(
             burn_token_contract=env.burn_token.address,
@@ -279,17 +282,14 @@ def test_create_campaign_validations():
             reward_token_contract=env.reward_token.address,
             reward_token_id=sp.nat(0),
             reward_amount=sp.nat(1),
-            start_time=None,
-            end_time=None,
-            total_max=sp.nat(0),
-            per_address_max=sp.nat(0),
+            start_time=None, end_time=None,
+            total_max=sp.nat(0), per_address_max=sp.nat(0),
         ),
         _sender=env.creator,
         _valid=False,
         _exception="BURN_AMOUNT_ZERO",
     )
 
-    # reward_amount = 0 fails
     env.factory.create_campaign(
         sp.record(
             burn_token_contract=env.burn_token.address,
@@ -298,17 +298,14 @@ def test_create_campaign_validations():
             reward_token_contract=env.reward_token.address,
             reward_token_id=sp.nat(0),
             reward_amount=sp.nat(0),
-            start_time=None,
-            end_time=None,
-            total_max=sp.nat(0),
-            per_address_max=sp.nat(0),
+            start_time=None, end_time=None,
+            total_max=sp.nat(0), per_address_max=sp.nat(0),
         ),
         _sender=env.creator,
         _valid=False,
         _exception="REWARD_AMOUNT_ZERO",
     )
 
-    # Invalid time window (start > end)
     env.factory.create_campaign(
         sp.record(
             burn_token_contract=env.burn_token.address,
@@ -319,8 +316,7 @@ def test_create_campaign_validations():
             reward_amount=sp.nat(1),
             start_time=sp.Some(sp.timestamp(200)),
             end_time=sp.Some(sp.timestamp(100)),
-            total_max=sp.nat(0),
-            per_address_max=sp.nat(0),
+            total_max=sp.nat(0), per_address_max=sp.nat(0),
         ),
         _sender=env.creator,
         _valid=False,
@@ -340,16 +336,12 @@ def test_burn_flow():
 
     scenario.h1("Burn flow")
 
-    # Create campaign
-    reward_token_id = create_campaign_and_deposit(scenario, env)
+    create_campaign_and_deposit(scenario, env)
 
-    # Mint a burn token to user1 (token_id = 0)
     env.burn_token.mint(
         to_=env.user1.address, amount=sp.nat(1), _sender=env.admin
     )
     burn_token_id = sp.nat(0)
-
-    # User1 approves factory as operator for burn token
     env.burn_token.update_operators(
         [
             sp.variant.add_operator(
@@ -362,14 +354,11 @@ def test_burn_flow():
         ],
         _sender=env.user1,
     )
-
-    # User1 burns token
     env.factory.burn(
         sp.record(campaign_id=sp.nat(0), token_id=burn_token_id),
         _sender=env.user1,
     )
 
-    # Verify: user1 has 1 redeem credit
     scenario.verify(
         env.factory.get_redeem_credits(
             sp.record(campaign_id=sp.nat(0), address=env.user1.address)
@@ -377,14 +366,11 @@ def test_burn_flow():
         == sp.nat(1)
     )
 
-    # Verify: burn token transferred to burn address
     burn_address = sp.address("tz1burnburnburnburnburnburnburjAYjjX")
     scenario.verify(
         env.burn_token.data.ledger[(burn_address, burn_token_id)]
         == sp.nat(1)
     )
-
-    # Verify: user1 no longer has the burn token
     scenario.verify(
         env.burn_token.data.ledger[(env.user1.address, burn_token_id)]
         == sp.nat(0)
@@ -403,46 +389,18 @@ def test_redeem_flow():
 
     scenario.h1("Redeem flow")
 
-    # Create campaign with 10 rewards
     reward_token_id = create_campaign_and_deposit(scenario, env)
+    mint_and_burn(scenario, env, env.user1, sp.nat(0))
 
-    # Mint and burn a token for user1
-    env.burn_token.mint(
-        to_=env.user1.address, amount=sp.nat(1), _sender=env.admin
-    )
-    burn_token_id = sp.nat(0)
-    env.burn_token.update_operators(
-        [
-            sp.variant.add_operator(
-                sp.record(
-                    owner=env.user1.address,
-                    operator=env.factory.address,
-                    token_id=burn_token_id,
-                )
-            )
-        ],
-        _sender=env.user1,
-    )
-    env.factory.burn(
-        sp.record(campaign_id=sp.nat(0), token_id=burn_token_id),
-        _sender=env.user1,
-    )
-
-    # User1 redeems
     env.factory.redeem(sp.nat(0), _sender=env.user1)
 
-    # Verify: user1 received reward token
     scenario.verify(
         env.reward_token.data.ledger[(env.user1.address, reward_token_id)]
         == sp.nat(1)
     )
-
-    # Verify: reward_balance decreased
     campaign = env.factory.get_campaign(sp.nat(0))
     scenario.verify(campaign.reward_balance == sp.nat(9))
     scenario.verify(campaign.total_redeems == sp.nat(1))
-
-    # Verify: credit consumed
     scenario.verify(
         env.factory.get_redeem_credits(
             sp.record(campaign_id=sp.nat(0), address=env.user1.address)
@@ -463,25 +421,18 @@ def test_end_to_end():
 
     scenario.h1("End-to-end flow")
 
-    # --- Create campaign ---
     reward_token_id = create_campaign_and_deposit(
         scenario, env, reward_supply=sp.nat(5)
     )
 
-    # --- User1 burns and redeems ---
+    # User1 burns and redeems
     env.burn_token.mint(
         to_=env.user1.address, amount=sp.nat(1), _sender=env.admin
     )
     env.burn_token.update_operators(
-        [
-            sp.variant.add_operator(
-                sp.record(
-                    owner=env.user1.address,
-                    operator=env.factory.address,
-                    token_id=sp.nat(0),
-                )
-            )
-        ],
+        [sp.variant.add_operator(sp.record(
+            owner=env.user1.address, operator=env.factory.address, token_id=sp.nat(0),
+        ))],
         _sender=env.user1,
     )
     env.factory.burn(
@@ -490,20 +441,14 @@ def test_end_to_end():
     )
     env.factory.redeem(sp.nat(0), _sender=env.user1)
 
-    # --- User2 burns and redeems ---
+    # User2 burns and redeems
     env.burn_token.mint(
         to_=env.user2.address, amount=sp.nat(1), _sender=env.admin
     )
     env.burn_token.update_operators(
-        [
-            sp.variant.add_operator(
-                sp.record(
-                    owner=env.user2.address,
-                    operator=env.factory.address,
-                    token_id=sp.nat(1),
-                )
-            )
-        ],
+        [sp.variant.add_operator(sp.record(
+            owner=env.user2.address, operator=env.factory.address, token_id=sp.nat(1),
+        ))],
         _sender=env.user2,
     )
     env.factory.burn(
@@ -512,7 +457,6 @@ def test_end_to_end():
     )
     env.factory.redeem(sp.nat(0), _sender=env.user2)
 
-    # Verify final state
     scenario.verify(
         env.reward_token.data.ledger[(env.user1.address, reward_token_id)]
         == sp.nat(1)
@@ -537,15 +481,11 @@ def test_redeem_without_credit_fails():
     env = setup_test_env(scenario)
 
     scenario.h1("Redeem without credit fails")
-
     create_campaign_and_deposit(scenario, env)
 
-    # User1 tries to redeem without burning
     env.factory.redeem(
-        sp.nat(0),
-        _sender=env.user1,
-        _valid=False,
-        _exception="NO_REDEEM_CREDIT",
+        sp.nat(0), _sender=env.user1,
+        _valid=False, _exception="NO_REDEEM_CREDIT",
     )
 
 
@@ -561,54 +501,25 @@ def test_redeem_exhausted_rewards():
 
     scenario.h1("Redeem with exhausted rewards")
 
-    # Create campaign with only 1 reward
-    reward_token_id = create_campaign_and_deposit(
-        scenario, env, reward_supply=sp.nat(1)
-    )
-
-    # User1 burns and redeems (uses the last reward)
-    env.burn_token.mint(
-        to_=env.user1.address, amount=sp.nat(1), _sender=env.admin
-    )
-    env.burn_token.update_operators(
-        [
-            sp.variant.add_operator(
-                sp.record(
-                    owner=env.user1.address,
-                    operator=env.factory.address,
-                    token_id=sp.nat(0),
-                )
-            )
-        ],
-        _sender=env.user1,
-    )
-    env.factory.burn(
-        sp.record(campaign_id=sp.nat(0), token_id=sp.nat(0)),
-        _sender=env.user1,
-    )
+    create_campaign_and_deposit(scenario, env, reward_supply=sp.nat(1))
+    mint_and_burn(scenario, env, env.user1, sp.nat(0))
     env.factory.redeem(sp.nat(0), _sender=env.user1)
 
-    # User2 burns — should fail because no reward available
+    # User2 tries to burn — no reward available
     env.burn_token.mint(
         to_=env.user2.address, amount=sp.nat(1), _sender=env.admin
     )
     env.burn_token.update_operators(
-        [
-            sp.variant.add_operator(
-                sp.record(
-                    owner=env.user2.address,
-                    operator=env.factory.address,
-                    token_id=sp.nat(1),
-                )
-            )
-        ],
+        [sp.variant.add_operator(sp.record(
+            owner=env.user2.address, operator=env.factory.address, token_id=sp.nat(1),
+        ))],
         _sender=env.user2,
     )
     env.factory.burn(
         sp.record(campaign_id=sp.nat(0), token_id=sp.nat(1)),
         _sender=env.user2,
         _valid=False,
-        _exception="NO_REWARD_AVAILABLE",
+        _exception="CAMPAIGN_CLOSED",
     )
 
 
@@ -624,25 +535,16 @@ def test_total_max_limit():
 
     scenario.h1("Total max limit")
 
-    # Campaign with total_max=1 but 10 rewards
-    reward_token_id = create_campaign_and_deposit(
+    create_campaign_and_deposit(
         scenario, env, reward_supply=sp.nat(10), total_max=sp.nat(1)
     )
 
-    # User1 burns and redeems
-    env.burn_token.mint(
-        to_=env.user1.address, amount=sp.nat(1), _sender=env.admin
-    )
+    # User1 burns and redeems (uses the one slot)
+    env.burn_token.mint(to_=env.user1.address, amount=sp.nat(1), _sender=env.admin)
     env.burn_token.update_operators(
-        [
-            sp.variant.add_operator(
-                sp.record(
-                    owner=env.user1.address,
-                    operator=env.factory.address,
-                    token_id=sp.nat(0),
-                )
-            )
-        ],
+        [sp.variant.add_operator(sp.record(
+            owner=env.user1.address, operator=env.factory.address, token_id=sp.nat(0),
+        ))],
         _sender=env.user1,
     )
     env.factory.burn(
@@ -652,19 +554,11 @@ def test_total_max_limit():
     env.factory.redeem(sp.nat(0), _sender=env.user1)
 
     # User2 burns and tries to redeem — total_max reached
-    env.burn_token.mint(
-        to_=env.user2.address, amount=sp.nat(1), _sender=env.admin
-    )
+    env.burn_token.mint(to_=env.user2.address, amount=sp.nat(1), _sender=env.admin)
     env.burn_token.update_operators(
-        [
-            sp.variant.add_operator(
-                sp.record(
-                    owner=env.user2.address,
-                    operator=env.factory.address,
-                    token_id=sp.nat(1),
-                )
-            )
-        ],
+        [sp.variant.add_operator(sp.record(
+            owner=env.user2.address, operator=env.factory.address, token_id=sp.nat(1),
+        ))],
         _sender=env.user2,
     )
     env.factory.burn(
@@ -672,10 +566,8 @@ def test_total_max_limit():
         _sender=env.user2,
     )
     env.factory.redeem(
-        sp.nat(0),
-        _sender=env.user2,
-        _valid=False,
-        _exception="TOTAL_MAX_REACHED",
+        sp.nat(0), _sender=env.user2,
+        _valid=False, _exception="TOTAL_MAX_REACHED",
     )
 
 
@@ -691,25 +583,15 @@ def test_per_address_max_limit():
 
     scenario.h1("Per address max limit")
 
-    # Campaign with per_address_max=1
-    reward_token_id = create_campaign_and_deposit(
+    create_campaign_and_deposit(
         scenario, env, reward_supply=sp.nat(10), per_address_max=sp.nat(1)
     )
 
-    # User1 burns and redeems (first time — ok)
-    env.burn_token.mint(
-        to_=env.user1.address, amount=sp.nat(1), _sender=env.admin
-    )
+    env.burn_token.mint(to_=env.user1.address, amount=sp.nat(1), _sender=env.admin)
     env.burn_token.update_operators(
-        [
-            sp.variant.add_operator(
-                sp.record(
-                    owner=env.user1.address,
-                    operator=env.factory.address,
-                    token_id=sp.nat(0),
-                )
-            )
-        ],
+        [sp.variant.add_operator(sp.record(
+            owner=env.user1.address, operator=env.factory.address, token_id=sp.nat(0),
+        ))],
         _sender=env.user1,
     )
     env.factory.burn(
@@ -718,20 +600,12 @@ def test_per_address_max_limit():
     )
     env.factory.redeem(sp.nat(0), _sender=env.user1)
 
-    # User1 burns again and tries second redeem — per_address_max reached
-    env.burn_token.mint(
-        to_=env.user1.address, amount=sp.nat(1), _sender=env.admin
-    )
+    # Second burn + redeem by same user — fails
+    env.burn_token.mint(to_=env.user1.address, amount=sp.nat(1), _sender=env.admin)
     env.burn_token.update_operators(
-        [
-            sp.variant.add_operator(
-                sp.record(
-                    owner=env.user1.address,
-                    operator=env.factory.address,
-                    token_id=sp.nat(1),
-                )
-            )
-        ],
+        [sp.variant.add_operator(sp.record(
+            owner=env.user1.address, operator=env.factory.address, token_id=sp.nat(1),
+        ))],
         _sender=env.user1,
     )
     env.factory.burn(
@@ -739,10 +613,8 @@ def test_per_address_max_limit():
         _sender=env.user1,
     )
     env.factory.redeem(
-        sp.nat(0),
-        _sender=env.user1,
-        _valid=False,
-        _exception="PER_ADDRESS_MAX_REACHED",
+        sp.nat(0), _sender=env.user1,
+        _valid=False, _exception="PER_ADDRESS_MAX_REACHED",
     )
 
 
@@ -758,20 +630,11 @@ def test_time_window():
 
     scenario.h1("Time window validation")
 
-    # Create campaign with start_time=100, end_time=200
-    env.reward_token.mint(
-        to_=env.creator.address, amount=sp.nat(10), _sender=env.admin
-    )
+    env.reward_token.mint(to_=env.creator.address, amount=sp.nat(10), _sender=env.admin)
     env.reward_token.update_operators(
-        [
-            sp.variant.add_operator(
-                sp.record(
-                    owner=env.creator.address,
-                    operator=env.factory.address,
-                    token_id=sp.nat(0),
-                )
-            )
-        ],
+        [sp.variant.add_operator(sp.record(
+            owner=env.creator.address, operator=env.factory.address, token_id=sp.nat(0),
+        ))],
         _sender=env.creator,
     )
     env.factory.create_campaign(
@@ -791,52 +654,35 @@ def test_time_window():
     )
     env.factory.deposit_reward(sp.nat(10), _sender=env.creator)
 
-    # Mint burn token for user1
-    env.burn_token.mint(
-        to_=env.user1.address, amount=sp.nat(1), _sender=env.admin
-    )
+    env.burn_token.mint(to_=env.user1.address, amount=sp.nat(1), _sender=env.admin)
     env.burn_token.update_operators(
-        [
-            sp.variant.add_operator(
-                sp.record(
-                    owner=env.user1.address,
-                    operator=env.factory.address,
-                    token_id=sp.nat(0),
-                )
-            )
-        ],
+        [sp.variant.add_operator(sp.record(
+            owner=env.user1.address, operator=env.factory.address, token_id=sp.nat(0),
+        ))],
         _sender=env.user1,
     )
 
-    # Burn BEFORE start_time fails
+    # Before start_time
     env.factory.burn(
         sp.record(campaign_id=sp.nat(0), token_id=sp.nat(0)),
-        _sender=env.user1,
-        _now=sp.timestamp(50),
-        _valid=False,
-        _exception="CAMPAIGN_NOT_STARTED",
+        _sender=env.user1, _now=sp.timestamp(50),
+        _valid=False, _exception="CAMPAIGN_NOT_STARTED",
     )
 
-    # Burn AFTER end_time fails
+    # After end_time
     env.factory.burn(
         sp.record(campaign_id=sp.nat(0), token_id=sp.nat(0)),
-        _sender=env.user1,
-        _now=sp.timestamp(250),
-        _valid=False,
-        _exception="CAMPAIGN_ENDED",
+        _sender=env.user1, _now=sp.timestamp(250),
+        _valid=False, _exception="CAMPAIGN_ENDED",
     )
 
-    # Burn WITHIN time window succeeds
+    # Within window
     env.factory.burn(
         sp.record(campaign_id=sp.nat(0), token_id=sp.nat(0)),
-        _sender=env.user1,
-        _now=sp.timestamp(150),
+        _sender=env.user1, _now=sp.timestamp(150),
     )
-
-    # Redeem WITHIN time window succeeds
     env.factory.redeem(sp.nat(0), _sender=env.user1, _now=sp.timestamp(150))
 
-    # Verify success
     scenario.verify(
         env.factory.get_redeem_credits(
             sp.record(campaign_id=sp.nat(0), address=env.user1.address)
@@ -857,20 +703,11 @@ def test_specific_token_ids():
 
     scenario.h1("Specific token IDs")
 
-    # Create campaign accepting only token_id 0 and 1
-    env.reward_token.mint(
-        to_=env.creator.address, amount=sp.nat(10), _sender=env.admin
-    )
+    env.reward_token.mint(to_=env.creator.address, amount=sp.nat(10), _sender=env.admin)
     env.reward_token.update_operators(
-        [
-            sp.variant.add_operator(
-                sp.record(
-                    owner=env.creator.address,
-                    operator=env.factory.address,
-                    token_id=sp.nat(0),
-                )
-            )
-        ],
+        [sp.variant.add_operator(sp.record(
+            owner=env.creator.address, operator=env.factory.address, token_id=sp.nat(0),
+        ))],
         _sender=env.creator,
     )
     env.factory.create_campaign(
@@ -881,58 +718,34 @@ def test_specific_token_ids():
             reward_token_contract=env.reward_token.address,
             reward_token_id=sp.nat(0),
             reward_amount=sp.nat(1),
-            start_time=None,
-            end_time=None,
-            total_max=sp.nat(0),
-            per_address_max=sp.nat(0),
+            start_time=None, end_time=None,
+            total_max=sp.nat(0), per_address_max=sp.nat(0),
         ),
         _sender=env.creator,
     )
     env.factory.deposit_reward(sp.nat(10), _sender=env.creator)
 
-    # Mint token_id=2 to user1 (not accepted)
-    env.burn_token.mint(
-        to_=env.user1.address, amount=sp.nat(1), _sender=env.admin
-    )
-    env.burn_token.mint(
-        to_=env.user1.address, amount=sp.nat(1), _sender=env.admin
-    )
-    env.burn_token.mint(
-        to_=env.user1.address, amount=sp.nat(1), _sender=env.admin
-    )
+    env.burn_token.mint(to_=env.user1.address, amount=sp.nat(1), _sender=env.admin)
+    env.burn_token.mint(to_=env.user1.address, amount=sp.nat(1), _sender=env.admin)
+    env.burn_token.mint(to_=env.user1.address, amount=sp.nat(1), _sender=env.admin)
 
     env.burn_token.update_operators(
-        [
-            sp.variant.add_operator(
-                sp.record(
-                    owner=env.user1.address,
-                    operator=env.factory.address,
-                    token_id=sp.nat(2),
-                )
-            )
-        ],
+        [sp.variant.add_operator(sp.record(
+            owner=env.user1.address, operator=env.factory.address, token_id=sp.nat(2),
+        ))],
         _sender=env.user1,
     )
 
-    # Burn token_id=2 fails (not in accepted list)
     env.factory.burn(
         sp.record(campaign_id=sp.nat(0), token_id=sp.nat(2)),
         _sender=env.user1,
-        _valid=False,
-        _exception="TOKEN_ID_NOT_ACCEPTED",
+        _valid=False, _exception="TOKEN_ID_NOT_ACCEPTED",
     )
 
-    # Burn token_id=0 succeeds
     env.burn_token.update_operators(
-        [
-            sp.variant.add_operator(
-                sp.record(
-                    owner=env.user1.address,
-                    operator=env.factory.address,
-                    token_id=sp.nat(0),
-                )
-            )
-        ],
+        [sp.variant.add_operator(sp.record(
+            owner=env.user1.address, operator=env.factory.address, token_id=sp.nat(0),
+        ))],
         _sender=env.user1,
     )
     env.factory.burn(
@@ -960,20 +773,14 @@ def test_nonexistent_campaign():
 
     scenario.h1("Nonexistent campaign")
 
-    # Burn on nonexistent campaign
     env.factory.burn(
         sp.record(campaign_id=sp.nat(99), token_id=sp.nat(0)),
         _sender=env.user1,
-        _valid=False,
-        _exception="CAMPAIGN_NOT_FOUND",
+        _valid=False, _exception="CAMPAIGN_NOT_FOUND",
     )
-
-    # Redeem on nonexistent campaign
     env.factory.redeem(
-        sp.nat(99),
-        _sender=env.user1,
-        _valid=False,
-        _exception="CAMPAIGN_NOT_FOUND",
+        sp.nat(99), _sender=env.user1,
+        _valid=False, _exception="CAMPAIGN_NOT_FOUND",
     )
 
 
@@ -990,10 +797,8 @@ def test_deposit_without_pending():
     scenario.h1("Deposit without pending campaign")
 
     env.factory.deposit_reward(
-        sp.nat(10),
-        _sender=env.creator,
-        _valid=False,
-        _exception="NO_PENDING_CAMPAIGN",
+        sp.nat(10), _sender=env.creator,
+        _valid=False, _exception="NO_PENDING_CAMPAIGN",
     )
 
 
@@ -1009,22 +814,17 @@ def test_views():
 
     scenario.h1("Views")
 
-    # get_next_campaign_id
     scenario.verify(env.factory.get_next_campaign_id() == sp.nat(0))
 
-    # Create a campaign
     create_campaign_and_deposit(scenario, env, reward_supply=sp.nat(5))
 
-    # get_next_campaign_id after creation
     scenario.verify(env.factory.get_next_campaign_id() == sp.nat(1))
 
-    # get_campaign
     campaign = env.factory.get_campaign(sp.nat(0))
     scenario.verify(campaign.creator == env.creator.address)
     scenario.verify(campaign.reward_balance == sp.nat(5))
     scenario.verify(campaign.burn_amount == sp.nat(1))
 
-    # get_redeem_credits (no credits yet)
     scenario.verify(
         env.factory.get_redeem_credits(
             sp.record(campaign_id=sp.nat(0), address=env.user1.address)
@@ -1032,7 +832,6 @@ def test_views():
         == sp.nat(0)
     )
 
-    # get_campaign for nonexistent fails
     scenario.verify(
         sp.is_failing(env.factory.get_campaign(sp.nat(99)))
     )
@@ -1050,17 +849,14 @@ def test_multiple_campaigns():
 
     scenario.h1("Multiple campaigns")
 
-    # Campaign 0
     create_campaign_and_deposit(scenario, env, reward_supply=sp.nat(5))
 
-    # Campaign 1 (different reward token, token_id=1 from second mint)
     reward_token_id_1 = sp.nat(1)
     create_campaign_and_deposit(
         scenario, env, reward_supply=sp.nat(3),
         reward_token_id=reward_token_id_1,
     )
 
-    # Verify both campaigns exist
     scenario.verify(env.factory.data.next_campaign_id == sp.nat(2))
     scenario.verify(env.factory.data.campaigns.contains(sp.nat(0)))
     scenario.verify(env.factory.data.campaigns.contains(sp.nat(1)))
@@ -1069,3 +865,407 @@ def test_multiple_campaigns():
     campaign1 = env.factory.get_campaign(sp.nat(1))
     scenario.verify(campaign0.reward_balance == sp.nat(5))
     scenario.verify(campaign1.reward_balance == sp.nat(3))
+
+
+# ================================================================
+# Test 17: Withdraw Mode 0 — to creator (early close)
+# ================================================================
+
+@sp.add_test()
+def test_withdraw_to_creator_early():
+    """Test: Creator closes campaign early and gets tokens back."""
+    scenario = sp.test_scenario("test_withdraw_to_creator_early")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Withdraw mode 0: to_creator (early close)")
+
+    create_campaign_and_deposit(
+        scenario, env, reward_supply=sp.nat(10),
+        end_time=sp.Some(sp.timestamp(1000)),
+    )
+
+    # Creator closes early at time=50
+    env.factory.withdraw(
+        sp.record(campaign_id=sp.nat(0), mode=sp.nat(0)),
+        _sender=env.creator, _now=sp.timestamp(50),
+    )
+
+    campaign = env.factory.get_campaign(sp.nat(0))
+    scenario.verify(campaign.reward_balance == sp.nat(0))
+
+    scenario.verify(
+        env.reward_token.data.ledger[(env.creator.address, sp.nat(0))]
+        == sp.nat(10)
+    )
+
+
+# ================================================================
+# Test 18: Withdraw Mode 0 — to creator (during grace period)
+# ================================================================
+
+@sp.add_test()
+def test_withdraw_to_creator_grace():
+    """Test: Creator withdraws during grace period after natural end."""
+    scenario = sp.test_scenario("test_withdraw_to_creator_grace")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Withdraw mode 0: to_creator (grace period)")
+
+    create_campaign_and_deposit(
+        scenario, env, reward_supply=sp.nat(10),
+        end_time=sp.Some(sp.timestamp(200)),
+    )
+
+    # After end_time but within grace period
+    env.factory.withdraw(
+        sp.record(campaign_id=sp.nat(0), mode=sp.nat(0)),
+        _sender=env.creator, _now=sp.timestamp(300),
+    )
+
+    campaign = env.factory.get_campaign(sp.nat(0))
+    scenario.verify(campaign.reward_balance == sp.nat(0))
+    scenario.verify(
+        env.reward_token.data.ledger[(env.creator.address, sp.nat(0))]
+        == sp.nat(10)
+    )
+
+
+# ================================================================
+# Test 19: Withdraw Mode 1 — to community wallet
+# ================================================================
+
+@sp.add_test()
+def test_withdraw_to_community():
+    """Test: Creator sends remaining tokens to community wallet."""
+    scenario = sp.test_scenario("test_withdraw_to_community")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Withdraw mode 1: to_community")
+
+    create_campaign_and_deposit(scenario, env, reward_supply=sp.nat(10))
+
+    env.factory.withdraw(
+        sp.record(campaign_id=sp.nat(0), mode=sp.nat(1)),
+        _sender=env.creator,
+    )
+
+    scenario.verify(
+        env.reward_token.data.ledger[(env.community.address, sp.nat(0))]
+        == sp.nat(10)
+    )
+    campaign = env.factory.get_campaign(sp.nat(0))
+    scenario.verify(campaign.reward_balance == sp.nat(0))
+
+
+# ================================================================
+# Test 20: Withdraw Mode 2 — burn remaining
+# ================================================================
+
+@sp.add_test()
+def test_withdraw_burn_remaining():
+    """Test: Creator burns remaining tokens."""
+    scenario = sp.test_scenario("test_withdraw_burn_remaining")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Withdraw mode 2: burn_remaining")
+
+    create_campaign_and_deposit(scenario, env, reward_supply=sp.nat(10))
+
+    env.factory.withdraw(
+        sp.record(campaign_id=sp.nat(0), mode=sp.nat(2)),
+        _sender=env.creator,
+    )
+
+    burn_address = sp.address("tz1burnburnburnburnburnburnburjAYjjX")
+    scenario.verify(
+        env.reward_token.data.ledger[(burn_address, sp.nat(0))]
+        == sp.nat(10)
+    )
+    campaign = env.factory.get_campaign(sp.nat(0))
+    scenario.verify(campaign.reward_balance == sp.nat(0))
+
+
+# ================================================================
+# Test 21: Withdraw — only creator can call
+# ================================================================
+
+@sp.add_test()
+def test_withdraw_only_creator():
+    """Test: Only campaign creator can withdraw."""
+    scenario = sp.test_scenario("test_withdraw_only_creator")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Withdraw — only creator")
+
+    create_campaign_and_deposit(scenario, env, reward_supply=sp.nat(10))
+
+    env.factory.withdraw(
+        sp.record(campaign_id=sp.nat(0), mode=sp.nat(0)),
+        _sender=env.user1,
+        _valid=False, _exception="NOT_CREATOR",
+    )
+
+    env.factory.withdraw(
+        sp.record(campaign_id=sp.nat(0), mode=sp.nat(0)),
+        _sender=env.creator,
+    )
+
+
+# ================================================================
+# Test 22: Withdraw — double withdraw fails
+# ================================================================
+
+@sp.add_test()
+def test_withdraw_double_fails():
+    """Test: Second withdraw fails because campaign is already closed."""
+    scenario = sp.test_scenario("test_withdraw_double_fails")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Double withdraw fails")
+
+    create_campaign_and_deposit(scenario, env, reward_supply=sp.nat(10))
+
+    env.factory.withdraw(
+        sp.record(campaign_id=sp.nat(0), mode=sp.nat(0)),
+        _sender=env.creator,
+    )
+
+    env.factory.withdraw(
+        sp.record(campaign_id=sp.nat(0), mode=sp.nat(0)),
+        _sender=env.creator,
+        _valid=False, _exception="CAMPAIGN_ALREADY_CLOSED",
+    )
+
+
+# ================================================================
+# Test 23: Withdraw — invalid mode fails
+# ================================================================
+
+@sp.add_test()
+def test_withdraw_invalid_mode():
+    """Test: Withdraw with invalid mode fails."""
+    scenario = sp.test_scenario("test_withdraw_invalid_mode")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Withdraw invalid mode")
+
+    create_campaign_and_deposit(scenario, env, reward_supply=sp.nat(10))
+
+    env.factory.withdraw(
+        sp.record(campaign_id=sp.nat(0), mode=sp.nat(99)),
+        _sender=env.creator,
+        _valid=False, _exception="INVALID_MODE",
+    )
+
+
+# ================================================================
+# Test 24: Burn after withdraw (early close) is blocked
+# ================================================================
+
+@sp.add_test()
+def test_burn_after_close():
+    """Test: Burn is blocked after creator closes campaign."""
+    scenario = sp.test_scenario("test_burn_after_close")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Burn after close is blocked")
+
+    create_campaign_and_deposit(
+        scenario, env, reward_supply=sp.nat(10),
+        end_time=sp.Some(sp.timestamp(1000)),
+    )
+
+    env.factory.withdraw(
+        sp.record(campaign_id=sp.nat(0), mode=sp.nat(0)),
+        _sender=env.creator, _now=sp.timestamp(50),
+    )
+
+    env.burn_token.mint(to_=env.user1.address, amount=sp.nat(1), _sender=env.admin)
+    env.burn_token.update_operators(
+        [sp.variant.add_operator(sp.record(
+            owner=env.user1.address, operator=env.factory.address, token_id=sp.nat(0),
+        ))],
+        _sender=env.user1,
+    )
+    env.factory.burn(
+        sp.record(campaign_id=sp.nat(0), token_id=sp.nat(0)),
+        _sender=env.user1, _now=sp.timestamp(100),
+        _valid=False, _exception="CAMPAIGN_CLOSED",
+    )
+
+
+# ================================================================
+# Test 25: Claim expired — 3 days after natural end
+# ================================================================
+
+@sp.add_test()
+def test_claim_expired():
+    """Test: Anyone can claim expired rewards to community wallet after 3 days."""
+    scenario = sp.test_scenario("test_claim_expired")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Claim expired")
+
+    # Campaign ends at timestamp 200
+    create_campaign_and_deposit(
+        scenario, env, reward_supply=sp.nat(10),
+        end_time=sp.Some(sp.timestamp(200)),
+    )
+
+    # Before grace period ends (200 + 259200 - 1 = 459199)
+    env.factory.claim_expired(
+        sp.nat(0), _sender=env.user1, _now=sp.timestamp(459199),
+        _valid=False, _exception="GRACE_PERIOD_NOT_ELAPSED",
+    )
+
+    # At exactly 3 days after end (200 + 259200 = 459200)
+    env.factory.claim_expired(
+        sp.nat(0), _sender=env.user1, _now=sp.timestamp(459200),
+    )
+
+    scenario.verify(
+        env.reward_token.data.ledger[(env.community.address, sp.nat(0))]
+        == sp.nat(10)
+    )
+    campaign = env.factory.get_campaign(sp.nat(0))
+    scenario.verify(campaign.reward_balance == sp.nat(0))
+
+
+# ================================================================
+# Test 26: Claim expired — no end_time defined
+# ================================================================
+
+@sp.add_test()
+def test_claim_expired_no_end_time():
+    """Test: Claim expired fails if campaign has no end_time."""
+    scenario = sp.test_scenario("test_claim_expired_no_end_time")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Claim expired — no end time")
+
+    create_campaign_and_deposit(scenario, env, reward_supply=sp.nat(10))
+
+    env.factory.claim_expired(
+        sp.nat(0), _sender=env.user1, _now=sp.timestamp(999999999),
+        _valid=False, _exception="NO_END_TIME_DEFINED",
+    )
+
+
+# ================================================================
+# Test 27: Claim expired — already closed by creator
+# ================================================================
+
+@sp.add_test()
+def test_claim_expired_already_closed():
+    """Test: Claim expired fails if creator already withdrew."""
+    scenario = sp.test_scenario("test_claim_expired_already_closed")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Claim expired — already closed")
+
+    create_campaign_and_deposit(
+        scenario, env, reward_supply=sp.nat(10),
+        end_time=sp.Some(sp.timestamp(200)),
+    )
+
+    # Creator withdraws during grace period
+    env.factory.withdraw(
+        sp.record(campaign_id=sp.nat(0), mode=sp.nat(0)),
+        _sender=env.creator, _now=sp.timestamp(300),
+    )
+
+    # claim_expired fails because campaign is already closed
+    env.factory.claim_expired(
+        sp.nat(0), _sender=env.user1, _now=sp.timestamp(459200),
+        _valid=False, _exception="CAMPAIGN_ALREADY_CLOSED",
+    )
+
+
+# ================================================================
+# Test 28: Set Community Wallet
+# ================================================================
+
+@sp.add_test()
+def test_set_community_wallet():
+    """Test: Admin can change community wallet; non-admin cannot."""
+    scenario = sp.test_scenario("test_set_community_wallet")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Set community wallet")
+
+    new_wallet = sp.test_account("new_community")
+
+    env.factory.set_community_wallet(
+        new_wallet.address, _sender=env.creator,
+        _valid=False, _exception="NOT_ADMIN",
+    )
+
+    env.factory.set_community_wallet(
+        new_wallet.address, _sender=env.admin,
+    )
+    scenario.verify(env.factory.data.community_wallet == new_wallet.address)
+
+
+# ================================================================
+# Test 29: Auto-close when all tokens are redeemed
+# ================================================================
+
+@sp.add_test()
+def test_auto_close_on_exhaust():
+    """Test: Campaign auto-closes when all reward tokens are redeemed."""
+    scenario = sp.test_scenario("test_auto_close_on_exhaust")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Auto-close on token exhaustion")
+
+    # Campaign with exactly 1 reward
+    create_campaign_and_deposit(scenario, env, reward_supply=sp.nat(1))
+
+    mint_and_burn(scenario, env, env.user1, sp.nat(0))
+    env.factory.redeem(sp.nat(0), _sender=env.user1)
+
+    # Verify: campaign is now closed (ended_at is set)
+    campaign = env.factory.get_campaign(sp.nat(0))
+    scenario.verify(campaign.reward_balance == sp.nat(0))
+
+    # Burn should fail — campaign is closed
+    env.burn_token.mint(to_=env.user2.address, amount=sp.nat(1), _sender=env.admin)
+    env.burn_token.update_operators(
+        [sp.variant.add_operator(sp.record(
+            owner=env.user2.address, operator=env.factory.address, token_id=sp.nat(1),
+        ))],
+        _sender=env.user2,
+    )
+    env.factory.burn(
+        sp.record(campaign_id=sp.nat(0), token_id=sp.nat(1)),
+        _sender=env.user2,
+        _valid=False, _exception="CAMPAIGN_CLOSED",
+    )
+
+
+# ================================================================
+# Test 30: Withdraw on campaign without end_time (early close)
+# ================================================================
+
+@sp.add_test()
+def test_withdraw_no_end_time():
+    """Test: Creator can early-close campaign without end_time."""
+    scenario = sp.test_scenario("test_withdraw_no_end_time")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Withdraw — no end_time (early close)")
+
+    create_campaign_and_deposit(scenario, env, reward_supply=sp.nat(10))
+
+    # Creator can close and withdraw to self
+    env.factory.withdraw(
+        sp.record(campaign_id=sp.nat(0), mode=sp.nat(0)),
+        _sender=env.creator,
+    )
+
+    scenario.verify(
+        env.reward_token.data.ledger[(env.creator.address, sp.nat(0))]
+        == sp.nat(10)
+    )
+    campaign = env.factory.get_campaign(sp.nat(0))
+    scenario.verify(campaign.reward_balance == sp.nat(0))

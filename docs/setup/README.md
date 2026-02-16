@@ -1,6 +1,7 @@
 # Setup e execução
 
-- **[Deploy na Shadownet](deploy-shadownet.md)** — Guia de estudo e passos para fazer deploy do contrato Factory na testnet Shadownet (Tezos, recomendada).
+- **[Deploy na Shadownet](deploy-shadownet.md)** — Guia para fazer deploy do contrato Factory na testnet Shadownet (Tezos, recomendada).
+- **[Testar o factory na Shadownet](test-factory-shadownet.md)** — Teste e2e: criar campanha, depositar reward, queimar e resgatar (script Node).
 
 ## Pré-requisitos
 

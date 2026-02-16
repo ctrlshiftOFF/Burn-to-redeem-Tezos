@@ -11,6 +11,13 @@ Key design decisions:
 - Redeem is 100% on-chain: user calls redeem(campaign_id), factory transfers
   the reward token from its custody.
 
+Encerramento de campanhas:
+- Tempo acaba naturalmente: inicia o GRACE_PERIOD (3 dias). O criador pode
+  chamar withdraw e escolher destino (si, community, queimar). Se nao agir,
+  qualquer pessoa pode chamar claim_expired e os tokens vao para community_wallet.
+- Criador encerra a campanha: chama withdraw com um dos 3 modos.
+- Tokens de reward acabam: campanha encerra automaticamente no ultimo redeem.
+
 References:
 - Tezos Docs: https://gitlab.com/tezos/docs/-/tree/main/docs
 - FA2 (TZIP-12): https://docs.tezos.com/architecture/tokens/FA2
@@ -18,6 +25,9 @@ References:
 """
 
 import smartpy as sp
+
+BURN_ADDRESS = "tz1burnburnburnburnburnburnburjAYjjX"
+GRACE_PERIOD = 259200  # 3 days in seconds
 
 
 @sp.module
@@ -44,7 +54,6 @@ def factory_module():
     # Campaign Types
     # ================================================================
 
-    # Composite key for flattened big_maps (avoids nested big_map, forbidden by protocol)
     t_campaign_address_key: type = sp.record(
         campaign_id=sp.nat,
         address=sp.address,
@@ -64,6 +73,7 @@ def factory_module():
         total_max=sp.nat,
         per_address_max=sp.nat,
         total_redeems=sp.nat,
+        ended_at=sp.option[sp.timestamp],
     )
 
     t_create_campaign_params: type = sp.record(
@@ -89,6 +99,11 @@ def factory_module():
         token_id=sp.nat,
     )
 
+    t_withdraw_params: type = sp.record(
+        campaign_id=sp.nat,
+        mode=sp.nat,
+    )
+
     # ================================================================
     # Factory Contract
     # ================================================================
@@ -101,13 +116,14 @@ def factory_module():
         - campaigns: big_map(nat, campaign)
         - next_campaign_id: nat
         - pending_campaigns: big_map(address, pending_campaign)
-        - redeem_credits: big_map((campaign_id, address), nat)  # flattened, no nested big_map
+        - redeem_credits: big_map((campaign_id, address), nat)
         - redeems: big_map((campaign_id, address), nat)
         - platform_fee: mutez
         - platform_wallet: address
+        - community_wallet: address
         """
 
-        def __init__(self, platform_wallet, platform_fee):
+        def __init__(self, platform_wallet, platform_fee, community_wallet):
             self.data.campaigns = sp.cast(
                 sp.big_map(), sp.big_map[sp.nat, t_campaign]
             )
@@ -123,6 +139,7 @@ def factory_module():
             )
             self.data.platform_wallet = platform_wallet
             self.data.platform_fee = platform_fee
+            self.data.community_wallet = community_wallet
 
         # ----------------------------------------------------------------
         # Private: FA2 transfer helper
@@ -221,12 +238,12 @@ def factory_module():
                 total_max=params.total_max,
                 per_address_max=params.per_address_max,
                 total_redeems=sp.nat(0),
+                ended_at=None,
             )
 
             self.data.next_campaign_id = campaign_id + sp.nat(1)
             del self.data.pending_campaigns[sp.sender]
 
-            # Pull the reward tokens from the creator into factory custody
             self._fa2_transfer(
                 sp.record(
                     contract_address=params.reward_token_contract,
@@ -253,7 +270,7 @@ def factory_module():
             3. Pulls the token from the user
             4. Forwards it to the burn address
 
-            Follows checks-effects-interactions pattern (§9.1).
+            Follows checks-effects-interactions pattern.
             """
             sp.cast(params, t_burn_deposit_params)
             campaign_id = params.campaign_id
@@ -262,6 +279,13 @@ def factory_module():
             campaign = self.data.campaigns.get(
                 campaign_id, error="CAMPAIGN_NOT_FOUND"
             )
+
+            # Reject if campaign was closed
+            match campaign.ended_at:
+                case Some(_):
+                    assert False, "CAMPAIGN_CLOSED"
+                case None:
+                    pass
 
             # Validate time window
             match campaign.start_time:
@@ -286,12 +310,12 @@ def factory_module():
                         found = True
                 assert found, "TOKEN_ID_NOT_ACCEPTED"
 
-            # Reject if no reward available (§9.2)
+            # Reject if no reward available
             assert (
                 campaign.reward_balance >= campaign.reward_amount
             ), "NO_REWARD_AVAILABLE"
 
-            # Reject self-burn (§9.5)
+            # Reject self-burn
             assert sp.sender != sp.self_address, "SELF_BURN_FORBIDDEN"
 
             # --- Effects (before interactions) ---
@@ -302,7 +326,6 @@ def factory_module():
             self.data.redeem_credits[key] = current_credits + sp.nat(1)
 
             # --- Interactions ---
-            # Pull token from user to factory
             self._fa2_transfer(
                 sp.record(
                     contract_address=campaign.burn_token_contract,
@@ -313,12 +336,11 @@ def factory_module():
                 )
             )
 
-            # Forward token to burn address
             self._fa2_transfer(
                 sp.record(
                     contract_address=campaign.burn_token_contract,
                     from_=sp.self_address,
-                    to_=sp.address("tz1burnburnburnburnburnburnburjAYjjX"),
+                    to_=sp.address(BURN_ADDRESS),
                     token_id=token_id,
                     amount=campaign.burn_amount,
                 )
@@ -333,14 +355,17 @@ def factory_module():
             """
             The user calls this to redeem their reward after burning.
 
-            Checks (§3 eligibility rules):
+            Checks (eligibility rules):
             1. Campaign exists and is active
             2. total_redeems < total_max (if set)
             3. redeems(campaign_id, sender) < per_address_max (if set)
             4. redeem_credits(campaign_id, sender) >= 1
             5. reward_balance >= reward_amount
 
-            Follows checks-effects-interactions pattern (§9.1).
+            If reward_balance reaches 0 after this redeem, the campaign
+            is automatically closed (ended_at = sp.now).
+
+            Follows checks-effects-interactions pattern.
             """
             sp.cast(campaign_id, sp.nat)
 
@@ -386,6 +411,11 @@ def factory_module():
             )
             campaign.total_redeems += sp.nat(1)
             self.data.redeems[key] = user_redeems + sp.nat(1)
+
+            # Auto-close: if all rewards have been redeemed
+            if campaign.reward_balance == sp.nat(0):
+                campaign.ended_at = Some(sp.now)
+
             self.data.campaigns[campaign_id] = campaign
 
             # --- Interactions ---
@@ -400,7 +430,148 @@ def factory_module():
             )
 
         # ----------------------------------------------------------------
-        # Views (§7)
+        # Entrypoint: withdraw
+        # ----------------------------------------------------------------
+
+        @sp.entrypoint
+        def withdraw(self, params):
+            """
+            Creator withdraws remaining reward_balance from a campaign.
+
+            Two situations allow withdraw:
+            1. Early close: creator encerra a campanha antes do end_time.
+            2. Grace period: end_time ja passou, criador tem 3 dias para agir.
+
+            Three modes (destination):
+              0 = to_creator     : tokens go to the creator
+              1 = to_community   : tokens go to community_wallet
+              2 = burn_remaining : tokens go to burn address (irreversible)
+
+            Only the campaign creator can call this.
+            Campaign must not already be closed (ended_at must be None).
+            """
+            sp.cast(params, t_withdraw_params)
+
+            campaign = self.data.campaigns.get(
+                params.campaign_id, error="CAMPAIGN_NOT_FOUND"
+            )
+
+            assert sp.sender == campaign.creator, "NOT_CREATOR"
+            assert campaign.reward_balance > 0, "NO_BALANCE"
+
+            # Campaign must not already be closed
+            match campaign.ended_at:
+                case Some(_):
+                    assert False, "CAMPAIGN_ALREADY_CLOSED"
+                case None:
+                    pass
+
+            # Determine destination based on mode
+            destination = sp.sender
+
+            if params.mode == 0:
+                # Mode 0: to_creator
+                destination = campaign.creator
+
+            elif params.mode == 1:
+                # Mode 1: to_community
+                destination = self.data.community_wallet
+
+            elif params.mode == 2:
+                # Mode 2: burn_remaining
+                destination = sp.address(BURN_ADDRESS)
+
+            else:
+                assert False, "INVALID_MODE"
+
+            # --- Effects ---
+            balance = campaign.reward_balance
+            campaign.reward_balance = sp.nat(0)
+            campaign.ended_at = Some(sp.now)
+            self.data.campaigns[params.campaign_id] = campaign
+
+            # --- Interactions ---
+            self._fa2_transfer(
+                sp.record(
+                    contract_address=campaign.reward_token_contract,
+                    from_=sp.self_address,
+                    to_=destination,
+                    token_id=campaign.reward_token_id,
+                    amount=balance,
+                )
+            )
+
+        # ----------------------------------------------------------------
+        # Entrypoint: claim_expired
+        # ----------------------------------------------------------------
+
+        @sp.entrypoint
+        def claim_expired(self, campaign_id):
+            """
+            Anyone can call this to send remaining rewards to the community
+            wallet if the creator has not withdrawn within 3 days after the
+            campaign ended naturally (end_time passed).
+
+            Only works when:
+            - ended_at is None (creator did not withdraw yet)
+            - end_time exists and sp.now >= end_time + GRACE_PERIOD
+
+            Campaigns without end_time or already closed cannot be claimed.
+            """
+            sp.cast(campaign_id, sp.nat)
+
+            campaign = self.data.campaigns.get(
+                campaign_id, error="CAMPAIGN_NOT_FOUND"
+            )
+            assert campaign.reward_balance > 0, "NO_BALANCE"
+
+            # Must not already be closed
+            match campaign.ended_at:
+                case Some(_):
+                    assert False, "CAMPAIGN_ALREADY_CLOSED"
+                case None:
+                    pass
+
+            # Must have end_time and grace period must have elapsed
+            match campaign.end_time:
+                case Some(end):
+                    assert sp.now >= end + GRACE_PERIOD, "GRACE_PERIOD_NOT_ELAPSED"
+                case None:
+                    assert False, "NO_END_TIME_DEFINED"
+
+            # --- Effects ---
+            balance = campaign.reward_balance
+            campaign.reward_balance = sp.nat(0)
+            campaign.ended_at = Some(sp.now)
+            self.data.campaigns[campaign_id] = campaign
+
+            # --- Interactions ---
+            self._fa2_transfer(
+                sp.record(
+                    contract_address=campaign.reward_token_contract,
+                    from_=sp.self_address,
+                    to_=self.data.community_wallet,
+                    token_id=campaign.reward_token_id,
+                    amount=balance,
+                )
+            )
+
+        # ----------------------------------------------------------------
+        # Entrypoint: set_community_wallet
+        # ----------------------------------------------------------------
+
+        @sp.entrypoint
+        def set_community_wallet(self, new_wallet):
+            """
+            Admin-only: update the community wallet address.
+            Only the platform_wallet (admin) can call this.
+            """
+            sp.cast(new_wallet, sp.address)
+            assert sp.sender == self.data.platform_wallet, "NOT_ADMIN"
+            self.data.community_wallet = new_wallet
+
+        # ----------------------------------------------------------------
+        # Views
         # ----------------------------------------------------------------
 
         @sp.onchain_view
