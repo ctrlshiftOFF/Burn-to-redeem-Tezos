@@ -59,3 +59,4 @@
 
 - Fluxo on-chain completo: como os esquemas criados em `/create` são persistidos no contrato e como a home carrega um esquema real (por ID ou endereço).
 - Integração do botão QUEIMAR na home com o contrato (queima real + redeem).
+- **Displays LCD com dados reais:** Os terminais/monitores podem mostrar informações reais (hashes de tx, confirmação, reward balance, créditos de redeem, erros do contrato) em vez de mock; ver [Estrutura da Home — Dados nos displays LCD](../estrutura/home.md#dados-nos-displays-lcd-mock-vs-reais).

@@ -2,6 +2,18 @@
 
 Links úteis para desenvolvimento e testes no ecossistema Tezos.
 
+## Documentação oficial Tezos (smart contracts, FA2)
+
+- **Tezos Docs (GitLab)** – Documentação oficial: smart contracts, entrypoints, storage, views, deploying, languages.  
+  https://gitlab.com/tezos/docs/-/tree/main/docs
+
+- **FA2 tokens (TZIP-12)** – Padrão de tokens Tezos: `transfer`, `balance_of`, `update_operators`; ver TZIP-12 para erros e detalhes.  
+  https://docs.tezos.com/architecture/tokens/FA2  
+  https://gitlab.com/tezos/tzip/-/blob/master/proposals/tzip-12/tzip-12.md
+
+- **Smart contracts (GitLab)** – Secção de contratos: entrypoints, storage, views, deploying.  
+  https://gitlab.com/tezos/docs/-/tree/main/docs/smart-contracts
+
 ## Testnets e desenvolvimento
 
 - **Testing on testnets** – Documentação oficial Tezos sobre redes de teste (Ghostnet, Shadownet, Weeklynet, faucets, RPCs).  

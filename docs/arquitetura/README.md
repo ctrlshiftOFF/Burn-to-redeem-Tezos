@@ -33,6 +33,10 @@ O backend (API Routes) usa Taquito e assinante do criador para executar transfer
 - **[Roadmap de implementação](./roadmap-implementacao.md)** — Fase 1: MVP on-chain (factory, deploy testnet, UI criar campanha + burn/redeem, links `/burn/[campaign_id]`). Fase 2: UX layer (Supabase, tabela campaigns, links `/burn/[slug]`). Fase 3: Analytics e dashboard “Meus Schemas”. Opções de monetização: taxa fixa ao criar vs taxa percentual por burn.
 - **[Roadmap Fase 1](./roadmap-fase-1.md)** — Tarefas detalhadas da Fase 1 (onde estamos): contrato factory, deploy testnet, rota `/burn/[campaign_id]`, UI burn/redeem por campanha, UI criar campanha; critérios de conclusão e checklist.
 
+## Contrato Factory
+
+- **[Contrato Factory — Especificação](./contrato-factory.md)** — Modelo “depósito no factory” (criador deposita o token de recompensa no factory para ativar burn & redeem). Storage, estrutura de campanha, entrypoints (`create_campaign`, `redeem`), view `get_campaign`, fluxos de criação e depósito, e regras de elegibilidade para redeem.
+
 ## Decisões técnicas
 
 - **Estado global Tezos/wallet:** React Context (`TezosProvider`) com Beacon singleton para evitar double init.

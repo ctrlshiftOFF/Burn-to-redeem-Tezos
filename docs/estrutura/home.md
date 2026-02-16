@@ -62,6 +62,21 @@ Layout `flex flex-row`, três colunas de largura igual (`w-1/3`), altura fixa `h
 | Simulação  | `simulationScheme.burnTokens` | `simulationScheme.rewardToken` | Não                | Mock (mensagens only) |
 | Normal     | `burnableTokens` (contexto) ou exampleNFTs | `redeemableTokens` (contexto) | Sim                | `burnToken(id)` (contexto) |
 
+## Dados nos displays LCD (mock vs. reais)
+
+Os monitores/terminais (LCD verde nos três painéis) mostram atualmente **mensagens mockadas** no fluxo de queima e resgate (ex.: "SIMULAÇÃO: TRANSAÇÃO MOCK", "RESGATE CONCLUÍDO (MOCK)", tempos de confirmação fixos com `setTimeout`). **As mesmas interfaces podem exibir informações reais do processo** quando o factory e a campanha estiverem integrados.
+
+### O que pode ser real (após integração com o factory)
+
+| Origem | Dados que podem aparecer nos displays |
+|--------|--------------------------------------|
+| **Views do factory** | Nome da campanha, `reward_balance` (rewards disponíveis), `total_max` / `per_address_max`. Ex.: "CAMPAIGN: [nome]", "REWARDS LEFT: 42", "MAX PER WALLET: 1". |
+| **Fluxo de burn** | "ENVIANDO TOKEN PARA O FACTORY…" → "TX: [opHash]" (hash real do Taquito). Confirmação real via `operation.confirmation()` em vez de `setTimeout`; depois "CONFIRMED IN BLOCK" (e opcionalmente link do explorer). "CRÉDITO DE REDEEM REGISTADO" quando o factory tiver processado o transfer. |
+| **Fluxo de redeem** | "REDEEM CREDITS: X" (dado por `get_redeem_credits(campaign_id, address)`). "ENVIANDO REDEEM…" → "TX: [opHash]" → "REWARD ENTREGUE" após confirmação real. |
+| **Erros** | Mensagens reais do contrato ou do Taquito (ex.: "REWARD_BALANCE_INSUFFICIENT", "CAMPAIGN_NOT_ACTIVE", "USER_CANCELLED") em vez de apenas "ERRO: FALHA NO PROCESSO". |
+
+O **aspecto visual** (LCD, scanlines, glitch, efeito de digitação) mantém-se; apenas o **conteúdo** de cada linha passa a vir da chain (views, hashes, estado de confirmação) e do Taquito (op hash, eventos de confirmação). Referência do contrato: [Contrato Factory — Especificação](../arquitetura/contrato-factory.md).
+
 ## Ficheiros envolvidos
 
 - **Página:** `src/app/page.tsx` — renderiza `BurnRedeemInterface` em Suspense.

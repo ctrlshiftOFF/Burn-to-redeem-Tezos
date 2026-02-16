@@ -1,0 +1,84 @@
+"""
+Burn-to-Redeem Factory — Deployment Script
+
+Compiles the Factory contract and generates the Michelson output
+needed for deployment to a Tezos testnet (Ghostnet/Shadownet).
+
+Usage:
+  python contracts/deploy.py
+
+Output:
+  contracts/output/ — compiled Michelson code, storage, and metadata
+
+After running, deploy with octez-client:
+  octez-client originate contract BurnToRedeemFactory \
+    transferring 0 from <your_account> \
+    running contracts/output/factory_deploy/step_001_cont_0_contract.tz \
+    --init "$(cat contracts/output/factory_deploy/step_001_cont_0_storage.tz)" \
+    --burn-cap 5
+
+Or use Taquito from the Next.js app for programmatic deployment.
+
+Testnet references:
+  - Ghostnet RPC: https://ghostnet.ecadinfra.com
+  - Shadownet: https://teztnets.com/
+  - Faucet: https://faucet.ghostnet.teztnets.com/
+"""
+
+import smartpy as sp
+import os
+import sys
+
+# Add contracts directory to path for imports
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from factory import factory_module
+
+
+@sp.add_test()
+def deploy_factory():
+    """Compile the Factory contract for deployment."""
+    scenario = sp.test_scenario("factory_deploy")
+
+    # --- Configuration ---
+    # Platform wallet: receives the creation fee
+    # Replace with your actual wallet address before mainnet deploy
+    PLATFORM_WALLET = sp.address("tz1burnburnburnburnburnburnburjAYjjX")
+
+    # Platform fee: cost to create a campaign (0 for testnet/MVP)
+    PLATFORM_FEE = sp.mutez(0)
+
+    # --- Originate contract ---
+    factory = factory_module.BurnToRedeemFactory(
+        platform_wallet=PLATFORM_WALLET,
+        platform_fee=PLATFORM_FEE,
+    )
+    scenario += factory
+
+    scenario.h1("Factory Contract — Deployment Compilation")
+    scenario.p("Platform wallet: " + str(PLATFORM_WALLET))
+    scenario.p("Platform fee: " + str(PLATFORM_FEE))
+    scenario.p(
+        "After compilation, use the generated .tz files "
+        "with octez-client or Taquito to deploy."
+    )
+
+
+if __name__ == "__main__":
+    print("=" * 60)
+    print("Burn-to-Redeem Factory — Deployment Compilation")
+    print("=" * 60)
+    print()
+    print("Run this file with: python contracts/deploy.py")
+    print("Output will be in: contracts/output/factory_deploy/")
+    print()
+    print("To deploy to Ghostnet:")
+    print("  1. Get tez from faucet: https://faucet.ghostnet.teztnets.com/")
+    print("  2. Import key: octez-client import secret key <name> <key>")
+    print("  3. Originate:")
+    print("     octez-client originate contract BurnToRedeemFactory \\")
+    print("       transferring 0 from <name> \\")
+    print("       running output/factory_deploy/step_001_cont_0_contract.tz \\")
+    print('       --init "$(cat output/factory_deploy/step_001_cont_0_storage.tz)" \\')
+    print("       --burn-cap 5")
+    print()

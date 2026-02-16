@@ -31,4 +31,14 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts 
+next-env.d.ts
+
+# SmartPy
+contracts/output/
+contracts/test_*/
+contracts/FA2TestToken/
+contracts/factory_deploy/
+contracts/smartpy-env/
+contracts/__pycache__/
+contracts/**/log.txt
+contracts/**/step_*
