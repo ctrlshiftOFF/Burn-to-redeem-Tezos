@@ -138,6 +138,22 @@ const animationStyles = `
     }
   }
 
+  @keyframes fragmentOut {
+    0% { opacity: 1; transform: scale(1); filter: blur(0); }
+    40% { opacity: 1; transform: scale(1.05); filter: blur(1px); }
+    70% { opacity: 0.7; transform: scale(1.1); filter: blur(3px); }
+    100% { opacity: 0; transform: scale(1.3); filter: blur(8px); }
+  }
+
+  @keyframes particleFly {
+    0% { opacity: 1; transform: translate(0, 0) scale(1); }
+    100% { opacity: 0; transform: translate(var(--px, 0), var(--py, 0)) scale(0); }
+  }
+
+  .animate-fragment-out {
+    animation: fragmentOut 2s ease-out forwards;
+  }
+
   /* Classes para aplicar os efeitos */
   .animate-glitch {
     position: relative;
@@ -307,6 +323,9 @@ export default function BurnRedeemInterface() {
   // Estados para tokens selecionados
   const [selectedBurnToken, setSelectedBurnToken] = useState<NFTToken | null>(null);
   const [selectedRedeemToken, setSelectedRedeemToken] = useState<NFTToken | null>(null);
+
+  // Fase do item queimado no painel central: idle = normal, fragmenting = desfragmentando, gone = sumiu
+  const [burnedDisplayPhase, setBurnedDisplayPhase] = useState<'idle' | 'fragmenting' | 'gone'>('idle');
   
   // Esquema de simulação (vindo do formulário Create): dados reais dos tokens + metadata mock
   const [simulationScheme, setSimulationScheme] = useState<SimulationScheme | null>(null);
@@ -349,6 +368,7 @@ export default function BurnRedeemInterface() {
     burnableTokens,
     redeemableTokens,
     burnToken,
+    redeemToken,
     error
   } = useTezos();
 
@@ -620,6 +640,7 @@ export default function BurnRedeemInterface() {
         // Resetar estado dos processos
         setSelectedBurnToken(null);
         setSelectedRedeemToken(null);
+        setBurnedDisplayPhase('idle');
         // Limpar o display
         setDisplayLog([]);
       }, 1000);
@@ -661,11 +682,12 @@ export default function BurnRedeemInterface() {
             if (isSimulation) {
               addToDisplay("SIMULAÇÃO: TRANSAÇÃO MOCK");
             } else {
-              addToDisplay("SOLICITANDO ASSINATURA...");
+              addToDisplay("SOLICITANDO ASSINATURA NA CARTEIRA...");
+              addToDisplay("CONFIRME NA WALLET PARA QUEIMAR");
             }
             
             setTimeout(() => {
-              if (!isSimulation) addToDisplay("CONFIRME NA SUA WALLET");
+              if (!isSimulation) addToDisplay("AGUARDANDO CONFIRMAÇÃO NA WALLET");
               
               setTimeout(async () => {
                 try {
@@ -691,9 +713,15 @@ export default function BurnRedeemInterface() {
                         
                         setTimeout(() => {
                           addToDisplay("QUEIMA CONCLUÍDA!");
+                          // Item no painel central desfragmenta e some
+                          setBurnedDisplayPhase('fragmenting');
                           
                           // Começar a reduzir os efeitos de glitch
                           setDisplayShake(false);
+                          
+                          setTimeout(() => {
+                            setBurnedDisplayPhase('gone');
+                          }, 2500);
                           
                           setTimeout(() => {
                             addToDisplay("RECEBENDO RECOMPENSA...");
@@ -703,12 +731,13 @@ export default function BurnRedeemInterface() {
                               addToDisplay("PROCESSO FINALIZADO");
                               
                               setTimeout(() => {
-                                addToDisplay("AGUARDANDO COMANDO");
+                                  addToDisplay("AGUARDANDO COMANDO");
                                 // Desativar todos os efeitos de glitch
                                 setSevereGlitchMode(false);
                                 setDisplayFlicker(false);
                                 // Desativar glow do botão vermelho após concluir
                                 setProcessStatus("");
+                                // Manter burnedDisplayPhase em 'gone' até resgatar ou desligar
                               }, 1000);
                             }, 1000);
                           }, 1000);
@@ -750,6 +779,52 @@ export default function BurnRedeemInterface() {
         }
       }, 1000);
     }, 1000);
+  };
+
+  // Resgatar recompensa (painel direito): mock em simulação ou chamada ao contrato
+  const canRedeem = systemPowered && (!!simulationScheme || isConnected) && selectedBurnToken && effectiveRedeemTokens.length > 0;
+  const [redeemStatus, setRedeemStatus] = useState('');
+  const doRedeem = async () => {
+    if (!canRedeem) return;
+    const rewardToken = effectiveRedeemTokens[0];
+    setRedeemStatus('redeeming');
+    const isSimulation = !!simulationScheme;
+    const shutdownAfterRedeem = () => {
+      addToDisplay("SISTEMA ENCERRADO");
+      setTimeout(() => {
+        setSystemPowered(false);
+        if (isConnected) disconnectWallet();
+        setControlDisplayBooted(false);
+        setBurnDisplayBooted(false);
+        setRedeemDisplayBooted(false);
+        setSelectedBurnToken(null);
+        setSelectedRedeemToken(null);
+        setBurnedDisplayPhase('idle');
+        setDisplayLog([]);
+        setSystemMessage("SISTEMA DESLIGADO");
+        setRedeemStatus('');
+      }, 1500);
+    };
+    if (isSimulation) {
+      addToDisplay("[SIMULAÇÃO] RESGATANDO RECOMPENSA...");
+      addToDisplay(`TOKEN #${rewardToken.id}: ${rewardToken.name}`);
+      setTimeout(() => {
+        addToDisplay("RESGATE CONCLUÍDO (MOCK)");
+        setRedeemStatus('');
+        shutdownAfterRedeem();
+      }, 1500);
+    } else {
+      try {
+        addToDisplay("INICIANDO RESGATE...");
+        await redeemToken(rewardToken.id);
+        addToDisplay("RESGATE CONFIRMADO!");
+        shutdownAfterRedeem();
+      } catch (err) {
+        console.error(err);
+        addToDisplay("ERRO NO RESGATE");
+        setRedeemStatus('');
+      }
+    }
   };
 
   // Atualizar a mensagem do sistema quando o estado de conexão mudar
@@ -834,80 +909,89 @@ export default function BurnRedeemInterface() {
   const schemeDescription = simulationScheme?.metadata?.description ?? '';
 
   return (
-    <div className="flex flex-col items-center justify-center w-full min-h-screen bg-[#03622c] relative overflow-hidden">
+    <div className="h-screen w-full bg-[#03622c] relative overflow-hidden flex flex-col">
       {/* Estilos CSS para animações */}
       <style>{animationStyles}</style>
-      {/* Backgrounds */}
-      <div className="absolute inset-0 bg-[#03622c] opacity-80 z-0"></div>
-      <div 
-        className="absolute inset-0 z-10 bg-cover bg-center" 
-        style={{ 
-          backgroundImage: 'url("/toxic-img.jpg")',
-          backgroundSize: 'cover',
-          backgroundPosition: 'center center',
-          backgroundRepeat: 'no-repeat',
-          width: '100vw',
-          height: '100vh'
-        }}
-      ></div>
-      {/* Container principal com layout ajustado */}
-      <div className="flex flex-col items-center justify-center w-full max-w-7xl z-20 p-6 gap-10">
-        {/* Banner do esquema no topo + modo simulação */}
-        {simulationScheme && (
-          <div className="mb-2 flex items-center justify-between gap-4 flex-wrap">
-            <span className="text-sm text-amber-400 font-mono px-3 py-1 rounded border border-amber-500/50 bg-amber-950/30">
-              Modo simulação — dados dos tokens reais, processo mock
-            </span>
-            <Link
-              href="/create"
-              onClick={() => { clearSimulationScheme(); setSimulationScheme(null); }}
-              className="text-xs text-[#65ff63] hover:underline"
-            >
-              Sair da simulação
-            </Link>
-          </div>
-        )}
+      {/* Background: imagem preenche todo o viewport */}
+      <div className="absolute inset-0 z-0">
+        <div className="absolute inset-0 bg-[#03622c] opacity-80 z-0" aria-hidden />
+        <div
+          className="absolute inset-0 z-10 bg-cover bg-center bg-no-repeat"
+          style={{
+            backgroundImage: 'url("/toxic-img.jpg")',
+            backgroundAttachment: 'fixed',
+          }}
+          aria-hidden
+        />
+      </div>
+      {/* Container principal: tudo cabe no viewport, sem scroll */}
+      <div className="relative z-20 flex flex-col flex-1 min-h-0 w-full max-w-7xl mx-auto px-3 py-2 sm:p-4 md:p-6 gap-2 sm:gap-4 overflow-hidden">
+        {/* Botão Create + modo simulação */}
+        <div className="flex-shrink-0 w-full flex items-center justify-between gap-2 sm:gap-4 flex-wrap">
+          <Link
+            href="/create"
+            className="px-4 py-2 rounded-lg border-2 border-[#65ff63] bg-[#0a290a] text-[#65ff63] font-semibold text-sm hover:bg-[#14532d] transition-colors"
+          >
+            Create
+          </Link>
+          {simulationScheme && (
+            <>
+              <span className="text-sm text-amber-400 font-mono px-3 py-1 rounded border border-amber-500/50 bg-amber-950/30">
+                Modo simulação — dados dos tokens reais, processo mock
+              </span>
+              <Link
+                href="/create"
+                onClick={() => { clearSimulationScheme(); setSimulationScheme(null); }}
+                className="text-xs text-[#65ff63] hover:underline"
+              >
+                Sair da simulação
+              </Link>
+            </>
+          )}
+        </div>
+        {/* Banner do esquema no topo (altura limitada para caber no viewport) */}
         {schemeImageUri && (
-          <div className="mb-2">
-            {schemeImageUri.startsWith('data:') ? (
-              <img
-                src={schemeImageUri}
-                alt={schemeName}
-                className="rounded-md border border-green-500 w-full max-w-[600px] h-[200px] object-cover"
-              />
-            ) : (
-              <Image
-                src={schemeImageUri}
-                alt={schemeName}
-                width={600}
-                height={200}
-                className="rounded-md border border-green-500"
-                unoptimized
-              />
-            )}
-            <p className="text-sm text-[#65ff63] mt-1 font-semibold">{schemeName}</p>
-            {schemeDescription && <p className="text-xs text-[#3d9b3d] mt-0.5 max-w-xl">{schemeDescription}</p>}
+          <div className="flex-shrink-0 flex flex-col items-center max-h-[18vh] min-h-0">
+            <div className="relative w-full max-w-[600px] h-[12vh] min-h-[80px] rounded-md border border-green-500 overflow-hidden">
+              {schemeImageUri.startsWith('data:') ? (
+                <img
+                  src={schemeImageUri}
+                  alt={schemeName}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <Image
+                  src={schemeImageUri}
+                  alt={schemeName}
+                  fill
+                  sizes="(max-width: 600px) 100vw, 600px"
+                  className="object-cover"
+                  unoptimized
+                />
+              )}
+            </div>
+            <p className="text-xs sm:text-sm text-[#65ff63] mt-0.5 font-semibold truncate max-w-full">{schemeName}</p>
+            {schemeDescription && <p className="text-[10px] sm:text-xs text-[#3d9b3d] line-clamp-2 max-w-xl">{schemeDescription}</p>}
           </div>
         )}
         {simulationScheme && (
-          <div className="mb-4 p-3 rounded-lg bg-[#0a290a] border border-[#14532d] text-xs text-[#3d9b3d] space-y-1 max-w-2xl">
+          <div className="flex-shrink-0 p-2 sm:p-3 rounded-lg bg-[#0a290a] border border-[#14532d] text-[10px] sm:text-xs text-[#3d9b3d] space-y-0.5 max-w-2xl">
             <p><strong>Janela de tempo:</strong> {simulationScheme.startTime || '—'} até {simulationScheme.endTime || '—'}</p>
             <p><strong>Total max:</strong> {simulationScheme.totalMax === 0 ? 'Ilimitado' : simulationScheme.totalMax} resgates no total.</p>
             <p><strong>Max per address:</strong> {simulationScheme.perAddressMax === 0 ? 'Ilimitado' : simulationScheme.perAddressMax} resgate(s) por carteira.</p>
           </div>
         )}
-        {/* Título principal */}
-        {/* Conteúdo principal com todos os painéis centralmente alinhados */}
-        <div className="flex flex-row items-start justify-center w-full gap-8">
+        {/* Três painéis: ocupam o espaço restante e encolhem para caber */}
+        <div className="flex-1 min-h-0 flex flex-row items-stretch justify-center w-full gap-2 sm:gap-4 md:gap-8">
           {/* Painel de controle à esquerda: Display e botões */}
-          <div className="w-1/3 bg-zinc-800 rounded-lg border-2 border-zinc-600 p-6 relative transform skew-x-2 shadow-xl h-[450px] flex flex-col">
+          <div className="w-1/3 min-w-0 min-h-[200px] bg-zinc-800 rounded-lg border-2 border-zinc-600 p-2 sm:p-4 md:p-6 relative transform skew-x-2 shadow-xl flex flex-col">
             <div className="absolute top-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             <div className="absolute top-3 right-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             <div className="absolute bottom-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             <div className="absolute bottom-3 right-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             
-            {/* Display digital estilo LCD verde com altura fixa */}
-            <div className={`w-full border-2 border-zinc-800 rounded-lg p-0 font-mono h-[260px] flex flex-col relative overflow-hidden mb-4 flex-shrink-0 ${
+            {/* Display digital estilo LCD verde */}
+            <div className={`w-full border-2 border-zinc-800 rounded-lg p-0 font-mono min-h-0 flex-1 flex flex-col relative overflow-hidden mb-2 sm:mb-4 flex-shrink-0 ${
               systemPowered && controlDisplayBooted ? 'shadow-[0_0_10px_3px_rgba(0,255,0,0.15)]' : ''
             }`}>
               {/* Estrutura do LCD - fundo verde escuro mesmo quando desligado */}
@@ -1038,8 +1122,8 @@ export default function BurnRedeemInterface() {
               )}
             </div>
             
-            {/* Dois botões lado a lado: Power (verde) e Iniciar/Fogo (vermelho) */}
-            <div className="flex justify-center gap-6 w-full mt-auto">
+            {/* Botão Power (verde) - único no primeiro painel; Queimar fica no painel central */}
+            <div className="flex justify-center w-full mt-auto">
               {/* Botão de ligar/desligar (verde) */}
               <div className="relative w-20 h-20 rounded-full flex items-center justify-center">
                 {/* Base metálica do botão - agora fora do motion */}
@@ -1079,105 +1163,25 @@ export default function BurnRedeemInterface() {
                   <div className={`absolute inset-[-5px] rounded-full ${systemPowered ? 'bg-green-500 opacity-30 animate-pulse' : 'bg-transparent'}`}></div>
                 </motion.button>
               </div>
-              
-              {/* Botão de iniciar processo (vermelho com fogo minimalista) */}
-              <div className="relative w-20 h-20 rounded-full flex items-center justify-center">
-                {/* Base metálica do botão - agora fora do motion */}
-                <div className="absolute inset-0 rounded-full bg-gradient-to-b from-zinc-400 to-zinc-700 z-10"></div>
-                
-                <motion.button
-                  className={`absolute inset-2 rounded-full flex items-center justify-center focus:outline-none z-20
-                    ${systemPowered && (simulationScheme || isConnected) && selectedBurnToken ? 'bg-red-500' : 'bg-red-800'} 
-                    ${processStatus === "burning" ? 'scale-98' : 'scale-100'}`}
-                  onClick={startProcess}
-                  whileTap={systemPowered && (simulationScheme || isConnected) && selectedBurnToken ? { scale: 0.92 } : {}}
-                  transition={{ 
-                    type: "spring", 
-                    stiffness: 500, 
-                    damping: 15
-                  }}
-                  animate={{ 
-                    boxShadow: processStatus === "burning"
-                      ? ['0 0 15px 5px rgba(255,0,0,0.7)', '0 0 20px 10px rgba(255,0,0,0.5)', '0 0 15px 5px rgba(255,0,0,0.7)'] 
-                      : '0 0 5px 2px rgba(255,0,0,0.3)',
-                    transition: {
-                      duration: 2,
-                      repeat: processStatus === "burning" ? Infinity : 0,
-                      repeatType: "reverse"
-                    }
-                  }}
-                  disabled={!systemPowered || (!simulationScheme && !isConnected) || !selectedBurnToken}
-                >
-                  {/* Reflexo no botão */}
-                  <div className="absolute top-1/4 left-1/4 w-1/4 h-1/4 bg-white opacity-20 rounded-full"></div>
-                  
-                  {/* Ícone de fogo mais detalhado */}
-                  <svg 
-                    className={`w-10 h-10 ${processStatus === "burning" ? 'animate-pulse' : ''}`}
-                    viewBox="0 0 612 612" 
-                    fill="none" 
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <defs>
-                      <linearGradient id="flameGradient" x1="0%" y1="100%" x2="100%" y2="0%">
-                        <stop offset="0%" stopColor={systemPowered && (simulationScheme || isConnected) && selectedBurnToken ? "#FF4500" : "#666666"} />
-                        <stop offset="100%" stopColor={systemPowered && (simulationScheme || isConnected) && selectedBurnToken ? "#FFA500" : "#999999"} />
-                      </linearGradient>
-                    </defs>
-                    <path 
-                      d="M216.02,611.195c5.978,3.178,12.284-3.704,8.624-9.4c-19.866-30.919-38.678-82.947-8.706-149.952
-                        c49.982-111.737,80.396-169.609,80.396-169.609s16.177,67.536,60.029,127.585c42.205,57.793,65.306,130.478,28.064,191.029
-                        c-3.495,5.683,2.668,12.388,8.607,9.349c46.1-23.582,97.806-70.885,103.64-165.017c2.151-28.764-1.075-69.034-17.206-119.851
-                        c-20.741-64.406-46.239-94.459-60.992-107.365c-4.413-3.861-11.276-0.439-10.914,5.413c4.299,69.494-21.845,87.129-36.726,47.386
-                        c-5.943-15.874-9.409-43.33-9.409-76.766c0-55.665-16.15-112.967-51.755-159.531c-9.259-12.109-20.093-23.424-32.523-33.073
-                        c-4.5-3.494-11.023,0.018-10.611,5.7c2.734,37.736,0.257,145.885-94.624,275.089c-86.029,119.851-52.693,211.896-40.864,236.826
-                        C153.666,566.767,185.212,594.814,216.02,611.195z"
-                      fill="url(#flameGradient)"
-                      className={`${processStatus === "burning" ? 'drop-shadow-[0_0_8px_#FFA500]' : ''}`}
-                      transform="scale(0.8) translate(60, 0)"
-                    />
-                  </svg>
-
-                  {/* Pequenas partículas de fogo quando o botão está ativo */}
-                  {processStatus === "burning" && (
-                    <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
-                      <div className="animate-flame-particle absolute w-2 h-2 rounded-full bg-orange-300 opacity-80"
-                        style={{ top: '40%', left: '48%', animation: 'floatParticle 1.2s ease-out infinite' }}></div>
-                      <div className="animate-flame-particle absolute w-1.5 h-1.5 rounded-full bg-orange-400 opacity-80"
-                        style={{ top: '45%', left: '52%', animation: 'floatParticle 0.9s ease-out infinite 0.3s' }}></div>
-                      <div className="animate-flame-particle absolute w-1 h-1 rounded-full bg-yellow-300 opacity-70"
-                        style={{ top: '55%', left: '45%', animation: 'floatParticle 1.5s ease-out infinite 0.7s' }}></div>
-                    </div>
-                  )}
-                  
-                  {/* Brilho externo */}
-                  <div className={`absolute inset-[-5px] rounded-full ${
-                    processStatus === "burning" ? 'bg-red-500 opacity-30 animate-pulse' : 'bg-transparent'
-                  }`}></div>
-                </motion.button>
-              </div>
             </div>
             
-            {/* Legenda dos botões (agora diretamente alinhados com os botões) */}
+            {/* Legenda do botão (ON/OFF) */}
             <div className="flex justify-center w-full mt-2 text-xs text-zinc-400">
               <div className="flex flex-col items-center w-20">
                 <span className="mt-1">ON/OFF</span>
-              </div>
-              <div className="flex flex-col items-center w-20 ml-6">
-                <span className="mt-1">QUEIMAR</span>
               </div>
             </div>
           </div>
           
           {/* Painel central: BURN NFT */}
-          <div className="w-1/3 bg-zinc-800 rounded-lg border-2 border-zinc-600 p-6 relative transform skew-x-2 shadow-xl h-[450px] flex flex-col">
+          <div className="w-1/3 min-w-0 min-h-[200px] bg-zinc-800 rounded-lg border-2 border-zinc-600 p-2 sm:p-4 md:p-6 relative transform skew-x-2 shadow-xl flex flex-col">
             <div className="absolute top-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             <div className="absolute top-3 right-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             <div className="absolute bottom-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             <div className="absolute bottom-3 right-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             
             {/* Display digital estilo LCD verde para o NFT de burn */}
-            <div className={`w-full border-2 border-zinc-800 rounded-lg p-0 font-mono flex-grow flex flex-col relative overflow-hidden ${
+            <div className={`w-full border-2 border-zinc-800 rounded-lg p-0 font-mono min-h-0 flex-1 flex flex-col relative overflow-hidden ${
               systemPowered && burnDisplayBooted ? 'shadow-[0_0_10px_3px_rgba(0,255,0,0.15)]' : ''
             }`}>
               {/* Estrutura do LCD - fundo verde escuro mesmo quando desligado */}
@@ -1293,9 +1297,16 @@ export default function BurnRedeemInterface() {
                       </span>
                       <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin mx-auto"></div>
                     </div>
+                  ) : burnedDisplayPhase === 'gone' ? (
+                    <div className="text-[#65ff63] text-center p-4 font-mono text-xs flex flex-col items-center justify-center">
+                      <span className={`${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
+                        <TypewriterText text="ITEM QUEIMADO" glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />
+                      </span>
+                      <p className="mt-2 text-[#2a5f2a]">AGUARDANDO RESGATE</p>
+                    </div>
                   ) : selectedBurnToken ? (
-                    <div className={`w-[200px] h-[200px] mx-auto relative flex-shrink-0 ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}>
-                      <div className="absolute inset-0 flex items-center justify-center">
+                    <div className={`w-[200px] h-[200px] mx-auto relative flex-shrink-0 ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''} ${burnedDisplayPhase === 'fragmenting' ? 'animate-fragment-out' : ''}`}>
+                      <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
                         <div className={`relative w-full h-full ${severeGlitchMode ? 'animate-glitch' : ''}`}>
                           <Image 
                             src={selectedBurnToken.image}
@@ -1308,13 +1319,36 @@ export default function BurnRedeemInterface() {
                           <div className="absolute inset-0 bg-[#65ff63] opacity-30 mix-blend-color"></div>
                           <div className="absolute inset-0 bg-[linear-gradient(rgba(0,20,0,0.1)_1px,transparent_1px)] bg-[length:2px_2px]"></div>
                           
+                          {/* Partículas de desfragmentação */}
+                          {burnedDisplayPhase === 'fragmenting' && (
+                            <>
+                              {[...Array(12)].map((_, i) => {
+                                const angle = (i / 12) * 2 * Math.PI;
+                                const px = `${Math.cos(angle) * 120}px`;
+                                const py = `${Math.sin(angle) * 120}px`;
+                                return (
+                                  <div
+                                    key={i}
+                                    className="absolute w-3 h-3 rounded-sm bg-[#65ff63] opacity-80 mix-blend-screen"
+                                    style={{
+                                      left: '50%', top: '50%', marginLeft: -6, marginTop: -6,
+                                      animation: 'particleFly 1.5s ease-out forwards',
+                                      ['--px' as string]: px,
+                                      ['--py' as string]: py,
+                                      animationDelay: `${i * 0.05}s`,
+                                    }}
+                                  />
+                                );
+                              })}
+                            </>
+                          )}
+                          
                           {/* Efeitos de glitch adicionais para a imagem */}
                           {severeGlitchMode && (
                             <>
                               <div className="absolute inset-0 bg-[#ff0000] opacity-5 mix-blend-overlay"></div>
                               <div className="absolute inset-0 left-[2px] bg-[#00ff00] opacity-5 mix-blend-overlay"></div>
                               <div className="absolute inset-0 left-[-2px] bg-[#0000ff] opacity-5 mix-blend-overlay"></div>
-                              {/* Novas linhas distorcidas */}
                               <div className="absolute inset-0 left-0 top-[25%] h-[3px] w-full bg-[#65ff63] bg-opacity-20 animate-glitchLine"></div>
                               <div className="absolute inset-0 left-0 top-[75%] h-[2px] w-full bg-[#ff2222] bg-opacity-20 animate-glitchLine"></div>
                               <div className="absolute inset-0 top-0 left-[20%] h-full w-[1px] bg-[#ffffff] bg-opacity-30 animate-glitchVertical"></div>
@@ -1322,16 +1356,18 @@ export default function BurnRedeemInterface() {
                           )}
                         </div>
                       </div>
-                      <div className="absolute bottom-[-20px] left-0 w-full text-center">
-                        <p className={`text-[#65ff63] font-mono text-xs ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
-                          <TypewriterText 
-                            text={`TOKEN #${selectedBurnToken.id}`}
-                            glitched={severeGlitchMode || textGlitchEffect}
-                            applyGlitch={applyTextGlitch}
-                            speed="fast"
-                          />
-                        </p>
-                      </div>
+                      {burnedDisplayPhase !== 'fragmenting' && (
+                        <div className="absolute bottom-[-20px] left-0 w-full text-center">
+                          <p className={`text-[#65ff63] font-mono text-xs ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
+                            <TypewriterText 
+                              text={`TOKEN #${selectedBurnToken.id}`}
+                              glitched={severeGlitchMode || textGlitchEffect}
+                              applyGlitch={applyTextGlitch}
+                              speed="fast"
+                            />
+                          </p>
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
@@ -1353,6 +1389,38 @@ export default function BurnRedeemInterface() {
               )}
             </div>
             
+            {/* Botão Queimar no terminal central - mesmo modelo e tamanho do primeiro painel */}
+            <div className="flex flex-col items-center w-full mt-2 flex-shrink-0">
+              <div className="relative w-20 h-20 rounded-full flex items-center justify-center">
+                <div className="absolute inset-0 rounded-full bg-gradient-to-b from-zinc-400 to-zinc-700 z-10"></div>
+                <motion.button
+                  type="button"
+                  className={`absolute inset-2 rounded-full flex items-center justify-center focus:outline-none z-20
+                    ${systemPowered && (simulationScheme || isConnected) && selectedBurnToken ? 'bg-red-500' : 'bg-red-800'}`}
+                  onClick={startProcess}
+                  whileTap={systemPowered && (simulationScheme || isConnected) && selectedBurnToken ? { scale: 0.92 } : {}}
+                  transition={{ type: 'spring', stiffness: 500, damping: 15 }}
+                  disabled={!systemPowered || (!simulationScheme && !isConnected) || !selectedBurnToken}
+                >
+                  <div className="absolute top-1/4 left-1/4 w-1/4 h-1/4 bg-white opacity-20 rounded-full"></div>
+                  <svg className="w-8 h-8 text-white opacity-90" viewBox="0 0 612 612" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                      <linearGradient id="flameGradientCenter" x1="0%" y1="100%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#FF4500" />
+                        <stop offset="100%" stopColor="#FFA500" />
+                      </linearGradient>
+                    </defs>
+                    <path d="M216.02,611.195c5.978,3.178,12.284-3.704,8.624-9.4c-19.866-30.919-38.678-82.947-8.706-149.952c49.982-111.737,80.396-169.609,80.396-169.609s16.177,67.536,60.029,127.585c42.205,57.793,65.306,130.478,28.064,191.029c-3.495,5.683,2.668,12.388,8.607,9.349c46.1-23.582,97.806-70.885,103.64-165.017c2.151-28.764-1.075-69.034-17.206-119.851c-20.741-64.406-46.239-94.459-60.992-107.365c-4.413-3.861-11.276-0.439-10.914,5.413c4.299,69.494-21.845,87.129-36.726,47.386c-5.943-15.874-9.409-43.33-9.409-76.766c0-55.665-16.15-112.967-51.755-159.531c-9.259-12.109-20.093-23.424-32.523-33.073c-4.5-3.494-11.023,0.018-10.611,5.7c2.734,37.736,0.257,145.885-94.624,275.089c-86.029,119.851-52.693,211.896-40.864,236.826C153.666,566.767,185.212,594.814,216.02,611.195z" fill="url(#flameGradientCenter)" transform="scale(0.8) translate(60, 0)" />
+                  </svg>
+                </motion.button>
+              </div>
+              <div className="flex justify-center w-full mt-2 text-xs text-zinc-400">
+                <div className="flex flex-col items-center w-20">
+                  <span className="mt-1">QUEIMAR</span>
+                </div>
+              </div>
+            </div>
+            
             {/* Porta de conexão para o cabo */}
             <div className="absolute left-[-8px] top-1/2 transform -translate-y-1/2 w-6 h-10 bg-zinc-700 border-2 border-zinc-600 rounded-l flex items-center justify-center">
               <div className="w-4 h-4 bg-yellow-500 rounded-full animate-pulse opacity-60"></div>
@@ -1360,14 +1428,14 @@ export default function BurnRedeemInterface() {
           </div>
           
           {/* Painel direito: REDEEM TOKEN */}
-          <div className="w-1/3 bg-zinc-800 rounded-lg border-2 border-zinc-600 p-6 relative transform -skew-x-0 shadow-xl h-[450px] flex flex-col">
+          <div className="w-1/3 min-w-0 min-h-[200px] bg-zinc-800 rounded-lg border-2 border-zinc-600 p-2 sm:p-4 md:p-6 relative transform -skew-x-0 shadow-xl flex flex-col">
             <div className="absolute top-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             <div className="absolute top-3 right-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             <div className="absolute bottom-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             <div className="absolute bottom-3 right-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             
             {/* Display digital estilo LCD verde para o NFT de redeem */}
-            <div className={`w-full border-2 border-zinc-800 rounded-lg p-0 font-mono flex-grow flex flex-col relative overflow-hidden ${
+            <div className={`w-full border-2 border-zinc-800 rounded-lg p-0 font-mono min-h-0 flex-1 flex flex-col relative overflow-hidden ${
               systemPowered && redeemDisplayBooted ? 'shadow-[0_0_10px_3px_rgba(0,255,0,0.15)]' : ''
             }`}>
               {/* Estrutura do LCD - fundo verde escuro mesmo quando desligado */}
@@ -1530,6 +1598,33 @@ export default function BurnRedeemInterface() {
               {systemPowered && redeemDisplayBooted && (
                 <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-white opacity-5 pointer-events-none"></div>
               )}
+            </div>
+            
+            {/* Botão Resgatar no terminal direito - mesmo modelo e tamanho do primeiro painel */}
+            <div className="flex flex-col items-center w-full mt-2 flex-shrink-0">
+              <div className="relative w-20 h-20 rounded-full flex items-center justify-center">
+                <div className="absolute inset-0 rounded-full bg-gradient-to-b from-zinc-400 to-zinc-700 z-10"></div>
+                <motion.button
+                  type="button"
+                  className={`absolute inset-2 rounded-full flex items-center justify-center focus:outline-none z-20
+                    ${canRedeem ? 'bg-green-500' : 'bg-green-800'}`}
+                  onClick={doRedeem}
+                  whileTap={canRedeem ? { scale: 0.92 } : {}}
+                  transition={{ type: 'spring', stiffness: 500, damping: 15 }}
+                  disabled={!canRedeem || redeemStatus === 'redeeming'}
+                >
+                  <div className="absolute top-1/4 left-1/4 w-1/4 h-1/4 bg-white opacity-20 rounded-full"></div>
+                  {/* Ícone presente/resgatar */}
+                  <svg className="w-8 h-8 text-white opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+                  </svg>
+                </motion.button>
+              </div>
+              <div className="flex justify-center w-full mt-2 text-xs text-zinc-400">
+                <div className="flex flex-col items-center w-20">
+                  <span className="mt-1">RESGATAR</span>
+                </div>
+              </div>
             </div>
             
             {/* Porta de conexão para o cabo */}

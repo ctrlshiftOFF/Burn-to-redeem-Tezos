@@ -24,6 +24,15 @@ O backend (API Routes) usa Taquito e assinante do criador para executar transfer
 - **Burn (real, futuro):** Seleção de token na home → assinatura na wallet → chamada ao contrato para queima.
 - **Redeem:** Após queima (ou em teste) → POST `/api/redeem` com contrato, endereço do utilizador e token ID → backend assina transferência FA2 do criador para o utilizador.
 
+## Schemas e links partilháveis
+
+- **[Schemas e links partilháveis](./schemas-links-partilhaveis.md)** — Como gerar um link partilhável por schema; suportar várias páginas de burn/redeem; opções com ou sem base de dados (on-chain, BD, IPFS/Gist) e critérios de escolha.
+
+## Roadmap de implementação
+
+- **[Roadmap de implementação](./roadmap-implementacao.md)** — Fase 1: MVP on-chain (factory, deploy testnet, UI criar campanha + burn/redeem, links `/burn/[campaign_id]`). Fase 2: UX layer (Supabase, tabela campaigns, links `/burn/[slug]`). Fase 3: Analytics e dashboard “Meus Schemas”. Opções de monetização: taxa fixa ao criar vs taxa percentual por burn.
+- **[Roadmap Fase 1](./roadmap-fase-1.md)** — Tarefas detalhadas da Fase 1 (onde estamos): contrato factory, deploy testnet, rota `/burn/[campaign_id]`, UI burn/redeem por campanha, UI criar campanha; critérios de conclusão e checklist.
+
 ## Decisões técnicas
 
 - **Estado global Tezos/wallet:** React Context (`TezosProvider`) com Beacon singleton para evitar double init.

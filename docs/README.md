@@ -6,7 +6,7 @@ Documentação do projeto: visão geral, arquitetura, features, estrutura da hom
 
 | Pasta | Conteúdo |
 |-------|----------|
-| [**arquitetura**](./arquitetura/) | Visão do sistema, fluxos (Create, Simulação, Burn/Redeem), stack, decisões técnicas |
+| [**arquitetura**](./arquitetura/) | Visão do sistema, fluxos, stack, decisões técnicas; **[Schemas e links partilháveis](./arquitetura/schemas-links-partilhaveis.md)**; **[Roadmap de implementação](./arquitetura/roadmap-implementacao.md)** (Fases 1–3, factory, Supabase, analytics, monetização) |
 | [**features**](./features/) | Funcionalidades: Home, Simulação, Create (coleções/tokens objkt, limites, metadata), Wallet |
 | [**estrutura**](./estrutura/) | Estrutura do código (pastas, componentes, lib); **[Estrutura da Home](./estrutura/home.md)** (banner, 3 painéis, simulação) |
 | [**apis**](./apis/) | Rotas de API (objkt, redeem), cliente `objkt.ts`, variáveis de ambiente |
