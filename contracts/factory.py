@@ -32,6 +32,7 @@ GRACE_PERIOD = 259200  # 3 days in seconds
 
 @sp.module
 def factory_module():
+    GRACE_PERIOD = 259200  # 3 days in seconds
 
     # ================================================================
     # FA2 Types (TZIP-12 transfer interface)
@@ -76,22 +77,18 @@ def factory_module():
         ended_at=sp.option[sp.timestamp],
     )
 
-    t_create_campaign_params: type = sp.record(
+    t_create_and_deposit_params: type = sp.record(
         burn_token_contract=sp.address,
         burn_token_ids=sp.list[sp.nat],
         burn_amount=sp.nat,
         reward_token_contract=sp.address,
         reward_token_id=sp.nat,
         reward_amount=sp.nat,
+        reward_deposit=sp.nat,
         start_time=sp.option[sp.timestamp],
         end_time=sp.option[sp.timestamp],
         total_max=sp.nat,
         per_address_max=sp.nat,
-    )
-
-    t_pending_campaign: type = sp.record(
-        creator=sp.address,
-        params=t_create_campaign_params,
     )
 
     t_burn_deposit_params: type = sp.record(
@@ -115,7 +112,6 @@ def factory_module():
         Storage:
         - campaigns: big_map(nat, campaign)
         - next_campaign_id: nat
-        - pending_campaigns: big_map(address, pending_campaign)
         - redeem_credits: big_map((campaign_id, address), nat)
         - redeems: big_map((campaign_id, address), nat)
         - platform_fee: mutez
@@ -128,9 +124,6 @@ def factory_module():
                 sp.big_map(), sp.big_map[sp.nat, t_campaign]
             )
             self.data.next_campaign_id = sp.nat(0)
-            self.data.pending_campaigns = sp.cast(
-                sp.big_map(), sp.big_map[sp.address, t_pending_campaign]
-            )
             self.data.redeem_credits = sp.cast(
                 sp.big_map(), sp.big_map[t_campaign_address_key, sp.nat]
             )
@@ -167,21 +160,31 @@ def factory_module():
             sp.transfer(transfer_arg, sp.mutez(0), fa2_contract)
 
         # ----------------------------------------------------------------
-        # Entrypoint: create_campaign
+        # Entrypoint: create_and_deposit (atomic campaign creation)
         # ----------------------------------------------------------------
 
         @sp.entrypoint
-        def create_campaign(self, params):
+        def create_and_deposit(self, params):
             """
-            Step 1 of campaign creation. The creator registers campaign
-            parameters. The campaign is NOT active yet — it becomes active
-            only when the reward tokens are deposited (see deposit_reward).
-            """
-            sp.cast(params, t_create_campaign_params)
+            Atomic campaign creation. The creator submits the full schema
+            and deposits the reward tokens in a single transaction.
 
+            If ANY step fails (validation, fee, FA2 transfer), the entire
+            transaction reverts — the creator pays nothing and can adjust
+            the schema and try again.
+
+            The creator must have approved the factory as operator for the
+            reward token BEFORE calling this entrypoint.
+            """
+            sp.cast(params, t_create_and_deposit_params)
+
+            # --- Checks ---
             assert params.burn_amount > 0, "BURN_AMOUNT_ZERO"
             assert params.reward_amount > 0, "REWARD_AMOUNT_ZERO"
-            assert sp.amount >= self.data.platform_fee, "INSUFFICIENT_FEE"
+            assert params.reward_deposit > 0, "ZERO_DEPOSIT"
+            assert params.reward_deposit >= params.reward_amount, "INSUFFICIENT_REWARD_DEPOSIT"
+            assert sp.amount == self.data.platform_fee, "WRONG_FEE_AMOUNT"
+            assert sp.len(params.burn_token_ids) <= 5, "BURN_TOKEN_IDS_MAX_5"
 
             match params.start_time:
                 case Some(start):
@@ -193,36 +196,7 @@ def factory_module():
                 case None:
                     pass
 
-            if self.data.platform_fee > sp.mutez(0):
-                sp.send(self.data.platform_wallet, self.data.platform_fee)
-
-            self.data.pending_campaigns[sp.sender] = sp.record(
-                creator=sp.sender,
-                params=params,
-            )
-
-        # ----------------------------------------------------------------
-        # Entrypoint: deposit_reward
-        # ----------------------------------------------------------------
-
-        @sp.entrypoint
-        def deposit_reward(self, reward_amount):
-            """
-            Step 2 of campaign creation. Called AFTER the creator has:
-            1. Called create_campaign(params)
-            2. Approved the factory as operator for the reward token
-
-            The factory pulls the reward tokens from the creator and
-            activates the campaign.
-            """
-            sp.cast(reward_amount, sp.nat)
-            assert reward_amount > 0, "ZERO_DEPOSIT"
-
-            pending = self.data.pending_campaigns.get(
-                sp.sender, error="NO_PENDING_CAMPAIGN"
-            )
-            params = pending.params
-
+            # --- Effects ---
             campaign_id = self.data.next_campaign_id
             self.data.campaigns[campaign_id] = sp.record(
                 creator=sp.sender,
@@ -232,7 +206,7 @@ def factory_module():
                 reward_token_contract=params.reward_token_contract,
                 reward_token_id=params.reward_token_id,
                 reward_amount=params.reward_amount,
-                reward_balance=reward_amount,
+                reward_balance=params.reward_deposit,
                 start_time=params.start_time,
                 end_time=params.end_time,
                 total_max=params.total_max,
@@ -240,9 +214,11 @@ def factory_module():
                 total_redeems=sp.nat(0),
                 ended_at=None,
             )
-
             self.data.next_campaign_id = campaign_id + sp.nat(1)
-            del self.data.pending_campaigns[sp.sender]
+
+            # --- Interactions ---
+            if self.data.platform_fee > sp.mutez(0):
+                sp.send(self.data.platform_wallet, self.data.platform_fee)
 
             self._fa2_transfer(
                 sp.record(
@@ -250,7 +226,7 @@ def factory_module():
                     from_=sp.sender,
                     to_=sp.self_address,
                     token_id=params.reward_token_id,
-                    amount=reward_amount,
+                    amount=params.reward_deposit,
                 )
             )
 
@@ -340,7 +316,7 @@ def factory_module():
                 sp.record(
                     contract_address=campaign.burn_token_contract,
                     from_=sp.self_address,
-                    to_=sp.address(BURN_ADDRESS),
+                    to_=sp.address("tz1burnburnburnburnburnburnburjAYjjX"),
                     token_id=token_id,
                     amount=campaign.burn_amount,
                 )
@@ -414,7 +390,7 @@ def factory_module():
 
             # Auto-close: if all rewards have been redeemed
             if campaign.reward_balance == sp.nat(0):
-                campaign.ended_at = Some(sp.now)
+                campaign.ended_at = sp.Some(sp.now)
 
             self.data.campaigns[campaign_id] = campaign
 
@@ -456,38 +432,34 @@ def factory_module():
                 params.campaign_id, error="CAMPAIGN_NOT_FOUND"
             )
 
-            assert sp.sender == campaign.creator, "NOT_CREATOR"
-            assert campaign.reward_balance > 0, "NO_BALANCE"
-
-            # Campaign must not already be closed
+            # Campaign must not already be closed (check before NO_BALANCE so double withdraw fails with CAMPAIGN_ALREADY_CLOSED)
             match campaign.ended_at:
                 case Some(_):
                     assert False, "CAMPAIGN_ALREADY_CLOSED"
                 case None:
                     pass
 
+            assert sp.sender == campaign.creator, "NOT_CREATOR"
+            assert campaign.reward_balance > 0, "NO_BALANCE"
+
             # Determine destination based on mode
             destination = sp.sender
 
             if params.mode == 0:
-                # Mode 0: to_creator
                 destination = campaign.creator
-
-            elif params.mode == 1:
-                # Mode 1: to_community
-                destination = self.data.community_wallet
-
-            elif params.mode == 2:
-                # Mode 2: burn_remaining
-                destination = sp.address(BURN_ADDRESS)
-
             else:
-                assert False, "INVALID_MODE"
+                if params.mode == 1:
+                    destination = self.data.community_wallet
+                else:
+                    if params.mode == 2:
+                        destination = sp.address("tz1burnburnburnburnburnburnburjAYjjX")
+                    else:
+                        assert False, "INVALID_MODE"
 
             # --- Effects ---
             balance = campaign.reward_balance
             campaign.reward_balance = sp.nat(0)
-            campaign.ended_at = Some(sp.now)
+            campaign.ended_at = sp.Some(sp.now)
             self.data.campaigns[params.campaign_id] = campaign
 
             # --- Interactions ---
@@ -523,26 +495,27 @@ def factory_module():
             campaign = self.data.campaigns.get(
                 campaign_id, error="CAMPAIGN_NOT_FOUND"
             )
-            assert campaign.reward_balance > 0, "NO_BALANCE"
 
-            # Must not already be closed
+            # Must not already be closed (check before NO_BALANCE so double claim fails with CAMPAIGN_ALREADY_CLOSED)
             match campaign.ended_at:
                 case Some(_):
                     assert False, "CAMPAIGN_ALREADY_CLOSED"
                 case None:
                     pass
 
+            assert campaign.reward_balance > 0, "NO_BALANCE"
+
             # Must have end_time and grace period must have elapsed
             match campaign.end_time:
                 case Some(end):
-                    assert sp.now >= end + GRACE_PERIOD, "GRACE_PERIOD_NOT_ELAPSED"
+                    assert sp.now >= sp.add_seconds(end, GRACE_PERIOD), "GRACE_PERIOD_NOT_ELAPSED"
                 case None:
                     assert False, "NO_END_TIME_DEFINED"
 
             # --- Effects ---
             balance = campaign.reward_balance
             campaign.reward_balance = sp.nat(0)
-            campaign.ended_at = Some(sp.now)
+            campaign.ended_at = sp.Some(sp.now)
             self.data.campaigns[campaign_id] = campaign
 
             # --- Interactions ---
@@ -555,6 +528,35 @@ def factory_module():
                     amount=balance,
                 )
             )
+
+        # ----------------------------------------------------------------
+        # Entrypoint: set_platform_fee
+        # ----------------------------------------------------------------
+
+        @sp.entrypoint
+        def set_platform_fee(self, new_fee):
+            """
+            Admin-only: update the platform fee (mutez).
+            Only the platform_wallet (admin) can call this.
+            """
+            sp.cast(new_fee, sp.mutez)
+            assert sp.sender == self.data.platform_wallet, "NOT_ADMIN"
+            self.data.platform_fee = new_fee
+
+        # ----------------------------------------------------------------
+        # Entrypoint: set_platform_wallet
+        # ----------------------------------------------------------------
+
+        @sp.entrypoint
+        def set_platform_wallet(self, new_wallet):
+            """
+            Admin-only: update the platform wallet address (who receives fees
+            and who can call admin entrypoints). Only the current
+            platform_wallet (admin) can call this.
+            """
+            sp.cast(new_wallet, sp.address)
+            assert sp.sender == self.data.platform_wallet, "NOT_ADMIN"
+            self.data.platform_wallet = new_wallet
 
         # ----------------------------------------------------------------
         # Entrypoint: set_community_wallet
@@ -571,8 +573,29 @@ def factory_module():
             self.data.community_wallet = new_wallet
 
         # ----------------------------------------------------------------
+        # Entrypoint: withdraw_excess_tez
+        # ----------------------------------------------------------------
+
+        @sp.entrypoint
+        def withdraw_excess_tez(self):
+            """
+            Admin-only: withdraw any tez stuck in the contract
+            (e.g. from direct on-chain calls that sent excess tez).
+            Sends the entire tez balance of the contract to platform_wallet.
+            """
+            assert sp.sender == self.data.platform_wallet, "NOT_ADMIN"
+            balance = sp.balance
+            assert balance > sp.mutez(0), "NO_EXCESS_TEZ"
+            sp.send(self.data.platform_wallet, balance)
+
+        # ----------------------------------------------------------------
         # Views
         # ----------------------------------------------------------------
+
+        @sp.onchain_view
+        def get_platform_fee(self):
+            """Returns the current platform fee (mutez)."""
+            return self.data.platform_fee
 
         @sp.onchain_view
         def get_campaign(self, campaign_id):

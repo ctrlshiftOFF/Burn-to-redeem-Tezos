@@ -190,8 +190,6 @@ export default function CreateSchemeForm() {
   const [isLoadingRedeemTokens, setIsLoadingRedeemTokens] = useState(false);
 
   // Manual input toggle
-  const [showManualBurn, setShowManualBurn] = useState(false);
-  const [showManualRedeem, setShowManualRedeem] = useState(false);
 
   // Artist instance address (existing logic)
   const [artistInstanceAddress, setArtistInstanceAddress] = useState<string | null>(null);
@@ -368,12 +366,6 @@ export default function CreateSchemeForm() {
     }));
   }
 
-  async function handleManualLoad(target: 'burn' | 'redeem') {
-    const contract = target === 'burn' ? formData.burnContract : formData.redeemContract;
-    if (!contract) return;
-    await loadTokensForContract(contract, target);
-  }
-
   // Simulate: build scheme with real token data and open burn-to-redeem page (mock)
   function handleSimulate() {
     if (!formData.burnContract || !formData.redeemContract || !formData.redeemTokenId) {
@@ -483,54 +475,22 @@ export default function CreateSchemeForm() {
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold border-b border-[#14532d] pb-2">Burn NFT</h2>
 
-        {/* Collection selector – all collections you created (you authorize which can be burned) */}
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-[#3d9b3d]">Select the collection to burn from (collections you created)</p>
-          <button
-            type="button"
-            onClick={() => setShowManualBurn(v => !v)}
-            className="text-xs underline text-[#2d7a2d] hover:text-[#65ff63]"
-          >
-            {showManualBurn ? 'Pick from list' : 'Enter manually'}
-          </button>
-        </div>
-
-        {showManualBurn ? (
-          <div className="flex gap-2">
-            <input
-              name="burnContract"
-              value={formData.burnContract}
-              onChange={handleChange}
-              placeholder="KT1..."
-              className="flex-1 bg-[#071507] border border-[#14532d] rounded px-3 py-2 text-sm text-[#65ff63]"
-            />
-            <button
-              type="button"
-              onClick={() => handleManualLoad('burn')}
-              className="px-4 py-2 bg-green-800 hover:bg-green-700 rounded text-sm shrink-0"
-              disabled={!formData.burnContract}
-            >
-              Load tokens
-            </button>
-          </div>
-        ) : (
-          <>
-            {isLoadingCollections && <SectionLoader text="Loading your collections from objkt.com..." />}
-            {!isLoadingCollections && displayedCollectionsForBurn.length === 0 && isConnected && (
-              <p className="text-xs text-[#2d7a2d] py-2">No collections you created found.</p>
-            )}
-            <div className="grid gap-2">
-              {displayedCollectionsForBurn.map(col => (
-                <CollectionCard
-                  key={col.contract}
-                  collection={col}
-                  isSelected={formData.burnContract === col.contract}
-                  onSelect={() => selectBurnCollection(col)}
-                />
-              ))}
-            </div>
-          </>
+        {/* Collection selector – collections from objkt.com (you created or co-created) */}
+        <p className="text-sm text-[#3d9b3d]">Select the collection to burn from (collections you created)</p>
+        {isLoadingCollections && <SectionLoader text="Loading your collections from objkt.com..." />}
+        {!isLoadingCollections && displayedCollectionsForBurn.length === 0 && isConnected && (
+          <p className="text-xs text-[#2d7a2d] py-2">No collections you created found.</p>
         )}
+        <div className="grid gap-2">
+          {displayedCollectionsForBurn.map(col => (
+            <CollectionCard
+              key={col.contract}
+              collection={col}
+              isSelected={formData.burnContract === col.contract}
+              onSelect={() => selectBurnCollection(col)}
+            />
+          ))}
+        </div>
 
         {/* Selected contract indicator */}
         {formData.burnContract && (
@@ -632,53 +592,21 @@ export default function CreateSchemeForm() {
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold border-b border-[#14532d] pb-2">Reward NFT</h2>
 
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-[#3d9b3d]">Select the collection to reward from (only where you own tokens)</p>
-          <button
-            type="button"
-            onClick={() => setShowManualRedeem(v => !v)}
-            className="text-xs underline text-[#2d7a2d] hover:text-[#65ff63]"
-          >
-            {showManualRedeem ? 'Pick from list' : 'Enter manually'}
-          </button>
-        </div>
-
-        {showManualRedeem ? (
-          <div className="flex gap-2">
-            <input
-              name="redeemContract"
-              value={formData.redeemContract}
-              onChange={handleChange}
-              placeholder="KT1..."
-              className="flex-1 bg-[#071507] border border-[#14532d] rounded px-3 py-2 text-sm text-[#65ff63]"
-            />
-            <button
-              type="button"
-              onClick={() => handleManualLoad('redeem')}
-              className="px-4 py-2 bg-green-800 hover:bg-green-700 rounded text-sm shrink-0"
-              disabled={!formData.redeemContract}
-            >
-              Load tokens
-            </button>
-          </div>
-        ) : (
-          <>
-            {isLoadingCollections && <SectionLoader text="Loading your collections from objkt.com..." />}
-            {!isLoadingCollections && displayedCollectionsForReward.length === 0 && isConnected && (
-              <p className="text-xs text-[#2d7a2d] py-2">No collections where you own tokens (required to give as reward).</p>
-            )}
-            <div className="grid gap-2">
-              {displayedCollectionsForReward.map(col => (
-                <CollectionCard
-                  key={col.contract}
-                  collection={col}
-                  isSelected={formData.redeemContract === col.contract}
-                  onSelect={() => selectRedeemCollection(col)}
-                />
-              ))}
-            </div>
-          </>
+        <p className="text-sm text-[#3d9b3d]">Select the collection to reward from (only where you own tokens)</p>
+        {isLoadingCollections && <SectionLoader text="Loading your collections from objkt.com..." />}
+        {!isLoadingCollections && displayedCollectionsForReward.length === 0 && isConnected && (
+          <p className="text-xs text-[#2d7a2d] py-2">No collections where you own tokens (required to give as reward).</p>
         )}
+        <div className="grid gap-2">
+          {displayedCollectionsForReward.map(col => (
+            <CollectionCard
+              key={col.contract}
+              collection={col}
+              isSelected={formData.redeemContract === col.contract}
+              onSelect={() => selectRedeemCollection(col)}
+            />
+          ))}
+        </div>
 
         {formData.redeemContract && (
           <p className="text-xs text-[#3d9b3d]">

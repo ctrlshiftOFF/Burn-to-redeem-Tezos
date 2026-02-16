@@ -36,6 +36,8 @@ O backend (API Routes) usa Taquito e assinante do criador para executar transfer
 ## Contrato Factory
 
 - **[Contrato Factory — Especificação](./contrato-factory.md)** — Modelo “depósito no factory” (criador deposita o token de recompensa no factory para ativar burn & redeem). Storage, estrutura de campanha, entrypoints (`create_campaign`, `redeem`), view `get_campaign`, fluxos de criação e depósito, e regras de elegibilidade para redeem.
+- **[Contrato Factory — Segurança](./contrato-factory-seguranca.md)** — Análise de segurança: pontos fortes, riscos (depósito insuficiente, tez em excesso, confiança em FA2) e recomendações.
+- **[Contrato Factory — Taxa e doação](./contrato-factory-taxa-e-doacao.md)** — Opções de design: taxa fixa, excesso (devolver/exato/doação), só doação, taxa + doação opcional, repartição com community wallet.
 
 ## Decisões técnicas
 

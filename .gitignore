@@ -34,12 +34,14 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# SmartPy
+# SmartPy / Python
 contracts/output/
 contracts/test_*/
 contracts/FA2TestToken/
 contracts/factory_deploy/
 contracts/smartpy-env/
+contracts/.venv/
+.venv/
 contracts/__pycache__/
 contracts/**/log.txt
 contracts/**/step_*

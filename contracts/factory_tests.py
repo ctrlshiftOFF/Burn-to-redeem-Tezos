@@ -2,7 +2,7 @@
 Burn-to-Redeem Factory Contract — Test Suite
 
 Comprehensive tests for the Factory contract covering:
-1. Campaign creation flow (create_campaign + deposit_reward)
+1. Atomic campaign creation (create_and_deposit)
 2. Burn flow (user burns token via factory)
 3. Redeem flow (user redeems reward)
 4. Full end-to-end flow
@@ -83,7 +83,7 @@ def create_campaign_and_deposit(
     start_time=None, end_time=None, platform_fee=sp.mutez(0),
     reward_token_id=sp.nat(0),
 ):
-    """Helper: creates a campaign and deposits reward tokens."""
+    """Helper: creates a campaign atomically (create_and_deposit)."""
     env.reward_token.mint(
         to_=env.creator.address,
         amount=reward_supply,
@@ -101,7 +101,7 @@ def create_campaign_and_deposit(
         ],
         _sender=env.creator,
     )
-    env.factory.create_campaign(
+    env.factory.create_and_deposit(
         sp.record(
             burn_token_contract=env.burn_token.address,
             burn_token_ids=[],
@@ -109,6 +109,7 @@ def create_campaign_and_deposit(
             reward_token_contract=env.reward_token.address,
             reward_token_id=reward_token_id,
             reward_amount=reward_amount,
+            reward_deposit=reward_supply,
             start_time=start_time,
             end_time=end_time,
             total_max=total_max,
@@ -116,10 +117,6 @@ def create_campaign_and_deposit(
         ),
         _sender=env.creator,
         _amount=platform_fee,
-    )
-    env.factory.deposit_reward(
-        reward_supply,
-        _sender=env.creator,
     )
     return reward_token_id
 
@@ -154,12 +151,12 @@ def mint_and_burn(scenario, env, user, campaign_id, token_id=None):
 # ================================================================
 
 @sp.add_test()
-def test_create_campaign():
-    """Test: Campaign creation and deposit flow."""
-    scenario = sp.test_scenario("test_create_campaign")
+def test_create_and_deposit():
+    """Test: Atomic campaign creation (create_and_deposit)."""
+    scenario = sp.test_scenario("test_create_and_deposit")
     env = setup_test_env(scenario)
 
-    scenario.h1("Campaign creation flow")
+    scenario.h1("Atomic campaign creation")
 
     env.reward_token.mint(
         to_=env.creator.address, amount=sp.nat(10), _sender=env.admin
@@ -176,7 +173,7 @@ def test_create_campaign():
         ],
         _sender=env.creator,
     )
-    env.factory.create_campaign(
+    env.factory.create_and_deposit(
         sp.record(
             burn_token_contract=env.burn_token.address,
             burn_token_ids=[],
@@ -184,6 +181,7 @@ def test_create_campaign():
             reward_token_contract=env.reward_token.address,
             reward_token_id=sp.nat(0),
             reward_amount=sp.nat(1),
+            reward_deposit=sp.nat(10),
             start_time=None,
             end_time=None,
             total_max=sp.nat(0),
@@ -192,15 +190,8 @@ def test_create_campaign():
         _sender=env.creator,
     )
 
-    scenario.verify(env.factory.data.pending_campaigns.contains(env.creator.address))
-
-    env.factory.deposit_reward(sp.nat(10), _sender=env.creator)
-
     scenario.verify(env.factory.data.next_campaign_id == sp.nat(1))
     scenario.verify(env.factory.data.campaigns.contains(sp.nat(0)))
-    scenario.verify(
-        ~env.factory.data.pending_campaigns.contains(env.creator.address)
-    )
     scenario.verify(
         env.reward_token.data.ledger[(env.factory.address, sp.nat(0))]
         == sp.nat(10)
@@ -216,50 +207,63 @@ def test_create_campaign():
 # ================================================================
 
 @sp.add_test()
-def test_create_campaign_with_fee():
+def test_create_and_deposit_with_fee():
     """Test: Campaign creation requires platform fee."""
-    scenario = sp.test_scenario("test_create_campaign_with_fee")
+    scenario = sp.test_scenario("test_create_and_deposit_with_fee")
     env = setup_test_env(scenario, platform_fee=sp.tez(5))
 
     scenario.h1("Campaign creation with platform fee")
 
-    env.factory.create_campaign(
-        sp.record(
-            burn_token_contract=env.burn_token.address,
-            burn_token_ids=[],
-            burn_amount=sp.nat(1),
-            reward_token_contract=env.reward_token.address,
-            reward_token_id=sp.nat(0),
-            reward_amount=sp.nat(1),
-            start_time=None,
-            end_time=None,
-            total_max=sp.nat(0),
-            per_address_max=sp.nat(0),
-        ),
+    env.reward_token.mint(
+        to_=env.creator.address, amount=sp.nat(10), _sender=env.admin
+    )
+    env.reward_token.update_operators(
+        [sp.variant.add_operator(sp.record(
+            owner=env.creator.address, operator=env.factory.address, token_id=sp.nat(0),
+        ))],
+        _sender=env.creator,
+    )
+
+    campaign_params = sp.record(
+        burn_token_contract=env.burn_token.address,
+        burn_token_ids=[],
+        burn_amount=sp.nat(1),
+        reward_token_contract=env.reward_token.address,
+        reward_token_id=sp.nat(0),
+        reward_amount=sp.nat(1),
+        reward_deposit=sp.nat(10),
+        start_time=None,
+        end_time=None,
+        total_max=sp.nat(0),
+        per_address_max=sp.nat(0),
+    )
+
+    # Without fee — fails
+    env.factory.create_and_deposit(
+        campaign_params,
         _sender=env.creator,
         _amount=sp.mutez(0),
         _valid=False,
-        _exception="INSUFFICIENT_FEE",
+        _exception="WRONG_FEE_AMOUNT",
     )
 
-    env.factory.create_campaign(
-        sp.record(
-            burn_token_contract=env.burn_token.address,
-            burn_token_ids=[],
-            burn_amount=sp.nat(1),
-            reward_token_contract=env.reward_token.address,
-            reward_token_id=sp.nat(0),
-            reward_amount=sp.nat(1),
-            start_time=None,
-            end_time=None,
-            total_max=sp.nat(0),
-            per_address_max=sp.nat(0),
-        ),
+    # With excess fee — also fails (must be exact)
+    env.factory.create_and_deposit(
+        campaign_params,
+        _sender=env.creator,
+        _amount=sp.tez(6),
+        _valid=False,
+        _exception="WRONG_FEE_AMOUNT",
+    )
+
+    # With exact fee — succeeds
+    env.factory.create_and_deposit(
+        campaign_params,
         _sender=env.creator,
         _amount=sp.tez(5),
     )
 
-    scenario.verify(env.factory.data.pending_campaigns.contains(env.creator.address))
+    scenario.verify(env.factory.data.campaigns.contains(sp.nat(0)))
 
 
 # ================================================================
@@ -267,14 +271,15 @@ def test_create_campaign_with_fee():
 # ================================================================
 
 @sp.add_test()
-def test_create_campaign_validations():
+def test_create_and_deposit_validations():
     """Test: Campaign creation validation checks."""
-    scenario = sp.test_scenario("test_create_campaign_validations")
+    scenario = sp.test_scenario("test_create_and_deposit_validations")
     env = setup_test_env(scenario)
 
     scenario.h1("Campaign creation validations")
 
-    env.factory.create_campaign(
+    # burn_amount = 0
+    env.factory.create_and_deposit(
         sp.record(
             burn_token_contract=env.burn_token.address,
             burn_token_ids=[],
@@ -282,6 +287,7 @@ def test_create_campaign_validations():
             reward_token_contract=env.reward_token.address,
             reward_token_id=sp.nat(0),
             reward_amount=sp.nat(1),
+            reward_deposit=sp.nat(1),
             start_time=None, end_time=None,
             total_max=sp.nat(0), per_address_max=sp.nat(0),
         ),
@@ -290,7 +296,8 @@ def test_create_campaign_validations():
         _exception="BURN_AMOUNT_ZERO",
     )
 
-    env.factory.create_campaign(
+    # reward_amount = 0
+    env.factory.create_and_deposit(
         sp.record(
             burn_token_contract=env.burn_token.address,
             burn_token_ids=[],
@@ -298,6 +305,7 @@ def test_create_campaign_validations():
             reward_token_contract=env.reward_token.address,
             reward_token_id=sp.nat(0),
             reward_amount=sp.nat(0),
+            reward_deposit=sp.nat(1),
             start_time=None, end_time=None,
             total_max=sp.nat(0), per_address_max=sp.nat(0),
         ),
@@ -306,7 +314,8 @@ def test_create_campaign_validations():
         _exception="REWARD_AMOUNT_ZERO",
     )
 
-    env.factory.create_campaign(
+    # Invalid time window (start > end)
+    env.factory.create_and_deposit(
         sp.record(
             burn_token_contract=env.burn_token.address,
             burn_token_ids=[],
@@ -314,6 +323,7 @@ def test_create_campaign_validations():
             reward_token_contract=env.reward_token.address,
             reward_token_id=sp.nat(0),
             reward_amount=sp.nat(1),
+            reward_deposit=sp.nat(1),
             start_time=sp.Some(sp.timestamp(200)),
             end_time=sp.Some(sp.timestamp(100)),
             total_max=sp.nat(0), per_address_max=sp.nat(0),
@@ -322,6 +332,86 @@ def test_create_campaign_validations():
         _valid=False,
         _exception="INVALID_TIME_WINDOW",
     )
+
+    # reward_deposit < reward_amount
+    env.factory.create_and_deposit(
+        sp.record(
+            burn_token_contract=env.burn_token.address,
+            burn_token_ids=[],
+            burn_amount=sp.nat(1),
+            reward_token_contract=env.reward_token.address,
+            reward_token_id=sp.nat(0),
+            reward_amount=sp.nat(10),
+            reward_deposit=sp.nat(5),
+            start_time=None, end_time=None,
+            total_max=sp.nat(0), per_address_max=sp.nat(0),
+        ),
+        _sender=env.creator,
+        _valid=False,
+        _exception="INSUFFICIENT_REWARD_DEPOSIT",
+    )
+
+    # burn_token_ids with more than 5 elements
+    env.factory.create_and_deposit(
+        sp.record(
+            burn_token_contract=env.burn_token.address,
+            burn_token_ids=[sp.nat(0), sp.nat(1), sp.nat(2), sp.nat(3), sp.nat(4), sp.nat(5)],
+            burn_amount=sp.nat(1),
+            reward_token_contract=env.reward_token.address,
+            reward_token_id=sp.nat(0),
+            reward_amount=sp.nat(1),
+            reward_deposit=sp.nat(1),
+            start_time=None, end_time=None,
+            total_max=sp.nat(0), per_address_max=sp.nat(0),
+        ),
+        _sender=env.creator,
+        _valid=False,
+        _exception="BURN_TOKEN_IDS_MAX_5",
+    )
+
+
+# ================================================================
+# Test 3b: create_and_deposit accepts up to 5 burn_token_ids
+# ================================================================
+
+@sp.add_test()
+def test_burn_token_ids_max_five_accepted():
+    """Test: Campaign with exactly 5 burn_token_ids is accepted."""
+    scenario = sp.test_scenario("test_burn_token_ids_max_five_accepted")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Up to 5 burn_token_ids allowed")
+
+    env.reward_token.mint(
+        to_=env.creator.address, amount=sp.nat(10), _sender=env.admin
+    )
+    env.reward_token.update_operators(
+        [sp.variant.add_operator(sp.record(
+            owner=env.creator.address,
+            operator=env.factory.address,
+            token_id=sp.nat(0),
+        ))],
+        _sender=env.creator,
+    )
+    env.factory.create_and_deposit(
+        sp.record(
+            burn_token_contract=env.burn_token.address,
+            burn_token_ids=[sp.nat(0), sp.nat(1), sp.nat(2), sp.nat(3), sp.nat(4)],
+            burn_amount=sp.nat(1),
+            reward_token_contract=env.reward_token.address,
+            reward_token_id=sp.nat(0),
+            reward_amount=sp.nat(1),
+            reward_deposit=sp.nat(10),
+            start_time=None,
+            end_time=None,
+            total_max=sp.nat(0),
+            per_address_max=sp.nat(0),
+        ),
+        _sender=env.creator,
+    )
+    scenario.verify(env.factory.data.campaigns.contains(sp.nat(0)))
+    campaign = env.factory.get_campaign(sp.nat(0))
+    scenario.verify(sp.len(campaign.burn_token_ids) == 5)
 
 
 # ================================================================
@@ -637,7 +727,7 @@ def test_time_window():
         ))],
         _sender=env.creator,
     )
-    env.factory.create_campaign(
+    env.factory.create_and_deposit(
         sp.record(
             burn_token_contract=env.burn_token.address,
             burn_token_ids=[],
@@ -645,6 +735,7 @@ def test_time_window():
             reward_token_contract=env.reward_token.address,
             reward_token_id=sp.nat(0),
             reward_amount=sp.nat(1),
+            reward_deposit=sp.nat(10),
             start_time=sp.Some(sp.timestamp(100)),
             end_time=sp.Some(sp.timestamp(200)),
             total_max=sp.nat(0),
@@ -652,7 +743,6 @@ def test_time_window():
         ),
         _sender=env.creator,
     )
-    env.factory.deposit_reward(sp.nat(10), _sender=env.creator)
 
     env.burn_token.mint(to_=env.user1.address, amount=sp.nat(1), _sender=env.admin)
     env.burn_token.update_operators(
@@ -710,7 +800,7 @@ def test_specific_token_ids():
         ))],
         _sender=env.creator,
     )
-    env.factory.create_campaign(
+    env.factory.create_and_deposit(
         sp.record(
             burn_token_contract=env.burn_token.address,
             burn_token_ids=[sp.nat(0), sp.nat(1)],
@@ -718,12 +808,12 @@ def test_specific_token_ids():
             reward_token_contract=env.reward_token.address,
             reward_token_id=sp.nat(0),
             reward_amount=sp.nat(1),
+            reward_deposit=sp.nat(10),
             start_time=None, end_time=None,
             total_max=sp.nat(0), per_address_max=sp.nat(0),
         ),
         _sender=env.creator,
     )
-    env.factory.deposit_reward(sp.nat(10), _sender=env.creator)
 
     env.burn_token.mint(to_=env.user1.address, amount=sp.nat(1), _sender=env.admin)
     env.burn_token.mint(to_=env.user1.address, amount=sp.nat(1), _sender=env.admin)
@@ -785,25 +875,7 @@ def test_nonexistent_campaign():
 
 
 # ================================================================
-# Test 14: Deposit Without Pending Campaign Fails
-# ================================================================
-
-@sp.add_test()
-def test_deposit_without_pending():
-    """Test: deposit_reward fails without prior create_campaign."""
-    scenario = sp.test_scenario("test_deposit_without_pending")
-    env = setup_test_env(scenario)
-
-    scenario.h1("Deposit without pending campaign")
-
-    env.factory.deposit_reward(
-        sp.nat(10), _sender=env.creator,
-        _valid=False, _exception="NO_PENDING_CAMPAIGN",
-    )
-
-
-# ================================================================
-# Test 15: Views
+# Test 14: Views
 # ================================================================
 
 @sp.add_test()
@@ -1112,15 +1184,15 @@ def test_claim_expired():
         end_time=sp.Some(sp.timestamp(200)),
     )
 
-    # Before grace period ends (200 + 259200 - 1 = 459199)
+    # Before grace period ends (200 + 259200 - 1 = 259399)
     env.factory.claim_expired(
-        sp.nat(0), _sender=env.user1, _now=sp.timestamp(459199),
+        sp.nat(0), _sender=env.user1, _now=sp.timestamp(259399),
         _valid=False, _exception="GRACE_PERIOD_NOT_ELAPSED",
     )
 
-    # At exactly 3 days after end (200 + 259200 = 459200)
+    # At exactly 3 days after end (200 + 259200 = 259400)
     env.factory.claim_expired(
-        sp.nat(0), _sender=env.user1, _now=sp.timestamp(459200),
+        sp.nat(0), _sender=env.user1, _now=sp.timestamp(259400),
     )
 
     scenario.verify(
@@ -1207,7 +1279,53 @@ def test_set_community_wallet():
 
 
 # ================================================================
-# Test 29: Auto-close when all tokens are redeemed
+# Test 29: Set Platform Fee
+# ================================================================
+
+@sp.add_test()
+def test_set_platform_fee():
+    """Test: Admin can change platform fee; non-admin cannot."""
+    scenario = sp.test_scenario("test_set_platform_fee")
+    env = setup_test_env(scenario, platform_fee=sp.tez(1))
+
+    scenario.h1("Set platform fee")
+
+    scenario.verify(env.factory.data.platform_fee == sp.tez(1))
+
+    env.factory.set_platform_fee(
+        sp.tez(2), _sender=env.creator,
+        _valid=False, _exception="NOT_ADMIN",
+    )
+
+    env.factory.set_platform_fee(sp.tez(2), _sender=env.admin)
+    scenario.verify(env.factory.data.platform_fee == sp.tez(2))
+
+
+# ================================================================
+# Test 30: Set Platform Wallet
+# ================================================================
+
+@sp.add_test()
+def test_set_platform_wallet():
+    """Test: Admin can change platform wallet; non-admin cannot."""
+    scenario = sp.test_scenario("test_set_platform_wallet")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Set platform wallet")
+
+    new_admin = sp.test_account("new_admin")
+
+    env.factory.set_platform_wallet(
+        new_admin.address, _sender=env.creator,
+        _valid=False, _exception="NOT_ADMIN",
+    )
+
+    env.factory.set_platform_wallet(new_admin.address, _sender=env.admin)
+    scenario.verify(env.factory.data.platform_wallet == new_admin.address)
+
+
+# ================================================================
+# Test 31: Auto-close when all tokens are redeemed
 # ================================================================
 
 @sp.add_test()
@@ -1244,7 +1362,7 @@ def test_auto_close_on_exhaust():
 
 
 # ================================================================
-# Test 30: Withdraw on campaign without end_time (early close)
+# Test 32: Withdraw on campaign without end_time (early close)
 # ================================================================
 
 @sp.add_test()
@@ -1269,3 +1387,129 @@ def test_withdraw_no_end_time():
     )
     campaign = env.factory.get_campaign(sp.nat(0))
     scenario.verify(campaign.reward_balance == sp.nat(0))
+
+
+# ================================================================
+# Test 33: View get_platform_fee
+# ================================================================
+
+@sp.add_test()
+def test_get_platform_fee():
+    """Test: get_platform_fee view returns current fee."""
+    scenario = sp.test_scenario("test_get_platform_fee")
+    env = setup_test_env(scenario, platform_fee=sp.tez(3))
+
+    scenario.h1("View: get_platform_fee")
+
+    # Initial value
+    fee = env.factory.get_platform_fee()
+    scenario.verify(fee == sp.tez(3))
+
+    # Admin updates fee
+    env.factory.set_platform_fee(sp.tez(7), _sender=env.admin)
+    fee = env.factory.get_platform_fee()
+    scenario.verify(fee == sp.tez(7))
+
+    # Set to zero
+    env.factory.set_platform_fee(sp.mutez(0), _sender=env.admin)
+    fee = env.factory.get_platform_fee()
+    scenario.verify(fee == sp.mutez(0))
+
+
+# ================================================================
+# Test 34: Withdraw excess tez
+# ================================================================
+
+@sp.add_test()
+def test_withdraw_excess_tez():
+    """Test: Admin can withdraw stuck tez; non-admin cannot."""
+    scenario = sp.test_scenario("test_withdraw_excess_tez")
+    env = setup_test_env(scenario, platform_fee=sp.tez(5))
+
+    scenario.h1("Withdraw excess tez")
+
+    # Create a campaign sending the exact fee
+    create_campaign_and_deposit(
+        scenario, env, reward_supply=sp.nat(10), platform_fee=sp.tez(5),
+    )
+
+    # Non-admin cannot withdraw
+    env.factory.withdraw_excess_tez(
+        _sender=env.creator,
+        _valid=False,
+        _exception="NOT_ADMIN",
+    )
+
+    # If contract balance is 0 after forwarding fee, no excess to withdraw
+    # (fee was already forwarded to platform_wallet in create_and_deposit)
+    env.factory.withdraw_excess_tez(
+        _sender=env.admin,
+        _valid=False,
+        _exception="NO_EXCESS_TEZ",
+    )
+
+
+# ================================================================
+# Test 35: Exact fee enforcement — WRONG_FEE_AMOUNT
+# ================================================================
+
+@sp.add_test()
+def test_exact_fee_enforcement():
+    """Test: Sending more or less than platform_fee fails."""
+    scenario = sp.test_scenario("test_exact_fee_enforcement")
+    env = setup_test_env(scenario, platform_fee=sp.tez(2))
+
+    scenario.h1("Exact fee enforcement")
+
+    env.reward_token.mint(
+        to_=env.creator.address, amount=sp.nat(10), _sender=env.admin
+    )
+    env.reward_token.update_operators(
+        [sp.variant.add_operator(sp.record(
+            owner=env.creator.address,
+            operator=env.factory.address,
+            token_id=sp.nat(0),
+        ))],
+        _sender=env.creator,
+    )
+
+    campaign_params = sp.record(
+        burn_token_contract=env.burn_token.address,
+        burn_token_ids=[],
+        burn_amount=sp.nat(1),
+        reward_token_contract=env.reward_token.address,
+        reward_token_id=sp.nat(0),
+        reward_amount=sp.nat(1),
+        reward_deposit=sp.nat(10),
+        start_time=None,
+        end_time=None,
+        total_max=sp.nat(0),
+        per_address_max=sp.nat(0),
+    )
+
+    # Less than fee
+    env.factory.create_and_deposit(
+        campaign_params,
+        _sender=env.creator,
+        _amount=sp.tez(1),
+        _valid=False,
+        _exception="WRONG_FEE_AMOUNT",
+    )
+
+    # More than fee
+    env.factory.create_and_deposit(
+        campaign_params,
+        _sender=env.creator,
+        _amount=sp.tez(3),
+        _valid=False,
+        _exception="WRONG_FEE_AMOUNT",
+    )
+
+    # Exact fee — succeeds
+    env.factory.create_and_deposit(
+        campaign_params,
+        _sender=env.creator,
+        _amount=sp.tez(2),
+    )
+
+    scenario.verify(env.factory.data.campaigns.contains(sp.nat(0)))
