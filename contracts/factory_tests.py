@@ -12,11 +12,18 @@ Comprehensive tests for the Factory contract covering:
 8. Security (unauthorized access, self-burn, etc.)
 
 Run with: python contracts/factory_tests.py
-Output in: factory_tests/ directory
+Output in: contracts/tests/ (each scenario in a subdirectory)
 """
 
+import os
 import smartpy as sp
 from types import SimpleNamespace
+
+# All test results go under contracts/tests/
+if "SMARTPY_OUTPUT_DIR" not in os.environ:
+    os.environ["SMARTPY_OUTPUT_DIR"] = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "tests"
+    )
 
 # Import modules
 from fa2_test_token import fa2_test

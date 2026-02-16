@@ -32,7 +32,7 @@ Write-Host ""
 switch ($Target) {
     "fa2" {
         Write-Host "Running FA2 test token tests..." -ForegroundColor Yellow
-        Run-SmartPy "python fa2_test_token.py"
+        Run-SmartPy "SMARTPY_OUTPUT_DIR=./tests python fa2_test_token.py"
     }
     "compile" {
         Write-Host "Compiling factory for deployment..." -ForegroundColor Yellow
@@ -40,7 +40,7 @@ switch ($Target) {
     }
     default {
         Write-Host "Running full factory test suite..." -ForegroundColor Yellow
-        Run-SmartPy "python factory_tests.py"
+        Run-SmartPy "SMARTPY_OUTPUT_DIR=./tests python factory_tests.py"
     }
 }
 

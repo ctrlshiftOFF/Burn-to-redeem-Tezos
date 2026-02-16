@@ -44,6 +44,12 @@ def factory_module():
     # Campaign Types
     # ================================================================
 
+    # Composite key for flattened big_maps (avoids nested big_map, forbidden by protocol)
+    t_campaign_address_key: type = sp.record(
+        campaign_id=sp.nat,
+        address=sp.address,
+    )
+
     t_campaign: type = sp.record(
         creator=sp.address,
         burn_token_contract=sp.address,
@@ -58,8 +64,6 @@ def factory_module():
         total_max=sp.nat,
         per_address_max=sp.nat,
         total_redeems=sp.nat,
-        redeems_per_address=sp.big_map[sp.address, sp.nat],
-        redeem_credits_per_address=sp.big_map[sp.address, sp.nat],
     )
 
     t_create_campaign_params: type = sp.record(
@@ -97,6 +101,8 @@ def factory_module():
         - campaigns: big_map(nat, campaign)
         - next_campaign_id: nat
         - pending_campaigns: big_map(address, pending_campaign)
+        - redeem_credits: big_map((campaign_id, address), nat)  # flattened, no nested big_map
+        - redeems: big_map((campaign_id, address), nat)
         - platform_fee: mutez
         - platform_wallet: address
         """
@@ -108,6 +114,12 @@ def factory_module():
             self.data.next_campaign_id = sp.nat(0)
             self.data.pending_campaigns = sp.cast(
                 sp.big_map(), sp.big_map[sp.address, t_pending_campaign]
+            )
+            self.data.redeem_credits = sp.cast(
+                sp.big_map(), sp.big_map[t_campaign_address_key, sp.nat]
+            )
+            self.data.redeems = sp.cast(
+                sp.big_map(), sp.big_map[t_campaign_address_key, sp.nat]
             )
             self.data.platform_wallet = platform_wallet
             self.data.platform_fee = platform_fee
@@ -209,12 +221,6 @@ def factory_module():
                 total_max=params.total_max,
                 per_address_max=params.per_address_max,
                 total_redeems=sp.nat(0),
-                redeems_per_address=sp.cast(
-                    sp.big_map(), sp.big_map[sp.address, sp.nat]
-                ),
-                redeem_credits_per_address=sp.cast(
-                    sp.big_map(), sp.big_map[sp.address, sp.nat]
-                ),
             )
 
             self.data.next_campaign_id = campaign_id + sp.nat(1)
@@ -289,13 +295,11 @@ def factory_module():
             assert sp.sender != sp.self_address, "SELF_BURN_FORBIDDEN"
 
             # --- Effects (before interactions) ---
-            current_credits = campaign.redeem_credits_per_address.get(
-                sp.sender, default=sp.nat(0)
+            key = sp.record(campaign_id=campaign_id, address=sp.sender)
+            current_credits = self.data.redeem_credits.get(
+                key, default=sp.nat(0)
             )
-            campaign.redeem_credits_per_address[sp.sender] = (
-                current_credits + sp.nat(1)
-            )
-            self.data.campaigns[campaign_id] = campaign
+            self.data.redeem_credits[key] = current_credits + sp.nat(1)
 
             # --- Interactions ---
             # Pull token from user to factory
@@ -332,8 +336,8 @@ def factory_module():
             Checks (§3 eligibility rules):
             1. Campaign exists and is active
             2. total_redeems < total_max (if set)
-            3. redeems_per_address[sender] < per_address_max (if set)
-            4. redeem_credits_per_address[sender] >= 1
+            3. redeems(campaign_id, sender) < per_address_max (if set)
+            4. redeem_credits(campaign_id, sender) >= 1
             5. reward_balance >= reward_amount
 
             Follows checks-effects-interactions pattern (§9.1).
@@ -361,17 +365,14 @@ def factory_module():
                     campaign.total_redeems < campaign.total_max
                 ), "TOTAL_MAX_REACHED"
 
-            user_redeems = campaign.redeems_per_address.get(
-                sp.sender, default=sp.nat(0)
-            )
+            key = sp.record(campaign_id=campaign_id, address=sp.sender)
+            user_redeems = self.data.redeems.get(key, default=sp.nat(0))
             if campaign.per_address_max > 0:
                 assert (
                     user_redeems < campaign.per_address_max
                 ), "PER_ADDRESS_MAX_REACHED"
 
-            credits = campaign.redeem_credits_per_address.get(
-                sp.sender, default=sp.nat(0)
-            )
+            credits = self.data.redeem_credits.get(key, default=sp.nat(0))
             assert credits >= sp.nat(1), "NO_REDEEM_CREDIT"
 
             assert (
@@ -379,14 +380,12 @@ def factory_module():
             ), "REWARD_EXHAUSTED"
 
             # --- Effects (before interactions) ---
-            campaign.redeem_credits_per_address[sp.sender] = sp.as_nat(
-                credits - sp.nat(1)
-            )
+            self.data.redeem_credits[key] = sp.as_nat(credits - sp.nat(1))
             campaign.reward_balance = sp.as_nat(
                 campaign.reward_balance - campaign.reward_amount
             )
             campaign.total_redeems += sp.nat(1)
-            campaign.redeems_per_address[sp.sender] = user_redeems + sp.nat(1)
+            self.data.redeems[key] = user_redeems + sp.nat(1)
             self.data.campaigns[campaign_id] = campaign
 
             # --- Interactions ---
@@ -422,12 +421,11 @@ def factory_module():
                 params,
                 sp.record(campaign_id=sp.nat, address=sp.address),
             )
-            campaign = self.data.campaigns.get(
-                params.campaign_id, error="CAMPAIGN_NOT_FOUND"
+            key = sp.record(
+                campaign_id=params.campaign_id,
+                address=params.address,
             )
-            return campaign.redeem_credits_per_address.get(
-                params.address, default=sp.nat(0)
-            )
+            return self.data.redeem_credits.get(key, default=sp.nat(0))
 
         @sp.onchain_view
         def get_next_campaign_id(self):

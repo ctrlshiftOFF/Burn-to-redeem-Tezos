@@ -51,13 +51,13 @@ Este documento detalha as tarefas da **Fase 1** do [Roadmap de implementação](
 - Testes unitários: criar campanha, ler campanha, executar burn/redeem para uma campanha.
 - Documentar: storage, entrypoints, views e formato dos parâmetros (ex.: em comentários no repo ou em `docs/`).
 
-**Critério de conclusão:** Contrato compila, testes passam, documentação mínima disponível; decisão tomada sobre testnet (ex.: Ghostnet).
+**Critério de conclusão:** Contrato compila, testes passam, documentação mínima disponível; decisão tomada sobre testnet (recomendado: Shadownet).
 
 ---
 
 ## 2. Deploy do factory na testnet
 
-**Objetivo:** Factory deployado numa testnet Tezos (ex.: Ghostnet); app configurável para usar esse endereço e RPC da testnet.
+**Objetivo:** Factory deployado numa testnet Tezos (recomendado: Shadownet); app configurável para usar esse endereço e RPC da testnet.
 
 ### 2.1 Deploy
 

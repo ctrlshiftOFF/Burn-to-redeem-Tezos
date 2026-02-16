@@ -10,16 +10,17 @@
     "contracts:test": "cd contracts && python factory_tests.py",
     "contracts:test:fa2": "cd contracts && python fa2_test_token.py",
     "contracts:compile": "cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy.py",
-    "contracts:compile:win": "cd contracts && set SMARTPY_OUTPUT_DIR=./output && python deploy.py"
+    "contracts:compile:win": "cd contracts && set SMARTPY_OUTPUT_DIR=./output && python deploy.py",
+    "deploy:factory": "node scripts/deploy-factory.js"
   },
   "dependencies": {
     "@airgap/beacon-sdk": "^4.5.1",
     "@react-spring/three": "^9.6.1",
     "@react-three/drei": "^9.56.24",
     "@react-three/fiber": "^8.9.1",
-    "@taquito/beacon-wallet": "^17.5.2",
-    "@taquito/signer": "^21.0.4",
-    "@taquito/taquito": "^17.5.2",
+    "@taquito/beacon-wallet": "^21.0.5",
+    "@taquito/signer": "^21.0.5",
+    "@taquito/taquito": "^21.0.5",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.0.0",
     "framer-motion": "^10.16.4",

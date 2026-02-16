@@ -2,7 +2,7 @@
 Burn-to-Redeem Factory — Deployment Script
 
 Compiles the Factory contract and generates the Michelson output
-needed for deployment to a Tezos testnet (Ghostnet/Shadownet).
+needed for deployment to a Tezos testnet (Shadownet recommended).
 
 Usage:
   python contracts/deploy.py
@@ -19,10 +19,10 @@ After running, deploy with octez-client:
 
 Or use Taquito from the Next.js app for programmatic deployment.
 
-Testnet references:
-  - Ghostnet RPC: https://ghostnet.ecadinfra.com
-  - Shadownet: https://teztnets.com/
-  - Faucet: https://faucet.ghostnet.teztnets.com/
+Testnet references (Shadownet recommended):
+  - Shadownet RPC: https://rpc.shadownet.teztnets.com
+  - Shadownet Faucet: https://faucet.shadownet.teztnets.com/
+  - Teztnets: https://teztnets.com/
 """
 
 import smartpy as sp
@@ -72,11 +72,12 @@ if __name__ == "__main__":
     print("Run this file with: python contracts/deploy.py")
     print("Output will be in: contracts/output/factory_deploy/")
     print()
-    print("To deploy to Ghostnet:")
-    print("  1. Get tez from faucet: https://faucet.ghostnet.teztnets.com/")
-    print("  2. Import key: octez-client import secret key <name> <key>")
+    print("To deploy to Shadownet (recommended testnet):")
+    print("  1. Get tez from faucet: https://faucet.shadownet.teztnets.com/")
+    print("  2. Import key: octez-client --endpoint https://rpc.shadownet.teztnets.com import secret key <name> <key>")
     print("  3. Originate:")
-    print("     octez-client originate contract BurnToRedeemFactory \\")
+    print("     octez-client --endpoint https://rpc.shadownet.teztnets.com \\")
+    print("       originate contract BurnToRedeemFactory \\")
     print("       transferring 0 from <name> \\")
     print("       running output/factory_deploy/step_001_cont_0_contract.tz \\")
     print('       --init "$(cat output/factory_deploy/step_001_cont_0_storage.tz)" \\')

@@ -1,5 +1,7 @@
 # Setup e execução
 
+- **[Deploy na Shadownet](deploy-shadownet.md)** — Guia de estudo e passos para fazer deploy do contrato Factory na testnet Shadownet (Tezos, recomendada).
+
 ## Pré-requisitos
 
 - Node.js (versão compatível com Next.js 14)
