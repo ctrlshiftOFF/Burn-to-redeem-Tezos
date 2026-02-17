@@ -1,0 +1,113 @@
+"use client";
+
+import Image from 'next/image';
+import {
+  pickImageUri,
+  type ObjktCollection,
+  type ObjktToken,
+} from '@/lib/objkt';
+
+export function CollectionCard({
+  collection,
+  isSelected,
+  onSelect,
+}: {
+  collection: ObjktCollection;
+  isSelected: boolean;
+  onSelect: () => void;
+}) {
+  const img = collection.logo ?? collection.previewUri;
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={`flex items-center gap-3 p-3 rounded-lg border transition-all text-left w-full ${
+        isSelected
+          ? 'border-[#65ff63] bg-[#0f3d0f]'
+          : 'border-[#14532d] bg-[#071507] hover:border-[#22763e]'
+      }`}
+    >
+      <div className="shrink-0 w-12 h-12 rounded overflow-hidden bg-[#0a290a] flex items-center justify-center">
+        {img ? (
+          <Image src={img} alt={collection.name ?? ''} width={48} height={48} className="object-cover w-full h-full" unoptimized />
+        ) : (
+          <span className="text-xs text-[#2d7a2d]">FA2</span>
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium truncate">{collection.name ?? 'Unnamed'}</p>
+        <p className="text-xs text-[#3d9b3d] truncate">{collection.contract}</p>
+        <p className="text-xs text-[#2d7a2d] mt-0.5">{collection.items} items · {collection.editions} editions</p>
+      </div>
+      {isSelected && <span className="text-[#65ff63] text-lg shrink-0">&#10003;</span>}
+    </button>
+  );
+}
+
+export function TokenCard({
+  token,
+  isSelected,
+  onSelect,
+  userQuantity,
+  burnAmount,
+  onBurnAmountChange,
+}: {
+  token: ObjktToken;
+  isSelected: boolean;
+  onSelect: () => void;
+  userQuantity?: number;
+  burnAmount?: number;
+  onBurnAmountChange?: (value: number) => void;
+}) {
+  const img = pickImageUri(token);
+  const showAmountInput = burnAmount != null && onBurnAmountChange != null;
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={`flex flex-col items-center p-2 rounded-lg border transition-all ${
+        isSelected
+          ? 'border-[#65ff63] bg-[#0f3d0f]'
+          : 'border-[#14532d] bg-[#071507] hover:border-[#22763e]'
+      }`}
+    >
+      <div className="w-20 h-20 rounded overflow-hidden bg-[#0a290a] flex items-center justify-center mb-1">
+        {img ? (
+          <Image src={img} alt={token.name ?? `#${token.tokenId}`} width={80} height={80} className="object-cover w-full h-full" unoptimized />
+        ) : (
+          <span className="text-[10px] text-[#2d7a2d]">#{token.tokenId}</span>
+        )}
+      </div>
+      <p className="text-[10px] truncate w-full text-center">{token.name ?? `#${token.tokenId}`}</p>
+      <p className="text-[9px] text-[#2d7a2d]">
+        {token.availableEditions} ed.{userQuantity != null ? ` · you: ${userQuantity}` : ''}
+      </p>
+      {isSelected && (
+        <div className="flex items-center gap-1 mt-0.5" onClick={e => e.stopPropagation()}>
+          {showAmountInput && (
+            <input
+              type="number"
+              min={1}
+              value={burnAmount}
+              onChange={e => onBurnAmountChange(Number(e.target.value) || 1)}
+              className="w-10 bg-[#071507] border border-[#14532d] rounded px-1 py-0.5 text-[10px] text-[#65ff63] text-center"
+            />
+          )}
+          <span className="text-[#65ff63] text-xs">&#10003;</span>
+        </div>
+      )}
+    </button>
+  );
+}
+
+export function SectionLoader({ text }: { text: string }) {
+  return (
+    <div className="flex items-center gap-2 py-4 text-sm text-[#3d9b3d] animate-pulse">
+      <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+      </svg>
+      {text}
+    </div>
+  );
+}

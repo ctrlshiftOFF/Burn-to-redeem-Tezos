@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import { TezosToolkit } from '@taquito/taquito'
 import { BeaconWallet } from '@taquito/beacon-wallet'
-import { NetworkType } from '@airgap/beacon-sdk'
+import { NetworkType, BeaconEvent } from '@airgap/beacon-sdk'
 
 let sharedTezos: TezosToolkit | null = null
 let sharedWallet: BeaconWallet | null = null
@@ -96,10 +96,20 @@ export function TezosProvider({
         }
         setTezos(tezosInstance)
         setWallet(walletInstance)
+
+        // Subscrição obrigatória desde Beacon 4.2: reagir a troca/desconexão de conta
+        await walletInstance.client.subscribeToEvent(
+          BeaconEvent.ACTIVE_ACCOUNT_SET,
+          (account) => {
+            setUserAddress(account?.address ?? null)
+            setIsConnected(!!account)
+          }
+        )
+
+        // Estado inicial: conta já conectada ao carregar a página
         const activeAccount = await walletInstance.client.getActiveAccount()
         if (activeAccount) {
-          const userAddr = await walletInstance.getPKH()
-          setUserAddress(userAddr)
+          setUserAddress(activeAccount.address)
           setIsConnected(true)
         }
       } catch (err) {
