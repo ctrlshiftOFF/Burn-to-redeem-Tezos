@@ -40,97 +40,107 @@ export default function CampaignPage() {
   // Read-only TezosToolkit for views (no wallet needed)
   const readTezos = typeof window !== 'undefined' ? new TezosToolkit(RPC_URL) : null
 
-  const loadCampaign = useCallback(async () => {
-    if (isNaN(campaignId)) {
-      setState({ status: 'not_found' })
-      return
-    }
-
-    setState({ status: 'loading' })
-
-    try {
-      const toolkit = tezos ?? readTezos
-      if (!toolkit) {
-        setState({ status: 'error', message: 'Tezos not initialized' })
-        return
-      }
-
-      const data = await getCampaign(toolkit, campaignId)
-      if (!data) {
+  const loadCampaign = useCallback(
+    async (opts?: { silent?: boolean }): Promise<CampaignData | null> => {
+      if (isNaN(campaignId)) {
         setState({ status: 'not_found' })
-        return
+        return null
       }
 
-      setState({ status: 'ready', campaignData: data })
+      if (!opts?.silent) {
+        setState({ status: 'loading' })
+      }
 
-      // Fetch reward token info from objkt (mainnet)
       try {
-        const objktUrl = getObjktGraphqlUrl(RPC_URL)
-        const heldByFactory = await fetchRewardTokenInfo(
-          data.reward_token_contract,
-          data.reward_token_id,
-          objktUrl,
-        )
-        if (heldByFactory) setRewardToken(heldByFactory)
-      } catch (err) {
-        console.warn('Could not fetch reward token info from objkt:', err)
-        setRewardToken({
-          id: String(data.reward_token_id),
-          name: `Reward #${data.reward_token_id}`,
-          image: 'https://placekitten.com/200/200',
-        })
-      }
-    } catch (err: any) {
-      console.error('Error loading campaign:', err)
-      setState({ status: 'error', message: err?.message ?? 'Error loading campaign' })
-    }
-  }, [campaignId, tezos])
-
-  // Load user's eligible burn tokens + redeem credits when wallet connects
-  const loadUserData = useCallback(async () => {
-    if (state.status !== 'ready' || !userAddress) return
-
-    const data = state.campaignData
-
-    try {
-      let held = await fetchHeldTokens(userAddress)
-      // Shadownet: TzKT does not index balances; fetch tokens from contract via RPC
-      if (held.length === 0 && tezos && isShadownet(RPC_URL)) {
-        try {
-          const fromRpc = await fetchFa2TokensFromRpc(tezos, data.burn_token_contract, userAddress)
-          held = fromRpc.map(t => ({ ...t, quantity: t.availableEditions }))
-        } catch (rpcErr) {
-          console.warn('RPC fallback for burn tokens:', rpcErr)
+        const toolkit = tezos ?? readTezos
+        if (!toolkit) {
+          setState({ status: 'error', message: 'Tezos not initialized' })
+          return null
         }
+
+        const data = await getCampaign(toolkit, campaignId)
+        if (!data) {
+          setState({ status: 'not_found' })
+          return null
+        }
+
+        setState({ status: 'ready', campaignData: data })
+
+        // Fetch reward token info from objkt (mainnet)
+        try {
+          const objktUrl = getObjktGraphqlUrl(RPC_URL)
+          const heldByFactory = await fetchRewardTokenInfo(
+            data.reward_token_contract,
+            data.reward_token_id,
+            objktUrl,
+          )
+          if (heldByFactory) setRewardToken(heldByFactory)
+        } catch (err) {
+          console.warn('Could not fetch reward token info from objkt:', err)
+          setRewardToken({
+            id: String(data.reward_token_id),
+            name: `Reward #${data.reward_token_id}`,
+            image: 'https://placekitten.com/200/200',
+          })
+        }
+        return data
+      } catch (err: any) {
+        console.error('Error loading campaign:', err)
+        setState({ status: 'error', message: err?.message ?? 'Error loading campaign' })
+        return null
+      }
+    },
+    [campaignId, tezos],
+  )
+
+  // Load user's eligible burn tokens + redeem credits when wallet connects.
+  // When campaignDataOverride is passed (e.g. after silent refresh), use it so we don't depend on state having updated yet.
+  const loadUserData = useCallback(
+    async (campaignDataOverride?: CampaignData) => {
+      const data = campaignDataOverride ?? (state.status === 'ready' ? state.campaignData : null)
+      if (!data || !userAddress) return
+
+      try {
+        let held = await fetchHeldTokens(userAddress)
+        // Shadownet: TzKT does not index balances; fetch tokens from contract via RPC
+        if (held.length === 0 && tezos && isShadownet(RPC_URL)) {
+          try {
+            const fromRpc = await fetchFa2TokensFromRpc(tezos, data.burn_token_contract, userAddress)
+            held = fromRpc.map(t => ({ ...t, quantity: t.availableEditions }))
+          } catch (rpcErr) {
+            console.warn('RPC fallback for burn tokens:', rpcErr)
+          }
+        }
+
+        const eligible = held.filter(h => {
+          if (h.faContract !== data.burn_token_contract) return false
+          if (data.burn_token_ids.length === 0) return true
+          return data.burn_token_ids.includes(Number(h.tokenId))
+        })
+
+        setUserBurnTokens(
+          eligible.map(h => ({
+            id: h.tokenId,
+            name: h.name ?? `#${h.tokenId}`,
+            image: pickImageUri(h) ?? 'https://placekitten.com/200/200',
+          })),
+        )
+      } catch (err) {
+        console.warn('Could not fetch user burn tokens:', err)
       }
 
-      const eligible = held.filter(h => {
-        if (h.faContract !== data.burn_token_contract) return false
-        if (data.burn_token_ids.length === 0) return true
-        return data.burn_token_ids.includes(Number(h.tokenId))
-      })
-
-      setUserBurnTokens(
-        eligible.map(h => ({
-          id: h.tokenId,
-          name: h.name ?? `#${h.tokenId}`,
-          image: pickImageUri(h) ?? 'https://placekitten.com/200/200',
-        })),
-      )
-    } catch (err) {
-      console.warn('Could not fetch user burn tokens:', err)
-    }
-
-    try {
-      const toolkit = tezos ?? readTezos
-      if (toolkit) {
-        const credits = await getRedeemCredits(toolkit, campaignId, userAddress)
-        setRedeemCredits(credits)
+      try {
+        const toolkit = tezos ?? readTezos
+        if (toolkit) {
+          const credits = await getRedeemCredits(toolkit, campaignId, userAddress)
+          setRedeemCredits(credits)
+        }
+      } catch (err) {
+        console.warn('Could not fetch redeem credits:', err)
       }
-    } catch (err) {
-      console.warn('Could not fetch redeem credits:', err)
-    }
-  }, [state, userAddress, campaignId, tezos])
+    },
+    [state, userAddress, campaignId, tezos],
+  )
 
   useEffect(() => {
     loadCampaign()
@@ -151,8 +161,8 @@ export default function CampaignPage() {
       Number(tokenId),
       state.campaignData.burn_token_contract,
     )
-    await loadCampaign()
-    await loadUserData()
+    const newData = await loadCampaign({ silent: true })
+    if (newData) await loadUserData(newData)
   }
 
   const handleRedeem = async () => {
@@ -160,8 +170,8 @@ export default function CampaignPage() {
       throw new Error('Wallet not connected')
     }
     await redeemForCampaign(tezos, campaignId)
-    await loadCampaign()
-    await loadUserData()
+    const newData = await loadCampaign({ silent: true })
+    if (newData) await loadUserData(newData)
   }
 
   const handleRefresh = () => {

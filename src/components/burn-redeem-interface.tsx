@@ -805,9 +805,15 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
     }, 1000);
   };
 
-  // Redeem reward (right panel): real campaign, mock simulation
+  // Redeem reward (right panel): real campaign, mock simulation.
+  // In campaign mode, redeem only needs credits (no selectedBurnToken); after burn the token is gone from the list.
   const hasRedeemCredits = isCampaignMode ? (campaign?.redeemCredits ?? 0) > 0 : true;
-  const canRedeem = systemPowered && (isCampaignMode || !!simulationScheme || isConnected) && selectedBurnToken && effectiveRedeemTokens.length > 0 && hasRedeemCredits;
+  const canRedeem =
+    systemPowered &&
+    effectiveRedeemTokens.length > 0 &&
+    (isCampaignMode
+      ? isConnected && hasRedeemCredits
+      : (hasRedeemCredits && (!!simulationScheme || isConnected) && !!selectedBurnToken));
   const [redeemStatus, setRedeemStatus] = useState('');
   const doRedeem = async () => {
     if (!canRedeem) return;
@@ -965,12 +971,31 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
       <div className="relative z-20 flex flex-col flex-1 min-h-0 w-full max-w-7xl mx-auto px-3 py-2 sm:p-4 md:p-6 gap-2 sm:gap-4 overflow-hidden">
         {/* Create button + simulation/campaign mode */}
         <div className="flex-shrink-0 w-full flex items-center justify-between gap-2 sm:gap-4 flex-wrap">
-          <Link
-            href="/create"
-            className="px-4 py-2 rounded-lg border-2 border-[#65ff63] bg-[#0a290a] text-[#65ff63] font-semibold text-sm hover:bg-[#14532d] transition-colors"
-          >
-            Create
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/create"
+              className="px-4 py-2 rounded-lg border-2 border-[#65ff63] bg-[#0a290a] text-[#65ff63] font-semibold text-sm hover:bg-[#14532d] transition-colors"
+            >
+              Create
+            </Link>
+            <Link
+              href="/minhas-campanhas"
+              className="px-4 py-2 rounded-lg border border-[#65ff63]/60 bg-[#0a290a]/80 text-[#65ff63] font-medium text-sm hover:bg-[#14532d]/50 transition-colors"
+            >
+              Minhas campanhas
+            </Link>
+            {typeof process.env.NEXT_PUBLIC_PLATFORM_WALLET === 'string' &&
+              process.env.NEXT_PUBLIC_PLATFORM_WALLET.length > 0 &&
+              isConnected &&
+              userAddress === process.env.NEXT_PUBLIC_PLATFORM_WALLET && (
+              <Link
+                href="/admin"
+                className="px-4 py-2 rounded-lg border border-amber-500/60 bg-amber-950/30 text-amber-400 font-medium text-sm hover:bg-amber-900/40 transition-colors"
+              >
+                Admin
+              </Link>
+            )}
+          </div>
           {isCampaignMode && campaign && (
             <span className="text-sm text-cyan-400 font-mono px-3 py-1 rounded border border-cyan-500/50 bg-cyan-950/30">
               Campaign #{campaign.campaignId} — on-chain
@@ -1590,13 +1615,13 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                       </span>
                       <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin mx-auto"></div>
                     </div>
-                  ) : !selectedBurnToken ? (
+                  ) : !selectedBurnToken && !(isCampaignMode && hasRedeemCredits) ? (
                     <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
                       <TypewriterText text="SELECIONE UM TOKEN NO PAINEL DE BURN" glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />
                     </div>
                   ) : effectiveRedeemTokens.length > 0 ? (
                     <div className={`w-full h-full flex flex-col items-center justify-center animate-fadeIn ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}>
-                      <p className={`text-[#65ff63] text-xs mb-4 font-mono ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
+                      <p className={`text-[#65ff63] text-xs mb-1 font-mono ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
                         <TypewriterText 
                           text="TOKEN DISPONÍVEL PARA RESGATE:"
                           glitched={severeGlitchMode || textGlitchEffect}
@@ -1604,6 +1629,12 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                           speed="normal"
                         />
                       </p>
+                      {isCampaignMode && campaign && campaign.redeemCredits > 0 && (
+                        <p className="text-[#65ff63] text-xs mb-4 font-mono">
+                          {campaign.redeemCredits} crédito(s) — Pronto para resgatar
+                        </p>
+                      )}
+                      {(!isCampaignMode || !campaign || campaign.redeemCredits === 0) && <div className="mb-4" />}
                       
                       <div className={`relative w-[200px] h-[200px] mx-auto flex-shrink-0 ${severeGlitchMode ? 'animate-glitch' : ''}`}>
                         <Image 

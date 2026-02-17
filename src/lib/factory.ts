@@ -160,6 +160,34 @@ export async function getRedeemCredits(
   }
 }
 
+/**
+ * Fetch all campaigns from the factory (all IDs from 0 to next_campaign_id - 1).
+ * Newest first. Used by admin panel for stats, active list, and history.
+ */
+export async function getCampaigns(
+  tezos: TezosToolkit,
+): Promise<{ campaignId: number; data: CampaignData }[]> {
+  const nextId = await getNextCampaignId(tezos)
+  const results: { campaignId: number; data: CampaignData }[] = []
+  for (let id = 0; id < nextId; id++) {
+    const data = await getCampaign(tezos, id)
+    if (data) results.push({ campaignId: id, data })
+  }
+  return results.reverse() // newest first
+}
+
+/**
+ * Fetch all campaigns created by a given address.
+ * Iterates campaign IDs from 0 to next_campaign_id - 1 and filters by creator.
+ */
+export async function getCampaignsByCreator(
+  tezos: TezosToolkit,
+  creatorAddress: string,
+): Promise<{ campaignId: number; data: CampaignData }[]> {
+  const all = await getCampaigns(tezos)
+  return all.filter((c) => c.data.creator === creatorAddress)
+}
+
 // ---------------------------------------------------------------------------
 // Entrypoint helpers (require wallet / signer)
 // ---------------------------------------------------------------------------
@@ -273,6 +301,79 @@ export async function redeemForCampaign(
 ): Promise<string> {
   const factoryContract = await tezos.wallet.at(FACTORY_ADDRESS)
   const op = await factoryContract.methods.redeem(campaignId).send()
+  await op.confirmation(1)
+  return op.opHash
+}
+
+/**
+ * Withdraw remaining reward balance and close a campaign (creator only).
+ * mode: 0 = to_creator, 1 = to_community, 2 = burn_remaining
+ */
+export async function withdrawForCampaign(
+  tezos: TezosToolkit,
+  campaignId: number,
+  mode: 0 | 1 | 2,
+): Promise<string> {
+  const factoryContract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const op = await factoryContract.methodsObject
+    .withdraw({ campaign_id: campaignId, mode })
+    .send()
+  await op.confirmation(1)
+  return op.opHash
+}
+
+// ---------------------------------------------------------------------------
+// Admin entrypoints (platform_wallet only)
+// ---------------------------------------------------------------------------
+
+/** Get Factory contract balance in mutez (for admin panel). */
+export async function getContractBalance(
+  tezos: TezosToolkit,
+): Promise<number> {
+  const balance = await tezos.rpc.getBalance(FACTORY_ADDRESS)
+  if (balance == null) return 0
+  if (typeof balance === 'number') return balance
+  if (typeof (balance as any).toNumber === 'function') return (balance as any).toNumber()
+  return Number(balance)
+}
+
+/** Admin: set platform fee (mutez). Caller must be platform_wallet. */
+export async function setPlatformFee(
+  tezos: TezosToolkit,
+  newFeeMutez: number,
+): Promise<string> {
+  const contract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const op = await contract.methodsObject.set_platform_fee(newFeeMutez).send()
+  await op.confirmation(1)
+  return op.opHash
+}
+
+/** Admin: set platform wallet (transfer admin role). Caller must be current platform_wallet. */
+export async function setPlatformWallet(
+  tezos: TezosToolkit,
+  newWallet: string,
+): Promise<string> {
+  const contract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const op = await contract.methodsObject.set_platform_wallet(newWallet).send()
+  await op.confirmation(1)
+  return op.opHash
+}
+
+/** Admin: set community wallet. Caller must be platform_wallet. */
+export async function setCommunityWallet(
+  tezos: TezosToolkit,
+  newWallet: string,
+): Promise<string> {
+  const contract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const op = await contract.methodsObject.set_community_wallet(newWallet).send()
+  await op.confirmation(1)
+  return op.opHash
+}
+
+/** Admin: withdraw all tez from the Factory to platform_wallet. */
+export async function withdrawExcessTez(tezos: TezosToolkit): Promise<string> {
+  const contract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const op = await contract.methods.withdraw_excess_tez().send()
   await op.confirmation(1)
   return op.opHash
 }

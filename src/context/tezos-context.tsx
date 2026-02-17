@@ -107,10 +107,15 @@ export function TezosProvider({
         )
 
         // Initial state: account already connected on page load
-        const activeAccount = await walletInstance.client.getActiveAccount()
-        if (activeAccount) {
-          setUserAddress(activeAccount.address)
-          setIsConnected(true)
+        try {
+          const activeAccount = await walletInstance.client.getActiveAccount()
+          if (activeAccount) {
+            setUserAddress(activeAccount.address)
+            setIsConnected(true)
+          }
+        } catch (initErr) {
+          // WalletConnect "Proposal expired" or stale session can throw here; don't break the app
+          console.warn("Could not restore active account:", initErr)
         }
       } catch (err) {
         console.error("Error initializing Tezos:", err)
@@ -134,9 +139,14 @@ export function TezosProvider({
       const userAddr = await wallet.getPKH()
       setUserAddress(userAddr)
       setIsConnected(true)
-    } catch (err) {
-      console.error("Erro ao conectar wallet:", err)
-      setError("Failed to connect wallet")
+    } catch (err: unknown) {
+      console.error("Wallet connection error:", err)
+      const msg = err instanceof Error ? err.message : String(err)
+      if (msg.includes("Proposal expired") || msg.includes("expired")) {
+        setError("Connection expired. Close the wallet popup and try connecting again.")
+      } else {
+        setError("Failed to connect wallet. Please try again.")
+      }
     } finally {
       setIsConnecting(false)
     }
