@@ -6,6 +6,24 @@ import { motion } from 'framer-motion'
 import Image from 'next/image'
 import { useTezos, NFTToken } from '@/context/tezos-context'
 import { getSimulationScheme, clearSimulationScheme, type SimulationScheme } from '@/lib/simulation-scheme'
+import type { CampaignData } from '@/lib/factory'
+
+export interface CampaignProps {
+  campaignId: number
+  campaignData: CampaignData
+  /** Tokens the user holds that are eligible for burning in this campaign */
+  burnTokens: NFTToken[]
+  /** The reward token (image, name, id) */
+  rewardToken: NFTToken
+  /** Current redeem credits for the connected user */
+  redeemCredits: number
+  /** Call factory.burn(campaign_id, token_id) */
+  onBurn: (tokenId: string) => Promise<void>
+  /** Call factory.redeem(campaign_id) */
+  onRedeem: () => Promise<void>
+  /** Callback to refresh campaign data after burn/redeem */
+  onRefresh?: () => void
+}
 
 // Estilos de animação para adicionar ao Tailwind
 const animationStyles = `
@@ -301,7 +319,7 @@ const TypewriterText: React.FC<TypewriterTextProps> = ({
   );
 };
 
-export default function BurnRedeemInterface() {
+export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignProps }) {
   // Estados para o sistema
   const [systemPowered, setSystemPowered] = useState(false);
   const [isButtonPressed, setIsButtonPressed] = useState(false);
@@ -365,20 +383,23 @@ export default function BurnRedeemInterface() {
     isConnecting,
     connectWallet, 
     disconnectWallet, 
-    burnableTokens,
-    redeemableTokens,
-    burnToken,
-    redeemToken,
     error
   } = useTezos();
 
-  // Em modo simulação: usar tokens e reward do esquema (imagens reais); senão usar contexto ou exampleNFTs
-  const effectiveBurnTokens: NFTToken[] = simulationScheme?.burnTokens?.length
-    ? simulationScheme.burnTokens
-    : burnableTokens.length > 0 ? burnableTokens : exampleNFTs;
-  const effectiveRedeemTokens: NFTToken[] = simulationScheme?.rewardToken
-    ? [simulationScheme.rewardToken]
-    : redeemableTokens;
+  // Modo campanha: dados vindos do factory (campaign prop)
+  // Modo simulação: dados vindos do localStorage (simulationScheme)
+  // Fallback: exampleNFTs
+  const isCampaignMode = !!campaign;
+  const effectiveBurnTokens: NFTToken[] = campaign?.burnTokens?.length
+    ? campaign.burnTokens
+    : simulationScheme?.burnTokens?.length
+      ? simulationScheme.burnTokens
+      : exampleNFTs;
+  const effectiveRedeemTokens: NFTToken[] = campaign?.rewardToken
+    ? [campaign.rewardToken]
+    : simulationScheme?.rewardToken
+      ? [simulationScheme.rewardToken]
+      : [];
 
   // Criar um estado específico para o efeito de glitch nos textos
   const [textGlitchEffect, setTextGlitchEffect] = useState(false);
@@ -647,13 +668,13 @@ export default function BurnRedeemInterface() {
     }
   };
 
-  // Iniciar o processo de queima (mock em modo simulação; real quando houver contrato)
+  // Iniciar o processo de queima (campanha real, simulação mock, ou contrato antigo)
   const startProcess = async () => {
     if (!systemPowered || !selectedBurnToken) {
       addToDisplay("ERRO: SISTEMA NÃO ESTÁ PRONTO");
       return;
     }
-    const isSimulation = !!simulationScheme;
+    const isSimulation = !isCampaignMode && !!simulationScheme;
     if (!isSimulation && !isConnected) {
       addToDisplay("ERRO: CONECTE A WALLET");
       return;
@@ -691,8 +712,11 @@ export default function BurnRedeemInterface() {
               
               setTimeout(async () => {
                 try {
-                  if (!isSimulation) {
-                    await burnToken(selectedBurnToken.id);
+                  if (isCampaignMode && campaign?.onBurn) {
+                    await campaign.onBurn(selectedBurnToken.id);
+                  } else if (!isSimulation) {
+                    addToDisplay("ERRO: MODO NÃO SUPORTADO");
+                    throw new Error("No burn handler available");
                   }
                   
                   addToDisplay("ASSINATURA CONFIRMADA!");
@@ -781,14 +805,15 @@ export default function BurnRedeemInterface() {
     }, 1000);
   };
 
-  // Resgatar recompensa (painel direito): mock em simulação ou chamada ao contrato
-  const canRedeem = systemPowered && (!!simulationScheme || isConnected) && selectedBurnToken && effectiveRedeemTokens.length > 0;
+  // Resgatar recompensa (painel direito): campanha real, simulação mock
+  const hasRedeemCredits = isCampaignMode ? (campaign?.redeemCredits ?? 0) > 0 : true;
+  const canRedeem = systemPowered && (isCampaignMode || !!simulationScheme || isConnected) && selectedBurnToken && effectiveRedeemTokens.length > 0 && hasRedeemCredits;
   const [redeemStatus, setRedeemStatus] = useState('');
   const doRedeem = async () => {
     if (!canRedeem) return;
     const rewardToken = effectiveRedeemTokens[0];
     setRedeemStatus('redeeming');
-    const isSimulation = !!simulationScheme;
+    const isSimulation = !isCampaignMode && !!simulationScheme;
     const shutdownAfterRedeem = () => {
       addToDisplay("SISTEMA ENCERRADO");
       setTimeout(() => {
@@ -803,9 +828,22 @@ export default function BurnRedeemInterface() {
         setDisplayLog([]);
         setSystemMessage("SISTEMA DESLIGADO");
         setRedeemStatus('');
+        if (campaign?.onRefresh) campaign.onRefresh();
       }, 1500);
     };
-    if (isSimulation) {
+    if (isCampaignMode && campaign?.onRedeem) {
+      try {
+        addToDisplay("INICIANDO RESGATE...");
+        addToDisplay(`TOKEN #${rewardToken.id}: ${rewardToken.name}`);
+        await campaign.onRedeem();
+        addToDisplay("RESGATE CONFIRMADO!");
+        shutdownAfterRedeem();
+      } catch (err) {
+        console.error(err);
+        addToDisplay("ERRO NO RESGATE");
+        setRedeemStatus('');
+      }
+    } else if (isSimulation) {
       addToDisplay("[SIMULAÇÃO] RESGATANDO RECOMPENSA...");
       addToDisplay(`TOKEN #${rewardToken.id}: ${rewardToken.name}`);
       setTimeout(() => {
@@ -814,16 +852,8 @@ export default function BurnRedeemInterface() {
         shutdownAfterRedeem();
       }, 1500);
     } else {
-      try {
-        addToDisplay("INICIANDO RESGATE...");
-        await redeemToken(rewardToken.id);
-        addToDisplay("RESGATE CONFIRMADO!");
-        shutdownAfterRedeem();
-      } catch (err) {
-        console.error(err);
-        addToDisplay("ERRO NO RESGATE");
-        setRedeemStatus('');
-      }
+      addToDisplay("ERRO: MODO NÃO SUPORTADO");
+      setRedeemStatus('');
     }
   };
 
@@ -844,10 +874,17 @@ export default function BurnRedeemInterface() {
           addToDisplay("VERIFICANDO TOKENS...");
           
           setTimeout(() => {
-            if (burnableTokens.length > 0) {
-              addToDisplay(`${burnableTokens.length} TOKENS DISPONÍVEIS`);
+            if (effectiveBurnTokens.length > 0) {
+              addToDisplay(`${effectiveBurnTokens.length} TOKENS DISPONÍVEIS`);
             } else {
               addToDisplay("NENHUM TOKEN DISPONÍVEL");
+            }
+            
+            if (isCampaignMode && campaign) {
+              addToDisplay(`CAMPANHA #${campaign.campaignId}`);
+              if (campaign.redeemCredits > 0) {
+                addToDisplay(`CRÉDITOS DE RESGATE: ${campaign.redeemCredits}`);
+              }
             }
             
             setTimeout(() => {
@@ -863,7 +900,7 @@ export default function BurnRedeemInterface() {
     } else if (error) {
       addToDisplay(`ERRO: ${error}`);
     }
-  }, [isConnected, isConnecting, userAddress, error, burnableTokens, systemPowered]);
+  }, [isConnected, isConnecting, userAddress, error, systemPowered]);
 
   // Adicionar um useEffect para o efeito de glitch ocasional
   useEffect(() => {
@@ -903,9 +940,9 @@ export default function BurnRedeemInterface() {
     return () => clearInterval(textGlitchInterval);
   }, [systemPowered]);
 
-  // Banner e nome do esquema: simulação (metadata do form) ou placeholder
-  const schemeImageUri = simulationScheme?.metadata?.schemeImageUrl ?? 'https://placekitten.com/600/200';
-  const schemeName = simulationScheme?.metadata?.name ?? 'Burn-to-Redeem Scheme';
+  // Banner e nome do esquema: campanha real, simulação ou placeholder
+  const schemeImageUri = simulationScheme?.metadata?.schemeImageUrl ?? (isCampaignMode ? null : 'https://placekitten.com/600/200');
+  const schemeName = simulationScheme?.metadata?.name ?? (isCampaignMode ? `Campaign #${campaign?.campaignId}` : 'Burn-to-Redeem Scheme');
   const schemeDescription = simulationScheme?.metadata?.description ?? '';
 
   return (
@@ -926,7 +963,7 @@ export default function BurnRedeemInterface() {
       </div>
       {/* Container principal: tudo cabe no viewport, sem scroll */}
       <div className="relative z-20 flex flex-col flex-1 min-h-0 w-full max-w-7xl mx-auto px-3 py-2 sm:p-4 md:p-6 gap-2 sm:gap-4 overflow-hidden">
-        {/* Botão Create + modo simulação */}
+        {/* Botão Create + modo simulação/campanha */}
         <div className="flex-shrink-0 w-full flex items-center justify-between gap-2 sm:gap-4 flex-wrap">
           <Link
             href="/create"
@@ -934,7 +971,12 @@ export default function BurnRedeemInterface() {
           >
             Create
           </Link>
-          {simulationScheme && (
+          {isCampaignMode && campaign && (
+            <span className="text-sm text-cyan-400 font-mono px-3 py-1 rounded border border-cyan-500/50 bg-cyan-950/30">
+              Campaign #{campaign.campaignId} — on-chain
+            </span>
+          )}
+          {!isCampaignMode && simulationScheme && (
             <>
               <span className="text-sm text-amber-400 font-mono px-3 py-1 rounded border border-amber-500/50 bg-amber-950/30">
                 Modo simulação — dados dos tokens reais, processo mock
@@ -974,7 +1016,16 @@ export default function BurnRedeemInterface() {
             {schemeDescription && <p className="text-[10px] sm:text-xs text-[#3d9b3d] line-clamp-2 max-w-xl">{schemeDescription}</p>}
           </div>
         )}
-        {simulationScheme && (
+        {isCampaignMode && campaign && (
+          <div className="flex-shrink-0 p-2 sm:p-3 rounded-lg bg-[#0a290a] border border-[#14532d] text-[10px] sm:text-xs text-[#3d9b3d] space-y-0.5 max-w-2xl">
+            <p><strong>Janela de tempo:</strong> {campaign.campaignData.start_time ?? '—'} até {campaign.campaignData.end_time ?? '—'}</p>
+            <p><strong>Total max:</strong> {campaign.campaignData.total_max === 0 ? 'Ilimitado' : campaign.campaignData.total_max} resgates no total ({campaign.campaignData.total_redeems} realizados).</p>
+            <p><strong>Max per address:</strong> {campaign.campaignData.per_address_max === 0 ? 'Ilimitado' : campaign.campaignData.per_address_max} resgate(s) por carteira.</p>
+            <p><strong>Reward balance:</strong> {campaign.campaignData.reward_balance} tokens restantes · <strong>Créditos:</strong> {campaign.redeemCredits}</p>
+            {campaign.campaignData.ended_at && <p className="text-amber-400"><strong>Campanha encerrada:</strong> {campaign.campaignData.ended_at}</p>}
+          </div>
+        )}
+        {!isCampaignMode && simulationScheme && (
           <div className="flex-shrink-0 p-2 sm:p-3 rounded-lg bg-[#0a290a] border border-[#14532d] text-[10px] sm:text-xs text-[#3d9b3d] space-y-0.5 max-w-2xl">
             <p><strong>Janela de tempo:</strong> {simulationScheme.startTime || '—'} até {simulationScheme.endTime || '—'}</p>
             <p><strong>Total max:</strong> {simulationScheme.totalMax === 0 ? 'Ilimitado' : simulationScheme.totalMax} resgates no total.</p>
@@ -1243,7 +1294,7 @@ export default function BurnRedeemInterface() {
               </div>
               
               {/* Menu de seleção - só visível após inicialização (em simulação não exige wallet) */}
-              {systemPowered && burnDisplayBooted && (simulationScheme || isConnected) && (
+              {systemPowered && burnDisplayBooted && (isCampaignMode || simulationScheme || isConnected) && (
                 <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0">
                   <div className={`${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''} ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''}`}>
                     <select 
@@ -1260,7 +1311,7 @@ export default function BurnRedeemInterface() {
                         }
                       }}
                       value={selectedBurnToken?.id || ''}
-                      disabled={!systemPowered || (!!simulationScheme ? false : !isConnected)}
+                      disabled={!systemPowered || (!isCampaignMode && !simulationScheme && !isConnected)}
                     >
                       <option value="" className={`bg-black text-[#65ff63] ${severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''}`}>SELECIONE UM TOKEN PARA QUEIMAR</option>
                       {effectiveBurnTokens.map(token => (
@@ -1290,7 +1341,7 @@ export default function BurnRedeemInterface() {
                       </div>
                       <div className="w-16 h-16 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin"></div>
                     </div>
-                  ) : !simulationScheme && !isConnected ? (
+                  ) : !isCampaignMode && !simulationScheme && !isConnected ? (
                     <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
                       <span className={`${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
                         <TypewriterText text="AGUARDANDO CONEXÃO DE WALLET" glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />
@@ -1396,11 +1447,11 @@ export default function BurnRedeemInterface() {
                 <motion.button
                   type="button"
                   className={`absolute inset-2 rounded-full flex items-center justify-center focus:outline-none z-20
-                    ${systemPowered && (simulationScheme || isConnected) && selectedBurnToken ? 'bg-red-500' : 'bg-red-800'}`}
+                    ${systemPowered && (isCampaignMode || simulationScheme || isConnected) && selectedBurnToken ? 'bg-red-500' : 'bg-red-800'}`}
                   onClick={startProcess}
-                  whileTap={systemPowered && (simulationScheme || isConnected) && selectedBurnToken ? { scale: 0.92 } : {}}
+                  whileTap={systemPowered && (isCampaignMode || simulationScheme || isConnected) && selectedBurnToken ? { scale: 0.92 } : {}}
                   transition={{ type: 'spring', stiffness: 500, damping: 15 }}
-                  disabled={!systemPowered || (!simulationScheme && !isConnected) || !selectedBurnToken}
+                  disabled={!systemPowered || (!isCampaignMode && !simulationScheme && !isConnected) || !selectedBurnToken}
                 >
                   <div className="absolute top-1/4 left-1/4 w-1/4 h-1/4 bg-white opacity-20 rounded-full"></div>
                   <svg className="w-8 h-8 text-white opacity-90" viewBox="0 0 612 612" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -1501,7 +1552,7 @@ export default function BurnRedeemInterface() {
                 <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0">
                   <div className={`${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''} ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''}`}>
                     <p className={`font-mono text-xs ${systemPowered ? 'text-[#65ff63]' : 'text-[#2a5f2a]'} ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
-                      {(simulationScheme || isConnected) ? 
+                      {(isCampaignMode || simulationScheme || isConnected) ? 
                         <TypewriterText 
                           text="STATUS: PRONTO PARA RECEBER" 
                           glitched={severeGlitchMode || textGlitchEffect} 
@@ -1532,7 +1583,7 @@ export default function BurnRedeemInterface() {
                       </div>
                       <div className="w-16 h-16 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin"></div>
                     </div>
-                  ) : !simulationScheme && !isConnected ? (
+                  ) : !isCampaignMode && !simulationScheme && !isConnected ? (
                     <div className="text-[#65ff63] text-center font-mono text-xs">
                       <span className={`${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
                         <TypewriterText text="AGUARDANDO CONEXÃO DE WALLET" glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />

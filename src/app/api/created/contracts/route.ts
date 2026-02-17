@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getObjktGraphqlUrl } from '@/lib/objkt-endpoint';
 
 export const dynamic = 'force-dynamic';
 
-const OBJKT_GRAPHQL = 'https://data.objkt.com/v3/graphql';
-
 export async function GET(request: NextRequest) {
+  const OBJKT_GRAPHQL = getObjktGraphqlUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL);
   try {
     const url = new URL(request.url);
     const creator = url.searchParams.get('creator');

@@ -1,16 +1,40 @@
 "use client"
 
-import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react'
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import { TezosToolkit } from '@taquito/taquito'
 import { BeaconWallet } from '@taquito/beacon-wallet'
 import { NetworkType } from '@airgap/beacon-sdk'
 
-// Instâncias singleton para evitar "WalletConnect Core is already initialized" (double init no Strict Mode)
 let sharedTezos: TezosToolkit | null = null
 let sharedWallet: BeaconWallet | null = null
 let sharedRpcUrl: string | null = null
 
-// Tipos
+const DEFAULT_RPC = process.env.NEXT_PUBLIC_TEZOS_RPC_URL ?? 'https://mainnet.api.tez.ie'
+
+function isCustomNetwork(rpcUrl: string): boolean {
+  return rpcUrl.includes('shadownet') || rpcUrl.includes('teztnets')
+}
+
+function networkName(rpcUrl: string): string {
+  if (rpcUrl.includes('shadownet')) return 'shadownet'
+  return 'custom'
+}
+
+/** Nome do app por rede para que o Beacon não reutilize conexão de outra rede (ex. mainnet). */
+function walletAppName(rpcUrl: string): string {
+  const base = 'Burn-to-Redeem App'
+  if (rpcUrl.includes('shadownet')) return `${base} (Shadownet)`
+  if (isCustomNetwork(rpcUrl)) return `${base} (Testnet)`
+  return base
+}
+
+/** Config de rede para o Beacon: deve ser passada no construtor e no requestPermissions. */
+function beaconNetwork(rpcUrl: string) {
+  return isCustomNetwork(rpcUrl)
+    ? { type: NetworkType.CUSTOM as const, name: networkName(rpcUrl), rpcUrl }
+    : { type: NetworkType.MAINNET as const }
+}
+
 export interface NFTToken {
   id: string
   name: string
@@ -25,23 +49,16 @@ interface TezosContextType {
   isConnecting: boolean
   connectWallet: () => Promise<void>
   disconnectWallet: () => Promise<void>
-  burnableTokens: NFTToken[]
-  redeemableTokens: NFTToken[]
-  burnToken: (tokenId: string) => Promise<void>
-  redeemToken: (tokenId: string) => Promise<void>
   error: string | null
 }
 
 interface TezosProviderProps {
   children: ReactNode
   rpcUrl?: string
-  nftContractAddress?: string
 }
 
-// Criando o contexto
 const TezosContext = createContext<TezosContextType | null>(null)
 
-// Hook personalizado para usar o contexto
 export function useTezos() {
   const context = useContext(TezosContext)
   if (!context) {
@@ -50,11 +67,9 @@ export function useTezos() {
   return context
 }
 
-// Provider do contexto
-export function TezosProvider({ 
-  children, 
-  rpcUrl = 'https://mainnet.api.tez.ie', 
-  nftContractAddress = 'KT1...' // Substitua pelo endereço real do contrato
+export function TezosProvider({
+  children,
+  rpcUrl = DEFAULT_RPC,
 }: TezosProviderProps) {
   const [tezos, setTezos] = useState<TezosToolkit | null>(null)
   const [wallet, setWallet] = useState<BeaconWallet | null>(null)
@@ -62,10 +77,7 @@ export function TezosProvider({
   const [isConnected, setIsConnected] = useState<boolean>(false)
   const [isConnecting, setIsConnecting] = useState<boolean>(false)
   const [error, setError] = useState<string | null>(null)
-  const [burnableTokens, setBurnableTokens] = useState<NFTToken[]>([])
-  const [redeemableTokens, setRedeemableTokens] = useState<NFTToken[]>([])
 
-  // Inicializar o Tezos Toolkit e Beacon Wallet (uma única vez para evitar double init do WalletConnect)
   useEffect(() => {
     const initTezos = async () => {
       try {
@@ -73,7 +85,10 @@ export function TezosProvider({
         let walletInstance = sharedWallet
         if (!walletInstance || sharedRpcUrl !== rpcUrl) {
           tezosInstance = new TezosToolkit(rpcUrl)
-          walletInstance = new BeaconWallet({ name: 'Burn-to-Redeem App' })
+          walletInstance = new BeaconWallet({
+            name: walletAppName(rpcUrl),
+            network: beaconNetwork(rpcUrl),
+          })
           tezosInstance.setWalletProvider(walletInstance)
           sharedTezos = tezosInstance
           sharedWallet = walletInstance
@@ -86,7 +101,6 @@ export function TezosProvider({
           const userAddr = await walletInstance.getPKH()
           setUserAddress(userAddr)
           setIsConnected(true)
-          fetchUserTokens(userAddr)
         }
       } catch (err) {
         console.error("Erro ao inicializar Tezos:", err)
@@ -96,30 +110,20 @@ export function TezosProvider({
     initTezos()
   }, [rpcUrl])
 
-  // Conectar wallet
   const connectWallet = async () => {
     if (!wallet || !tezos) {
       setError("Tezos não inicializado")
       return
     }
-    
+
     try {
       setIsConnecting(true)
       setError(null)
-      
-      await wallet.requestPermissions({
-        network: {
-          type: 'mainnet' as any
-        }
-      })
-      
+      await wallet.requestPermissions({ network: beaconNetwork(rpcUrl) })
+
       const userAddr = await wallet.getPKH()
       setUserAddress(userAddr)
       setIsConnected(true)
-      
-      // Buscar tokens do usuário
-      await fetchUserTokens(userAddr)
-      
     } catch (err) {
       console.error("Erro ao conectar wallet:", err)
       setError("Falha ao conectar com a wallet")
@@ -127,135 +131,17 @@ export function TezosProvider({
       setIsConnecting(false)
     }
   }
-  
-  // Desconectar wallet
+
   const disconnectWallet = async () => {
     if (!wallet) return
-    
+
     try {
       await wallet.clearActiveAccount()
       setUserAddress(null)
       setIsConnected(false)
-      setBurnableTokens([])
-      setRedeemableTokens([])
     } catch (err) {
       console.error("Erro ao desconectar wallet:", err)
       setError("Falha ao desconectar wallet")
-    }
-  }
-  
-  // Buscar tokens do usuário
-  const fetchUserTokens = async (address: string) => {
-    if (!tezos) {
-      setError("Tezos não inicializado")
-      return
-    }
-    
-    try {
-      setError(null)
-      
-      // Implementação real: buscar tokens do contrato
-      // const contract = await tezos.wallet.at(nftContractAddress)
-      // const storage = await contract.storage()
-      // Buscar tokens do usuário a partir do storage
-      
-      // Mock de tokens para exemplo
-      const mockBurnableTokens: NFTToken[] = [
-        { id: "1", name: "NFT #1", image: "/placeholder-nft-1.png" },
-        { id: "2", name: "NFT #2", image: "/placeholder-nft-2.png" },
-        { id: "3", name: "NFT #3", image: "/placeholder-nft-3.png" }
-      ]
-      
-      const mockRedeemableTokens: NFTToken[] = [
-        { id: "101", name: "Redeemable #101", image: "/placeholder-nft-4.png" },
-        { id: "102", name: "Redeemable #102", image: "/placeholder-nft-5.png" }
-      ]
-      
-      setBurnableTokens(mockBurnableTokens)
-      setRedeemableTokens(mockRedeemableTokens)
-      
-    } catch (err) {
-      console.error("Erro ao buscar tokens:", err)
-      setError("Falha ao buscar tokens")
-    }
-  }
-  
-  // Queimar token
-  const burnToken = async (tokenId: string) => {
-    if (!tezos || !wallet || !isConnected) {
-      setError("Tezos não inicializado ou wallet não conectada")
-      return
-    }
-    
-    try {
-      setError(null)
-      
-      // Implementação real: chamar o método burn do contrato
-      const contract = await tezos.wallet.at(nftContractAddress)
-      
-      // Garantir que a wallet esteja pronta para interagir
-      await wallet.client.getActiveAccount()
-      
-      // A implementação exata depende da interface do contrato
-      // Forçar solicitar permissão novamente antes da operação 
-      // (isso garante que a wallet solicite assinatura)
-      await wallet.requestPermissions({
-        network: {
-          type: 'mainnet' as any
-        }
-      })
-      
-      // Executar a operação de queima com opção de confirmar operação
-      const operation = await contract.methods.burn(tokenId).send({
-        amount: 0,
-        mutez: true,
-        storageLimit: 350,
-        gasLimit: 10000,
-      })
-      
-      // Aguardar confirmação
-      await operation.confirmation(1)
-      
-      // Atualizar lista de tokens após queima
-      if (userAddress) {
-        await fetchUserTokens(userAddress)
-      }
-      
-    } catch (err) {
-      console.error("Erro ao queimar token:", err)
-      setError("Falha na transação de queima")
-      throw err
-    }
-  }
-  
-  // Resgatar token
-  const redeemToken = async (tokenId: string) => {
-    if (!tezos || !wallet || !isConnected) {
-      setError("Tezos não inicializado ou wallet não conectada")
-      return
-    }
-    
-    try {
-      setError(null)
-      
-      // Implementação real: chamar o método redeem do contrato
-      const contract = await tezos.wallet.at(nftContractAddress)
-      
-      // A implementação exata depende da interface do contrato
-      const operation = await contract.methods.redeem(tokenId).send()
-      
-      // Aguardar confirmação
-      await operation.confirmation(1)
-      
-      // Atualizar lista de tokens após resgate
-      if (userAddress) {
-        await fetchUserTokens(userAddress)
-      }
-      
-    } catch (err) {
-      console.error("Erro ao resgatar token:", err)
-      setError("Falha na transação de resgate")
-      throw err
     }
   }
 
@@ -267,12 +153,8 @@ export function TezosProvider({
     isConnecting,
     connectWallet,
     disconnectWallet,
-    burnableTokens,
-    redeemableTokens,
-    burnToken,
-    redeemToken,
-    error
+    error,
   }
 
   return <TezosContext.Provider value={value}>{children}</TezosContext.Provider>
-} 
+}

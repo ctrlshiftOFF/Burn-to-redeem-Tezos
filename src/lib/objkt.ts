@@ -1,11 +1,16 @@
 /**
  * objkt.com public API v3 – GraphQL client
  * Docs: https://data.objkt.com/docs/
- * Endpoint: https://data.objkt.com/v3/graphql
+ * Endpoint: mainnet Objkt (Shadownet usa mainnet para listagem)
  * Limits: 120 req/min, max 500 results per query (paginate by last pk/id)
  */
 
-const OBJKT_GRAPHQL = 'https://data.objkt.com/v3/graphql'
+import { getObjktGraphqlUrl } from './objkt-endpoint'
+
+const RPC_URL = typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_TEZOS_RPC_URL : undefined
+function objktGraphql(): string {
+  return getObjktGraphqlUrl(RPC_URL)
+}
 
 /** Tezos mainnet burn address */
 const BURN_ADDRESS = 'tz1burnburnburnburnburnburjAYjjX'
@@ -68,7 +73,7 @@ export function pickImageUri(token: { thumbnailUri?: string | null; displayUri?:
 }
 
 async function gql<T = any>(query: string, variables: Record<string, any> = {}): Promise<T> {
-  const res = await fetch(OBJKT_GRAPHQL, {
+  const res = await fetch(objktGraphql(), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ query, variables }),

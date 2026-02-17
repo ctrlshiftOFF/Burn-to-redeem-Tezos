@@ -7,6 +7,11 @@ export const dynamic = 'force-dynamic'
 
 const inter = Inter({ subsets: ['latin'] })
 
+// RPC da rede Tezos: use NEXT_PUBLIC_TEZOS_RPC_URL no .env (ex.: Shadownet).
+// Se não estiver definido, o app usa mainnet. Reinicie "npm run dev" após alterar o .env.
+const tezosRpcUrl =
+  process.env.NEXT_PUBLIC_TEZOS_RPC_URL ?? 'https://mainnet.api.tez.ie'
+
 export const metadata: Metadata = {
   title: 'Burn to Redeem - Tezos NFT',
   description: 'Queime tokens na blockchain Tezos e receba NFTs de arte exclusivas',
@@ -20,7 +25,7 @@ export default function RootLayout({
   return (
     <html lang="pt">
       <body className={inter.className}>
-        <TezosProvider>
+        <TezosProvider rpcUrl={tezosRpcUrl}>
           {children}
         </TezosProvider>
       </body>

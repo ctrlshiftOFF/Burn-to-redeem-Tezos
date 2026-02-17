@@ -14,6 +14,11 @@ import {
   type ObjktHeldToken,
 } from '@/lib/objkt';
 import { saveSimulationScheme, type SimulationScheme } from '@/lib/simulation-scheme';
+import {
+  getPlatformFee,
+  createAndDeposit,
+  FACTORY_ADDRESS,
+} from '@/lib/factory';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -29,6 +34,7 @@ export interface FormData {
   redeemContract: string;
   redeemTokenId: string;
   redeemAmount: number;
+  rewardDeposit: number;
   startTime: string;
   endTime: string;
   totalMax: number;
@@ -166,6 +172,7 @@ export default function CreateSchemeForm() {
     redeemContract: '',
     redeemTokenId: '',
     redeemAmount: 1,
+    rewardDeposit: 1,
     startTime: '',
     endTime: '',
     totalMax: 0,
@@ -174,6 +181,10 @@ export default function CreateSchemeForm() {
     schemeDescription: '',
     schemeImage: null,
   });
+
+  // Platform fee (loaded from factory view)
+  const [platformFee, setPlatformFee] = useState<number | null>(null);
+  const [isLoadingFee, setIsLoadingFee] = useState(false);
 
   // Collections from objkt: created by you (contract) + collaborative (you created tokens)
   const [collections, setCollections] = useState<ObjktCollection[]>([]);
@@ -189,13 +200,11 @@ export default function CreateSchemeForm() {
   const [redeemTokens, setRedeemTokens] = useState<ObjktToken[]>([]);
   const [isLoadingRedeemTokens, setIsLoadingRedeemTokens] = useState(false);
 
-  // Manual input toggle
-
-  // Artist instance address (existing logic)
-  const [artistInstanceAddress, setArtistInstanceAddress] = useState<string | null>(null);
-
   // Loading / submit
   const [loading, setLoading] = useState(false);
+
+  // Created campaign id (after successful submit)
+  const [createdCampaignId, setCreatedCampaignId] = useState<number | null>(null);
 
   // Image preview
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
@@ -223,6 +232,16 @@ export default function CreateSchemeForm() {
   useEffect(() => {
     if (userAddress) loadCollections(userAddress);
   }, [userAddress, loadCollections]);
+
+  // Load platform fee from factory
+  useEffect(() => {
+    if (!tezos) return;
+    setIsLoadingFee(true);
+    getPlatformFee(tezos)
+      .then(fee => setPlatformFee(fee))
+      .catch(err => console.warn('Could not load platform fee:', err))
+      .finally(() => setIsLoadingFee(false));
+  }, [tezos]);
 
   useEffect(() => {
     if (formData.allowAll && formData.burnContract && burnTokens.length > 0 && !burnTokens.every(t => isTokenHeldByUser(formData.burnContract, t.tokenId))) {
@@ -413,53 +432,65 @@ export default function CreateSchemeForm() {
     router.push('/');
   }
 
-  // Submit
+  // Submit — calls factory.create_and_deposit (batched with FA2 operator approval)
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!isConnected) {
       await connectWallet();
       return;
     }
-    setLoading(true);
+    if (!tezos || !userAddress) {
+      alert('Wallet não conectada.');
+      return;
+    }
+    if (!formData.burnContract || !formData.redeemContract || !formData.redeemTokenId) {
+      alert('Preencha todos os campos obrigatórios (coleção de burn, coleção de reward, token de recompensa).');
+      return;
+    }
+    if (formData.rewardDeposit < formData.redeemAmount) {
+      alert(`Reward deposit (${formData.rewardDeposit}) deve ser >= reward amount (${formData.redeemAmount}).`);
+      return;
+    }
+    if (platformFee === null) {
+      alert('Taxa da plataforma ainda não carregada. Aguarde.');
+      return;
+    }
 
-    const payload = {
-      burn_token_contract: formData.burnContract,
-      burn_token_id: formData.allowAll ? undefined : formData.burnTokenIds[0] != null ? Number(formData.burnTokenIds[0]) : undefined,
-      burn_token_ids: formData.allowAll ? undefined : formData.burnTokenIds.map(Number),
-      burn_amount: formData.allowAll ? formData.burnAmount : undefined,
-      burn_amount_by_token_id: formData.allowAll ? undefined : formData.burnTokenIds.reduce<Record<number, number>>((acc, id) => {
-        acc[Number(id)] = formData.burnAmountByTokenId[id] ?? 1;
-        return acc;
-      }, {}),
-      reward_token_contract: formData.redeemContract,
-      reward_token_id: Number(formData.redeemTokenId),
-      reward_amount: formData.redeemAmount,
-      start_time: formData.startTime,
-      end_time: formData.endTime,
-      total_max: formData.totalMax,
-      per_address_max: formData.perAddressMax,
-    };
+    setLoading(true);
+    setCreatedCampaignId(null);
 
     try {
-      if (!artistInstanceAddress) {
-        const factoryAddress = process.env.NEXT_PUBLIC_FACTORY_CONTRACT_ADDRESS!;
-        const factoryContract = await tezos!.wallet.at(factoryAddress);
-        const op = await factoryContract.methods.create_instance().send();
-        await op.confirmation();
-        const newAddress = 'KT1ARTISTINSTANCE...';
-        setArtistInstanceAddress(newAddress);
-      }
+      const burnTokenIds = formData.allowAll
+        ? []
+        : formData.burnTokenIds.map(Number).slice(0, 5);
+      const burnAmount = formData.allowAll
+        ? formData.burnAmount
+        : (formData.burnAmountByTokenId[formData.burnTokenIds[0] ?? ''] ?? 1);
 
-      if (artistInstanceAddress) {
-        const artistContract = await tezos!.wallet.at(artistInstanceAddress);
-        const op2 = await artistContract.methods.create_scheme(payload).send();
-        await op2.confirmation();
-      }
+      const { campaignId } = await createAndDeposit(
+        tezos,
+        userAddress,
+        {
+          burn_token_contract: formData.burnContract,
+          burn_token_ids: burnTokenIds,
+          burn_amount: burnAmount,
+          reward_token_contract: formData.redeemContract,
+          reward_token_id: Number(formData.redeemTokenId),
+          reward_amount: formData.redeemAmount,
+          reward_deposit: formData.rewardDeposit,
+          start_time: formData.startTime ? new Date(formData.startTime).toISOString() : null,
+          end_time: formData.endTime ? new Date(formData.endTime).toISOString() : null,
+          total_max: formData.totalMax,
+          per_address_max: formData.perAddressMax,
+        },
+        platformFee,
+      );
 
-      alert('Scheme created successfully');
-    } catch (err) {
-      console.error(err);
-      alert('Failed to create scheme');
+      setCreatedCampaignId(campaignId);
+      router.push(`/burn/${campaignId}`);
+    } catch (err: any) {
+      console.error('Create campaign error:', err);
+      alert(`Falha ao criar campanha: ${err?.message ?? err}`);
     } finally {
       setLoading(false);
     }
@@ -655,6 +686,21 @@ export default function CreateSchemeForm() {
             className="mt-1 bg-[#071507] border border-[#14532d] rounded px-3 py-2 text-[#65ff63] w-32"
           />
         </label>
+
+        <label className="flex flex-col text-sm" title="Quantidade total de tokens de recompensa a depositar no factory">
+          Reward deposit
+          <span className="text-xs text-[#2d7a2d] font-normal">
+            Total reward tokens to deposit (must be &ge; amount per reward). E.g. deposit 10 tokens with amount 1 = 10 redeems possible.
+          </span>
+          <input
+            type="number"
+            name="rewardDeposit"
+            value={formData.rewardDeposit}
+            onChange={handleChange}
+            min={formData.redeemAmount || 1}
+            className="mt-1 bg-[#071507] border border-[#14532d] rounded px-3 py-2 text-[#65ff63] w-32"
+          />
+        </label>
       </section>
 
       {/* =========== TIME WINDOW =========== */}
@@ -760,6 +806,24 @@ export default function CreateSchemeForm() {
         )}
       </section>
 
+      {/* =========== PLATFORM FEE =========== */}
+      <section className="flex flex-col gap-2">
+        <h2 className="text-xl font-semibold border-b border-[#14532d] pb-2">Platform Fee</h2>
+        {isLoadingFee ? (
+          <SectionLoader text="Loading platform fee from factory..." />
+        ) : platformFee !== null ? (
+          <p className="text-sm text-[#3d9b3d]">
+            Taxa: <span className="text-[#65ff63] font-bold">{(platformFee / 1_000_000).toFixed(6)} tez</span>
+            <span className="text-xs text-[#2d7a2d] ml-2">({platformFee} mutez) — cobrada ao criar a campanha</span>
+          </p>
+        ) : (
+          <p className="text-xs text-amber-400">Não foi possível carregar a taxa. Conecte a wallet e tente novamente.</p>
+        )}
+        <p className="text-xs text-[#2d7a2d]">
+          Factory: <span className="text-[#3d9b3d]">{FACTORY_ADDRESS}</span>
+        </p>
+      </section>
+
       {/* =========== SUBMIT / SIMULATE =========== */}
       <div className="flex flex-wrap gap-3 mt-2">
         <button
@@ -772,11 +836,23 @@ export default function CreateSchemeForm() {
         <button
           type="submit"
           className="px-6 py-3 bg-green-800 hover:bg-green-700 rounded-lg text-base font-semibold transition-colors disabled:opacity-50"
-          disabled={loading}
+          disabled={loading || platformFee === null}
         >
-          {loading ? 'Creating...' : 'Create Scheme'}
+          {loading ? 'Criando campanha...' : 'Criar Campanha (on-chain)'}
         </button>
       </div>
+
+      {createdCampaignId !== null && (
+        <div className="p-4 rounded-lg bg-[#0a290a] border border-[#65ff63] text-sm">
+          <p className="text-[#65ff63] font-bold">Campanha criada com sucesso!</p>
+          <p className="text-[#3d9b3d] mt-1">
+            ID: <span className="text-[#65ff63]">{createdCampaignId}</span>
+          </p>
+          <p className="text-[#3d9b3d] mt-1">
+            Link: <a href={`/burn/${createdCampaignId}`} className="text-[#65ff63] underline">/burn/{createdCampaignId}</a>
+          </p>
+        </div>
+      )}
     </form>
   );
 }

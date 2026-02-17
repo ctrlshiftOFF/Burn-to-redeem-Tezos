@@ -49,6 +49,12 @@ if (fs.existsSync(envPath)) {
 const RPC_URL = process.env.TEZOS_RPC_URL || 'https://rpc.shadownet.teztnets.com';
 const PRIVATE_KEY = process.env.DEPLOYER_PRIVATE_KEY;
 
+function explorerBaseUrl(rpcUrl) {
+  if (!rpcUrl) return 'https://shadownet.tzkt.io';
+  if (String(rpcUrl).includes('shadownet')) return 'https://shadownet.tzkt.io';
+  return 'https://tzkt.io';
+}
+
 const CONTRACTS_DIR = path.join(__dirname, '..', 'contracts', 'output', 'factory_deploy');
 const CONTRACT_JSON = path.join(CONTRACTS_DIR, 'step_001_cont_0_contract.json');
 const STORAGE_JSON = path.join(CONTRACTS_DIR, 'step_001_cont_0_storage.json');
@@ -189,16 +195,17 @@ async function main() {
     process.stdout.write('.');
   }
 
+  const explorer = explorerBaseUrl(RPC_URL);
   if (!contractAddress) {
     console.log('\nTimed out waiting for confirmation. Check explorer:');
-    console.log('  https://shadownet.tzkt.io/' + opHash);
+    console.log('  ' + explorer + '/' + opHash);
     process.exit(1);
   }
 
   console.log('\n');
   console.log('Origination confirmed!');
   console.log('Factory address:', contractAddress);
-  console.log('Explorer:', 'https://shadownet.tzkt.io/' + contractAddress);
+  console.log('Explorer:', explorer + '/' + contractAddress);
   console.log('');
   console.log('Add to your .env / app config:');
   console.log('  NEXT_PUBLIC_FACTORY_ADDRESS=' + contractAddress);

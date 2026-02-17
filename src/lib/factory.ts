@@ -1,0 +1,278 @@
+/**
+ * Factory contract interaction helpers.
+ *
+ * Provides typed wrappers around the BurnToRedeemFactory on-chain views
+ * and entrypoints using Taquito. All amounts are BigNumber-safe.
+ *
+ * Factory address comes from NEXT_PUBLIC_FACTORY_ADDRESS env variable.
+ */
+
+import { TezosToolkit } from '@taquito/taquito'
+import type { BeaconWallet } from '@taquito/beacon-wallet'
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+export const FACTORY_ADDRESS = process.env.NEXT_PUBLIC_FACTORY_ADDRESS ?? ''
+
+// ---------------------------------------------------------------------------
+// Types (mirror the on-chain campaign record)
+// ---------------------------------------------------------------------------
+
+export interface CampaignData {
+  creator: string
+  burn_token_contract: string
+  burn_token_ids: number[]
+  burn_amount: number
+  reward_token_contract: string
+  reward_token_id: number
+  reward_amount: number
+  reward_balance: number
+  start_time: string | null
+  end_time: string | null
+  total_max: number
+  per_address_max: number
+  total_redeems: number
+  ended_at: string | null
+}
+
+export interface CreateAndDepositParams {
+  burn_token_contract: string
+  burn_token_ids: number[]
+  burn_amount: number
+  reward_token_contract: string
+  reward_token_id: number
+  reward_amount: number
+  reward_deposit: number
+  start_time: string | null
+  end_time: string | null
+  total_max: number
+  per_address_max: number
+}
+
+// ---------------------------------------------------------------------------
+// View helpers (read-only, no wallet needed)
+// ---------------------------------------------------------------------------
+
+/** Normalise a Taquito BigNumber field to a plain JS number */
+function num(val: any): number {
+  if (val == null) return 0
+  if (typeof val === 'number') return val
+  if (typeof val.toNumber === 'function') return val.toNumber()
+  return Number(val)
+}
+
+/** Normalise a Taquito option field (Some → value, None → null) */
+function optStr(val: any): string | null {
+  if (val == null || val === 'None') return null
+  if (typeof val === 'string') return val
+  if (val instanceof Date) return val.toISOString()
+  if (typeof val.Some !== 'undefined') return String(val.Some)
+  return String(val)
+}
+
+/** Normalise a Taquito list to a JS array of numbers */
+function numList(val: any): number[] {
+  if (!val) return []
+  if (Array.isArray(val)) return val.map(num)
+  if (typeof val[Symbol.iterator] === 'function') return Array.from(val).map(num)
+  return []
+}
+
+/** Parse raw Taquito campaign view result into typed CampaignData */
+function parseCampaign(raw: any): CampaignData {
+  return {
+    creator: raw.creator,
+    burn_token_contract: raw.burn_token_contract,
+    burn_token_ids: numList(raw.burn_token_ids),
+    burn_amount: num(raw.burn_amount),
+    reward_token_contract: raw.reward_token_contract,
+    reward_token_id: num(raw.reward_token_id),
+    reward_amount: num(raw.reward_amount),
+    reward_balance: num(raw.reward_balance),
+    start_time: optStr(raw.start_time),
+    end_time: optStr(raw.end_time),
+    total_max: num(raw.total_max),
+    per_address_max: num(raw.per_address_max),
+    total_redeems: num(raw.total_redeems),
+    ended_at: optStr(raw.ended_at),
+  }
+}
+
+/**
+ * Read a campaign from the factory via on-chain view.
+ * Returns null if the campaign does not exist.
+ */
+export async function getCampaign(
+  tezos: TezosToolkit,
+  campaignId: number,
+): Promise<CampaignData | null> {
+  try {
+    const contract = await tezos.contract.at(FACTORY_ADDRESS)
+    const raw = await contract.contractViews
+      .get_campaign(campaignId)
+      .executeView({ viewCaller: FACTORY_ADDRESS })
+    return parseCampaign(raw)
+  } catch (err: any) {
+    if (
+      typeof err?.message === 'string' &&
+      err.message.includes('CAMPAIGN_NOT_FOUND')
+    ) {
+      return null
+    }
+    throw err
+  }
+}
+
+/** Read the current platform fee (in mutez). */
+export async function getPlatformFee(tezos: TezosToolkit): Promise<number> {
+  const contract = await tezos.contract.at(FACTORY_ADDRESS)
+  const raw = await contract.contractViews
+    .get_platform_fee()
+    .executeView({ viewCaller: FACTORY_ADDRESS })
+  return num(raw)
+}
+
+/** Read the next campaign id that will be assigned. */
+export async function getNextCampaignId(tezos: TezosToolkit): Promise<number> {
+  const contract = await tezos.contract.at(FACTORY_ADDRESS)
+  const raw = await contract.contractViews
+    .get_next_campaign_id()
+    .executeView({ viewCaller: FACTORY_ADDRESS })
+  return num(raw)
+}
+
+/** Read the redeem credits for an address in a campaign. */
+export async function getRedeemCredits(
+  tezos: TezosToolkit,
+  campaignId: number,
+  address: string,
+): Promise<number> {
+  try {
+    const contract = await tezos.contract.at(FACTORY_ADDRESS)
+    const raw = await contract.contractViews
+      .get_redeem_credits({ campaign_id: campaignId, address })
+      .executeView({ viewCaller: FACTORY_ADDRESS })
+    return num(raw)
+  } catch {
+    return 0
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Entrypoint helpers (require wallet / signer)
+// ---------------------------------------------------------------------------
+
+/**
+ * Create a campaign and deposit reward tokens (atomic).
+ *
+ * Batches the FA2 operator approval + create_and_deposit into a single
+ * wallet operation so the user only confirms once.
+ *
+ * Returns the operation hash and the campaign id (read before tx).
+ */
+export async function createAndDeposit(
+  tezos: TezosToolkit,
+  userAddress: string,
+  params: CreateAndDepositParams,
+  platformFeeMutez: number,
+): Promise<{ opHash: string; campaignId: number }> {
+  const nextId = await getNextCampaignId(tezos)
+
+  const factoryContract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const fa2Contract = await tezos.wallet.at(params.reward_token_contract)
+
+  const approvalOp = fa2Contract.methods.update_operators([
+    {
+      add_operator: {
+        owner: userAddress,
+        operator: FACTORY_ADDRESS,
+        token_id: params.reward_token_id,
+      },
+    },
+  ])
+
+  const createOp = factoryContract.methodsObject.create_and_deposit({
+    burn_token_contract: params.burn_token_contract,
+    burn_token_ids: params.burn_token_ids,
+    burn_amount: params.burn_amount,
+    reward_token_contract: params.reward_token_contract,
+    reward_token_id: params.reward_token_id,
+    reward_amount: params.reward_amount,
+    reward_deposit: params.reward_deposit,
+    start_time: params.start_time ?? null,
+    end_time: params.end_time ?? null,
+    total_max: params.total_max,
+    per_address_max: params.per_address_max,
+  })
+
+  const batch = tezos.wallet
+    .batch()
+    .withContractCall(approvalOp)
+    .withTransfer(
+      createOp.toTransferParams({
+        amount: platformFeeMutez,
+        mutez: true,
+      }),
+    )
+
+  const op = await batch.send()
+  await op.confirmation(1)
+
+  return { opHash: op.opHash, campaignId: nextId }
+}
+
+/**
+ * Burn a token for a specific campaign.
+ *
+ * Batches FA2 operator approval + factory.burn into a single operation.
+ */
+export async function burnForCampaign(
+  tezos: TezosToolkit,
+  userAddress: string,
+  campaignId: number,
+  tokenId: number,
+  burnTokenContract: string,
+): Promise<string> {
+  const factoryContract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const fa2Contract = await tezos.wallet.at(burnTokenContract)
+
+  const approvalOp = fa2Contract.methods.update_operators([
+    {
+      add_operator: {
+        owner: userAddress,
+        operator: FACTORY_ADDRESS,
+        token_id: tokenId,
+      },
+    },
+  ])
+
+  const burnOp = factoryContract.methodsObject.burn({
+    campaign_id: campaignId,
+    token_id: tokenId,
+  })
+
+  const batch = tezos.wallet
+    .batch()
+    .withContractCall(approvalOp)
+    .withContractCall(burnOp)
+
+  const op = await batch.send()
+  await op.confirmation(1)
+
+  return op.opHash
+}
+
+/**
+ * Redeem reward for a campaign. No approval needed (factory holds the tokens).
+ */
+export async function redeemForCampaign(
+  tezos: TezosToolkit,
+  campaignId: number,
+): Promise<string> {
+  const factoryContract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const op = await factoryContract.methods.redeem(campaignId).send()
+  await op.confirmation(1)
+  return op.opHash
+}
