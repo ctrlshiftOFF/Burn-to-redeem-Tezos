@@ -24,10 +24,10 @@ export default function GLBModel({
   const groupRef = useRef<THREE.Group>(null)
   const { scene } = useGLTF(modelPath)
   
-  // Clone o modelo para evitar problemas de referência
+  // Clone the model to avoid reference issues
   const model = useRef(scene.clone())
   
-  // Animação simples de rotação
+  // Simple rotation animation
   useFrame((state) => {
     if (animate && groupRef.current) {
       groupRef.current.rotation.y = state.clock.getElapsedTime() * 0.2
@@ -41,5 +41,5 @@ export default function GLBModel({
   )
 }
 
-// Pré-carregamento do modelo para melhor performance
+// Preload model for better performance
 useGLTF.preload('/path/to/your/model.glb') 

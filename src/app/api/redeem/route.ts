@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { TezosToolkit } from '@taquito/taquito';
 import { InMemorySigner } from '@taquito/signer';
 
-// Inicializar TezosToolkit com RPC pública (pode usar variável de ambiente também)
+// Initialize TezosToolkit with public RPC (can use env var as well)
 const tezos = new TezosToolkit(process.env.TEZOS_RPC_URL || 'https://mainnet.smartpy.io');
 
 // Configurar assinante com chave privada do criador
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
       },
     ]).send();
 
-    // Aguarda confirmação mínima
+    // Wait for minimum confirmation
     await op.confirmation();
 
     return NextResponse.json({ success: true, opHash: op.hash });

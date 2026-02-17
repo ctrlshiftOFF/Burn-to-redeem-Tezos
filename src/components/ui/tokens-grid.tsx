@@ -20,7 +20,7 @@ export default function TokensGrid({ tokens, isVisible, isBurnAnimation = false 
   const [positions, setPositions] = useState<Array<{x: number, y: number, scale: number, rotate: number}>>([])
   
   useEffect(() => {
-    // Gerar posições aleatórias para cada token
+    // Generate random positions for each token
     if (isVisible && tokens.length > 0) {
       const newPositions = tokens.map(() => ({
         x: Math.random() * 80 - 40, // -40 a 40
@@ -78,7 +78,7 @@ export default function TokensGrid({ tokens, isVisible, isBurnAnimation = false 
                 className={`object-cover ${isBurnAnimation ? 'opacity-70' : ''}`}
               />
               
-              {/* Efeito de queima */}
+              {/* Burn effect */}
               {isBurnAnimation && (
                 <div className="absolute inset-0 bg-gradient-to-t from-burn-light to-transparent opacity-60 animate-pulse" />
               )}

@@ -26,7 +26,7 @@ export default function RedeemSection({
         <div className="bg-background p-4 rounded-md">
           {!isWalletConnected ? (
             <div className="text-center py-12 text-muted-foreground">
-              Conecte sua carteira para ver tokens disponíveis
+              Connect your wallet to see available tokens
             </div>
           ) : !redeemableToken ? (
             <div className="text-center py-12 text-muted-foreground">
@@ -56,7 +56,7 @@ export default function RedeemSection({
                   <span className="font-medium text-primary">Rara</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Coleção:</span>
+                  <span>Collection:</span>
                   <span className="font-medium">NFT Arte Tezos</span>
                 </div>
               </div>
@@ -76,7 +76,7 @@ export default function RedeemSection({
                 <path d="M12 8H12.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </div>
-            <span className="text-sm text-muted-foreground">O token será transferido automaticamente após a queima</span>
+            <span className="text-sm text-muted-foreground">The token will be transferred automatically after burning</span>
           </div>
         </div>
       </div>

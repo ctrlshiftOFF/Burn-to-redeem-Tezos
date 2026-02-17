@@ -1,17 +1,17 @@
 # Burn to Redeem - Tezos
 
-Este projeto implementa uma interface para **Burn to Redeem** na blockchain Tezos: os utilizadores queimam tokens específicos (FA2) e resgatam outros tokens em troca, através de um contrato **Factory** que gere campanhas por `campaign_id`.
+This project implements an interface for **Burn to Redeem** on the Tezos blockchain: users burn specific tokens (FA2) and redeem other tokens in exchange, through a **Factory** contract that manages campaigns by `campaign_id`.
 
-## Características
+## Features
 
-- **Factory on-chain:** Criar campanhas via `create_and_deposit` (taxa de plataforma configurável), queimar e resgatar por campanha
-- **Página por campanha:** Link partilhável `/burn/[campaign_id]` — dados da campanha lidos do contrato (get_campaign, get_redeem_credits)
-- **Create (wizard):** Formulário em `/create` com coleções/tokens do objkt.com; mesmo contrato FA2 para burn e reward; tokens de burn não selecionáveis como reward
-- Interface moderna com animações, painéis LCD e componentes 3D
-- **Simulação:** Modo sem chain (localStorage) para preview do esquema na home
-- **Shadownet:** Deploy e testes na testnet Shadownet; fallback RPC quando o TzKT não devolve balances (ex.: Shadownet)
+- **Factory on-chain:** Create campaigns via `create_and_deposit` (configurable platform fee), burn and redeem per campaign
+- **Campaign page:** Shareable link `/burn/[campaign_id]` — campaign data read from the contract (get_campaign, get_redeem_credits)
+- **Create (wizard):** Form at `/create` with objkt.com collections/tokens; same FA2 contract for burn and reward; burn tokens not selectable as reward
+- Modern interface with animations, LCD panels and 3D components
+- **Simulation:** Chain-free mode (localStorage) for scheme preview on the home page
+- **Shadownet:** Deploy and tests on Shadownet testnet; RPC fallback when TzKT does not return balances (e.g. Shadownet)
 
-## Tecnologias Utilizadas
+## Tech Stack
 
 - Next.js 14
 - React 18
@@ -21,27 +21,27 @@ Este projeto implementa uma interface para **Burn to Redeem** na blockchain Tezo
 - Framer Motion
 - Taquito (Tezos SDK)
 
-## Desenvolvendo
+## Development
 
-1. Clone o repositório
-2. Instale as dependências: `npm install`
-3. Execute o servidor de desenvolvimento: `npm run dev`
+1. Clone the repository
+2. Install dependencies: `npm install`
+3. Run the dev server: `npm run dev`
 
-## Utilizando Modelos 3D (GLB)
+## Using 3D Models (GLB)
 
-Este projeto suporta a utilização de modelos 3D no formato GLB através da biblioteca `@react-three/drei`.
+This project supports 3D models in GLB format via the `@react-three/drei` library.
 
-### Como adicionar modelos GLB:
+### How to add GLB models
 
-1. **Prepare seu arquivo GLB**:
-   - Otimize o modelo para web (tamanho e complexidade reduzidos)
-   - Certifique-se de que as texturas estão corretamente incorporadas
+1. **Prepare your GLB file**:
+   - Optimise the model for web (reduced size and complexity)
+   - Ensure textures are correctly embedded
 
-2. **Adicione o arquivo ao projeto**:
-   - Coloque os arquivos GLB na pasta `public/models/`
-   - Por exemplo: `public/models/lever.glb`
+2. **Add the file to the project**:
+   - Place GLB files in the `public/models/` folder
+   - For example: `public/models/lever.glb`
 
-3. **Carregue o modelo em um componente**:
+3. **Load the model in a component**:
 
 ```tsx
 import { useGLTF } from '@react-three/drei'
@@ -56,11 +56,11 @@ function MyModel() {
   )
 }
 
-// Pré-carregue o modelo para melhor performance
+// Preload the model for better performance
 useGLTF.preload('/models/my-model.glb')
 ```
 
-4. **Animando o modelo**:
+4. **Animating the model**:
 
 ```tsx
 import { useRef } from 'react'
@@ -72,7 +72,7 @@ function AnimatedModel() {
   const modelRef = useRef<THREE.Group>(null)
   const { scene } = useGLTF('/models/my-model.glb')
   
-  // Animação básica - rotação
+  // Basic animation — rotation
   useFrame((state) => {
     if (modelRef.current) {
       modelRef.current.rotation.y = state.clock.getElapsedTime() * 0.2
@@ -87,29 +87,29 @@ function AnimatedModel() {
 }
 ```
 
-### Dicas para trabalhar com GLB
+### Tips for working with GLB
 
-- Use o [Blender](https://www.blender.org/) para criar ou editar modelos 3D
-- Exporte como GLB com a opção "Draco compression" para reduzir o tamanho do arquivo
-- Mantenha os modelos simples para melhor performance em dispositivos móveis
-- Considere usar níveis de detalhe (LODs) para modelos complexos
+- Use [Blender](https://www.blender.org/) to create or edit 3D models
+- Export as GLB with "Draco compression" to reduce file size
+- Keep models simple for better performance on mobile devices
+- Consider level-of-detail (LODs) for complex models
 
-## Rotas principais
+## Main routes
 
-| Rota | Descrição |
-|------|-----------|
-| `/` | Home — Burn-to-Redeem em modo simulação (localStorage) ou com dados do contexto |
-| `/create` | Wizard para criar esquema/campanha — submete ao Factory (`create_and_deposit`) ou guarda simulação |
-| `/burn/[campaign_id]` | Página de queimar/resgatar para uma campanha — dados do Factory, burn/redeem on-chain |
+| Route | Description |
+|-------|-------------|
+| `/` | Home — Burn-to-Redeem in simulation mode (localStorage) or with context data |
+| `/create` | Wizard to create scheme/campaign — submits to Factory (`create_and_deposit`) or saves simulation |
+| `/burn/[campaign_id]` | Burn/redeem page for a campaign — Factory data, on-chain burn/redeem |
 
-## Documentação
+## Documentation
 
-A documentação (arquitetura, setup, deploy, taxa de plataforma, roadmap) está em [doc/](doc/). Índice: [doc/README.md](doc/README.md).
+Documentation (architecture, setup, deploy, platform fee, roadmap) is in [doc/](doc/). Index: [doc/README.md](doc/README.md).
 
-## Licença
+## License
 
 [MIT](LICENSE)
 
 ---
 
-*Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17* 
+*Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*

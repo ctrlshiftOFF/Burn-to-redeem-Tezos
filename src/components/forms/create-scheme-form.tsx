@@ -388,7 +388,7 @@ export default function CreateSchemeForm() {
   // Simulate: build scheme with real token data and open burn-to-redeem page (mock)
   function handleSimulate() {
     if (!formData.burnContract || !formData.redeemContract || !formData.redeemTokenId) {
-      alert('Preencha coleção de burn, coleção de reward e selecione o token de recompensa.');
+      alert('Fill in burn collection, reward collection and select the reward token.');
       return;
     }
     const burnList = formData.allowAll
@@ -400,7 +400,7 @@ export default function CreateSchemeForm() {
     }
     const rewardToken = displayedRedeemTokens.find(t => t.tokenId === formData.redeemTokenId);
     if (!rewardToken) {
-      alert('Token de recompensa inválido.');
+      alert('Invalid reward token.');
       return;
     }
     const schemeImageUrl = imagePreviewUrl ?? 'https://placekitten.com/600/200';
@@ -440,11 +440,11 @@ export default function CreateSchemeForm() {
       return;
     }
     if (!tezos || !userAddress) {
-      alert('Wallet não conectada.');
+      alert('Wallet not connected.');
       return;
     }
     if (!formData.burnContract || !formData.redeemContract || !formData.redeemTokenId) {
-      alert('Preencha todos os campos obrigatórios (coleção de burn, coleção de reward, token de recompensa).');
+      alert('Fill in all required fields (burn collection, reward collection, reward token).');
       return;
     }
     if (formData.rewardDeposit < formData.redeemAmount) {
@@ -452,7 +452,7 @@ export default function CreateSchemeForm() {
       return;
     }
     if (platformFee === null) {
-      alert('Taxa da plataforma ainda não carregada. Aguarde.');
+      alert('Platform fee not loaded yet. Please wait.');
       return;
     }
 
@@ -490,7 +490,7 @@ export default function CreateSchemeForm() {
       router.push(`/burn/${campaignId}`);
     } catch (err: any) {
       console.error('Create campaign error:', err);
-      alert(`Falha ao criar campanha: ${err?.message ?? err}`);
+      alert(`Failed to create campaign: ${err?.message ?? err}`);
     } finally {
       setLoading(false);
     }
@@ -674,7 +674,7 @@ export default function CreateSchemeForm() {
           </p>
         )}
 
-        <label className="flex flex-col text-sm" title="Quantos tokens de recompensa o usuário recebe por cada resgate">
+        <label className="flex flex-col text-sm" title="How many reward tokens the user receives per redeem">
           Amount per reward
           <span className="text-xs text-[#2d7a2d] font-normal">Reward tokens given per redeem (e.g. 1 = one NFT per burn)</span>
           <input
@@ -734,10 +734,10 @@ export default function CreateSchemeForm() {
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold border-b border-[#14532d] pb-2">Limits</h2>
         <p className="text-xs text-[#2d7a2d]">
-          <strong>Total max:</strong> Número máximo total de resgates permitidos neste esquema (0 = ilimitado). Ex.: 100 = apenas 100 resgates no total.
+          <strong>Total max:</strong> Maximum total redeems allowed in this scheme (0 = unlimited). E.g. 100 = only 100 redeems in total.
         </p>
         <p className="text-xs text-[#2d7a2d]">
-          <strong>Max per address:</strong> Número máximo de resgates por carteira (0 = ilimitado). Ex.: 1 = cada carteira pode resgatar apenas uma vez.
+          <strong>Max per address:</strong> Maximum redeems per wallet (0 = unlimited). E.g. 1 = each wallet can redeem only once.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="flex flex-col text-sm">
@@ -769,7 +769,7 @@ export default function CreateSchemeForm() {
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold border-b border-[#14532d] pb-2">Metadata</h2>
         <p className="text-xs text-[#2d7a2d]">
-          Nome, descrição e imagem do esquema aparecem na página de burn-to-redeem (cabeçalho/banner).
+          Scheme name, description and image appear on the burn-to-redeem page (header/banner).
         </p>
         <label className="flex flex-col text-sm">
           Name
@@ -817,7 +817,7 @@ export default function CreateSchemeForm() {
             <span className="text-xs text-[#2d7a2d] ml-2">({platformFee} mutez) — cobrada ao criar a campanha</span>
           </p>
         ) : (
-          <p className="text-xs text-amber-400">Não foi possível carregar a taxa. Conecte a wallet e tente novamente.</p>
+          <p className="text-xs text-amber-400">Could not load fee. Connect wallet and try again.</p>
         )}
         <p className="text-xs text-[#2d7a2d]">
           Factory: <span className="text-[#3d9b3d]">{FACTORY_ADDRESS}</span>
@@ -831,7 +831,7 @@ export default function CreateSchemeForm() {
           onClick={handleSimulate}
           className="px-6 py-3 bg-[#14532d] hover:bg-[#166534] border border-[#65ff63] rounded-lg text-base font-semibold text-[#65ff63] transition-colors"
         >
-          Simular página Burn-to-Redeem
+          Simulate Burn-to-Redeem page
         </button>
         <button
           type="submit"

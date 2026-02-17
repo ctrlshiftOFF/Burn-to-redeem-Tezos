@@ -11,14 +11,14 @@ export default function EnergyEffect({ isActive }: EnergyEffectProps) {
   
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none z-20">
-      {/* Efeitos de raios elétricos */}
+      {/* Electric ray effects */}
       <svg
         className="absolute w-full h-full"
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
       >
-        {/* Raios elétricos */}
+        {/* Electric rays */}
         {[...Array(5)].map((_, i) => (
           <motion.path
             key={i}
@@ -44,7 +44,7 @@ export default function EnergyEffect({ isActive }: EnergyEffectProps) {
         ))}
       </svg>
       
-      {/* Círculos de energia */}
+      {/* Energy circles */}
       <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2">
         <motion.div 
           className="w-20 h-20 rounded-full bg-yellow-400 opacity-30"
@@ -74,7 +74,7 @@ export default function EnergyEffect({ isActive }: EnergyEffectProps) {
         />
       </div>
       
-      {/* Partículas de energia */}
+      {/* Energy particles */}
       <div className="absolute inset-0">
         {[...Array(20)].map((_, i) => (
           <motion.div

@@ -5,7 +5,7 @@ import { Canvas } from '@react-three/fiber'
 import { OrbitControls, PerspectiveCamera, ContactShadows } from '@react-three/drei'
 import dynamic from 'next/dynamic'
 
-// Carregamento dinâmico dos componentes 3D para evitar erros de SSR
+// Dynamic load of 3D components to avoid SSR errors
 const LeverModel = dynamic(() => import('./lever-model'), { ssr: false })
 const BackgroundElements = dynamic(() => import('./background-elements'), { ssr: false })
 
@@ -35,7 +35,7 @@ export default function LeverScene({ onLeverPull, isActive }: LeverSceneProps) {
         <color attach="background" args={['#070720']} />
         
         <Suspense fallback={null}>
-          {/* Iluminação */}
+          {/* Lighting */}
           <ambientLight intensity={0.3} />
           <spotLight position={[10, 10, 10]} angle={0.15} penumbra={1} intensity={1} castShadow />
           <directionalLight position={[-10, -10, -5]} intensity={0.5} />
@@ -47,11 +47,11 @@ export default function LeverScene({ onLeverPull, isActive }: LeverSceneProps) {
           <LeverModel 
             isPulled={isPulled} 
             onPullComplete={() => {
-              // Adicionar efeitos adicionais se necessário
+              // Add additional effects if needed
             }} 
           />
           
-          {/* Efeito de energia quando a alavanca for puxada */}
+          {/* Energy effect when lever is pulled */}
           {isPulled && (
             <>
               <pointLight position={[0, 3, 0]} intensity={5} color="orange" />
@@ -93,13 +93,13 @@ export default function LeverScene({ onLeverPull, isActive }: LeverSceneProps) {
             isPulled ? 'bg-red-800 text-white' : ''
           }`}>
             {isActive 
-              ? 'Clique na alavanca para queimar o token' 
-              : 'Selecione um token para ativar a alavanca'}
+              ? 'Click the lever to burn the token' 
+              : 'Select a token to activate the lever'}
           </h3>
         </div>
       </div>
       
-      {/* Efeito de glow ao redor do canvas quando o botão está ativo */}
+      {/* Glow effect around canvas when button is active */}
       <div className={`absolute inset-0 pointer-events-none transition-opacity duration-500 ${
         isActive ? 'opacity-100' : 'opacity-0'
       }`}>
@@ -107,7 +107,7 @@ export default function LeverScene({ onLeverPull, isActive }: LeverSceneProps) {
         <div className="absolute inset-0 blur-md rounded-xl border-4 border-green-500 opacity-20"></div>
       </div>
       
-      {/* Efeito de pulse quando puxado */}
+      {/* Pulse effect when pulled */}
       {isPulled && (
         <div className="absolute inset-0 bg-red-800 opacity-10 animate-pulse rounded-xl"></div>
       )}

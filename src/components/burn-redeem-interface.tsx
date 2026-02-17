@@ -25,7 +25,7 @@ export interface CampaignProps {
   onRefresh?: () => void
 }
 
-// Estilos de animação para adicionar ao Tailwind
+// Animation styles to add to Tailwind
 const animationStyles = `
   @keyframes fadeIn {
     0% { opacity: 0; }
@@ -172,7 +172,7 @@ const animationStyles = `
     animation: fragmentOut 2s ease-out forwards;
   }
 
-  /* Classes para aplicar os efeitos */
+  /* Classes to apply the effects */
   .animate-glitch {
     position: relative;
     animation: glitchEffect 0.5s linear;
@@ -239,15 +239,15 @@ const animationStyles = `
   }
 `;
 
-// Componente TypewriterText que implementa o efeito de digitação letra por letra
+// TypewriterText component that implements letter-by-letter typewriter effect
 type TypewriterTextProps = {
   text: string;
-  delay?: number; // Delay antes de iniciar a animação em ms
-  speed?: 'normal' | 'slow' | 'fast'; // Velocidade da animação
-  glitched?: boolean; // Se deve aplicar efeito de glitch
-  applyGlitch?: (text: string) => string; // Função para aplicar glitch ao texto
+  delay?: number; // Delay before starting the animation in ms
+  speed?: 'normal' | 'slow' | 'fast'; // Animation speed
+  glitched?: boolean; // Whether to apply glitch effect
+  applyGlitch?: (text: string) => string; // Function to apply glitch to text
   className?: string;
-  onComplete?: () => void; // Callback quando a animação terminar
+  onComplete?: () => void; // Callback when animation completes
 };
 
 const TypewriterText: React.FC<TypewriterTextProps> = ({
@@ -263,11 +263,11 @@ const TypewriterText: React.FC<TypewriterTextProps> = ({
   const [isAnimating, setIsAnimating] = useState(true);
   const [animationComplete, setAnimationComplete] = useState(false);
   
-  // Determinar a velocidade da digitação em ms por caractere
+  // Determine typing speed in ms per character
   const getCharTime = () => {
-    if (speed === 'slow') return 80;   // Mais lento: 80ms por caractere
-    if (speed === 'fast') return 25;   // Mais rápido: 25ms por caractere
-    return 40;                          // Normal: 40ms por caractere
+    if (speed === 'slow') return 80;   // Slower: 80ms per character
+    if (speed === 'fast') return 25;   // Faster: 25ms per character
+    return 40;                          // Normal: 40ms per character
   };
   
   useEffect(() => {
@@ -280,13 +280,13 @@ const TypewriterText: React.FC<TypewriterTextProps> = ({
     
     // Aplicar delay antes de iniciar
     const delayTimeout = setTimeout(() => {
-      // Obter o tempo por caractere baseado na velocidade
+      // Get time per character based on speed
       const charTime = getCharTime();
       
       let index = 0;
       const textArray = text.split('');
       
-      // Função para adicionar um caractere por vez
+      // Function to add one character at a time
       const typeCharacter = () => {
         if (index < textArray.length) {
           setDisplayedText(prev => prev + textArray[index]);
@@ -305,8 +305,8 @@ const TypewriterText: React.FC<TypewriterTextProps> = ({
     return () => clearTimeout(delayTimeout);
   }, [text, delay, speed, onComplete]);
   
-  // Texto a ser exibido (aplicando glitch se necessário)
-  // Garantir que applyGlitch sempre seja chamado com displayedText e retorne uma string
+  // Text to display (applying glitch if needed)
+  // Ensure applyGlitch is always called with displayedText and returns a string
   const finalText = glitched && applyGlitch && displayedText ? applyGlitch(displayedText) : displayedText || '';
   // Remover quaisquer 'undefined' no final do texto
   const safeText = finalText.replace(/undefined$/,'');
@@ -320,7 +320,7 @@ const TypewriterText: React.FC<TypewriterTextProps> = ({
 };
 
 export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignProps }) {
-  // Estados para o sistema
+  // State for the system
   const [systemPowered, setSystemPowered] = useState(false);
   const [isButtonPressed, setIsButtonPressed] = useState(false);
   const [systemMessage, setSystemMessage] = useState("SISTEMA DESLIGADO");
@@ -330,34 +330,34 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
   >([]);
   const displayRef = useRef<HTMLDivElement>(null);
   
-  // Estados de boot para cada display
+  // Boot state for each display
   const [controlDisplayBooted, setControlDisplayBooted] = useState(false);
   const [burnDisplayBooted, setBurnDisplayBooted] = useState(false);
   const [redeemDisplayBooted, setRedeemDisplayBooted] = useState(false);
   
-  // Estado para controlar glitches aleatórios no display
+  // State to control random glitches on the display
   const [displayGlitch, setDisplayGlitch] = useState(false);
   
-  // Estados para tokens selecionados
+  // State for selected tokens
   const [selectedBurnToken, setSelectedBurnToken] = useState<NFTToken | null>(null);
   const [selectedRedeemToken, setSelectedRedeemToken] = useState<NFTToken | null>(null);
 
   // Fase do item queimado no painel central: idle = normal, fragmenting = desfragmentando, gone = sumiu
   const [burnedDisplayPhase, setBurnedDisplayPhase] = useState<'idle' | 'fragmenting' | 'gone'>('idle');
   
-  // Esquema de simulação (vindo do formulário Create): dados reais dos tokens + metadata mock
+  // Simulation scheme (from Create form): real token data + mock metadata
   const [simulationScheme, setSimulationScheme] = useState<SimulationScheme | null>(null);
   useEffect(() => {
     setSimulationScheme(getSimulationScheme());
   }, []);
   
-  // Estados para controlar efeitos de glitch intensos
+  // State to control intense glitch effects
   const [severeGlitchMode, setSevereGlitchMode] = useState(false);
   const [displayFlicker, setDisplayFlicker] = useState(false);
   const [displayShake, setDisplayShake] = useState(false);
   const [displayOffset, setDisplayOffset] = useState(false);
   
-  // Exemplos de NFTs para demonstração
+  // Example NFTs for demo
   const exampleNFTs: NFTToken[] = [
     {
       id: "1",
@@ -376,7 +376,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
     }
   ];
   
-  // Obter estado e funções do contexto Tezos
+  // Get state and functions from Tezos context
   const { 
     userAddress, 
     isConnected,
@@ -386,8 +386,8 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
     error
   } = useTezos();
 
-  // Modo campanha: dados vindos do factory (campaign prop)
-  // Modo simulação: dados vindos do localStorage (simulationScheme)
+  // Campaign mode: data from factory (campaign prop)
+  // Simulation mode: data from localStorage (simulationScheme)
   // Fallback: exampleNFTs
   const isCampaignMode = !!campaign;
   const effectiveBurnTokens: NFTToken[] = campaign?.burnTokens?.length
@@ -401,23 +401,23 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
       ? [simulationScheme.rewardToken]
       : [];
 
-  // Criar um estado específico para o efeito de glitch nos textos
+  // Create state for glitch effect on texts
   const [textGlitchEffect, setTextGlitchEffect] = useState(false);
-  // Estado para armazenar os textos com caracteres trocados durante glitch
+  // State to store texts with swapped characters during glitch
   const [glitchedTexts, setGlitchedTexts] = useState<{[key: string]: string}>({});
 
-  // Adicionar mensagem ao display com efeito de digitação
+  // Add message to display with typewriter effect
   const addToDisplay = (message: string) => {
-    // Verificar se a mensagem é vazia ou indefinida
+    // Check if message is empty or undefined
     if (!message || !controlDisplayBooted) return;
     
-    // Garantir que o efeito de glitch seja desativado primeiro
+    // Ensure glitch effect is turned off first
     setDisplayGlitch(false);
     
-    // Quebrar mensagem em várias linhas, se contiver quebras de linha
+    // Split message into multiple lines if it contains line breaks
     const messages = message.split('\n');
     
-    // Adicionar cada linha com um atraso entre elas
+    // Add each line with a delay between them
     messages.forEach((line, index) => {
       setTimeout(() => {
         // Faz um pequeno som de terminal ao adicionar texto (opcional)
@@ -427,25 +427,25 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
             beep.volume = 0.05;
             beep.play().catch(() => {}); // Ignorar erros de autoplay
           } catch (e) {
-            // Ignorar erros de áudio
+            // Ignore audio errors
           }
         }
         
-        // Adiciona a nova mensagem como uma nova linha no log, mantendo o histórico
-        // e limitando o número total de linhas para 20
+        // Add the new message as a new line in the log, keeping history
+        // and limiting total lines to 20
         setDisplayLog(prevLogs => {
           const newLogs = [...prevLogs, { text: line, isTyping: true, isComplete: false }];
-          // Se temos mais de 20 linhas, removemos as mais antigas
+          // If we have more than 20 lines, remove the oldest
           return newLogs.length > 20 ? newLogs.slice(newLogs.length - 20) : newLogs;
         });
         
-        // Marca a animação como completa após a digitação (tempo proporcional ao comprimento do texto)
+        // Mark animation as complete after typing (time proportional to text length)
         const typingTime = Math.min(Math.max(line.length * 40, 500), 2500); // Tempo entre 500ms e 2500ms
         
         setTimeout(() => {
           setDisplayLog(prevLogs => {
             const newLogs = [...prevLogs];
-            // Encontrar o índice da linha que acabamos de adicionar
+            // Find the index of the line we just added
             const targetIndex = newLogs.findIndex(item => item.text === line && item.isTyping);
             if (targetIndex >= 0) {
               newLogs[targetIndex] = { 
@@ -457,33 +457,33 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
             return newLogs;
           });
         
-        // Adiciona efeito de glitch ocasional quando mensagens são adicionadas
+        // Add occasional glitch effect when messages are added
         if (Math.random() < 0.2) { // 20% de chance
           setTimeout(() => {
             setDisplayGlitch(true);
             setTimeout(() => {
               setDisplayGlitch(false);
             }, 100);
-          }, 200); // Atraso para o glitch após o texto aparecer
+          }, 200); // Delay for glitch after text appears
         }
         }, typingTime);
         
-        // Scroll para o final do display
+        // Scroll to the end of the display
         setTimeout(() => {
           if (displayRef.current) {
             displayRef.current.scrollTop = displayRef.current.scrollHeight;
           }
         }, 50);
-      }, index * 800); // Aumentado para 800ms para dar tempo à animação de digitação terminar
+      }, index * 800); // 800ms to allow typewriter animation to finish
     });
   };
 
-  // A função applyTextGlitch agora também deve retornar texto vazio em vez de undefined
+  // applyTextGlitch should also return empty string instead of undefined
   const applyTextGlitch = (text: string) => {
-    if (!text) return ''; // Garantir que não retornamos undefined para texto vazio
+    if (!text) return ''; // Ensure we don't return undefined for empty text
     if (!textGlitchEffect && !severeGlitchMode) return text;
     
-    // Tabela de substituição de caracteres para leet speak
+    // Character substitution table for leet speak
     const leetMap: {[key: string]: string} = {
       'a': '4', 'A': '4',
       'e': '3', 'E': '3',
@@ -499,7 +499,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
       'h': '#', 'H': '#'
     };
     
-    // Mensagens de erro que podem aparecer aleatoriamente durante glitch severo
+    // Error messages that may appear randomly during severe glitch
     const errorMessages = [
       "ERR0R",
       "S0CC0RR0",
@@ -519,7 +519,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
     ];
     
     // Se for um glitch severo, chance de mostrar mensagem de erro
-    if (severeGlitchMode && Math.random() < 0.4) { // Aumentado de 30% para 40%
+    if (severeGlitchMode && Math.random() < 0.4) { // Increased from 30% to 40%
       const randomError = errorMessages[Math.floor(Math.random() * errorMessages.length)];
       return text.substring(0, text.length/2) + " " + randomError + " " + text.substring(text.length/2);
     }
@@ -533,7 +533,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
       if (leetMap[char] && Math.random() < (severeGlitchMode ? 0.9 : 0.5)) { 
         glitchedText += leetMap[char];
       } 
-      // Chance de inserir caractere aleatório
+      // Chance to insert random character
       else if (severeGlitchMode && Math.random() < 0.15) { 
         const extras = ['#', '$', '%', '!', '@', '*', '^', '&', '<', '>', '|', '~'];
         glitchedText += extras[Math.floor(Math.random() * extras.length)];
@@ -548,7 +548,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
     return glitchedText;
   };
 
-  // Função para ligar/desligar o sistema + conectar wallet
+  // Function to turn system on/off + connect wallet
   const toggleSystemPower = async () => {
     if (!systemPowered) {
       // Ligando o sistema
@@ -561,7 +561,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
         setSystemPowered(true);
         setSystemMessage("CONECTANDO...");
         
-        // Sequência de boot para o painel de controle
+        // Boot sequence for the control panel
         setTimeout(() => {
           addToDisplay("INICIANDO SISTEMA...");
           
@@ -589,7 +589,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                       setTimeout(() => {
                         setRedeemDisplayBooted(true);
             
-                        // Integração automática de conectar wallet
+                        // Auto integration to connect wallet
                         if (!isConnected) {
                           addToDisplay("INICIALIZANDO CONEXÃO...");
                           
@@ -599,7 +599,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                             setTimeout(() => {
                               addToDisplay("SOLICITANDO AUTORIZAÇÃO...");
                               
-                              // Aviso sobre o processo de burn ser irreversível
+                              // Warning that the burn process is irreversible
                               setTimeout(() => {
                                 addToDisplay("AVISO: PROCESSO DE QUEIMA IRREVERSÍVEL");
                                 
@@ -607,7 +607,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                                   // Tentar conectar wallet
                                   connectWallet()
                                     .then(() => {
-                                      // Sucesso será tratado pelo useEffect que observa isConnected
+                                      // Success will be handled by useEffect that watches isConnected
                                     })
                                     .catch((err) => {
                                       addToDisplay("FALHA NA CONEXÃO COM WALLET");
@@ -617,7 +617,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                             }, 1000);
                           }, 1000);
                         } else {
-                          // Já está conectado
+                          // Already connected
                           addToDisplay("WALLET JÁ CONECTADA");
                           
                           setTimeout(() => {
@@ -652,13 +652,13 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
           disconnectWallet();
         }
         
-        // Resetar estados de boot
+        // Reset boot states
         setControlDisplayBooted(false);
         setBurnDisplayBooted(false);
         setRedeemDisplayBooted(false);
         
         setSystemMessage("SISTEMA DESLIGADO");
-        // Resetar estado dos processos
+        // Reset process state
         setSelectedBurnToken(null);
         setSelectedRedeemToken(null);
         setBurnedDisplayPhase('idle');
@@ -668,7 +668,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
     }
   };
 
-  // Iniciar o processo de queima (campanha real, simulação mock, ou contrato antigo)
+  // Start burn process (real campaign, mock simulation, or legacy contract)
   const startProcess = async () => {
     if (!systemPowered || !selectedBurnToken) {
       addToDisplay("ERRO: SISTEMA NÃO ESTÁ PRONTO");
@@ -680,7 +680,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
       return;
     }
     
-    // Ativar glow no botão vermelho quando clicado
+    // Activate glow on red button when clicked
     setProcessStatus("burning");
     
     // Ativar efeitos de glitch intensos
@@ -727,10 +727,10 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                     setTimeout(() => {
                       addToDisplay("AGUARDANDO CONFIRMAÇÃO...");
                       
-                      // Simulação de glitch ainda mais intenso no momento crítico
+                      // Simulate even more intense glitch at critical moment
                       setDisplayGlitch(true);
                       
-                      // Simular tempo de confirmação da blockchain
+                      // Simulate blockchain confirmation time
                       setTimeout(() => {
                         addToDisplay("TRANSAÇÃO CONFIRMADA!");
                         setDisplayGlitch(false);
@@ -740,7 +740,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                           // Item no painel central desfragmenta e some
                           setBurnedDisplayPhase('fragmenting');
                           
-                          // Começar a reduzir os efeitos de glitch
+                          // Start reducing glitch effects
                           setDisplayShake(false);
                           
                           setTimeout(() => {
@@ -756,12 +756,12 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                               
                               setTimeout(() => {
                                   addToDisplay("AGUARDANDO COMANDO");
-                                // Desativar todos os efeitos de glitch
+                                // Turn off all glitch effects
                                 setSevereGlitchMode(false);
                                 setDisplayFlicker(false);
-                                // Desativar glow do botão vermelho após concluir
+                                // Deactivate red button glow after completion
                                 setProcessStatus("");
-                                // Manter burnedDisplayPhase em 'gone' até resgatar ou desligar
+                                // Keep burnedDisplayPhase at 'gone' until redeem or power off
                               }, 1000);
                             }, 1000);
                           }, 1000);
@@ -770,7 +770,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                     }, 1000);
                   }, 1000);
                 } catch (err) {
-                  console.error("Erro na transação:", err);
+                  console.error("Transaction error:", err);
                   addToDisplay("ERRO: FALHA NO PROCESSO");
                   
                   setTimeout(() => {
@@ -778,12 +778,12 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                     
                     setTimeout(() => {
                       addToDisplay("AGUARDANDO COMANDO");
-                      // Desativar todos os efeitos de glitch
+                      // Turn off all glitch effects
                       setSevereGlitchMode(false);
                       setDisplayFlicker(false);
                       setDisplayShake(false);
                       setDisplayOffset(false);
-                      // Desativar glow do botão vermelho em caso de erro
+                      // Deactivate red button glow on error
                       setProcessStatus("");
                     }, 1000);
                   }, 1000);
@@ -792,9 +792,9 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
             }, 1000);
           }, 1000);
         } catch (err) {
-          console.error("Erro na preparação:", err);
+          console.error("Preparation error:", err);
           addToDisplay("ERRO: FALHA NA PREPARAÇÃO");
-          // Desativar todos os efeitos de glitch
+          // Turn off all glitch effects
           setSevereGlitchMode(false);
           setDisplayFlicker(false);
           setDisplayShake(false);
@@ -805,7 +805,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
     }, 1000);
   };
 
-  // Resgatar recompensa (painel direito): campanha real, simulação mock
+  // Redeem reward (right panel): real campaign, mock simulation
   const hasRedeemCredits = isCampaignMode ? (campaign?.redeemCredits ?? 0) > 0 : true;
   const canRedeem = systemPowered && (isCampaignMode || !!simulationScheme || isConnected) && selectedBurnToken && effectiveRedeemTokens.length > 0 && hasRedeemCredits;
   const [redeemStatus, setRedeemStatus] = useState('');
@@ -857,7 +857,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
     }
   };
 
-  // Atualizar a mensagem do sistema quando o estado de conexão mudar
+  // Update system message when connection state changes
   useEffect(() => {
     if (!systemPowered) return;
     
@@ -902,16 +902,16 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
     }
   }, [isConnected, isConnecting, userAddress, error, systemPowered]);
 
-  // Adicionar um useEffect para o efeito de glitch ocasional
+  // Add useEffect for occasional glitch effect
   useEffect(() => {
     if (!systemPowered) return;
     
-    // Função para gerar glitches aleatórios
+    // Function to generate random glitches
     const glitchInterval = setInterval(() => {
       const shouldGlitch = Math.random() < 0.2; // 20% de chance de glitch
       if (shouldGlitch) {
         setDisplayGlitch(true);
-        // Desligar o glitch após um curto período
+        // Turn off glitch after a short period
         setTimeout(() => {
           setDisplayGlitch(false);
         }, 150 + Math.random() * 200); // Entre 150-350ms
@@ -921,33 +921,33 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
     return () => clearInterval(glitchInterval);
   }, [systemPowered]);
 
-  // Adicionar um useEffect para o efeito de glitch nos textos
+  // Add useEffect for glitch effect on texts
   useEffect(() => {
     if (!systemPowered) return;
     
-    // Função para gerar glitches aleatórios nos textos
+    // Function to generate random glitches nos textos
     const textGlitchInterval = setInterval(() => {
       const shouldGlitch = Math.random() < 0.15; // 15% de chance de glitch
       if (shouldGlitch) {
         setTextGlitchEffect(true);
-        // Desligar o glitch após um curto período
+        // Turn off glitch after a short period
         setTimeout(() => {
           setTextGlitchEffect(false);
-        }, 400); // Aumentado de 150ms para 400ms
+        }, 400); // Increased from 150ms to 400ms
       }
     }, 3000);
     
     return () => clearInterval(textGlitchInterval);
   }, [systemPowered]);
 
-  // Banner e nome do esquema: campanha real, simulação ou placeholder
+  // Banner and scheme name: real campaign, simulation or placeholder
   const schemeImageUri = simulationScheme?.metadata?.schemeImageUrl ?? (isCampaignMode ? null : 'https://placekitten.com/600/200');
   const schemeName = simulationScheme?.metadata?.name ?? (isCampaignMode ? `Campaign #${campaign?.campaignId}` : 'Burn-to-Redeem Scheme');
   const schemeDescription = simulationScheme?.metadata?.description ?? '';
 
   return (
     <div className="h-screen w-full bg-[#03622c] relative overflow-hidden flex flex-col">
-      {/* Estilos CSS para animações */}
+      {/* CSS styles for animations */}
       <style>{animationStyles}</style>
       {/* Background: imagem preenche todo o viewport */}
       <div className="absolute inset-0 z-0">
@@ -963,7 +963,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
       </div>
       {/* Container principal: tudo cabe no viewport, sem scroll */}
       <div className="relative z-20 flex flex-col flex-1 min-h-0 w-full max-w-7xl mx-auto px-3 py-2 sm:p-4 md:p-6 gap-2 sm:gap-4 overflow-hidden">
-        {/* Botão Create + modo simulação/campanha */}
+        {/* Create button + simulation/campaign mode */}
         <div className="flex-shrink-0 w-full flex items-center justify-between gap-2 sm:gap-4 flex-wrap">
           <Link
             href="/create"
@@ -979,19 +979,19 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
           {!isCampaignMode && simulationScheme && (
             <>
               <span className="text-sm text-amber-400 font-mono px-3 py-1 rounded border border-amber-500/50 bg-amber-950/30">
-                Modo simulação — dados dos tokens reais, processo mock
+                Simulation mode — real token data, mock process
               </span>
               <Link
                 href="/create"
                 onClick={() => { clearSimulationScheme(); setSimulationScheme(null); }}
                 className="text-xs text-[#65ff63] hover:underline"
               >
-                Sair da simulação
+                Exit simulation
               </Link>
             </>
           )}
         </div>
-        {/* Banner do esquema no topo (altura limitada para caber no viewport) */}
+        {/* Scheme banner at top (limited height to fit viewport) */}
         {schemeImageUri && (
           <div className="flex-shrink-0 flex flex-col items-center max-h-[18vh] min-h-0">
             <div className="relative w-full max-w-[600px] h-[12vh] min-h-[80px] rounded-md border border-green-500 overflow-hidden">
@@ -1018,23 +1018,23 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
         )}
         {isCampaignMode && campaign && (
           <div className="flex-shrink-0 p-2 sm:p-3 rounded-lg bg-[#0a290a] border border-[#14532d] text-[10px] sm:text-xs text-[#3d9b3d] space-y-0.5 max-w-2xl">
-            <p><strong>Janela de tempo:</strong> {campaign.campaignData.start_time ?? '—'} até {campaign.campaignData.end_time ?? '—'}</p>
-            <p><strong>Total max:</strong> {campaign.campaignData.total_max === 0 ? 'Ilimitado' : campaign.campaignData.total_max} resgates no total ({campaign.campaignData.total_redeems} realizados).</p>
-            <p><strong>Max per address:</strong> {campaign.campaignData.per_address_max === 0 ? 'Ilimitado' : campaign.campaignData.per_address_max} resgate(s) por carteira.</p>
-            <p><strong>Reward balance:</strong> {campaign.campaignData.reward_balance} tokens restantes · <strong>Créditos:</strong> {campaign.redeemCredits}</p>
+            <p><strong>Time window:</strong> {campaign.campaignData.start_time ?? '—'} to {campaign.campaignData.end_time ?? '—'}</p>
+            <p><strong>Total max:</strong> {campaign.campaignData.total_max === 0 ? 'Unlimited' : campaign.campaignData.total_max} redeems in total ({campaign.campaignData.total_redeems} done).</p>
+            <p><strong>Max per address:</strong> {campaign.campaignData.per_address_max === 0 ? 'Unlimited' : campaign.campaignData.per_address_max} redeem(s) per wallet.</p>
+            <p><strong>Reward balance:</strong> {campaign.campaignData.reward_balance} tokens left · <strong>Credits:</strong> {campaign.redeemCredits}</p>
             {campaign.campaignData.ended_at && <p className="text-amber-400"><strong>Campanha encerrada:</strong> {campaign.campaignData.ended_at}</p>}
           </div>
         )}
         {!isCampaignMode && simulationScheme && (
           <div className="flex-shrink-0 p-2 sm:p-3 rounded-lg bg-[#0a290a] border border-[#14532d] text-[10px] sm:text-xs text-[#3d9b3d] space-y-0.5 max-w-2xl">
-            <p><strong>Janela de tempo:</strong> {simulationScheme.startTime || '—'} até {simulationScheme.endTime || '—'}</p>
-            <p><strong>Total max:</strong> {simulationScheme.totalMax === 0 ? 'Ilimitado' : simulationScheme.totalMax} resgates no total.</p>
-            <p><strong>Max per address:</strong> {simulationScheme.perAddressMax === 0 ? 'Ilimitado' : simulationScheme.perAddressMax} resgate(s) por carteira.</p>
+            <p><strong>Time window:</strong> {simulationScheme.startTime || '—'} to {simulationScheme.endTime || '—'}</p>
+            <p><strong>Total max:</strong> {simulationScheme.totalMax === 0 ? 'Unlimited' : simulationScheme.totalMax} redeems in total.</p>
+            <p><strong>Max per address:</strong> {simulationScheme.perAddressMax === 0 ? 'Unlimited' : simulationScheme.perAddressMax} redeem(s) per wallet.</p>
           </div>
         )}
-        {/* Três painéis: ocupam o espaço restante e encolhem para caber */}
+        {/* Three panels: take remaining space and shrink to fit */}
         <div className="flex-1 min-h-0 flex flex-row items-stretch justify-center w-full gap-2 sm:gap-4 md:gap-8">
-          {/* Painel de controle à esquerda: Display e botões */}
+          {/* Left control panel: display and buttons */}
           <div className="w-1/3 min-w-0 min-h-[200px] bg-zinc-800 rounded-lg border-2 border-zinc-600 p-2 sm:p-4 md:p-6 relative transform skew-x-2 shadow-xl flex flex-col">
             <div className="absolute top-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             <div className="absolute top-3 right-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
@@ -1052,17 +1052,17 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                 <>
                   <div className="absolute inset-0 bg-[#126d12] box-border border border-[#1a8f1a] pointer-events-none"></div>
                   
-                  {/* Efeito de textura de LCD */}
+                  {/* LCD texture effect */}
                   <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,50,0,0.1)_1px,transparent_1px)] bg-[length:3px_3px] pointer-events-none"></div>
                   <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(0,50,0,0.1)_1px,transparent_1px)] bg-[length:3px_3px] pointer-events-none"></div>
                   
-                  {/* Efeito de scan line */}
+                  {/* Scan line effect */}
                   <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,0.07)_1px,transparent_1px)] bg-[length:100%_3px] pointer-events-none"></div>
                   
                   {/* Adicionando o efeito de scanline a todos os displays */}
                   <div className="scanline-effect"></div>
                   
-                  {/* Efeito de glitch para modo severo */}
+                  {/* Glitch effect for severe mode */}
                   {severeGlitchMode && (
                     <>
                       <div className="absolute inset-0 bg-[#65ff63] opacity-5 mix-blend-screen"></div>
@@ -1071,7 +1071,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                     </>
                   )}
                   
-                  {/* Efeito de flicker para modo severo */}
+                  {/* Flicker effect for severe mode */}
                   {displayFlicker && (
                     <div className="absolute inset-0 bg-[#65ff63] opacity-10 mix-blend-screen animate-pulse"></div>
                   )}
@@ -1103,7 +1103,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                 </div>
               </div>
               
-              {/* Conteúdo do display com scroll vertical */}
+              {/* Display content with vertical scroll */}
               <div 
                 ref={displayRef}
                 className={`flex-1 p-4 px-6 text-xs overflow-y-auto relative z-10 ${
@@ -1122,7 +1122,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                   flexDirection: 'column'
                 }}
               >
-                {/* Efeito de glitch ocasional */}
+                {/* Occasional glitch effect */}
                 {displayGlitch && (
                   <>
                     <div className="absolute inset-0 bg-[#65ff63] bg-opacity-5 z-20"></div>
@@ -1131,7 +1131,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                   </>
                 )}
                 
-                {/* Conteúdo do texto - Versão com efeito de digitação */}
+                {/* Text content — typewriter effect version */}
                 <div className={`w-full flex-1 overflow-y-auto ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}>
                   {displayLog.map((logItem, index) => (
                     <div 
@@ -1143,7 +1143,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                         {'>'}
                       </span>
                       
-                      {/* Conteúdo do texto com efeito de cursor piscante no final */}
+                      {/* Text content with blinking cursor at the end */}
                       <div className={`relative inline-block ${textGlitchEffect || severeGlitchMode ? 'animate-glitch' : ''} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}>
                         {logItem.isTyping ? (
                           <TypewriterText 
@@ -1164,7 +1164,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                 </div>
               </div>
               
-              {/* Efeito de reflexo */}
+              {/* Reflection effect */}
               {systemPowered && controlDisplayBooted && (
                 <>
                   <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-white opacity-5 pointer-events-none"></div>
@@ -1173,11 +1173,11 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
               )}
             </div>
             
-            {/* Botão Power (verde) - único no primeiro painel; Queimar fica no painel central */}
+            {/* Power button (green) — only one in first panel; Burn is in centre panel */}
             <div className="flex justify-center w-full mt-auto">
-              {/* Botão de ligar/desligar (verde) */}
+              {/* On/off button (green) */}
               <div className="relative w-20 h-20 rounded-full flex items-center justify-center">
-                {/* Base metálica do botão - agora fora do motion */}
+                {/* Metal button base — now outside motion */}
                 <div className="absolute inset-0 rounded-full bg-gradient-to-b from-zinc-400 to-zinc-700 z-10"></div>
                 
                 <motion.button
@@ -1202,10 +1202,10 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                     }
                   }}
                 >
-                  {/* Reflexo no botão */}
+                  {/* Button reflection */}
                   <div className="absolute top-1/4 left-1/4 w-1/4 h-1/4 bg-white opacity-20 rounded-full"></div>
                   
-                  {/* Ícone clássico de power */}
+                  {/* Classic power icon */}
                   <svg className={`w-8 h-8 ${systemPowered ? 'text-white' : 'text-zinc-300'} opacity-70`} fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 3v10M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"></path>
                   </svg>
@@ -1216,7 +1216,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
               </div>
             </div>
             
-            {/* Legenda do botão (ON/OFF) */}
+            {/* Button label (ON/OFF) */}
             <div className="flex justify-center w-full mt-2 text-xs text-zinc-400">
               <div className="flex flex-col items-center w-20">
                 <span className="mt-1">ON/OFF</span>
@@ -1242,17 +1242,17 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                 <>
                   <div className="absolute inset-0 bg-[#126d12] box-border border border-[#1a8f1a] pointer-events-none"></div>
                   
-                  {/* Efeito de textura de LCD */}
+                  {/* LCD texture effect */}
                   <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,50,0,0.1)_1px,transparent_1px)] bg-[length:3px_3px] pointer-events-none"></div>
                   <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(0,50,0,0.1)_1px,transparent_1px)] bg-[length:3px_3px] pointer-events-none"></div>
                   
-                  {/* Efeito de scan line */}
+                  {/* Scan line effect */}
                   <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,0.07)_1px,transparent_1px)] bg-[length:100%_3px] pointer-events-none"></div>
                   
                   {/* Adicionando o efeito de scanline a todos os displays */}
                   <div className="scanline-effect"></div>
                   
-                  {/* Efeito de glitch para modo severo */}
+                  {/* Glitch effect for severe mode */}
                   {severeGlitchMode && (
                     <>
                       <div className="absolute inset-0 bg-[#65ff63] opacity-5 mix-blend-screen"></div>
@@ -1261,7 +1261,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                     </>
                   )}
                   
-                  {/* Efeito de flicker para modo severo */}
+                  {/* Flicker effect for severe mode */}
                   {displayFlicker && (
                     <div className="absolute inset-0 bg-[#65ff63] opacity-10 mix-blend-screen animate-pulse"></div>
                   )}
@@ -1293,7 +1293,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                 </div>
               </div>
               
-              {/* Menu de seleção - só visível após inicialização (em simulação não exige wallet) */}
+              {/* Selection menu — only visible after init (simulation does not require wallet) */}
               {systemPowered && burnDisplayBooted && (isCampaignMode || simulationScheme || isConnected) && (
                 <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0">
                   <div className={`${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''} ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''}`}>
@@ -1329,7 +1329,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                 </div>
               )}
 
-              {/* Conteúdo do display com visualização do NFT ou mensagem de boot */}
+              {/* Display content with NFT view or boot message */}
               <div className={`flex-grow flex items-center justify-center p-6 relative z-10 ${systemPowered && burnDisplayBooted ? 'bg-[#126d12]' : 'bg-[#0a290a]'}`}>
                 <div className={`${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''}`}>
                   {!systemPowered ? (
@@ -1370,7 +1370,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                           <div className="absolute inset-0 bg-[#65ff63] opacity-30 mix-blend-color"></div>
                           <div className="absolute inset-0 bg-[linear-gradient(rgba(0,20,0,0.1)_1px,transparent_1px)] bg-[length:2px_2px]"></div>
                           
-                          {/* Partículas de desfragmentação */}
+                          {/* Defragmentation particles */}
                           {burnedDisplayPhase === 'fragmenting' && (
                             <>
                               {[...Array(12)].map((_, i) => {
@@ -1394,7 +1394,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                             </>
                           )}
                           
-                          {/* Efeitos de glitch adicionais para a imagem */}
+                          {/* Additional glitch effects for the image */}
                           {severeGlitchMode && (
                             <>
                               <div className="absolute inset-0 bg-[#ff0000] opacity-5 mix-blend-overlay"></div>
@@ -1434,13 +1434,13 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                 </div>
               </div>
               
-              {/* Efeito de reflexo */}
+              {/* Reflection effect */}
               {systemPowered && burnDisplayBooted && (
                 <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-white opacity-5 pointer-events-none"></div>
               )}
             </div>
             
-            {/* Botão Queimar no terminal central - mesmo modelo e tamanho do primeiro painel */}
+            {/* Burn button on centre terminal — same style and size as first panel */}
             <div className="flex flex-col items-center w-full mt-2 flex-shrink-0">
               <div className="relative w-20 h-20 rounded-full flex items-center justify-center">
                 <div className="absolute inset-0 rounded-full bg-gradient-to-b from-zinc-400 to-zinc-700 z-10"></div>
@@ -1472,7 +1472,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
               </div>
             </div>
             
-            {/* Porta de conexão para o cabo */}
+            {/* Cable connection port */}
             <div className="absolute left-[-8px] top-1/2 transform -translate-y-1/2 w-6 h-10 bg-zinc-700 border-2 border-zinc-600 rounded-l flex items-center justify-center">
               <div className="w-4 h-4 bg-yellow-500 rounded-full animate-pulse opacity-60"></div>
             </div>
@@ -1496,17 +1496,17 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                 <>
                   <div className="absolute inset-0 bg-[#126d12] box-border border border-[#1a8f1a] pointer-events-none"></div>
                   
-                  {/* Efeito de textura de LCD */}
+                  {/* LCD texture effect */}
                   <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,50,0,0.1)_1px,transparent_1px)] bg-[length:3px_3px] pointer-events-none"></div>
                   <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(0,50,0,0.1)_1px,transparent_1px)] bg-[length:3px_3px] pointer-events-none"></div>
                   
-                  {/* Efeito de scan line */}
+                  {/* Scan line effect */}
                   <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,0.07)_1px,transparent_1px)] bg-[length:100%_3px] pointer-events-none"></div>
                   
                   {/* Adicionando o efeito de scanline a todos os displays */}
                   <div className="scanline-effect"></div>
                   
-                  {/* Efeito de glitch para modo severo */}
+                  {/* Glitch effect for severe mode */}
                   {severeGlitchMode && (
                     <>
                       <div className="absolute inset-0 bg-[#65ff63] opacity-5 mix-blend-screen"></div>
@@ -1515,7 +1515,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                     </>
                   )}
                   
-                  {/* Efeito de flicker para modo severo */}
+                  {/* Flicker effect for severe mode */}
                   {displayFlicker && (
                     <div className="absolute inset-0 bg-[#65ff63] opacity-10 mix-blend-screen animate-pulse"></div>
                   )}
@@ -1547,7 +1547,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                 </div>
               </div>
 
-              {/* Status do display - só visível após inicialização */}
+              {/* Display status — only visible after init */}
               {systemPowered && redeemDisplayBooted && (
                 <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0">
                   <div className={`${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''} ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''}`}>
@@ -1571,7 +1571,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                 </div>
               )}
 
-              {/* Conteúdo do display de redeem */}
+              {/* Redeem display content */}
               <div className={`flex-grow flex flex-col items-center justify-center p-6 relative z-10 ${systemPowered && redeemDisplayBooted ? 'bg-[#126d12]' : 'bg-[#0a290a]'}`}>
                 <div className={`${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''}`}>
                   {!systemPowered ? (
@@ -1617,7 +1617,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                         <div className="absolute inset-0 bg-[#65ff63] opacity-30 mix-blend-color"></div>
                         <div className="absolute inset-0 bg-[linear-gradient(rgba(0,20,0,0.1)_1px,transparent_1px)] bg-[length:2px_2px]"></div>
                         
-                        {/* Efeitos de glitch adicionais para a imagem */}
+                        {/* Additional glitch effects for the image */}
                         {severeGlitchMode && (
                           <>
                             <div className="absolute inset-0 bg-[#ff0000] opacity-5 mix-blend-overlay"></div>
@@ -1645,13 +1645,13 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                 </div>
               </div>
               
-              {/* Efeito de reflexo */}
+              {/* Reflection effect */}
               {systemPowered && redeemDisplayBooted && (
                 <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-white opacity-5 pointer-events-none"></div>
               )}
             </div>
             
-            {/* Botão Resgatar no terminal direito - mesmo modelo e tamanho do primeiro painel */}
+            {/* Redeem button on right terminal — same style and size as first panel */}
             <div className="flex flex-col items-center w-full mt-2 flex-shrink-0">
               <div className="relative w-20 h-20 rounded-full flex items-center justify-center">
                 <div className="absolute inset-0 rounded-full bg-gradient-to-b from-zinc-400 to-zinc-700 z-10"></div>
@@ -1678,7 +1678,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
               </div>
             </div>
             
-            {/* Porta de conexão para o cabo */}
+            {/* Cable connection port */}
             <div className="absolute left-[-8px] top-1/2 transform -translate-y-1/2 w-6 h-10 bg-zinc-700 border-2 border-zinc-600 rounded-l flex items-center justify-center">
               <div className="w-4 h-4 bg-yellow-500 rounded-full animate-pulse opacity-60"></div>
             </div>

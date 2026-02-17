@@ -1,7 +1,7 @@
 /**
  * Objkt.com GraphQL endpoint por rede.
  * Mainnet: Objkt (data.objkt.com).
- * Shadownet: TzKT (api.shadownet.tzkt.io) – usado para listar coleções e tokens.
+ * Shadownet: TzKT (api.shadownet.tzkt.io) – used to list collections and tokens.
  */
 
 const MAINNET_OBJKT = 'https://data.objkt.com/v3/graphql'
@@ -19,7 +19,7 @@ export function isShadownet(rpcUrl: string | undefined): boolean {
 }
 
 /**
- * Retorna a base URL da API TzKT para a rede do RPC, ou null se não for Shadownet.
+ * Returns the TzKT API base URL for the RPC network, or null if not Shadownet.
  */
 export function getTzktApiBase(rpcUrl: string | undefined): string | null {
   return isShadownet(rpcUrl) ? SHADOWNET_TZKT : null

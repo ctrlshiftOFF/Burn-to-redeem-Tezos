@@ -1,0 +1,28 @@
+---
+description: Project language (English) and directory/organization conventions
+alwaysApply: true
+---
+
+# Project conventions
+
+## Language
+
+The project uses **English** consistently:
+
+- **Documentation** (doc/, README, comments in docs): English
+- **Code comments** and docstrings: English
+- **Commit messages** and repository text: English
+- **Directory and file names** (in doc/, scripts, and new modules): English, lowercase with hyphens (e.g. `getting-started.md`, `deploy-shadownet.md`)
+- **User-facing copy** (UI strings, error messages): English unless explicitly required otherwise
+
+Apply this to all new or edited content.
+
+## Directory organization
+
+- **Documentation:** `doc/` — guides, architecture, reference, product, resources (see `doc/README.md`).
+- **App source:** `src/` — `app/`, `components/`, `context/`, `lib/`; keep structure as in `doc/reference/code-structure.md`.
+- **Contracts:** `contracts/` — SmartPy source in `src/`, deploy scripts in `deploy/`, tests in `tests/`.
+- **Scripts:** `scripts/` — Node/CLI scripts (deploy, test, set-platform-fee).
+- **Legacy docs:** `docs_old/` — previous documentation; do not add new content there.
+
+Use clear, consistent names; prefer kebab-case for multi-word file and folder names (e.g. `factory-spec.md`, `api-routes.md`).

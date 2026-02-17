@@ -51,7 +51,7 @@ export default function CampaignPage() {
     try {
       const toolkit = tezos ?? readTezos
       if (!toolkit) {
-        setState({ status: 'error', message: 'Tezos não inicializado' })
+        setState({ status: 'error', message: 'Tezos not initialized' })
         return
       }
 
@@ -82,7 +82,7 @@ export default function CampaignPage() {
       }
     } catch (err: any) {
       console.error('Error loading campaign:', err)
-      setState({ status: 'error', message: err?.message ?? 'Erro ao carregar campanha' })
+      setState({ status: 'error', message: err?.message ?? 'Error loading campaign' })
     }
   }, [campaignId, tezos])
 
@@ -94,7 +94,7 @@ export default function CampaignPage() {
 
     try {
       let held = await fetchHeldTokens(userAddress)
-      // Shadownet: TzKT não indexa balances; buscar tokens do contrato via RPC
+      // Shadownet: TzKT does not index balances; fetch tokens from contract via RPC
       if (held.length === 0 && tezos && isShadownet(RPC_URL)) {
         try {
           const fromRpc = await fetchFa2TokensFromRpc(tezos, data.burn_token_contract, userAddress)
@@ -142,7 +142,7 @@ export default function CampaignPage() {
 
   const handleBurn = async (tokenId: string) => {
     if (!tezos || !userAddress || state.status !== 'ready') {
-      throw new Error('Wallet não conectada')
+      throw new Error('Wallet not connected')
     }
     await burnForCampaign(
       tezos,
@@ -157,7 +157,7 @@ export default function CampaignPage() {
 
   const handleRedeem = async () => {
     if (!tezos || state.status !== 'ready') {
-      throw new Error('Wallet não conectada')
+      throw new Error('Wallet not connected')
     }
     await redeemForCampaign(tezos, campaignId)
     await loadCampaign()
@@ -185,8 +185,8 @@ export default function CampaignPage() {
       <main className="h-screen flex items-center justify-center bg-[#03622c] text-[#65ff63] font-mono">
         <div className="flex flex-col items-center gap-4 text-center">
           <p className="text-4xl">404</p>
-          <p>Campanha #{isNaN(campaignId) ? rawId : campaignId} não encontrada.</p>
-          <a href="/" className="underline hover:text-white">Voltar ao início</a>
+          <p>Campaign #{isNaN(campaignId) ? rawId : campaignId} not found.</p>
+          <a href="/" className="underline hover:text-white">Back to home</a>
         </div>
       </main>
     )

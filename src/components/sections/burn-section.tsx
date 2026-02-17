@@ -118,7 +118,7 @@ export default function BurnSection({
               </div>
               
               <p className="mt-6 text-muted-foreground text-sm">
-                Puxe a alavanca central para queimar o token
+                Pull the centre lever to burn the token
               </p>
             </motion.div>
           )}

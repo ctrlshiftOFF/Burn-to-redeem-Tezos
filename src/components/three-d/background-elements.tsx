@@ -13,14 +13,14 @@ export default function BackgroundElements({ isPowered }: BackgroundElementsProp
   const [hovered, setHovered] = useState(false)
   const cablesRef = useRef<THREE.Group>(null)
   
-  // Animação para o efeito "ligado" quando a energia flui
+  // Animation for "on" effect when energy flows
   const { emissiveIntensity, glowIntensity } = useSpring({
     emissiveIntensity: isPowered ? 1 : 0.1,
     glowIntensity: isPowered ? 0.8 : 0.1,
     config: { duration: 1000 }
   })
 
-  // Animação sutil para os cabos
+  // Subtle animation for cables
   useFrame((state) => {
     if (cablesRef.current) {
       cablesRef.current.rotation.z = Math.sin(state.clock.getElapsedTime() * 0.1) * 0.02

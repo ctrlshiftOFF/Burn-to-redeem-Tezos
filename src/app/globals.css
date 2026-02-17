@@ -63,7 +63,7 @@
   z-index: 0;
 }
 
-/* Efeito de pulsação */
+/* Pulse effect */
 .pulse-effect {
   animation: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
@@ -77,13 +77,13 @@
   }
 }
 
-/* Efeito de brilho para botões */
+/* Glow effect for buttons */
 .glow-effect {
   box-shadow: 0 0 10px rgba(15, 97, 255, 0.6), 
               0 0 20px rgba(15, 97, 255, 0.4);
 }
 
-/* Efeito de scanline para monitor CRT */
+/* Scanline effect for CRT monitor */
 .animate-scanline {
   position: absolute;
   width: 100%;
@@ -103,7 +103,7 @@
   text-shadow: 0 0 5px rgba(0, 255, 0, 0.7);
 }
 
-/* Efeito de ruído para monitor CRT */
+/* Noise effect for CRT monitor */
 .crt-noise {
   position: absolute;
   top: 0;
@@ -218,7 +218,7 @@
   }
 }
 
-/* Efeito de digitação para a última linha do terminal */
+/* Typewriter effect for terminal last line */
 .typewriter-effect {
   display: inline-block;
   overflow: hidden;
@@ -239,7 +239,7 @@
   50% { border-color: #65ff63 }
 }
 
-/* Classes de animação para Tailwind */
+/* Animation classes for Tailwind */
 @layer utilities {
   .animate-glitch {
     animation: glitch 250ms linear;
@@ -267,7 +267,7 @@
   word-break: break-word;
 }
 
-/* Animação para o cursor piscante do terminal */
+/* Animation for terminal blinking cursor */
 @keyframes cursorBlink {
   0%, 49% { opacity: 1; }
   50%, 100% { opacity: 0; }

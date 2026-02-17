@@ -20,7 +20,7 @@ function networkName(rpcUrl: string): string {
   return 'custom'
 }
 
-/** Nome do app por rede para que o Beacon não reutilize conexão de outra rede (ex. mainnet). */
+/** App name per network so Beacon does not reuse connection from another network (e.g. mainnet). */
 function walletAppName(rpcUrl: string): string {
   const base = 'Burn-to-Redeem App'
   if (rpcUrl.includes('shadownet')) return `${base} (Shadownet)`
@@ -97,7 +97,7 @@ export function TezosProvider({
         setTezos(tezosInstance)
         setWallet(walletInstance)
 
-        // Subscrição obrigatória desde Beacon 4.2: reagir a troca/desconexão de conta
+        // Required subscription since Beacon 4.2: react to account change/disconnect
         await walletInstance.client.subscribeToEvent(
           BeaconEvent.ACTIVE_ACCOUNT_SET,
           (account) => {
@@ -106,15 +106,15 @@ export function TezosProvider({
           }
         )
 
-        // Estado inicial: conta já conectada ao carregar a página
+        // Initial state: account already connected on page load
         const activeAccount = await walletInstance.client.getActiveAccount()
         if (activeAccount) {
           setUserAddress(activeAccount.address)
           setIsConnected(true)
         }
       } catch (err) {
-        console.error("Erro ao inicializar Tezos:", err)
-        setError("Falha ao inicializar a conexão com Tezos")
+        console.error("Error initializing Tezos:", err)
+        setError("Failed to initialize Tezos connection")
       }
     }
     initTezos()
@@ -122,7 +122,7 @@ export function TezosProvider({
 
   const connectWallet = async () => {
     if (!wallet || !tezos) {
-      setError("Tezos não inicializado")
+      setError("Tezos not initialized")
       return
     }
 
@@ -136,7 +136,7 @@ export function TezosProvider({
       setIsConnected(true)
     } catch (err) {
       console.error("Erro ao conectar wallet:", err)
-      setError("Falha ao conectar com a wallet")
+      setError("Failed to connect wallet")
     } finally {
       setIsConnecting(false)
     }
@@ -151,7 +151,7 @@ export function TezosProvider({
       setIsConnected(false)
     } catch (err) {
       console.error("Erro ao desconectar wallet:", err)
-      setError("Falha ao desconectar wallet")
+      setError("Failed to disconnect wallet")
     }
   }
 

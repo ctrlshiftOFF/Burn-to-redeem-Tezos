@@ -26,14 +26,14 @@ export default function LeverButton({ onPull, isActive }: LeverButtonProps) {
   return (
     <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 z-10">
       <div className="relative flex flex-col items-center">
-        {/* Base metálica */}
+        {/* Metal base */}
         <div className="w-24 h-12 rounded-t-xl bg-gradient-to-b from-gray-400 to-gray-600 shadow-lg border-2 border-gray-700 flex items-center justify-center">
           <div className="text-xs font-bold text-gray-800 text-center">
             {isActive ? "PUXE PARA QUEIMAR" : "CONECTE SUA CARTEIRA"}
           </div>
         </div>
         
-        {/* Haste da alavanca */}
+        {/* Lever rod */}
         <motion.div 
           className="relative"
           animate={{ 
@@ -54,7 +54,7 @@ export default function LeverButton({ onPull, isActive }: LeverButtonProps) {
             }`} />
           </div>
 
-          {/* Manopla da alavanca */}
+          {/* Lever handle */}
           <motion.div 
             className="w-16 h-16 rounded-full bg-gradient-to-b from-yellow-500 to-yellow-700 border-4 border-yellow-800 shadow-lg cursor-pointer mt-2 mx-auto flex items-center justify-center"
             whileHover={isActive ? { scale: 1.1 } : {}}
@@ -65,7 +65,7 @@ export default function LeverButton({ onPull, isActive }: LeverButtonProps) {
           </motion.div>
         </motion.div>
         
-        {/* Faíscas que aparecem quando a alavanca é puxada */}
+        {/* Sparks that appear when the lever is pulled */}
         {isPulled && (
           <div className="absolute top-8 w-full">
             {[...Array(12)].map((_, i) => (
