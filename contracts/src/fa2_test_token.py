@@ -11,14 +11,7 @@ It implements the bare minimum of the FA2 standard:
 Reference: https://docs.tezos.com/architecture/tokens/FA2
 """
 
-import os
 import smartpy as sp
-
-# All test results go under contracts/tests/
-if "SMARTPY_OUTPUT_DIR" not in os.environ:
-    os.environ["SMARTPY_OUTPUT_DIR"] = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "tests"
-    )
 
 
 @sp.module
@@ -173,7 +166,7 @@ def fa2_test():
             )
 
 
-# --------------- Standalone test ---------------
+# --------------- Standalone test (run from deploy or tests with output dir set) ---------------
 
 @sp.add_test()
 def test_fa2():

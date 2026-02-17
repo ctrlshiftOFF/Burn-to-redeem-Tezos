@@ -5,24 +5,22 @@ Outputs to contracts/output/fa2_deploy/ for use with Node deploy script
 or octez-client. Admin in storage is a placeholder; replace with deployer
 address when originating (see scripts/test-factory-shadownet.js).
 
-Usage:
-  SMARTPY_OUTPUT_DIR=./output python contracts/deploy_fa2.py
-
-On Windows, SmartPy typically runs only in WSL; use the same WSL environment
-where you run deploy.py for the factory.
+Usage (from contracts/):
+  SMARTPY_OUTPUT_DIR=./output python deploy/deploy_fa2.py
 """
 
 import os
 import sys
 
-if "SMARTPY_OUTPUT_DIR" not in os.environ:
-    os.environ["SMARTPY_OUTPUT_DIR"] = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "output"
-    )
+_contracts_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _contracts_root not in sys.path:
+    sys.path.insert(0, _contracts_root)
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+if "SMARTPY_OUTPUT_DIR" not in os.environ:
+    os.environ["SMARTPY_OUTPUT_DIR"] = os.path.join(_contracts_root, "output")
+
 import smartpy as sp
-from fa2_test_token import fa2_test
+from src.fa2_test_token import fa2_test
 
 
 @sp.add_test()
@@ -38,5 +36,5 @@ def deploy_fa2():
 
 
 if __name__ == "__main__":
-    print("Run: SMARTPY_OUTPUT_DIR=./output python contracts/deploy_fa2.py")
+    print("Run: cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy/deploy_fa2.py")
     print("Output: contracts/output/fa2_deploy/")

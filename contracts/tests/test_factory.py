@@ -15,23 +15,27 @@ Comprehensive tests for the Factory contract covering:
 11. Set community wallet (admin only)
 12. Auto-close when tokens run out
 
-Run with: python contracts/factory_tests.py
-Output in: contracts/tests/ (each scenario in a subdirectory)
+Run from contracts/: SMARTPY_OUTPUT_DIR=./test_output python tests/test_factory.py
+Output in: contracts/test_output/ (each scenario in a subdirectory)
 """
 
 import os
+import sys
 import smartpy as sp
 from types import SimpleNamespace
 
-# All test results go under contracts/tests/
-if "SMARTPY_OUTPUT_DIR" not in os.environ:
-    os.environ["SMARTPY_OUTPUT_DIR"] = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "tests"
-    )
+# Contracts root = parent of tests/
+_contracts_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _contracts_root not in sys.path:
+    sys.path.insert(0, _contracts_root)
 
-# Import modules
-from fa2_test_token import fa2_test
-from factory import factory_module
+# Test output goes to contracts/test_output/
+if "SMARTPY_OUTPUT_DIR" not in os.environ:
+    os.environ["SMARTPY_OUTPUT_DIR"] = os.path.join(_contracts_root, "test_output")
+
+# Import contract modules from src
+from src.fa2_test_token import fa2_test
+from src.factory import factory_module
 
 
 # ================================================================

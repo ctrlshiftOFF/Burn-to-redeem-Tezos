@@ -1,0 +1,27 @@
+# Burn to Redeem Tezos — Documentation
+
+Project documentation: overview, architecture, features, code structure, APIs, and setup.
+
+## Get started
+
+- **[Getting started](getting-started.md)** — Clone, install, run the app, and optionally configure the factory.
+
+## Documentation index
+
+| Section | Content |
+|--------|---------|
+| [**guides**](guides/README.md) | How-to: [Setup](guides/setup.md), [Deploy Factory on Shadownet](guides/deploy-shadownet.md), [Test factory on Shadownet](guides/test-factory-shadownet.md), [Set platform fee](guides/set-platform-fee.md) |
+| [**architecture**](architecture/README.md) | System vision, stack, flows, [Factory contract](architecture/contracts/README.md), [Roadmap](architecture/roadmap/README.md), [Shareable schemas and links](architecture/schemas-shareable-links.md), [UI ↔ Factory flow](architecture/flow-ui-factory.md) |
+| [**reference**](reference/README.md) | [API routes](reference/api-routes.md), [Code structure](reference/code-structure.md), [Home page structure](reference/home-page.md), [Repository layout](reference/repository.md), [Environment variables](reference/environment-variables.md) |
+| [**product**](product/README.md) | Features: Home, Simulation, Create (collections/tokens, limits, metadata), Wallet |
+| [**resources**](resources/references.md) | External links — Tezos testnets, objkt.com API, official docs |
+
+## Quick links
+
+- [Project root README](../README.md)
+- [Home page structure](reference/home-page.md)
+- [Deploy Factory on Shadownet](guides/deploy-shadownet.md) · [Test the factory](guides/test-factory-shadownet.md)
+
+---
+
+*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*

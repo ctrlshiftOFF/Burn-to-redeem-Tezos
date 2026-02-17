@@ -1,0 +1,19 @@
+"""
+Deploy configuration for Burn-to-Redeem Factory.
+
+Replace addresses and fee before mainnet. For testnet (Shadownet),
+platform_fee can be 0 and addresses can be your test wallet.
+"""
+
+import smartpy as sp
+
+# Platform wallet: receives the creation fee
+# Replace with your actual wallet address before mainnet deploy
+PLATFORM_WALLET = sp.address("tz1KpgSb8Pe7AcD3NjWddibzmNS6RhS6w8AU")
+
+# Platform fee: cost to create a campaign (0 for testnet/MVP)
+PLATFORM_FEE = sp.mutez(0)
+
+# Community wallet: receives unclaimed rewards after 3-day grace period
+# Replace with your actual wallet address (configurable on-chain via set_community_wallet)
+COMMUNITY_WALLET = sp.address("tz1KpgSb8Pe7AcD3NjWddibzmNS6RhS6w8AU")

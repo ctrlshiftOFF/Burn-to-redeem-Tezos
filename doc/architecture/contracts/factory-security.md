@@ -1,0 +1,76 @@
+# Factory contract — Security analysis
+
+Security documentation for the **Burn-to-Redeem Factory** contract (`contracts/src/factory.py`). Includes strengths, identified risks and recommendations.
+
+**References:** [Contract specification](factory-spec.md) · [Implementation](../contracts/src/factory.py)
+
+---
+
+## 1. Executive summary
+
+The contract follows good design practices (checks-effects-interactions, use of `sp.as_nat`, explicit authorizations) and has no known critical flaws. Campaign creation is **atomic** (`create_and_deposit`): validation and fee are applied only when the whole operation succeeds; insufficient deposit is rejected (`INSUFFICIENT_REWARD_DEPOSIT`). The contract requires **exact fee** (`sp.amount == platform_fee`) — over or under is rejected (`WRONG_FEE_AMOUNT`). The `withdraw_excess_tez` entrypoint allows the admin to withdraw any stuck tez. The admin can change the fee and admin address via `set_platform_fee` and `set_platform_wallet`. The `burn_token_ids` list is limited to at most 5 elements (`BURN_TOKEN_IDS_MAX_5`). Some design points remain to document (trust in FA2, empty `burn_token_ids` = any token).
+
+---
+
+## 2. Strengths
+
+### 2.1 Checks-effects-interactions
+
+In `burn` and `redeem`, storage is updated **before** any external call (`_fa2_transfer`). This reduces reentrancy risk and ensures that if the FA2 transfer fails, the whole transaction reverts consistently.
+
+### 2.2 Underflow protection
+
+Subtractions use `sp.as_nat` (e.g. redeem credits, `reward_balance`). Negative values are not possible; the operation fails explicitly on invalid subtraction.
+
+### 2.3 Explicit authorization
+
+- **withdraw:** only the campaign creator (`sp.sender == campaign.creator`).
+- **set_platform_fee**, **set_platform_wallet**, **set_community_wallet**, **withdraw_excess_tez:** only `platform_wallet` (admin).
+- There is no generic “admin” beyond what is defined in storage.
+
+### 2.4 Self-burn blocked
+
+The `burn` entrypoint prevents the contract itself from being the `from_` in a burn (`SELF_BURN_FORBIDDEN`), avoiding cycles or misuse.
+
+### 2.5 Time window and campaign closed
+
+- Consistent validation of `start_time` and `end_time` in `burn` and `redeem`.
+- Campaigns with `ended_at` set reject `burn`, `redeem` and new `withdraw`.
+
+### 2.6 Idempotent closure
+
+Only one of `withdraw` or `claim_expired` can succeed per campaign: the first sets `ended_at`; the second fails with `CAMPAIGN_ALREADY_CLOSED`.
+
+### 2.7 Grace period (claim_expired)
+
+`claim_expired` is allowed only when `end_time` exists and `sp.now >= end_time + GRACE_PERIOD` (3 days), so third parties cannot close the campaign early.
+
+---
+
+## 3. Risks and recommendations
+
+### 3.1 Insufficient deposit — **Resolved**
+
+**Previous issue:** Creator could deposit less than `reward_amount`, leaving the campaign with no possible redeems but burns still accumulating credits.
+
+**Current state:** In `create_and_deposit` there is validation `reward_deposit >= params.reward_amount` with error `INSUFFICIENT_REWARD_DEPOSIT`. Creation is atomic: if it fails, the creator pays no fee and deposits no tokens.
+
+### 3.2 Excess tez in `create_and_deposit` — **Resolved**
+
+**Previous issue:** The contract required `sp.amount >= platform_fee` and sent only `platform_fee` to `platform_wallet`. Any extra tez stayed stuck in the contract.
+
+**Current state:** The contract now requires **exact amount** (`assert sp.amount == platform_fee, "WRONG_FEE_AMOUNT"`). Any other value is rejected. The **`withdraw_excess_tez`** entrypoint (admin-only) allows withdrawing any tez that might be stuck (e.g. from direct on-chain calls).
+
+### 3.3 Trust in FA2 contracts — **Informational**
+
+**Context:** The factory calls `transfer` on addresses defined in campaign params (`burn_token_contract`, `reward_token_contract`). If one is malicious (e.g. callback to the factory), behaviour can be unpredictable. On Tezos this is less common than on EVM, but it remains a trust dependency.
+
+**Recommendation:** Document that only known/verified FA2 contracts should be used; optionally maintain a whitelist in the factory or in documentation.
+
+### 3.4 One pending campaign per address — **N/A**
+
+**Current state:** Creation flow was replaced by atomic **`create_and_deposit`**. There is no `pending_campaigns`; the campaign is created only when the whole transaction succeeds. No risk of overwriting pending or losing fee on “second click”.
+
+---
+
+*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*

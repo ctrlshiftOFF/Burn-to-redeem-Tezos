@@ -104,7 +104,7 @@ function AnimatedModel() {
 
 ## Documentação
 
-A documentação (arquitetura, setup, deploy, taxa de plataforma, roadmap) está em [docs/](docs/). Índice: [docs/README.md](docs/README.md).
+A documentação (arquitetura, setup, deploy, taxa de plataforma, roadmap) está em [doc/](doc/). Índice: [doc/README.md](doc/README.md).
 
 ## Licença
 

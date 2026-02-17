@@ -1,6 +1,6 @@
 # Contrato Factory — Especificação
 
-Especificação do **contrato Factory** do Burn-to-Redeem Tezos. Referência única para implementação e integração. Reflecte o estado actual do contrato (`contracts/factory.py`) e identifica claramente o que está planeado.
+Especificação do **contrato Factory** do Burn-to-Redeem Tezos. Referência única para implementação e integração. Reflecte o estado actual do contrato (`contracts/src/factory.py`) e identifica claramente o que está planeado.
 
 **Referências:**
 [Tezos Docs](https://gitlab.com/tezos/docs/-/tree/main/docs) · [FA2 / TZIP-12](https://docs.tezos.com/architecture/tokens/FA2) · [TZIP-12 spec](https://gitlab.com/tezos/tzip/-/blob/master/proposals/tzip-12/tzip-12.md) · [Análise de segurança](contrato-factory-seguranca.md)

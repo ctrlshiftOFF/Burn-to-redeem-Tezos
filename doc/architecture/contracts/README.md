@@ -1,0 +1,21 @@
+# Factory contract
+
+Documentation for the **Burn-to-Redeem Factory** contract (`contracts/src/factory.py`).
+
+## Documents
+
+| Document | Description |
+|----------|-------------|
+| [Factory specification](factory-spec.md) | Operating model, storage, entrypoints, views, create/burn/redeem flows, eligibility rules |
+| [Factory security](factory-security.md) | Security analysis: strengths, risks (insufficient deposit, excess tez, FA2 trust), recommendations |
+| [Factory fees and donation](factory-fees-donation.md) | Design options: fixed fee, excess handling, donation-only, fee + optional donation, split with community wallet |
+| [Factory nested bigmaps](factory-bigmaps.md) | Historical note: nested big_maps and `unexpected_lazy_storage`; flattening storage (resolved in current contract) |
+
+## References
+
+- [Tezos Docs](https://gitlab.com/tezos/docs/-/tree/main/docs) · [FA2 / TZIP-12](https://docs.tezos.com/architecture/tokens/FA2)
+- Implementation: `contracts/src/factory.py`
+
+---
+
+*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*

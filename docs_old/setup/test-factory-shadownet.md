@@ -18,7 +18,7 @@ O script de teste usa a **mesma chave** como criador e como utilizador (deployer
 - **Chave com tez** (`DEPLOYER_PRIVATE_KEY` no `.env`).
 - **Token FA2 de teste compilado** (obrigatório se não usares um token existente):
   - No **WSL** (ou ambiente onde o SmartPy corre):  
-    `cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy_fa2.py`  
+    `cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy/deploy_fa2.py`  
   - Deve existir `contracts/output/fa2_deploy/step_001_cont_0_contract.json` e `step_001_cont_0_storage.json`.
 
 ## Executar o teste
@@ -56,7 +56,7 @@ Se tudo correr bem, a consola mostra: `E2E test passed: create_and_deposit → b
 
 ## Possíveis erros
 
-- **FA2 token not compiled** — Correr `deploy_fa2.py` em WSL (ou definir `FA2_TOKEN_ADDRESS`).
+- **FA2 token not compiled** — Correr `deploy/deploy_fa2.py` em WSL (ou definir `FA2_TOKEN_ADDRESS`).
 - **invalid_signature** / **gas_limit_too_high** — Taquito pode ter incompatibilidades com o protocolo 024 na Shadownet nas chamadas ao contrato (não na originação). Ver [Deploy na Shadownet](deploy-shadownet.md) secção 10. Nesse caso, testar noutra rede ou aguardar atualização do Taquito/Beacon.
 - **Missing FACTORY_ADDRESS** — Definir no `.env` o endereço do factory devolvido pelo deploy.
 

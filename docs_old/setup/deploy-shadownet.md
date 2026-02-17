@@ -65,11 +65,11 @@ Definir o diretório de saída (opcional; por defeito o SmartPy pode usar outro)
 ```bash
 # Linux/macOS
 export SMARTPY_OUTPUT_DIR=./output
-python deploy.py
+python deploy/deploy_factory.py
 
 # Windows (PowerShell)
 $env:SMARTPY_OUTPUT_DIR = ".\output"
-python deploy.py
+python deploy/deploy_factory.py
 ```
 
 Saída esperada:
@@ -79,7 +79,7 @@ Saída esperada:
 
 O script de deploy Node (secção 10) usa os ficheiros **JSON**; o octez-client (secções 8–9) usa os `.tz`.
 
-O script `deploy.py` usa o módulo `factory` e define storage inicial (ex.: `platform_wallet`, `platform_fee` para testnet).
+O script `deploy/deploy_factory.py` usa o módulo `src.factory` e a configuração em `deploy/config.py` (platform_wallet, platform_fee, community_wallet).
 
 ---
 
@@ -219,7 +219,7 @@ Para validar o factory depois do deploy (criar campanha → queimar → resgatar
 
 1. **Compilar o token FA2 de teste** (em **WSL**, onde o SmartPy corre):
    ```bash
-   cd contracts && SMARTPY_OUTPUT_DIR=./output python3 deploy_fa2.py
+   cd contracts && SMARTPY_OUTPUT_DIR=./output python3 deploy/deploy_fa2.py
    ```
    Gera `contracts/output/fa2_deploy/step_001_cont_0_contract.json` e `step_001_cont_0_storage.json`.
 
@@ -240,7 +240,7 @@ Guia detalhado: [Testar o factory na Shadownet](test-factory-shadownet.md).
 - **Compilação e deploy:** `contracts/README.md` (Compiling for Deployment, Deploy via Node, Deploying to Testnet).
 - **Script de deploy Node:** `scripts/deploy-factory.js`.
 - **Script de teste e2e:** `scripts/test-factory-shadownet.js`.
-- **Script de compilação:** `contracts/deploy.py` (factory), `contracts/deploy_fa2.py` (token de teste).
+- **Scripts de compilação:** `contracts/deploy/deploy_factory.py` (factory), `contracts/deploy/deploy_fa2.py` (token de teste).
 - **Especificação do contrato:** `docs/arquitetura/contrato-factory.md`.
 - **Roadmap Fase 1:** `docs/arquitetura/roadmap-fase-1.md`.
 - **Referências externas (testnets):** `docs/referencias.md`.

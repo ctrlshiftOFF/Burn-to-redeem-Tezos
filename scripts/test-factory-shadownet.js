@@ -7,7 +7,7 @@
  * Prerequisites:
  *   1. Factory already deployed (NEXT_PUBLIC_FACTORY_ADDRESS or FACTORY_ADDRESS in .env).
  *   2. FA2 token compiled: in WSL, run
- *        cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy_fa2.py
+ *        cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy/deploy_fa2.py
  *      so that contracts/output/fa2_deploy/step_001_cont_0_contract.json and
  *      step_001_cont_0_storage.json exist.
  *   3. .env has TEZOS_RPC_URL and DEPLOYER_PRIVATE_KEY (key with tez).
@@ -163,7 +163,7 @@ async function main() {
     const storagePath = path.join(FA2_DEPLOY_DIR, 'step_001_cont_0_storage.json');
     if (!fs.existsSync(contractPath) || !fs.existsSync(storagePath)) {
       console.error('FA2 token not compiled. Run in WSL:');
-      console.error('  cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy_fa2.py');
+      console.error('  cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy/deploy_fa2.py');
       console.error('Then run this script again. Or set FA2_TOKEN_ADDRESS to an existing FA2 contract.');
       process.exit(1);
     }

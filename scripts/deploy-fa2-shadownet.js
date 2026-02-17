@@ -6,7 +6,7 @@
  *
  * Prerequisites:
  *   1. Compile the FA2 contract (in WSL or environment with SmartPy):
- *        cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy_fa2.py
+ *        cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy/deploy_fa2.py
  *      This creates contracts/output/fa2_deploy/step_001_cont_0_contract.json and
  *      step_001_cont_0_storage.json.
  *   2. Get test tez from https://faucet.shadownet.teztnets.com/
@@ -148,7 +148,7 @@ async function main() {
 
   if (!fs.existsSync(CONTRACT_JSON) || !fs.existsSync(STORAGE_JSON)) {
     console.error('FA2 contract not compiled. Run first (e.g. in WSL):');
-    console.error('  cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy_fa2.py');
+    console.error('  cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy/deploy_fa2.py');
     console.error('This creates contracts/output/fa2_deploy/step_001_cont_0_contract.json and step_001_cont_0_storage.json');
     process.exit(1);
   }

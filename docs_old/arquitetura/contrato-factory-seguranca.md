@@ -1,8 +1,8 @@
 # Contrato Factory — Análise de Segurança
 
-Documentação de segurança do contrato **Burn-to-Redeem Factory** (`contracts/factory.py`). Inclui pontos fortes, riscos identificados e recomendações.
+Documentação de segurança do contrato **Burn-to-Redeem Factory** (`contracts/src/factory.py`). Inclui pontos fortes, riscos identificados e recomendações.
 
-**Referências:** [Especificação do contrato](contrato-factory.md) · [Implementação](../contracts/factory.py)
+**Referências:** [Especificação do contrato](contrato-factory.md) · [Implementação](../contracts/src/factory.py)
 
 ---
 

@@ -10,7 +10,7 @@ O SmartPy **não suporta Windows** (erro "Platform Windows-AMD64 not supported")
 ## Regra
 
 - **Compilar contratos** (Factory, FA2, etc.): executar em **WSL com Ubuntu** (ex.: Ubuntu-24.04 instalado).
-- Não tentar `python deploy.py` ou `npm run contracts:compile` diretamente no PowerShell/CMD do Windows — falha.
+- Não tentar `python deploy/deploy_factory.py` ou `npm run contracts:compile` diretamente no PowerShell/CMD do Windows — falha.
 
 ## Pré-requisito no WSL
 
@@ -31,16 +31,16 @@ No terminal **WSL Ubuntu** (ou a partir do Windows):
 ```bash
 # Factory
 cd contracts
-SMARTPY_OUTPUT_DIR=./output python3 deploy.py
+SMARTPY_OUTPUT_DIR=./output python3 deploy/deploy_factory.py
 
 # FA2 teste
-SMARTPY_OUTPUT_DIR=./output python3 deploy_fa2.py
+SMARTPY_OUTPUT_DIR=./output python3 deploy/deploy_fa2.py
 ```
 
 Ou a partir do Windows, invocando o WSL (ajustar o nome da distro se necessário):
 
 ```powershell
-wsl -d Ubuntu-24.04 -- bash -c "cd /mnt/c/Users/OFF/Documents/GitHub/Burn-to-redeem-Tezos/contracts && SMARTPY_OUTPUT_DIR=./output python3 deploy.py"
+wsl -d Ubuntu-24.04 -- bash -c "cd /mnt/c/Users/OFF/Documents/GitHub/Burn-to-redeem-Tezos/contracts && SMARTPY_OUTPUT_DIR=./output python3 deploy/deploy_factory.py"
 ```
 
 Depois da compilação, o deploy pode ser feito no Windows com Node (ex.: `npm run deploy:factory`), pois usa apenas os ficheiros JSON gerados.
