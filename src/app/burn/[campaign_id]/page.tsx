@@ -13,8 +13,9 @@ import {
   redeemForCampaign,
   type CampaignData,
 } from '@/lib/factory'
-import { getObjktGraphqlUrl } from '@/lib/objkt-endpoint'
-import { fetchHeldTokens, pickImageUri, type ObjktHeldToken } from '@/lib/objkt'
+import { getObjktGraphqlUrl, isShadownet } from '@/lib/objkt-endpoint'
+import { fetchHeldTokens, pickImageUri } from '@/lib/objkt'
+import { fetchFa2TokensFromRpc } from '@/lib/fa2-rpc'
 
 const RPC_URL = process.env.NEXT_PUBLIC_TEZOS_RPC_URL ?? 'https://mainnet.api.tez.ie'
 
@@ -92,7 +93,17 @@ export default function CampaignPage() {
     const data = state.campaignData
 
     try {
-      const held = await fetchHeldTokens(userAddress)
+      let held = await fetchHeldTokens(userAddress)
+      // Shadownet: TzKT não indexa balances; buscar tokens do contrato via RPC
+      if (held.length === 0 && tezos && isShadownet(RPC_URL)) {
+        try {
+          const fromRpc = await fetchFa2TokensFromRpc(tezos, data.burn_token_contract, userAddress)
+          held = fromRpc.map(t => ({ ...t, quantity: t.availableEditions }))
+        } catch (rpcErr) {
+          console.warn('RPC fallback for burn tokens:', rpcErr)
+        }
+      }
+
       const eligible = held.filter(h => {
         if (h.faContract !== data.burn_token_contract) return false
         if (data.burn_token_ids.length === 0) return true

@@ -78,6 +78,14 @@ export function ipfsToHttp(uri: string | null | undefined): string | null {
 
 /** Placeholder when token has no image (e.g. Shadownet FA2 without metadata). */
 export const PLACEHOLDER_TOKEN_IMAGE = '/placeholder-token.png'
+/** Second placeholder for alternate token (e.g. token #1). */
+export const PLACEHOLDER_TOKEN_IMAGE_2 = '/placeholder-token-2.png'
+
+/** Placeholder by token index (0 = first image, 1 = second, 2+ = alternate). */
+export function getPlaceholderForTokenId(tokenId: string | number): string {
+  const id = typeof tokenId === 'string' ? parseInt(tokenId, 10) : tokenId
+  return Number.isNaN(id) || id % 2 === 0 ? PLACEHOLDER_TOKEN_IMAGE : PLACEHOLDER_TOKEN_IMAGE_2
+}
 
 /** Pick the best image URI for display; falls back to placeholder if none. */
 export function pickImageUri(token: { thumbnailUri?: string | null; displayUri?: string | null; artifactUri?: string | null }): string {

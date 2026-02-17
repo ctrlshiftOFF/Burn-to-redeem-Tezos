@@ -6,7 +6,7 @@
  */
 
 import { getTzktApiBase } from './objkt-endpoint'
-import type { ObjktCollection, ObjktToken, ObjktHeldToken } from './objkt'
+import { getPlaceholderForTokenId, type ObjktCollection, type ObjktToken, type ObjktHeldToken } from './objkt'
 
 const RPC_URL = typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_TEZOS_RPC_URL : undefined
 
@@ -79,18 +79,17 @@ function mapContractToCollection(c: TzktContract): ObjktCollection {
   }
 }
 
-/** Placeholder image for tokens without metadata (TzKT/Shadownet). */
-const PLACEHOLDER_TOKEN_IMAGE = '/placeholder-token.png'
-
 function mapTzktTokenToObjkt(t: TzktToken, contractAddress: string, burned = 0): ObjktToken {
   const supply = Number(t.totalSupply ?? 0)
   const totalBurned = Number(t.totalBurned ?? 0) || burned
+  const tokenId = String(t.tokenId ?? '')
+  const placeholder = getPlaceholderForTokenId(tokenId)
   return {
     pk: t.id,
-    tokenId: String(t.tokenId ?? ''),
+    tokenId,
     name: `Token #${t.tokenId ?? ''}`,
-    thumbnailUri: PLACEHOLDER_TOKEN_IMAGE,
-    displayUri: PLACEHOLDER_TOKEN_IMAGE,
+    thumbnailUri: placeholder,
+    displayUri: placeholder,
     artifactUri: null,
     supply,
     availableEditions: Math.max(0, supply - totalBurned),

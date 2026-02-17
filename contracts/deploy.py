@@ -43,7 +43,7 @@ def deploy_factory():
     # --- Configuration ---
     # Platform wallet: receives the creation fee
     # Replace with your actual wallet address before mainnet deploy
-    PLATFORM_WALLET = sp.address("tz1burnburnburnburnburnburnburjAYjjX")
+    PLATFORM_WALLET = sp.address("tz1KpgSb8Pe7AcD3NjWddibzmNS6RhS6w8AU")
 
     # Platform fee: cost to create a campaign (0 for testnet/MVP)
     PLATFORM_FEE = sp.mutez(0)

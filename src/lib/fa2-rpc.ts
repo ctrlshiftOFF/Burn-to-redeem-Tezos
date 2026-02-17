@@ -10,17 +10,18 @@
 
 import type { TezosToolkit } from '@taquito/taquito'
 import type { ObjktToken } from './objkt'
-import { PLACEHOLDER_TOKEN_IMAGE } from './objkt'
+import { getPlaceholderForTokenId } from './objkt'
 
 const MAX_TOKEN_IDS_WHEN_NO_NEXT = 200
 
 function toObjktToken(contract: string, tokenId: number, balance: number): ObjktToken {
+  const placeholder = getPlaceholderForTokenId(tokenId)
   return {
     pk: tokenId,
     tokenId: String(tokenId),
     name: `Token #${tokenId}`,
-    thumbnailUri: PLACEHOLDER_TOKEN_IMAGE,
-    displayUri: PLACEHOLDER_TOKEN_IMAGE,
+    thumbnailUri: placeholder,
+    displayUri: placeholder,
     artifactUri: null,
     supply: balance,
     availableEditions: balance,

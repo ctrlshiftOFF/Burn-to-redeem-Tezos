@@ -1,0 +1,53 @@
+---
+description: Contratos SmartPy — compilar sempre em WSL Ubuntu
+alwaysApply: true
+---
+
+# Compilação de contratos (SmartPy)
+
+O SmartPy **não suporta Windows** (erro "Platform Windows-AMD64 not supported"). A compilação dos contratos deve ser feita **sempre em WSL (Ubuntu)**.
+
+## Regra
+
+- **Compilar contratos** (Factory, FA2, etc.): executar em **WSL com Ubuntu** (ex.: Ubuntu-24.04 instalado).
+- Não tentar `python deploy.py` ou `npm run contracts:compile` diretamente no PowerShell/CMD do Windows — falha.
+
+## Pré-requisito no WSL
+
+Instalar o **SmartPy para Tezos** no Python do WSL (uma vez por distro/ambiente):
+
+```bash
+pip3 install smartpy-tezos --break-system-packages
+```
+
+Não usar `pip install smartpy` — esse é outro pacote; o correto é `smartpy-tezos`.
+
+**Se antes estava instalado e passou a dar "No module named 'smartpy'":** cada distro WSL (ex.: Ubuntu-22.04 vs Ubuntu-24.04) tem o seu próprio Python e pacotes. Se mudaste de distro ou reinstalaste o WSL, é preciso instalar de novo. O mesmo se usavas um virtualenv que já não está ativo.
+
+## Como compilar
+
+No terminal **WSL Ubuntu** (ou a partir do Windows):
+
+```bash
+# Factory
+cd contracts
+SMARTPY_OUTPUT_DIR=./output python3 deploy.py
+
+# FA2 teste
+SMARTPY_OUTPUT_DIR=./output python3 deploy_fa2.py
+```
+
+Ou a partir do Windows, invocando o WSL (ajustar o nome da distro se necessário):
+
+```powershell
+wsl -d Ubuntu-24.04 -- bash -c "cd /mnt/c/Users/OFF/Documents/GitHub/Burn-to-redeem-Tezos/contracts && SMARTPY_OUTPUT_DIR=./output python3 deploy.py"
+```
+
+Depois da compilação, o deploy pode ser feito no Windows com Node (ex.: `npm run deploy:factory`), pois usa apenas os ficheiros JSON gerados.
+
+## Resumo
+
+| Ação              | Onde executar   |
+|-------------------|-----------------|
+| Compilar contratos| WSL Ubuntu      |
+| Deploy (Node/Tezos)| Windows ou WSL |
