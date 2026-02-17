@@ -1,7 +1,7 @@
 # Setup e execução
 
 - **[Deploy na Shadownet](deploy-shadownet.md)** — Guia para fazer deploy do contrato Factory na testnet Shadownet (Tezos, recomendada).
-- **[Testar o factory na Shadownet](test-factory-shadownet.md)** — Teste e2e: criar campanha, depositar reward, queimar e resgatar (script Node).
+- **[Testar o factory na Shadownet](test-factory-shadownet.md)** — Teste e2e: create_and_deposit, queimar e resgatar (script Node). **Definir taxa:** após deploy, usar `scripts/set-platform-fee.js` (ex.: 5 tez).
 
 ## Pré-requisitos
 
@@ -23,7 +23,8 @@ npm run dev
 Abre em `http://localhost:3000`.
 
 - **Home:** `/` — interface Burn-to-Redeem (3 painéis). Com esquema de simulação (vindo de `/create`), mostra tokens reais e processo mock.
-- **Create:** `/create` — formulário de esquema (coleções/tokens via objkt, simulação).
+- **Create:** `/create` — wizard de criação de campanha (Factory `create_and_deposit`) ou simulação (localStorage).
+- **Burn por campanha:** `/burn/[campaign_id]` — página de queimar/resgatar para uma campanha (dados do Factory; TzKT ou RPC para tokens).
 
 ## Build de produção
 
@@ -54,4 +55,4 @@ Para apenas **front + simulação** (Create e Home em modo simulação) não é 
 
 ---
 
-*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*

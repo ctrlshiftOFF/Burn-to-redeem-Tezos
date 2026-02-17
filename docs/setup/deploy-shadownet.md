@@ -29,7 +29,7 @@ Referência: [Tezos – Testing on testnets](https://docs.tezos.com/developing/t
 
 ## 3. Pré-requisitos para deploy
 
-1. **Python 3.10+** e **SmartPy** — para compilar o contrato (ver secção 5).
+1. **Python 3.10+** e **SmartPy para Tezos** — para compilar o contrato (ver secção 5). Em **Windows** o SmartPy não é suportado; usar **WSL (Ubuntu)** e `smartpy-tezos` (não `smartpy` do PyPI). Ver `.cursor/rules/contracts-wsl.mdc`.
 2. **Node.js** e dependências do projeto (`npm install`) — para o script de deploy recomendado (Taquito + RPC forging).
 3. **Chave e tez na Shadownet:**
    - Obter tez no [Faucet Shadownet](https://faucet.shadownet.teztnets.com/) (inserir o endereço da wallet).
@@ -209,27 +209,27 @@ O script `scripts/deploy-factory.js` usa **Taquito** e **RPC forging**: o nó da
   - Beacon (ou outra wallet) deve estar configurada para a rede **Shadownet** (verificar suporte da wallet).
 - **Explorador Shadownet:** https://shadownet.tzkt.io/ — pesquisar pelo endereço KT1... para ver o contrato, storage e operações.
 
-**Exemplo (deploy de referência):** O factory deste projeto foi deployado na Shadownet em 2026-02-16. Endereço: `KT1KYodrFkdKwqTXVdGPGrBSTFCU7hm3AKVj`. Explorer: https://shadownet.tzkt.io/KT1KYodrFkdKwqTXVdGPGrBSTFCU7hm3AKVj
+**Exemplo (deploy de referência):** Factory em Shadownet: `KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL`. Explorer: https://shadownet.tzkt.io/KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL. A taxa de plataforma pode ser definida com o script `scripts/set-platform-fee.js` (ex.: 5 tez = 5000000 mutez).
 
 ---
 
 ## 12. Testar o contrato (e2e na Shadownet)
 
-Para validar o factory depois do deploy (criar campanha → depositar reward → queimar → resgatar):
+Para validar o factory depois do deploy (criar campanha → queimar → resgatar):
 
-1. **Compilar o token FA2 de teste** (em WSL ou ambiente onde o SmartPy corre):
+1. **Compilar o token FA2 de teste** (em **WSL**, onde o SmartPy corre):
    ```bash
-   cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy_fa2.py
+   cd contracts && SMARTPY_OUTPUT_DIR=./output python3 deploy_fa2.py
    ```
    Gera `contracts/output/fa2_deploy/step_001_cont_0_contract.json` e `step_001_cont_0_storage.json`.
 
-2. **Configurar `.env`** com o endereço do factory (ex.: `NEXT_PUBLIC_FACTORY_ADDRESS=KT1...`) e a mesma chave que tem tez (`DEPLOYER_PRIVATE_KEY`).
+2. **Configurar `.env`** com o endereço do factory (`NEXT_PUBLIC_FACTORY_ADDRESS=KT1...`) e a mesma chave que tem tez (`DEPLOYER_PRIVATE_KEY`).
 
 3. **Executar o teste e2e** (na raiz do projeto):
    ```bash
    npm run test:factory
    ```
-   O script faz: origina o FA2 (se não existir `FA2_TOKEN_ADDRESS`), minta tokens, cria campanha, deposita reward, queima e resgata. Se aparecer `invalid_signature` ou `gas_limit_too_high`, ver nota no final da secção 10 (compatibilidade Taquito / protocolo 024).
+   O script usa **create_and_deposit** (criação atómica com depósito de reward). Se o script ainda referir `create_campaign` + `deposit_reward`, deve ser atualizado para o entrypoint único `create_and_deposit`. Em caso de `invalid_signature` ou `gas_limit_too_high`, ver secção 10 (Taquito / protocolo 024).
 
 Guia detalhado: [Testar o factory na Shadownet](test-factory-shadownet.md).
 
@@ -247,4 +247,4 @@ Guia detalhado: [Testar o factory na Shadownet](test-factory-shadownet.md).
 
 ---
 
-*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*

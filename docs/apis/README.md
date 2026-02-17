@@ -26,7 +26,7 @@ Todas as rotas em `src/app/api/`. Utilizam a **API pública do objkt.com (v3, Gr
 | GET | `/api/created/contracts?creator=<address>` | Coleções (FA2) criadas pelo endereço (objkt). |
 | GET | `/api/created/tokens?contract=<addr>` | Tokens de uma coleção (objkt); exclui tokens 100% queimados. |
 | POST | `/api/redeem` | Body: `{ redeemContract, userAddress, tokenId }`. Transferência FA2 do criador para o utilizador (Taquito). |
-| GET | `/api/wallet/[address]/tokens` | Tokens (NFTs) held pelo endereço (objkt token_holder). |
+| GET | `/api/wallet/[address]/tokens` | Tokens (NFTs) held pelo endereço. Em redes onde o TzKT devolve listas vazias (ex.: Shadownet), a app usa **fallback RPC** (`src/lib/fa2-rpc.ts`, `src/lib/tzkt.ts`) para obter balances do contrato FA2. |
 
 ## Client-side: `src/lib/objkt.ts`
 
@@ -62,4 +62,4 @@ O fluxo de **simulação** (Create → Home) não usa estas APIs para o esquema:
 
 ---
 
-*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*

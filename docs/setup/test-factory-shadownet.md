@@ -1,15 +1,14 @@
 # Testar o factory na Shadownet (e2e)
 
-Este guia descreve como **testar o contrato Factory** na Shadownet de ponta a ponta: criar campanha, depositar reward, queimar um token e resgatar.
+Este guia descreve como **testar o contrato Factory** na Shadownet de ponta a ponta: criar campanha (create_and_deposit), queimar um token e resgatar.
 
 ## Objetivo
 
 Validar que o factory deployado aceita:
 
-1. **create_campaign** — registo dos parâmetros da campanha (token a queimar, token de recompensa, limites, etc.).
-2. **deposit_reward** — ativação da campanha com tokens de recompensa em custódia.
-3. **burn** — utilizador “queima” um token (entrega ao factory; o factory reencaminha para o endereço de queima e atribui 1 crédito de redeem).
-4. **redeem** — utilizador resgata a recompensa usando o crédito obtido na queima.
+1. **create_and_deposit(params)** — criação atómica da campanha com depósito de reward e taxa de plataforma.
+2. **burn** — utilizador “queima” um token (entrega ao factory; o factory reencaminha para o endereço de queima e atribui 1 crédito de redeem).
+3. **redeem** — utilizador resgata a recompensa usando o crédito obtido na queima.
 
 O script de teste usa a **mesma chave** como criador e como utilizador (deployer), e um **token FA2 de teste** originado pelo próprio script (ou um token existente, se `FA2_TOKEN_ADDRESS` estiver definido).
 
@@ -40,12 +39,11 @@ O script:
 
 1. Se **não** existir `FA2_TOKEN_ADDRESS` no `.env`: origina o contrato FA2 de teste (via RPC forging), usando o storage compilado com o endereço do deployer como admin.
 2. Faz **mint** de dois tokens (token_id 0 e 1) para o deployer.
-3. **create_campaign**: token 0 = queimar, token 1 = recompensa; limites 0 (ilimitado).
-4. **deposit_reward**: ativa a campanha com 1 token de recompensa.
-5. **burn**: deployer “queima” 1 unidade do token 0 (campaign_id 0).
-6. **redeem**: deployer resgata (recebe 1 unidade do token 1).
+3. **create_and_deposit**: params com burn/reward e reward_deposit; amount = platform_fee.
+4. **burn**: deployer “queima” 1 unidade do token 0 (campaign_id 0).
+5. **redeem**: deployer resgata (recebe 1 unidade do token 1).
 
-Se tudo correr bem, a consola mostra: `E2E test passed: create_campaign → deposit_reward → burn → redeem.`
+Se tudo correr bem, a consola mostra: `E2E test passed: create_and_deposit → burn → redeem.`
 
 ## Variáveis de ambiente
 
@@ -70,4 +68,4 @@ Se tudo correr bem, a consola mostra: `E2E test passed: create_campaign → depo
 
 ---
 
-*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*

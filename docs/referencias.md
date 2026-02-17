@@ -23,7 +23,7 @@ Links úteis para desenvolvimento e testes no ecossistema Tezos.
   - **Shadownet:** testnet principal, ambiente de pré-produção (usada neste projeto).
   - **Shadownet TzKT (explorador):** https://shadownet.tzkt.io/ — consultar contratos e operações.
   - **Teztnets** (detalhes atuais, faucets, nós): https://teztnets.com/
-  - **Deploy do projeto na Shadownet:** [docs/setup/deploy-shadownet.md](setup/deploy-shadownet.md). Factory de referência: [KT1KYodrFkdKwqTXVdGPGrBSTFCU7hm3AKVj](https://shadownet.tzkt.io/KT1KYodrFkdKwqTXVdGPGrBSTFCU7hm3AKVj).
+  - **Deploy do projeto na Shadownet:** [docs/setup/deploy-shadownet.md](setup/deploy-shadownet.md). Factory de referência: [KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL](https://shadownet.tzkt.io/KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL). API TzKT Shadownet: https://api.shadownet.tzkt.io/
 
 ## APIs e indexadores
 
@@ -31,7 +31,7 @@ Links úteis para desenvolvimento e testes no ecossistema Tezos.
   https://data.objkt.com/docs/  
   Explorer: https://data.objkt.com/explore/
 
-- **TzKT API** – Referência alternativa (não usado atualmente no projeto).  
+- **TzKT API** – Balances e operações; em Shadownet: https://api.shadownet.tzkt.io/ (por vezes balances vazios → fallback RPC no projeto).  
   https://api.tzkt.io/
 
 ## Documentação do projeto
@@ -42,4 +42,4 @@ Links úteis para desenvolvimento e testes no ecossistema Tezos.
 
 ---
 
-*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*

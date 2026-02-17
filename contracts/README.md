@@ -5,8 +5,8 @@ This directory contains the SmartPy implementation of the Burn-to-Redeem Factory
 ## Prerequisites
 
 - **Python 3.10+** (with `pip`)
-- **SmartPy** (`pip install smartpy-tezos`)
-- **octez-client** (for deployment to testnet)
+- **SmartPy para Tezos** (`pip install smartpy-tezos`) — **não** usar o pacote `smartpy` do PyPI (é outro projeto). Em **Windows** o SmartPy não é suportado; compilar em **WSL (Ubuntu)**. Ver `.cursor/rules/contracts-wsl.mdc`.
+- **octez-client** (opcional; deployment pode ser feito com Node: `npm run deploy:factory`)
 
 ## Setup
 
@@ -20,7 +20,7 @@ source smartpy-env/bin/activate
 # Windows (PowerShell):
 .\smartpy-env\Scripts\Activate.ps1
 
-# Install SmartPy
+# Install SmartPy for Tezos (use smartpy-tezos, not smartpy)
 pip install smartpy-tezos
 ```
 
@@ -140,4 +140,4 @@ See [docs/arquitetura/contrato-factory.md](../docs/arquitetura/contrato-factory.
 
 ---
 
-*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*

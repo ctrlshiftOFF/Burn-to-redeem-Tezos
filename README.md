@@ -1,13 +1,15 @@
 # Burn to Redeem - Tezos
 
-Este projeto implementa uma interface para "Burn to Redeem" usando a blockchain Tezos, onde os usuários podem queimar tokens específicos para receber outros tokens em troca.
+Este projeto implementa uma interface para **Burn to Redeem** na blockchain Tezos: os utilizadores queimam tokens específicos (FA2) e resgatam outros tokens em troca, através de um contrato **Factory** que gere campanhas por `campaign_id`.
 
 ## Características
 
-- Interface de usuário moderna e interativa
-- Animações e efeitos visuais imersivos
-- Integração com Tezos blockchain
-- Componentes 3D interativos
+- **Factory on-chain:** Criar campanhas via `create_and_deposit` (taxa de plataforma configurável), queimar e resgatar por campanha
+- **Página por campanha:** Link partilhável `/burn/[campaign_id]` — dados da campanha lidos do contrato (get_campaign, get_redeem_credits)
+- **Create (wizard):** Formulário em `/create` com coleções/tokens do objkt.com; mesmo contrato FA2 para burn e reward; tokens de burn não selecionáveis como reward
+- Interface moderna com animações, painéis LCD e componentes 3D
+- **Simulação:** Modo sem chain (localStorage) para preview do esquema na home
+- **Shadownet:** Deploy e testes na testnet Shadownet; fallback RPC quando o TzKT não devolve balances (ex.: Shadownet)
 
 ## Tecnologias Utilizadas
 
@@ -92,9 +94,17 @@ function AnimatedModel() {
 - Mantenha os modelos simples para melhor performance em dispositivos móveis
 - Considere usar níveis de detalhe (LODs) para modelos complexos
 
+## Rotas principais
+
+| Rota | Descrição |
+|------|-----------|
+| `/` | Home — Burn-to-Redeem em modo simulação (localStorage) ou com dados do contexto |
+| `/create` | Wizard para criar esquema/campanha — submete ao Factory (`create_and_deposit`) ou guarda simulação |
+| `/burn/[campaign_id]` | Página de queimar/resgatar para uma campanha — dados do Factory, burn/redeem on-chain |
+
 ## Documentação
 
-A documentação do projeto (arquitetura, setup, deploy, roadmap) está em [docs/](docs/). Ver [docs/README.md](docs/README.md) para o índice.
+A documentação (arquitetura, setup, deploy, taxa de plataforma, roadmap) está em [docs/](docs/). Índice: [docs/README.md](docs/README.md).
 
 ## Licença
 
@@ -102,4 +112,4 @@ A documentação do projeto (arquitetura, setup, deploy, roadmap) está em [docs
 
 ---
 
-*Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16* 
+*Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17* 

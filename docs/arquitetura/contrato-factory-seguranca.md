@@ -178,4 +178,4 @@ Apenas uma das ações `withdraw` ou `claim_expired` pode ter sucesso por campan
 |------------|-----------|
 | 2025-02-16 | Versão inicial da análise de segurança. |
 | 2025-02    | Atualização: create_and_deposit atômico; remoção de pending_campaigns; set_platform_fee e set_platform_wallet; depósito insuficiente e admin/fee resolvidos. |
-| 2026-02-16 | Taxa exata (`WRONG_FEE_AMOUNT`), view `get_platform_fee`, entrypoint `withdraw_excess_tez`. Tez em excesso resolvido. |
+| 2026-02-17 | Taxa exata (`WRONG_FEE_AMOUNT`), view `get_platform_fee`, entrypoint `withdraw_excess_tez`. Tez em excesso resolvido. |

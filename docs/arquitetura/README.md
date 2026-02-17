@@ -4,11 +4,11 @@
 
 O sistema é um **front-end + API** para o fluxo **Burn to Redeem** na blockchain Tezos:
 
-1. O utilizador pode **criar esquemas** em `/create` (coleções/tokens de burn e reward, limites, metadata) usando dados reais do objkt.com.
-2. Pode **simular** a página de burn-to-redeem: o esquema é guardado no localStorage e a home exibe os tokens reais e um processo de queima **mock** (sem contrato).
-3. Na **home** (`/`), com ou sem simulação: liga o “sistema”, escolhe um token para queimar e dispara o processo; em modo real (quando existir integração) chamará o contrato para queima e redeem.
+1. **Criar campanha:** Em `/create` (wizard) o utilizador configura burn/reward (coleções/tokens do objkt.com), limites e metadata. Submete com **create_and_deposit** no Factory (taxa via `get_platform_fee`); após confirmação obtém `campaign_id` e o link `/burn/[campaign_id]`. Opção "Simular" grava esquema no localStorage e redireciona para `/`.
+2. **Burn/Redeem por campanha:** A rota **`/burn/[campaign_id]`** carrega os dados da campanha do Factory (`get_campaign`), lista tokens queimáveis (TzKT ou fallback RPC) e créditos (`get_redeem_credits`). Queima e resgate chamam o Factory (`burn`, `redeem`).
+3. **Home** (`/`): Modo simulação (localStorage) com tokens reais e processo mock; ou dados do contexto Tezos.
 
-O backend (API Routes) usa Taquito e assinante do criador para executar transferências FA2 no fluxo de redeem.
+O backend (API Routes) usa objkt.com e, quando aplicável, TzKT ou RPC para tokens; o redeem on-chain é feito pela wallet do utilizador via Factory.
 
 ## Stack
 
@@ -21,8 +21,8 @@ O backend (API Routes) usa Taquito e assinante do criador para executar transfer
 
 - **Create:** Formulário em `/create` → seleção de coleções/tokens (objkt), limites, metadata → “Create Scheme” (on-chain, quando disponível) ou “Simular” (grava esquema e redireciona para `/`).
 - **Simulação:** Esquema em localStorage → Home mostra tokens reais (burn + reward), janela de tempo e limites; botão Queimar executa apenas lógica mock (mensagens no LCD).
-- **Burn (real, futuro):** Seleção de token na home → assinatura na wallet → chamada ao contrato para queima.
-- **Redeem:** Após queima (ou em teste) → POST `/api/redeem` com contrato, endereço do utilizador e token ID → backend assina transferência FA2 do criador para o utilizador.
+- **Burn (real):** Em `/burn/[campaign_id]` o utilizador escolhe um token aceite pela campanha, aprova o Factory como operador FA2 e chama **factory.burn(campaign_id, token_id)**.
+- **Redeem:** Na mesma página, após queimar, chama **factory.redeem(campaign_id)**; o Factory transfere o token de recompensa da sua custódia para o utilizador.
 
 ## Schemas e links partilháveis
 
@@ -42,11 +42,11 @@ O backend (API Routes) usa Taquito e assinante do criador para executar transfer
 ## Decisões técnicas
 
 - **Estado global Tezos/wallet:** React Context (`TezosProvider`) com Beacon singleton para evitar double init.
-- **Dados de coleções/tokens:** Cliente GraphQL em `src/lib/objkt.ts` (chamadas no cliente a partir do Create); API routes em `/api/created/*` e `/api/wallet/[address]/tokens` também usam objkt.
+- **Dados de coleções/tokens:** Cliente GraphQL em `src/lib/objkt.ts`; API routes em `/api/created/*` e `/api/wallet/[address]/tokens`. Em Shadownet, quando o TzKT devolve listas vazias de balances, a app usa fallback RPC (`src/lib/fa2-rpc.ts`, `src/lib/tzkt.ts`) para listar tokens detidos e queimáveis na página de burn.
 - **Simulação:** Tipo `SimulationScheme` e helpers em `src/lib/simulation-scheme.ts`; leitura/escrita em localStorage; a home decide entre tokens do esquema e tokens do contexto.
 - **Layout e rotas:** Layout raiz com `dynamic = 'force-dynamic'`; API routes com `dynamic = 'force-dynamic'` onde usam request/params.
 - **Imagens:** Next/Image com `unoptimized` para URLs externas; data URLs (preview do esquema) usam `<img>`; containers com altura fixa e `sizes` onde se usa `fill`.
 
 ---
 
-*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*

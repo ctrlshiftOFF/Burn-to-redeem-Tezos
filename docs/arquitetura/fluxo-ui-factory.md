@@ -1,38 +1,44 @@
-# Fluxo UI ↔ Factory — O que tens hoje e o fluxo adequado
+# Fluxo UI ↔ Factory
 
-Este documento descreve o **estado atual** da UI, o **fluxo desejado** com o contrato Factory Burn-to-Redeem, e **como ajustar** sem reescrever tudo.
+Este documento descreve o **estado atual** da UI e o fluxo com o contrato Factory Burn-to-Redeem (implementado).
 
 ---
 
-## 1. O que tens hoje
+## 1. Estado atual (implementado)
 
 ### 1.1 Rotas
 
 | Rota        | Componente           | Fonte de dados |
 |------------|----------------------|----------------|
 | `/`        | BurnRedeemInterface  | localStorage (simulation scheme) **ou** contexto Tezos (mock) **ou** NFTs de exemplo |
-| `/create`  | CreateSchemeForm     | Formulário → submit chama outro contrato (artist factory + create_scheme); "Save as simulation" grava no localStorage e redireciona para `/` |
+| `/create`  | Wizard (Create)       | Formulário → submit chama **Factory** `create_and_deposit` (taxa via `get_platform_fee`); "Simular" grava no localStorage e redireciona para `/` |
+| **`/burn/[campaign_id]`** | Página de campanha | **get_campaign** no Factory; tokens queimáveis via TzKT ou **fallback RPC** (ex.: Shadownet); burn/redeem via **factory.burn** e **factory.redeem** |
 
-Não existe `/burn/[campaign_id]`.
+### 1.2 Create (wizard)
 
-### 1.2 CreateSchemeForm
+- **Dados que recolhe:** coleção/tokens a queimar, token de recompensa (mesmo contrato FA2 permitido; tokens de burn não são selecionáveis como reward), limites, datas, burn_amount, reward_amount, reward_deposit, nome/descrição/imagem.
+- **Submit:** chama o **Factory** com `create_and_deposit(params)` com `amount = get_platform_fee()`; após confirmação, mostra o link `/burn/[campaign_id]`.
 
-- **Dados que recolhe:** coleção/tokens a queimar, token de recompensa, limites (total_max, per_address_max), datas (start/end), burn_amount, reward_amount, nome/descrição/imagem do esquema.
-- **Submit atual:** chama um factory com `create_instance()` e um contrato “artist” com `create_scheme(payload)` — **não é** o nosso Factory Burn-to-Redeem.
-- **“Guardar como simulação”:** monta um `SimulationScheme` (burnTokens, rewardToken, metadata, etc.), grava em `localStorage` e faz `router.push('/')`. Na home, a interface usa esse esquema para mostrar os tokens “reais” (imagens da Objkt) em modo simulação.
+- **“Simular página Burn-to-Redeem”:** monta um `SimulationScheme`, grava em `localStorage` e redireciona para `/`.
 
 ### 1.3 BurnRedeemInterface (home)
 
 - **Fonte de dados (por ordem de prioridade):**
   1. `getSimulationScheme()` (localStorage) → usa `scheme.burnTokens` e `scheme.rewardToken` para os painéis.
-  2. Se não houver esquema: `burnableTokens` / `redeemableTokens` do contexto (hoje mock).
+  2. Se não houver esquema: `burnableTokens` / `redeemableTokens` do contexto (mock).
   3. Se não houver nada: NFTs de exemplo (placekitten).
-- **Ações:** `burnToken(tokenId)` e `redeemToken(tokenId)` vêm do **TezosContext** e chamam um **único** contrato (`nftContractAddress`): `contract.methods.burn(tokenId)` e `contract.methods.redeem(tokenId)`. Não há noção de factory nem de `campaign_id`.
+- Na **home** as ações burn/redeem usam o contexto (contrato fixo/mock). O fluxo **on-chain real** está em **`/burn/[campaign_id]`**.
 
-### 1.4 TezosContext
+### 1.4 Página `/burn/[campaign_id]`
 
-- Expõe `nftContractAddress` (um contrato fixo), `burnToken(tokenId)`, `redeemToken(tokenId)`.
-- `burn` / `redeem` são pensados para um contrato que tem `burn(tokenId)` e `redeem(tokenId)` — não para factory + campaign_id.
+- Carrega a campanha via **get_campaign(campaign_id)** no Factory.
+- Lista de tokens queimáveis: TzKT (balances por endereço) ou **fallback RPC** quando TzKT devolve `[]` (ex.: Shadownet); filtrada por `burn_token_ids` da campanha para evitar `TOKEN_ID_NOT_ACCEPTED`.
+- Créditos: **get_redeem_credits(campaign_id, userAddress)**.
+- **Burn:** factory.burn({ campaign_id, token_id }); **Redeem:** factory.redeem(campaign_id).
+
+### 1.5 TezosContext
+
+- Expõe wallet, RPC, e (na home) `nftContractAddress`, `burnToken`, `redeemToken` para modo não-campanha. Em `/burn/[campaign_id]` as chamadas são feitas diretamente ao Factory via `src/lib/factory.ts`.
 
 ---
 
@@ -106,7 +112,7 @@ A escolha entre A e B é de organização; o importante é que, em `/burn/[campa
   5. Após confirmação: obter o novo **campaign_id** (ex.: ler `get_next_campaign_id()` antes da tx; o id da campanha criada é esse valor; ou extrair dos eventos/origination da tx, se preferires).
   6. Redirecionar para **`/burn/[campaign_id]`** (e opcionalmente guardar no localStorage para “meus esquemas” no futuro).
 
-- Podes manter o botão “Guardar como simulação” como está (localStorage + `/`), para testes sem tx; o importante é que o **Submit** principal use o factory.
+- Podes manter o botão “Simular página Burn-to-Redeem” como está (localStorage + `/`), para testes sem tx; o importante é que o **Submit** principal use o factory.
 
 ### 3.4 Home (`/`)
 

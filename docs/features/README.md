@@ -4,11 +4,12 @@
 
 | Feature | Onde | Descrição |
 |--------|------|-----------|
-| **Burn-to-Redeem (Home)** | `/` | Interface principal: banner do esquema, 3 painéis (Controlo LCD, Burn, Redeem), seleção de token para queimar, processo mock ou real |
+| **Burn-to-Redeem (Home)** | `/` | Interface principal: banner, 3 painéis; modo simulação (localStorage) ou mock |
+| **Burn por campanha** | `/burn/[campaign_id]` | Página por campanha: dados do Factory, tokens queimáveis (TzKT ou RPC), factory.burn e factory.redeem |
 | **Simulação** | `/` (com dados do Create) | Esquema guardado no localStorage; tokens reais (objkt), processo de queima mock; sem wallet obrigatória |
-| **Criar esquema** | `/create` | Formulário para configurar esquemas burn-to-redeem; coleções/tokens via objkt; botão “Simular página Burn-to-Redeem” |
-| **Wallet** | Contexto + UI | Beacon Wallet, endereço, listas de tokens (burnable/redeemable); usado na home e no Create |
-| **APIs** | `src/app/api/` | Contratos/tokens (objkt), redeem (Taquito), tokens por endereço |
+| **Criar campanha** | `/create` | Wizard: create_and_deposit no Factory (taxa get_platform_fee); mesmo contrato burn/reward; ou Simular (botão Simular página na UI). “Simular página Burn-to-Redeem” |
+| **Wallet** | Contexto + UI | Beacon Wallet; usado na home, Create e /burn/[campaign_id] |
+| **APIs** | `src/app/api/` | Contratos/tokens (objkt), tokens por endereço (objkt/TzKT; fallback RPC em Shadownet) |
 
 ## Página inicial (`/`)
 
@@ -55,12 +56,12 @@
 - `TezosProvider`: Tezos Toolkit, Beacon Wallet, connect/disconnect, userAddress, burnableTokens, redeemableTokens, burnToken, error.
 - Usado na home (quando não em simulação) e na página `/create` (conexão e listas de coleções/tokens).
 
-## Próximos passos (a documentar / implementar)
+## Fluxo on-chain (implementado)
 
-- Fluxo on-chain completo: como os esquemas criados em `/create` são persistidos no contrato e como a home carrega um esquema real (por ID ou endereço).
-- Integração do botão QUEIMAR na home com o contrato (queima real + redeem).
-- **Displays LCD com dados reais:** Os terminais/monitores podem mostrar informações reais (hashes de tx, confirmação, reward balance, créditos de redeem, erros do contrato) em vez de mock; ver [Estrutura da Home — Dados nos displays LCD](../estrutura/home.md#dados-nos-displays-lcd-mock-vs-reais).
+- **Create** → Factory **create_and_deposit** → link `/burn/[campaign_id]`.
+- **Burn/Redeem** em `/burn/[campaign_id]`: **factory.burn(campaign_id, token_id)** e **factory.redeem(campaign_id)**. Tokens queimáveis via TzKT ou fallback RPC (ex.: Shadownet).
+- **Displays LCD** na home continuam mock em modo simulação; em `/burn/[campaign_id]` podem ser alimentados com dados reais (get_redeem_credits, op hash). Ver [Estrutura da Home — Dados nos displays LCD](../estrutura/home.md#dados-nos-displays-lcd-mock-vs-reais).
 
 ---
 
-*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*

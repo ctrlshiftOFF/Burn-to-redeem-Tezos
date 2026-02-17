@@ -60,7 +60,8 @@ Layout `flex flex-row`, três colunas de largura igual (`w-1/3`), altura fixa `h
 | Modo        | Tokens para queimar     | Token de recompensa   | Wallet obrigatória | Processo “Queimar”   |
 |------------|-------------------------|------------------------|--------------------|----------------------|
 | Simulação  | `simulationScheme.burnTokens` | `simulationScheme.rewardToken` | Não                | Mock (mensagens only) |
-| Normal     | `burnableTokens` (contexto) ou exampleNFTs | `redeemableTokens` (contexto) | Sim                | `burnToken(id)` (contexto) |
+| Normal (home) | `burnableTokens` (contexto) ou exampleNFTs | `redeemableTokens` (contexto) | Sim | `burnToken(id)` (contexto) |
+| **Por campanha** (`/burn/[campaign_id]`) | Tokens do Factory (burn_token_ids); TzKT ou RPC | get_campaign + get_redeem_credits | Sim | **factory.burn** e **factory.redeem** |
 
 ## Dados nos displays LCD (mock vs. reais)
 
@@ -93,4 +94,4 @@ O **aspecto visual** (LCD, scanlines, glitch, efeito de digitação) mantém-se;
 
 ---
 
-*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*

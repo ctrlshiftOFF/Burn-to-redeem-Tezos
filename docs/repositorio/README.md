@@ -15,10 +15,11 @@ O projeto **Burn to Redeem** é uma única aplicação Next.js na **raiz** do re
 | App Burn to Redeem (Home, Create, APIs, objkt, simulação) | Raiz do repo (`src/`, `package.json` na raiz) |
 | Contratos SmartPy (factory, testes, compilação) | `contracts/` |
 | Deploy do factory (Node + RPC forging) | `scripts/deploy-factory.js` |
+| Definir taxa de plataforma após deploy | `scripts/set-platform-fee.js` |
 | Documentação (arquitetura, setup, features, APIs) | `docs/` |
 
 Ver [README da documentação](../README.md) para o índice completo.
 
 ---
 
-*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*

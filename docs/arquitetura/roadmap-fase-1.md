@@ -8,12 +8,12 @@ Este documento detalha as tarefas da **Fase 1** do [Roadmap de implementação](
 
 ## Estado atual do projeto (referência)
 
-- **Factory:** Contrato implementado (SmartPy), testado e **deployado na Shadownet** (2026-02-16). Endereço: `KT1KYodrFkdKwqTXVdGPGrBSTFCU7hm3AKVj`. Explorer: https://shadownet.tzkt.io/KT1KYodrFkdKwqTXVdGPGrBSTFCU7hm3AKVj
+- **Factory:** Contrato implementado (SmartPy), testado e **deployado na Shadownet** . Endereço: `KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL`. Explorer: https://shadownet.tzkt.io/KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL
 - **App:** Configurável via `NEXT_PUBLIC_FACTORY_ADDRESS` e `NEXT_PUBLIC_TEZOS_RPC_URL` (ver [Setup](../setup/README.md)).
-- **Home** (`/`): `BurnRedeemInterface` — usa um único `nftContractAddress` do contexto (um contrato fixo); ainda não alimentado por factory + campaign_id.
-- **Create** (`/create`): formulário para configurar esquema; grava em localStorage (simulação); **não** chama ainda `create_campaign` no factory.
-- **Rotas:** Não existe ainda `/burn/[campaign_id]`.
-- **Contexto:** `TezosProvider` com `rpcUrl` e `nftContractAddress`; sem noção de “factory” nem “campaign_id” no fluxo da UI.
+- **Home** (`/`): `BurnRedeemInterface` — simulação (localStorage) ou contexto Tezos (mock); fluxo on-chain real em `/burn/[campaign_id]`.
+- **Create** (`/create`): wizard que chama o Factory **create_and_deposit** (taxa via `get_platform_fee`); opção "Simular" grava em localStorage.
+- **Rota `/burn/[campaign_id]`:** Página que carrega a campanha do Factory, lista tokens queimáveis (TzKT ou fallback RPC), chama **factory.burn** e **factory.redeem**.
+- **Contexto:** `TezosProvider` com `rpcUrl` e endereço do factory`; sem noção de “factory” nem “campaign_id” no fluxo da UI.
 
 ---
 
@@ -31,7 +31,7 @@ Este documento detalha as tarefas da **Fase 1** do [Roadmap de implementação](
 
 ## 1. Contrato: Factory
 
-**Objetivo:** Ter um contrato que guarda N campanhas e expõe `create_campaign` e (no mínimo) a lógica ou ponte para burn/redeem por `campaign_id`.
+**Objetivo:** Ter um contrato que guarda N campanhas e expõe `create_and_deposit` e (no mínimo) a lógica ou ponte para burn/redeem por `campaign_id`.
 
 ### 1.1 Especificação do factory
 
@@ -40,9 +40,9 @@ Este documento detalha as tarefas da **Fase 1** do [Roadmap de implementação](
   - `next_campaign_id`: nat (incrementado em cada criação).
   - Opcional para Fase 1: `platform_fee`, `platform_wallet` (para monetização depois).
 
-- **Entrypoints (mínimo para MVP):**
-  - `create_campaign(params)`: valida parâmetros, grava nova campanha com `next_campaign_id`, incrementa id, devolve ou emite evento com o novo `campaign_id`.
-  - Burn/redeem: ou o factory chama contratos externos (ex.: FA2 burn + transfer de reward), ou há entrypoints `burn(campaign_id, ...)` / `redeem(campaign_id, ...)` que leem a campanha e executam a lógica.
+- **Entrypoints (implementados):**
+  - `create_and_deposit(params)`: criação atómica com taxa e depósito de reward; incrementa `next_campaign_id`.
+  - `burn(campaign_id, token_id)` e `redeem(campaign_id)` no factory.
 
 - **Views / getters (para a app ler sem tx):**
   - `get_campaign(campaign_id)`: devolve os dados da campanha (o que a UI precisa para mostrar opções e chamar burn/redeem).
@@ -120,16 +120,16 @@ Ajustar `TezosContext` (ou um contexto específico de “campanha ativa”) para
 
 ## 5. UI Criar campanha
 
-**Objetivo:** No Create, o utilizador preenche os parâmetros da campanha e submete; a app chama o factory `create_campaign`; após confirmação, mostra o link partilhável `/burn/[campaign_id]`.
+**Objetivo:** No Create, o utilizador preenche os parâmetros da campanha e submete; a app chama o factory `create_and_deposit`; após confirmação, mostra o link partilhável `/burn/[campaign_id]`.
 
 ### 5.1 Formulário “Criar campanha”
 
-- Reutilizar ou adaptar o formulário existente em `/create` para os campos necessários ao `create_campaign` do factory (ex.: contrato/tokens queimáveis, token de reward, limites, datas se aplicável).
+- Reutilizar ou adaptar o formulário existente em `/create` para os campos necessários ao `create_and_deposit` do factory (ex.: contrato/tokens queimáveis, token de reward, limites, datas se aplicável).
 - Botão de submissão: “Criar campanha” (ou “Create campaign”).
 
 ### 5.2 Chamada ao factory e feedback
 
-- Ao submeter: construir os parâmetros no formato esperado pelo contrato; chamar a entrypoint `create_campaign` do factory (utilizador assina com a wallet).
+- Ao submeter: construir os parâmetros no formato esperado pelo contrato; chamar a entrypoint `create_and_deposit` do factory (utilizador assina com a wallet).
 - Após confirmação da tx: obter o novo `campaign_id` (do evento/return value ou do storage: ex. `next_campaign_id - 1`).
 - Mostrar mensagem de sucesso e o **link partilhável:** `https://<teu-dominio>/burn/<campaign_id>` (e botão “Copiar link” se quiseres).
 
@@ -145,7 +145,7 @@ Ajustar `TezosContext` (ou um contexto específico de “campanha ativa”) para
 
 | Entregável | Descrição |
 |------------|-----------|
-| **Factory contract** | Contrato com `create_campaign`, get_campaign (view/storage), e burn/redeem por campaign_id; testado. |
+| **Factory contract** | Contrato com `create_and_deposit`, get_campaign (view/storage), e burn/redeem por campaign_id; testado. |
 | **Factory deployado** | Endereço na testnet; app configurada com env (factory address + RPC). |
 | **Rota `/burn/[campaign_id]`** | Página que lê campanha do factory e mostra UI de burn/redeem. |
 | **Burn/redeem por campanha** | Listagem, burn e redeem funcionam para uma campanha escolhida pela URL. |
@@ -155,16 +155,16 @@ Ajustar `TezosContext` (ou um contexto específico de “campanha ativa”) para
 
 ## Checklist de conclusão da Fase 1
 
-- [x] Factory implementado e testado (storage, create_campaign, get_campaign, burn/redeem).
+- [x] Factory implementado e testado (storage, create_and_deposit, get_campaign, burn/redeem).
 - [x] Factory deployado na testnet; endereço em `NEXT_PUBLIC_FACTORY_ADDRESS` (ou equivalente).
 - [x] App configurada para usar RPC da testnet e endereço do factory (variáveis de ambiente documentadas).
-- [ ] Rota `src/app/burn/[campaign_id]/page.tsx` existe e carrega dados da campanha do factory.
-- [ ] Na página `/burn/[campaign_id]`, queimar e resgatar funcionam para essa campanha.
-- [ ] Em `/create`, “Criar campanha” chama o factory e, após sucesso, mostra o link `/burn/[campaign_id]`.
-- [ ] Fluxo completo verificado: criar campanha → copiar link → abrir noutra sessão/anon → queimar e resgatar.
+- [x] Rota `src/app/burn/[campaign_id]/page.tsx` existe e carrega dados da campanha do factory.
+- [x] Na página `/burn/[campaign_id]`, queimar e resgatar funcionam para essa campanha.
+- [x] Em `/create`, “Criar campanha” chama o factory e, após sucesso, mostra o link `/burn/[campaign_id]`.
+- [x] Fluxo completo verificado: criar campanha → copiar link → abrir noutra sessão/anon → queimar e resgatar.
 
 Quando todos os itens estiverem concluídos, a Fase 1 está fechada e pode avançar para a Fase 2 (UX layer com Supabase e slugs).
 
 ---
 
-*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-16*
+*Documentação Burn-to-Redeem Tezos · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*
