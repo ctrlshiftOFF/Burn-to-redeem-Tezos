@@ -76,9 +76,12 @@ export function ipfsToHttp(uri: string | null | undefined): string | null {
   return uri
 }
 
-/** Pick the best image URI for display */
-export function pickImageUri(token: { thumbnailUri?: string | null; displayUri?: string | null; artifactUri?: string | null }): string | null {
-  return ipfsToHttp(token.thumbnailUri) ?? ipfsToHttp(token.displayUri) ?? ipfsToHttp(token.artifactUri) ?? null
+/** Placeholder when token has no image (e.g. Shadownet FA2 without metadata). */
+export const PLACEHOLDER_TOKEN_IMAGE = '/placeholder-token.png'
+
+/** Pick the best image URI for display; falls back to placeholder if none. */
+export function pickImageUri(token: { thumbnailUri?: string | null; displayUri?: string | null; artifactUri?: string | null }): string {
+  return ipfsToHttp(token.thumbnailUri) ?? ipfsToHttp(token.displayUri) ?? ipfsToHttp(token.artifactUri) ?? PLACEHOLDER_TOKEN_IMAGE
 }
 
 async function gql<T = any>(query: string, variables: Record<string, any> = {}): Promise<T> {
@@ -203,8 +206,12 @@ export async function fetchAllUserCollections(address: string): Promise<ObjktCol
  * and excludes tokens that are 100% burned.
  * On Shadownet uses TzKT instead of Objkt.
  */
-export async function fetchCollectionTokens(contract: string, limit = 500): Promise<ObjktToken[]> {
-  if (useTzkt()) return fetchCollectionTokensTzkt(contract, limit)
+export async function fetchCollectionTokens(
+  contract: string,
+  limit = 500,
+  userAddress?: string | null,
+): Promise<ObjktToken[]> {
+  if (useTzkt()) return fetchCollectionTokensTzkt(contract, limit, userAddress)
 
   const query = `
     query CollectionTokens($contract: String!, $burnAddress: String!, $limit: Int!) {

@@ -11,6 +11,8 @@ import {
   type ObjktToken,
   type ObjktHeldToken,
 } from '@/lib/objkt';
+import { isShadownet } from '@/lib/objkt-endpoint';
+import { fetchFa2TokensFromRpc } from '@/lib/fa2-rpc';
 import {
   getPlatformFee,
   createAndDeposit,
@@ -200,8 +202,13 @@ export default function CreateWizardPage() {
 
   const displayedCollectionsForBurn = collections.filter(excludeOpenObjkt);
 
+  // Reward list: collections where user owns tokens, plus the burn contract so the same contract can be selected (e.g. burn token A, reward token B from same FA2)
   const displayedCollectionsForReward = collections
-    .filter(c => ownedContractAddresses.has(c.contract))
+    .filter(
+      c =>
+        ownedContractAddresses.has(c.contract) ||
+        (!!formData.burnContract && c.contract === formData.burnContract),
+    )
     .filter(excludeOpenObjkt);
 
   function isTokenHeldByUser(contract: string, tokenId: string) {
@@ -213,9 +220,14 @@ export default function CreateWizardPage() {
     return h ? h.quantity : undefined;
   }
 
-  const displayedRedeemTokens = redeemTokens.filter(t =>
-    isTokenHeldByUser(formData.redeemContract, t.tokenId),
-  );
+  // On Shadownet heldTokens is empty (TzKT doesn't index balances); redeemTokens are loaded via RPC so show them all
+  const hasIndexedBalancesForReward = formData.redeemContract
+    ? heldTokens.some(h => h.faContract === formData.redeemContract)
+    : false;
+  const displayedRedeemTokens =
+    hasIndexedBalancesForReward
+      ? redeemTokens.filter(t => isTokenHeldByUser(formData.redeemContract, t.tokenId))
+      : redeemTokens;
 
   const userHasAllTokensInBurnCollection =
     !!formData.burnContract &&
@@ -223,6 +235,14 @@ export default function CreateWizardPage() {
     burnTokens.every(t => isTokenHeldByUser(formData.burnContract, t.tokenId));
 
   const rewardToken = displayedRedeemTokens.find(t => t.tokenId === formData.redeemTokenId) ?? null;
+
+  // When reward collection is the same as burn collection, tokens selected for burn cannot be selected as reward
+  const rewardStepDisabledTokenIds: string[] =
+    formData.burnContract && formData.redeemContract && formData.burnContract === formData.redeemContract
+      ? formData.allowAll
+        ? burnTokens.map(t => String(t.tokenId))
+        : formData.burnTokenIds.map(id => String(id))
+      : [];
 
   // -----------------------------------------------------------------------
   // Token loading helpers
@@ -236,7 +256,15 @@ export default function CreateWizardPage() {
     const setLoading = target === 'burn' ? setIsLoadingBurnTokens : setIsLoadingRedeemTokens;
     setLoading(true);
     try {
-      let tokens = await fetchCollectionTokens(contract);
+      let tokens = await fetchCollectionTokens(contract, 500, userAddress ?? undefined);
+      // Shadownet TzKT does not index token balances; read from contract via RPC when empty
+      if (tokens.length === 0 && tezos && userAddress && isShadownet(process.env.NEXT_PUBLIC_TEZOS_RPC_URL)) {
+        try {
+          tokens = await fetchFa2TokensFromRpc(tezos, contract, userAddress);
+        } catch (rpcErr) {
+          console.error('FA2 RPC fallback:', rpcErr);
+        }
+      }
       if (target === 'burn' && options?.burnCollection && userAddress) {
         const col = options.burnCollection;
         const isCollaborative = col.creatorAddress != null && col.creatorAddress !== userAddress;
@@ -320,7 +348,11 @@ export default function CreateWizardPage() {
       case 3:
         return !!formData.redeemContract;
       case 4:
-        return !!formData.redeemTokenId && formData.rewardDeposit >= formData.redeemAmount;
+        return (
+          !!formData.redeemTokenId &&
+          formData.rewardDeposit >= formData.redeemAmount &&
+          !rewardStepDisabledTokenIds.includes(formData.redeemTokenId)
+        );
       case 5:
         return true;
       case 6:
@@ -447,6 +479,7 @@ export default function CreateWizardPage() {
             rewardDeposit={formData.rewardDeposit}
             redeemTokens={displayedRedeemTokens}
             isLoadingRedeemTokens={isLoadingRedeemTokens}
+            disabledTokenIds={rewardStepDisabledTokenIds}
             onSelectRedeemToken={selectRedeemToken}
             onSetRedeemAmount={val => setFormData(prev => ({ ...prev, redeemAmount: val }))}
             onSetRewardDeposit={val => setFormData(prev => ({ ...prev, rewardDeposit: val }))}

@@ -25,10 +25,17 @@ export function StepBurnCollection({
         Choose the collection from which tokens will be burned.
       </p>
 
-      {isLoading && <SectionLoader text="Loading your collections from objkt.com..." />}
+      {isLoading && <SectionLoader text="Loading your collections..." />}
+
+      {!isConnected && (
+        <p className="text-sm text-[#3d9b3d] py-2">Connect your wallet above to load collections.</p>
+      )}
 
       {!isLoading && collections.length === 0 && isConnected && (
-        <p className="text-xs text-[#2d7a2d] py-2">No collections you created found.</p>
+        <div className="text-sm text-[#2d7a2d] py-3 space-y-1">
+          <p>No collections found for this wallet.</p>
+          <p>Use the wallet that created the collections or holds the tokens. If you are on Shadownet and have no contracts yet, run <code className="bg-black/30 px-1 rounded">npm run deploy:fa2</code> to deploy a test FA2 with 2 NFTs, then reconnect with that wallet.</p>
+        </div>
       )}
 
       <div className="grid gap-2 max-h-[50vh] overflow-y-auto pr-1">

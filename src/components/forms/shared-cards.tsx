@@ -51,6 +51,8 @@ export function TokenCard({
   userQuantity,
   burnAmount,
   onBurnAmountChange,
+  disabled,
+  disabledReason,
 }: {
   token: ObjktToken;
   isSelected: boolean;
@@ -58,17 +60,24 @@ export function TokenCard({
   userQuantity?: number;
   burnAmount?: number;
   onBurnAmountChange?: (value: number) => void;
+  /** When true, card is shown but not selectable (e.g. token is used for burn). */
+  disabled?: boolean;
+  /** Short label when disabled (e.g. "Burn token"). */
+  disabledReason?: string;
 }) {
   const img = pickImageUri(token);
-  const showAmountInput = burnAmount != null && onBurnAmountChange != null;
+  const showAmountInput = burnAmount != null && onBurnAmountChange != null && !disabled;
+  const Wrapper = disabled ? 'div' : 'button';
   return (
-    <button
-      type="button"
-      onClick={onSelect}
+    <Wrapper
+      type={disabled ? undefined : 'button'}
+      onClick={disabled ? undefined : onSelect}
       className={`flex flex-col items-center p-2 rounded-lg border transition-all ${
-        isSelected
-          ? 'border-[#65ff63] bg-[#0f3d0f]'
-          : 'border-[#14532d] bg-[#071507] hover:border-[#22763e]'
+        disabled
+          ? 'border-[#1a3d1a] bg-[#071507] opacity-60 cursor-not-allowed'
+          : isSelected
+            ? 'border-[#65ff63] bg-[#0f3d0f]'
+            : 'border-[#14532d] bg-[#071507] hover:border-[#22763e]'
       }`}
     >
       <div className="w-20 h-20 rounded overflow-hidden bg-[#0a290a] flex items-center justify-center mb-1">
@@ -82,7 +91,10 @@ export function TokenCard({
       <p className="text-[9px] text-[#2d7a2d]">
         {token.availableEditions} ed.{userQuantity != null ? ` · you: ${userQuantity}` : ''}
       </p>
-      {isSelected && (
+      {disabled && disabledReason && (
+        <span className="text-[9px] text-[#5a8a5a] mt-0.5">{disabledReason}</span>
+      )}
+      {!disabled && isSelected && (
         <div className="flex items-center gap-1 mt-0.5" onClick={e => e.stopPropagation()}>
           {showAmountInput && (
             <input
@@ -96,7 +108,7 @@ export function TokenCard({
           <span className="text-[#65ff63] text-xs">&#10003;</span>
         </div>
       )}
-    </button>
+    </Wrapper>
   );
 }
 

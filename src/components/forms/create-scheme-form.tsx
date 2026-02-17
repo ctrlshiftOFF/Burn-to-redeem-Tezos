@@ -292,7 +292,7 @@ export default function CreateSchemeForm() {
     const setLoading = target === 'burn' ? setIsLoadingBurnTokens : setIsLoadingRedeemTokens;
     setLoading(true);
     try {
-      let tokens = await fetchCollectionTokens(contract);
+      let tokens = await fetchCollectionTokens(contract, 500, userAddress ?? undefined);
       // Collaborative collection: show only tokens the user co-created
       if (target === 'burn' && options?.burnCollection && userAddress) {
         const col = options.burnCollection;

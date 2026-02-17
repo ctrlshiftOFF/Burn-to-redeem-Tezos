@@ -20,6 +20,11 @@ const nextConfig = {
         ...config.resolve.fallback,
         fs: false,
       };
+      // Evita aviso "Unload event listeners are deprecated" (Beacon → broadcast-channel → unload)
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        unload: require('path').resolve(__dirname, 'src/lib/unload-stub.js'),
+      };
     }
     return config;
   },

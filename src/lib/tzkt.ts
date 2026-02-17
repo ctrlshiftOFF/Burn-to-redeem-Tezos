@@ -79,15 +79,18 @@ function mapContractToCollection(c: TzktContract): ObjktCollection {
   }
 }
 
+/** Placeholder image for tokens without metadata (TzKT/Shadownet). */
+const PLACEHOLDER_TOKEN_IMAGE = '/placeholder-token.png'
+
 function mapTzktTokenToObjkt(t: TzktToken, contractAddress: string, burned = 0): ObjktToken {
   const supply = Number(t.totalSupply ?? 0)
   const totalBurned = Number(t.totalBurned ?? 0) || burned
   return {
     pk: t.id,
     tokenId: String(t.tokenId ?? ''),
-    name: null,
-    thumbnailUri: null,
-    displayUri: null,
+    name: `Token #${t.tokenId ?? ''}`,
+    thumbnailUri: PLACEHOLDER_TOKEN_IMAGE,
+    displayUri: PLACEHOLDER_TOKEN_IMAGE,
     artifactUri: null,
     supply,
     availableEditions: Math.max(0, supply - totalBurned),
@@ -113,10 +116,14 @@ export async function fetchAllUserCollectionsTzkt(address: string): Promise<Objk
 
   const byContract = new Map<string, ObjktCollection>()
 
-  // Creator contracts (prefer asset/fa2)
+  // Creator contracts: TzKT returns FA2 as "smart_contract", not "asset"; include both
   const created = Array.isArray(createdRes) ? createdRes : []
   for (const c of created) {
-    if (c.kind === 'asset' || (c.tzips && (c.tzips.includes('fa2') || c.tzips.includes('fa1.2')))) {
+    const isTokenContract =
+      c.kind === 'asset' ||
+      (c.tzips && (c.tzips.includes('fa2') || c.tzips.includes('fa1.2'))) ||
+      c.kind === 'smart_contract'
+    if (isTokenContract) {
       byContract.set(c.address, mapContractToCollection(c))
     }
   }
@@ -141,20 +148,70 @@ export async function fetchAllUserCollectionsTzkt(address: string): Promise<Objk
 
 /**
  * Tokens in a given contract (collection).
+ * When userAddress is set we use balances as primary source (works on Shadownet even when
+ * /v1/tokens?contract= returns empty). Otherwise we use /v1/tokens?contract=.
  */
-export async function fetchCollectionTokensTzkt(contract: string, limit = 500): Promise<ObjktToken[]> {
-  const data = await tzktGet<TzktToken[]>(`/v1/tokens`, { contract, limit })
-  const list = Array.isArray(data) ? data : []
-  return list.map(t => mapTzktTokenToObjkt(t, contract, Number(t.totalBurned ?? 0)))
-    .filter(t => t.availableEditions > 0)
+export async function fetchCollectionTokensTzkt(
+  contract: string,
+  limit = 500,
+  userAddress?: string | null,
+): Promise<ObjktToken[]> {
+  const norm = (arr: TzktToken[]) =>
+    arr.map(t => mapTzktTokenToObjkt(t, contract, Number(t.totalBurned ?? 0))).filter(t => t.availableEditions > 0)
+
+  const contractNorm = contract.trim().toLowerCase()
+  // Primary: tokens from user balances for this contract (most reliable on Shadownet)
+  if (userAddress) {
+    try {
+      const balances = await fetchHeldTokensTzkt(userAddress, limit)
+      const fromContract = balances.filter(b => (b.faContract ?? '').trim().toLowerCase() === contractNorm)
+      const seen = new Set<string>()
+      const fromBalances = fromContract.filter(b => {
+        if (seen.has(b.tokenId)) return false
+        seen.add(b.tokenId)
+        return true
+      }) as ObjktToken[]
+      if (fromBalances.length > 0) return fromBalances
+    } catch {
+      // fall through to /v1/tokens
+    }
+  }
+
+  // Fallback: list tokens by contract from /v1/tokens
+  let data: TzktToken[] = []
+  try {
+    const raw = await tzktGet<TzktToken[] | { tokens?: TzktToken[]; items?: TzktToken[] }>(`/v1/tokens`, { contract, limit })
+    if (Array.isArray(raw)) {
+      data = raw
+    } else if (raw && typeof raw === 'object') {
+      const o = raw as Record<string, unknown>
+      if (Array.isArray(o.tokens)) data = o.tokens as TzktToken[]
+      else if (Array.isArray(o.items)) data = o.items as TzktToken[]
+    }
+  } catch {
+    data = []
+  }
+
+  return norm(data)
 }
 
 /**
  * Tokens held by an address (with quantity > 0).
+ * Handles both array response and wrapped formats (e.g. Shadownet).
  */
 export async function fetchHeldTokensTzkt(address: string, limit = 500): Promise<ObjktHeldToken[]> {
-  const data = await tzktGet<TzktTokenBalance[]>(`/v1/tokens/balances`, { account: address, limit })
-  const list = Array.isArray(data) ? data : []
+  const raw = await tzktGet<TzktTokenBalance[] | { items?: TzktTokenBalance[]; data?: TzktTokenBalance[] }>(
+    `/v1/tokens/balances`,
+    { account: address, limit },
+  )
+  let list: TzktTokenBalance[] = []
+  if (Array.isArray(raw)) {
+    list = raw
+  } else if (raw && typeof raw === 'object') {
+    const o = raw as Record<string, unknown>
+    if (Array.isArray(o.items)) list = o.items as TzktTokenBalance[]
+    else if (Array.isArray(o.data)) list = o.data as TzktTokenBalance[]
+  }
   return list.map(b => {
     const token = mapTzktTokenToObjkt(b.token, b.token.contract.address)
     return { ...token, quantity: Number(b.balance ?? 0) }

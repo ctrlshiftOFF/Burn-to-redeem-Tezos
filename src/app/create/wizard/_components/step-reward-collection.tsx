@@ -28,7 +28,14 @@ export function StepRewardCollection({
       {isLoading && <SectionLoader text="Loading your collections from objkt.com..." />}
 
       {!isLoading && collections.length === 0 && isConnected && (
-        <p className="text-xs text-[#2d7a2d] py-2">No collections where you own tokens found.</p>
+        <div className="text-sm text-[#2d7a2d] py-3 space-y-1">
+          <p>No collections where you own tokens.</p>
+          <p>Connect the wallet that holds the reward tokens. On Shadownet, deploy a test FA2 with <code className="bg-black/30 px-1 rounded">npm run deploy:fa2</code> and use that wallet.</p>
+        </div>
+      )}
+
+      {!isConnected && (
+        <p className="text-sm text-[#3d9b3d] py-2">Connect your wallet above to load collections.</p>
       )}
 
       <div className="grid gap-2 max-h-[50vh] overflow-y-auto pr-1">

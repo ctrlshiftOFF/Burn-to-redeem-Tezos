@@ -12,6 +12,8 @@
     "contracts:compile": "cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy.py",
     "contracts:compile:win": "cd contracts && set SMARTPY_OUTPUT_DIR=./output && python deploy.py",
     "deploy:factory": "node scripts/deploy-factory.js",
+    "deploy:fa2": "node scripts/deploy-fa2-shadownet.js",
+    "mint:fa2": "node scripts/mint-one-token-shadownet.js",
     "contracts:compile:fa2": "cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy_fa2.py",
     "test:factory": "node scripts/test-factory-shadownet.js"
   },

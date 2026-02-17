@@ -10,6 +10,8 @@ interface StepRewardTokenProps {
   rewardDeposit: number;
   redeemTokens: ObjktToken[];
   isLoadingRedeemTokens: boolean;
+  /** Token IDs that cannot be selected as reward (e.g. already used for burn when same contract). */
+  disabledTokenIds?: string[];
   onSelectRedeemToken: (token: ObjktToken) => void;
   onSetRedeemAmount: (amount: number) => void;
   onSetRewardDeposit: (deposit: number) => void;
@@ -23,11 +25,13 @@ export function StepRewardToken({
   rewardDeposit,
   redeemTokens,
   isLoadingRedeemTokens,
+  disabledTokenIds = [],
   onSelectRedeemToken,
   onSetRedeemAmount,
   onSetRewardDeposit,
   getUserQuantity,
 }: StepRewardTokenProps) {
+  const isDisabled = (tokenId: string) => disabledTokenIds.includes(String(tokenId));
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-2xl font-semibold">Select Reward Token</h2>
@@ -50,6 +54,8 @@ export function StepRewardToken({
                   isSelected={redeemTokenId === token.tokenId}
                   onSelect={() => onSelectRedeemToken(token)}
                   userQuantity={getUserQuantity(redeemContract, token.tokenId)}
+                  disabled={isDisabled(token.tokenId)}
+                  disabledReason={isDisabled(token.tokenId) ? 'Burn token' : undefined}
                 />
               ))}
             </div>
