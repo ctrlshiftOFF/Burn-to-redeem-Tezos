@@ -25,220 +25,6 @@ export interface CampaignProps {
   onRefresh?: () => void
 }
 
-// Animation styles to add to Tailwind
-const animationStyles = `
-  @keyframes fadeIn {
-    0% { opacity: 0; }
-    100% { opacity: 1; }
-  }
-  .animate-fadeIn {
-    animation: fadeIn 0.5s ease-in-out;
-  }
-  
-  @keyframes typing {
-    from { width: 0 }
-    to { width: 100% }
-  }
-  
-  .typewriter-text {
-    display: inline-block;
-    overflow: hidden;
-    white-space: nowrap;
-    border-right: 0.15em solid #65ff63;
-    width: 0;
-    animation: typing 1.5s steps(40, end) forwards;
-  }
-  
-  .typewriter-text-slow {
-    animation: typing 2.5s steps(40, end) forwards;
-  }
-  
-  .typewriter-text-fast {
-    animation: typing 0.8s steps(30, end) forwards;
-  }
-  
-  .typewriter-container {
-    display: inline-block;
-    max-width: 100%;
-  }
-  
-  @keyframes blinkCursor {
-    from, to { border-color: transparent }
-    50% { border-color: #65ff63 }
-  }
-  
-  .typewriter-cursor {
-    display: inline-block;
-    width: 0.5em;
-    height: 1em;
-    background-color: #65ff63;
-    margin-left: 2px;
-    animation: blinkCursor 0.75s step-end infinite;
-  }
-  
-  @keyframes floatParticle {
-    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
-    100% { transform: translateY(-20px) rotate(45deg); opacity: 0; }
-  }
-  
-  .fire-particle {
-    position: absolute;
-    width: 8px;
-    height: 8px;
-    background: orange;
-    border-radius: 50%;
-    animation: floatParticle 1s ease-out forwards;
-  }
-
-  /* Novos efeitos de glitch sem tremor */
-  @keyframes glitchEffect {
-    0% { filter: contrast(1.2) hue-rotate(0deg); }
-    10% { filter: contrast(1.1) hue-rotate(1deg); }
-    20% { filter: contrast(1) hue-rotate(0deg); }
-    30% { filter: contrast(1.1) hue-rotate(-1deg); }
-    40% { filter: contrast(1.2) hue-rotate(0deg); }
-    50% { filter: contrast(1.3) hue-rotate(2deg); }
-    60% { filter: contrast(1.2) hue-rotate(0deg); }
-    70% { filter: contrast(1.1) hue-rotate(-2deg); }
-    80% { filter: contrast(1) hue-rotate(0deg); }
-    90% { filter: contrast(1.2) hue-rotate(1deg); }
-    100% { filter: contrast(1.2) hue-rotate(0deg); }
-  }
-
-  @keyframes glitchScreen {
-    0% { opacity: 1; }
-    7% { opacity: 0.75; }
-    10% { opacity: 1; }
-    27% { opacity: 1; }
-    30% { opacity: 0.25; }
-    35% { opacity: 1; }
-    52% { opacity: 1; }
-    55% { opacity: 0.35; }
-    60% { opacity: 1; }
-    85% { opacity: 1; }
-    90% { opacity: 0.5; }
-    100% { opacity: 1; }
-  }
-
-  @keyframes flickerLines {
-    0%, 100% { opacity: 0; }
-    50% { opacity: 0.3; }
-  }
-
-  @keyframes blinkDistortion {
-    0%, 100% { opacity: 0; }
-    5%, 10% { opacity: 0.4; left: -10px; }
-    15%, 20% { opacity: 0.3; left: 10px; }
-    25% { opacity: 0; }
-    30%, 70% { opacity: 0; }
-    75%, 80% { opacity: 0.5; top: 5px; }
-    85%, 90% { opacity: 0.3; top: -5px; }
-    95% { opacity: 0; }
-  }
-
-  @keyframes scanlineAnimation {
-    0% { transform: translateY(-100%); }
-    100% { transform: translateY(100%); }
-  }
-
-  @keyframes rgbSplit {
-    0%, 100% {
-      text-shadow: -1px 0 0 rgba(255,0,0,0.7), 0 0 0 rgba(0,255,0,0.7), 1px 0 0 rgba(0,0,255,0.7);
-    }
-    25% {
-      text-shadow: -3px 0 0 rgba(255,0,0,0.7), 0 0 0 rgba(0,255,0,0.7), 3px 0 0 rgba(0,0,255,0.7);
-    }
-    50% {
-      text-shadow: -1px 0 0 rgba(255,0,0,0.7), 0 0 0 rgba(0,255,0,0.7), 1px 0 0 rgba(0,0,255,0.7);
-    }
-    75% {
-      text-shadow: -2px 0 0 rgba(255,0,0,0.7), 0 0 0 rgba(0,255,0,0.7), 2px 0 0 rgba(0,0,255,0.7);
-    }
-  }
-
-  @keyframes fragmentOut {
-    0% { opacity: 1; transform: scale(1); filter: blur(0); }
-    40% { opacity: 1; transform: scale(1.05); filter: blur(1px); }
-    70% { opacity: 0.7; transform: scale(1.1); filter: blur(3px); }
-    100% { opacity: 0; transform: scale(1.3); filter: blur(8px); }
-  }
-
-  @keyframes particleFly {
-    0% { opacity: 1; transform: translate(0, 0) scale(1); }
-    100% { opacity: 0; transform: translate(var(--px, 0), var(--py, 0)) scale(0); }
-  }
-
-  .animate-fragment-out {
-    animation: fragmentOut 2s ease-out forwards;
-  }
-
-  /* Classes to apply the effects */
-  .animate-glitch {
-    position: relative;
-    animation: glitchEffect 0.5s linear;
-  }
-
-  .animate-glitch-severe {
-    position: relative;
-    animation: glitchEffect 0.3s linear infinite;
-    filter: contrast(1.2) hue-rotate(2deg);
-  }
-
-  .animate-screen-glitch {
-    animation: glitchScreen 1.5s linear;
-    position: relative;
-  }
-
-  .animate-screen-glitch::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(transparent 0%, rgba(101, 255, 99, 0.2) 2%, transparent 3%);
-    animation: flickerLines 0.3s linear infinite;
-    pointer-events: none;
-  }
-
-  .animate-rgb-split {
-    animation: rgbSplit 0.5s ease-in-out infinite;
-  }
-
-  .glitch-effect-container {
-    position: relative;
-  }
-
-  .glitch-effect-container::before,
-  .glitch-effect-container::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    z-index: 10;
-    pointer-events: none;
-  }
-
-  .glitch-effect-container::before {
-    background: rgba(255, 0, 0, 0.1);
-    animation: blinkDistortion 3s linear infinite;
-  }
-
-  .scanline-effect {
-    position: absolute;
-    left: 0;
-    width: 100%;
-    height: 20%;
-    background: linear-gradient(transparent 20%, rgba(101, 255, 99, 0.15) 21%, transparent 22%);
-    animation: scanlineAnimation 3s linear infinite;
-    pointer-events: none;
-    z-index: 5;
-  }
-`;
-
 // TypewriterText component that implements letter-by-letter typewriter effect
 type TypewriterTextProps = {
   text: string;
@@ -356,6 +142,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
   const [displayFlicker, setDisplayFlicker] = useState(false);
   const [displayShake, setDisplayShake] = useState(false);
   const [displayOffset, setDisplayOffset] = useState(false);
+  const [overlayCrescendo, setOverlayCrescendo] = useState(false);
   
   // Example NFTs for demo
   const exampleNFTs: NFTToken[] = [
@@ -572,10 +359,10 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
               addToDisplay("OK");
               
               setTimeout(() => {
-                addToDisplay("CARREGANDO MÓDULOS...");
+                addToDisplay("CARREGANDO MÃƒâ€œDULOS...");
                 
                 setTimeout(() => {
-                  addToDisplay("MÓDULO DE CONTROLE: OK");
+                  addToDisplay("MÃƒâ€œDULO DE CONTROLE: OK");
                   
                   setTimeout(() => {
                     setControlDisplayBooted(true);
@@ -591,17 +378,17 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
             
                         // Auto integration to connect wallet
                         if (!isConnected) {
-                          addToDisplay("INICIALIZANDO CONEXÃO...");
+                          addToDisplay("INICIALIZANDO CONEXÃƒÆ’O...");
                           
                           setTimeout(() => {
                             addToDisplay("DETECTANDO CARTEIRAS...");
                             
                             setTimeout(() => {
-                              addToDisplay("SOLICITANDO AUTORIZAÇÃO...");
+                              addToDisplay("SOLICITANDO AUTORIZAÃƒâ€¡ÃƒÆ’O...");
                               
                               // Warning that the burn process is irreversible
                               setTimeout(() => {
-                                addToDisplay("AVISO: PROCESSO DE QUEIMA IRREVERSÍVEL");
+                                addToDisplay("AVISO: PROCESSO DE QUEIMA IRREVERSÃƒÂVEL");
                                 
                                 setTimeout(() => {
                                   // Tentar conectar wallet
@@ -610,7 +397,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                                       // Success will be handled by useEffect that watches isConnected
                                     })
                                     .catch((err) => {
-                                      addToDisplay("FALHA NA CONEXÃO COM WALLET");
+                                      addToDisplay("FALHA NA CONEXÃƒÆ’O COM WALLET");
                                     });
                                 }, 1500);
                               }, 1000);
@@ -618,7 +405,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                           }, 1000);
                         } else {
                           // Already connected
-                          addToDisplay("WALLET JÁ CONECTADA");
+                          addToDisplay("WALLET JÃƒÂ CONECTADA");
                           
                           setTimeout(() => {
                             addToDisplay("SISTEMA OPERACIONAL");
@@ -671,7 +458,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
   // Start burn process (real campaign, mock simulation, or legacy contract)
   const startProcess = async () => {
     if (!systemPowered || !selectedBurnToken) {
-      addToDisplay("ERRO: SISTEMA NÃO ESTÁ PRONTO");
+      addToDisplay("ERRO: SISTEMA NÃƒÆ’O ESTÃƒÂ PRONTO");
       return;
     }
     const isSimulation = !isCampaignMode && !!simulationScheme;
@@ -689,59 +476,67 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
     setDisplayShake(true);
     setDisplayOffset(true);
     
-    if (isSimulation) addToDisplay("[SIMULAÇÃO] INICIANDO PROCESSO DE QUEIMA...");
+    if (isSimulation) addToDisplay("[SIMULAÃƒâ€¡ÃƒÆ’O] INICIANDO PROCESSO DE QUEIMA...");
     else addToDisplay("INICIANDO PROCESSO DE QUEIMA...");
     
     setTimeout(() => {
       addToDisplay(`TOKEN: #${selectedBurnToken.id}`);
       
       setTimeout(() => {
-        addToDisplay("PREPARANDO TRANSAÇÃO...");
+        addToDisplay("PREPARANDO TRANSAÃƒâ€¡ÃƒÆ’O...");
         
         try {
           setTimeout(() => {
             if (isSimulation) {
-              addToDisplay("SIMULAÇÃO: TRANSAÇÃO MOCK");
+              addToDisplay("SIMULAÃƒâ€¡ÃƒÆ’O: TRANSAÃƒâ€¡ÃƒÆ’O MOCK");
             } else {
               addToDisplay("SOLICITANDO ASSINATURA NA CARTEIRA...");
               addToDisplay("CONFIRME NA WALLET PARA QUEIMAR");
             }
             
             setTimeout(() => {
-              if (!isSimulation) addToDisplay("AGUARDANDO CONFIRMAÇÃO NA WALLET");
+              if (!isSimulation) addToDisplay("AGUARDANDO CONFIRMAÃƒâ€¡ÃƒÆ’O NA WALLET");
               
               setTimeout(async () => {
                 try {
                   if (isCampaignMode && campaign?.onBurn) {
                     await campaign.onBurn(selectedBurnToken.id);
                   } else if (!isSimulation) {
-                    addToDisplay("ERRO: MODO NÃO SUPORTADO");
+                    addToDisplay("ERRO: MODO NÃƒÆ’O SUPORTADO");
                     throw new Error("No burn handler available");
                   }
                   
                   addToDisplay("ASSINATURA CONFIRMADA!");
                   
                   setTimeout(() => {
-                    addToDisplay("TRANSMITINDO TRANSAÇÃO...");
+                    addToDisplay("TRANSMITINDO TRANSAÃƒâ€¡ÃƒÆ’O...");
                     
                     setTimeout(() => {
-                      addToDisplay("AGUARDANDO CONFIRMAÇÃO...");
+                      addToDisplay("AGUARDANDO CONFIRMAÃƒâ€¡ÃƒÆ’O...");
                       
                       // Simulate even more intense glitch at critical moment
                       setDisplayGlitch(true);
                       
                       // Simulate blockchain confirmation time
                       setTimeout(() => {
-                        addToDisplay("TRANSAÇÃO CONFIRMADA!");
+                        addToDisplay("TRANSAÃƒâ€¡ÃƒÆ’O CONFIRMADA!");
                         setDisplayGlitch(false);
                         
                         setTimeout(() => {
-                          addToDisplay("QUEIMA CONCLUÍDA!");
+                          addToDisplay("QUEIMA CONCLUÃƒÂDA!");
                           // Item no painel central desfragmenta e some
                           setBurnedDisplayPhase('fragmenting');
+                          setOverlayCrescendo(true);
                           
                           // Start reducing glitch effects
                           setDisplayShake(false);
+                          
+                          // Ao fim do crescendo (2.5s): snap para normal
+                          setTimeout(() => {
+                            setOverlayCrescendo(false);
+                            setSevereGlitchMode(false);
+                            setDisplayFlicker(false);
+                          }, 2500);
                           
                           setTimeout(() => {
                             setBurnedDisplayPhase('gone');
@@ -774,11 +569,11 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                   addToDisplay("ERRO: FALHA NO PROCESSO");
                   
                   setTimeout(() => {
-                    addToDisplay("TRANSAÇÃO CANCELADA");
+                    addToDisplay("TRANSAÃƒâ€¡ÃƒÆ’O CANCELADA");
                     
                     setTimeout(() => {
                       addToDisplay("AGUARDANDO COMANDO");
-                      // Turn off all glitch effects
+                      setOverlayCrescendo(false);
                       setSevereGlitchMode(false);
                       setDisplayFlicker(false);
                       setDisplayShake(false);
@@ -793,8 +588,8 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
           }, 1000);
         } catch (err) {
           console.error("Preparation error:", err);
-          addToDisplay("ERRO: FALHA NA PREPARAÇÃO");
-          // Turn off all glitch effects
+          addToDisplay("ERRO: FALHA NA PREPARAÃƒâ€¡ÃƒÆ’O");
+          setOverlayCrescendo(false);
           setSevereGlitchMode(false);
           setDisplayFlicker(false);
           setDisplayShake(false);
@@ -850,15 +645,15 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
         setRedeemStatus('');
       }
     } else if (isSimulation) {
-      addToDisplay("[SIMULAÇÃO] RESGATANDO RECOMPENSA...");
+      addToDisplay("[SIMULAÃƒâ€¡ÃƒÆ’O] RESGATANDO RECOMPENSA...");
       addToDisplay(`TOKEN #${rewardToken.id}: ${rewardToken.name}`);
       setTimeout(() => {
-        addToDisplay("RESGATE CONCLUÍDO (MOCK)");
+        addToDisplay("RESGATE CONCLUÃƒÂDO (MOCK)");
         setRedeemStatus('');
         shutdownAfterRedeem();
       }, 1500);
     } else {
-      addToDisplay("ERRO: MODO NÃO SUPORTADO");
+      addToDisplay("ERRO: MODO NÃƒÆ’O SUPORTADO");
       setRedeemStatus('');
     }
   };
@@ -868,9 +663,9 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
     if (!systemPowered) return;
     
     if (isConnecting) {
-      addToDisplay("SOLICITANDO CONEXÃO...");
+      addToDisplay("SOLICITANDO CONEXÃƒÆ’O...");
     } else if (isConnected && userAddress) {
-      addToDisplay("CONEXÃO ESTABELECIDA");
+      addToDisplay("CONEXÃƒÆ’O ESTABELECIDA");
       
       setTimeout(() => {
         const addressShort = userAddress.substring(0, 6) + "..." + userAddress.substring(userAddress.length - 4);
@@ -881,15 +676,15 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
           
           setTimeout(() => {
             if (effectiveBurnTokens.length > 0) {
-              addToDisplay(`${effectiveBurnTokens.length} TOKENS DISPONÍVEIS`);
+              addToDisplay(`${effectiveBurnTokens.length} TOKENS DISPONÃƒÂVEIS`);
             } else {
-              addToDisplay("NENHUM TOKEN DISPONÍVEL");
+              addToDisplay("NENHUM TOKEN DISPONÃƒÂVEL");
             }
             
             if (isCampaignMode && campaign) {
               addToDisplay(`CAMPANHA #${campaign.campaignId}`);
               if (campaign.redeemCredits > 0) {
-                addToDisplay(`CRÉDITOS DE RESGATE: ${campaign.redeemCredits}`);
+                addToDisplay(`CRÃƒâ€°DITOS DE RESGATE: ${campaign.redeemCredits}`);
               }
             }
             
@@ -947,14 +742,9 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
   }, [systemPowered]);
 
   // Banner and scheme name: real campaign, simulation or placeholder
-  const schemeImageUri = simulationScheme?.metadata?.schemeImageUrl ?? (isCampaignMode ? null : 'https://placekitten.com/600/200');
-  const schemeName = simulationScheme?.metadata?.name ?? (isCampaignMode ? `Campaign #${campaign?.campaignId}` : 'Burn-to-Redeem Scheme');
-  const schemeDescription = simulationScheme?.metadata?.description ?? '';
 
   return (
     <div className="h-screen w-full bg-[#03622c] relative overflow-hidden flex flex-col">
-      {/* CSS styles for animations */}
-      <style>{animationStyles}</style>
       {/* Background: imagem preenche todo o viewport */}
       <div className="absolute inset-0 z-0">
         <div className="absolute inset-0 bg-[#03622c] opacity-80 z-0" aria-hidden />
@@ -966,7 +756,230 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
           }}
           aria-hidden
         />
+        {/* Overlay preto com gradiente radial. Flicker irregular durante Burn; crescendo/explosão ao final. */}
+        <div
+          className={`absolute inset-0 z-20 pointer-events-none ${overlayCrescendo ? 'animate-overlay-crescendo' : severeGlitchMode ? 'animate-overlay-flicker' : ''}`}
+          aria-hidden
+          style={
+            overlayCrescendo || severeGlitchMode
+              ? undefined
+              : {
+                  background: 'radial-gradient(ellipse 80% 60% at 50% 90%, transparent 0%, rgba(0,0,0,0.4) 60%, rgba(0,0,0,0.7) 100%)',
+                }
+          }
+        />
+        {/* Blackout do background: luz do fundo desliga por completo às vezes durante Burn */}
+        {severeGlitchMode && !overlayCrescendo && (
+          <div
+            className="absolute inset-0 z-30 pointer-events-none bg-black animate-overlay-blackout"
+            aria-hidden
+          />
+        )}
       </div>
+      {/* Cables - FORA do container, viewport inteira, atrás de tudo */}
+      <svg
+        className="absolute inset-0 w-full h-full pointer-events-none overflow-visible"
+        style={{ zIndex: 5 }}
+        viewBox="-3000 0 8000 1000"
+        preserveAspectRatio="none"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs>
+          {systemPowered ? (
+            <>
+              {/* Fluxo de energia: ligado. Durante Burn: velocidade 2x (dur 1.5s/3s) */}
+              <linearGradient id="cableGradGreen" x1="-3500" y1="0" x2="6500" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#001a00" />
+                <stop offset="0.5%" stopColor="#00ff00">
+                  <animate attributeName="offset" values="0.005;0.5" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="2.5%" stopColor="#001a00">
+                  <animate attributeName="offset" values="0.025;0.52" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="3.5%" stopColor="#00ff00">
+                  <animate attributeName="offset" values="0.005;0.5" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.3s" : "0.75s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="4.5%" stopColor="#001a00">
+                  <animate attributeName="offset" values="0.025;0.52" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.3s" : "0.75s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="50%" stopColor="#001a00" />
+                <stop offset="93%" stopColor="#001a00">
+                  <animate attributeName="offset" values="0.96;0.48" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.3s" : "0.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="94%" stopColor="#00ff00">
+                  <animate attributeName="offset" values="1;0.5" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.3s" : "0.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="95%" stopColor="#00aa00">
+                  <animate attributeName="offset" values="1;0.49" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.3s" : "0.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="96%" stopColor="#001a00">
+                  <animate attributeName="offset" values="0.96;0.48" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="98%" stopColor="#00ff00">
+                  <animate attributeName="offset" values="1;0.5" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="99%" stopColor="#00aa00">
+                  <animate attributeName="offset" values="1;0.49" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="100%" stopColor="#001a00" />
+              </linearGradient>
+              <linearGradient id="cableGradDarkGreen" x1="-3500" y1="0" x2="6500" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#001a08" />
+                <stop offset="0.5%" stopColor="#016815">
+                  <animate attributeName="offset" values="0.008;0.5" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="2.5%" stopColor="#001a08">
+                  <animate attributeName="offset" values="0.028;0.52" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="3.5%" stopColor="#016815">
+                  <animate attributeName="offset" values="0.008;0.5" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="4.5%" stopColor="#001a08">
+                  <animate attributeName="offset" values="0.028;0.52" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="50%" stopColor="#001a08" />
+                <stop offset="93%" stopColor="#001a08">
+                  <animate attributeName="offset" values="0.96;0.48" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="94%" stopColor="#028a1a">
+                  <animate attributeName="offset" values="1;0.5" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="95%" stopColor="#016815">
+                  <animate attributeName="offset" values="1;0.49" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="96%" stopColor="#001a08">
+                  <animate attributeName="offset" values="0.96;0.48" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="98%" stopColor="#028a1a">
+                  <animate attributeName="offset" values="1;0.5" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="99%" stopColor="#016815">
+                  <animate attributeName="offset" values="1;0.49" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="100%" stopColor="#001a08" />
+              </linearGradient>
+              <linearGradient id="cableGradDark" x1="-3500" y1="0" x2="6500" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#000" />
+                <stop offset="0.5%" stopColor="#222">
+                  <animate attributeName="offset" values="0.01;0.5" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="2.5%" stopColor="#000">
+                  <animate attributeName="offset" values="0.03;0.52" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="3.5%" stopColor="#222">
+                  <animate attributeName="offset" values="0.01;0.5" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="4.5%" stopColor="#000">
+                  <animate attributeName="offset" values="0.03;0.52" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="50%" stopColor="#000" />
+                <stop offset="93%" stopColor="#000">
+                  <animate attributeName="offset" values="0.96;0.48" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="94%" stopColor="#333">
+                  <animate attributeName="offset" values="1;0.5" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="95%" stopColor="#111">
+                  <animate attributeName="offset" values="1;0.49" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="96%" stopColor="#000">
+                  <animate attributeName="offset" values="0.96;0.48" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="98%" stopColor="#333">
+                  <animate attributeName="offset" values="1;0.5" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="99%" stopColor="#111">
+                  <animate attributeName="offset" values="1;0.49" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                </stop>
+                <stop offset="100%" stopColor="#000" />
+              </linearGradient>
+            </>
+          ) : (
+            <>
+              {/* Desligado — cabos estáticos, sem fluxo */}
+              <linearGradient id="cableGradGreen" x1="-3500" y1="0" x2="6500" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#001a00" />
+                <stop offset="100%" stopColor="#001a00" />
+              </linearGradient>
+              <linearGradient id="cableGradDarkGreen" x1="-3500" y1="0" x2="6500" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#001a08" />
+                <stop offset="100%" stopColor="#001a08" />
+              </linearGradient>
+              <linearGradient id="cableGradDark" x1="-3500" y1="0" x2="6500" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#000" />
+                <stop offset="100%" stopColor="#000" />
+              </linearGradient>
+            </>
+          )}
+          <filter id="cableGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="4" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <filter id="cableGlowBurn" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="8" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        {/* Cable 2 - glow (variação de tamanho) quando Burn */}
+        {severeGlitchMode && systemPowered && (
+          <>
+            <path
+              d="M -3200,350 C -2700,400 -2200,280 -1700,340 S -700,260 -200,320 S 1300,380 1800,300 S 2800,360 3300,280 S 4300,340 4800,300 S 5800,350 6200,320"
+              stroke="url(#cableGradGreen)" strokeWidth="42" strokeLinecap="round" opacity="0.5" filter="url(#cableGlowBurn)"
+            />
+            <path
+              d="M -3400,530 C -2000,470 -2400,590 -1900,520 S -900,450 -400,530 S 1100,610 1600,540 S 2600,470 3100,550 S 4100,630 4600,560 S 5600,490 6100,530"
+              stroke="url(#cableGradDarkGreen)" strokeWidth="95" strokeLinecap="round" opacity="0.45" filter="url(#cableGlowBurn)"
+            />
+            <path
+              d="M -3300,700 C -2800,640 -2300,760 -1800,690 S -800,620 -300,700 S 1200,780 1700,710 S 2700,640 3200,720 S 4200,800 4700,730 S 5700,660 6200,700"
+              stroke="url(#cableGradGreen)" strokeWidth="72" strokeLinecap="round" opacity="0.5" filter="url(#cableGlowBurn)"
+            />
+          </>
+        )}
+        {/* Cable 2 - S suaves */}
+        <path
+          d="M -3200,350 C -2700,400 -2200,280 -1700,340 S -700,260 -200,320 S 1300,380 1800,300 S 2800,360 3300,280 S 4300,340 4800,300 S 5800,350 6200,320"
+          stroke="url(#cableGradDark)" strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" opacity={systemPowered ? 1 : 0.5}
+          filter={severeGlitchMode ? "url(#cableGlowBurn)" : undefined}
+        />
+        <path
+          d="M -3200,350 C -2700,400 -2200,280 -1700,340 S -700,260 -200,320 S 1300,380 1800,300 S 2800,360 3300,280 S 4300,340 4800,300 S 5800,350 6200,320"
+          stroke="url(#cableGradGreen)" strokeWidth="21" strokeLinecap="round" opacity={systemPowered ? 1 : 0.5}
+          filter={severeGlitchMode ? "url(#cableGlowBurn)" : undefined}
+        />
+        {/* Cable 3 - curvas fluidas */}
+        <path
+          d="M -3400,530 C -2000,470 -2400,590 -1900,520 S -900,450 -400,530 S 1100,610 1600,540 S 2600,470 3100,550 S 4100,630 4600,560 S 5600,490 6100,530"
+          stroke="url(#cableGradDark)" strokeWidth="60" strokeLinecap="round" strokeLinejoin="round" opacity={systemPowered ? 1 : 0.5}
+          filter={severeGlitchMode ? "url(#cableGlowBurn)" : undefined}
+        />
+        <path
+          d="M -3400,530 C -2000,470 -2400,590 -1900,520 S -900,450 -400,530 S 1100,610 1600,540 S 2600,470 3100,550 S 4100,630 4600,560 S 5600,490 6100,530"
+          stroke="url(#cableGradDarkGreen)" strokeWidth="58" strokeLinecap="round" opacity={systemPowered ? 1 : 0.5}
+          filter={severeGlitchMode ? "url(#cableGlowBurn)" : undefined}
+        />
+        {/* Cable 4 - ondulações suaves */}
+        <path
+          d="M -3300,700 C -2800,640 -2300,760 -1800,690 S -800,620 -300,700 S 1200,780 1700,710 S 2700,640 3200,720 S 4200,800 4700,730 S 5700,660 6200,700"
+          stroke="url(#cableGradDark)" strokeWidth="40" strokeLinecap="round" strokeLinejoin="round" opacity={systemPowered ? 1 : 0.5}
+          filter={severeGlitchMode ? "url(#cableGlowBurn)" : undefined}
+        />
+        <path
+          d="M -3300,700 C -2800,640 -2300,760 -1800,690 S -800,620 -300,700 S 1200,780 1700,710 S 2700,640 3200,720 S 4200,800 4700,730 S 5700,660 6200,700"
+          stroke="url(#cableGradGreen)" strokeWidth="41" strokeLinecap="round" opacity={systemPowered ? 1 : 0.5}
+          filter={severeGlitchMode ? "url(#cableGlowBurn)" : undefined}
+        />
+  
+      
+      </svg>
       {/* Container principal: tudo cabe no viewport, sem scroll */}
       <div className="relative z-20 flex flex-col flex-1 min-h-0 w-full max-w-7xl mx-auto px-3 py-2 sm:p-4 md:p-6 gap-2 sm:gap-4 overflow-hidden">
         {/* Create button + simulation/campaign mode */}
@@ -998,13 +1011,13 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
           </div>
           {isCampaignMode && campaign && (
             <span className="text-sm text-cyan-400 font-mono px-3 py-1 rounded border border-cyan-500/50 bg-cyan-950/30">
-              Campaign #{campaign.campaignId} — on-chain
+              Campaign #{campaign.campaignId} Ã¢â‚¬â€ on-chain
             </span>
           )}
           {!isCampaignMode && simulationScheme && (
             <>
               <span className="text-sm text-amber-400 font-mono px-3 py-1 rounded border border-amber-500/50 bg-amber-950/30">
-                Simulation mode — real token data, mock process
+                Simulation mode Ã¢â‚¬â€ real token data, mock process
               </span>
               <Link
                 href="/create"
@@ -1016,51 +1029,10 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
             </>
           )}
         </div>
-        {/* Scheme banner at top (limited height to fit viewport) */}
-        {schemeImageUri && (
-          <div className="flex-shrink-0 flex flex-col items-center max-h-[18vh] min-h-0">
-            <div className="relative w-full max-w-[600px] h-[12vh] min-h-[80px] rounded-md border border-green-500 overflow-hidden">
-              {schemeImageUri.startsWith('data:') ? (
-                <img
-                  src={schemeImageUri}
-                  alt={schemeName}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <Image
-                  src={schemeImageUri}
-                  alt={schemeName}
-                  fill
-                  sizes="(max-width: 600px) 100vw, 600px"
-                  className="object-cover"
-                  unoptimized
-                />
-              )}
-            </div>
-            <p className="text-xs sm:text-sm text-[#65ff63] mt-0.5 font-semibold truncate max-w-full">{schemeName}</p>
-            {schemeDescription && <p className="text-[10px] sm:text-xs text-[#3d9b3d] line-clamp-2 max-w-xl">{schemeDescription}</p>}
-          </div>
-        )}
-        {isCampaignMode && campaign && (
-          <div className="flex-shrink-0 p-2 sm:p-3 rounded-lg bg-[#0a290a] border border-[#14532d] text-[10px] sm:text-xs text-[#3d9b3d] space-y-0.5 max-w-2xl">
-            <p><strong>Time window:</strong> {campaign.campaignData.start_time ?? '—'} to {campaign.campaignData.end_time ?? '—'}</p>
-            <p><strong>Total max:</strong> {campaign.campaignData.total_max === 0 ? 'Unlimited' : campaign.campaignData.total_max} redeems in total ({campaign.campaignData.total_redeems} done).</p>
-            <p><strong>Max per address:</strong> {campaign.campaignData.per_address_max === 0 ? 'Unlimited' : campaign.campaignData.per_address_max} redeem(s) per wallet.</p>
-            <p><strong>Reward balance:</strong> {campaign.campaignData.reward_balance} tokens left · <strong>Credits:</strong> {campaign.redeemCredits}</p>
-            {campaign.campaignData.ended_at && <p className="text-amber-400"><strong>Campanha encerrada:</strong> {campaign.campaignData.ended_at}</p>}
-          </div>
-        )}
-        {!isCampaignMode && simulationScheme && (
-          <div className="flex-shrink-0 p-2 sm:p-3 rounded-lg bg-[#0a290a] border border-[#14532d] text-[10px] sm:text-xs text-[#3d9b3d] space-y-0.5 max-w-2xl">
-            <p><strong>Time window:</strong> {simulationScheme.startTime || '—'} to {simulationScheme.endTime || '—'}</p>
-            <p><strong>Total max:</strong> {simulationScheme.totalMax === 0 ? 'Unlimited' : simulationScheme.totalMax} redeems in total.</p>
-            <p><strong>Max per address:</strong> {simulationScheme.perAddressMax === 0 ? 'Unlimited' : simulationScheme.perAddressMax} redeem(s) per wallet.</p>
-          </div>
-        )}
         {/* Three panels: take remaining space and shrink to fit */}
-        <div className="flex-1 min-h-0 flex flex-row items-stretch justify-center w-full gap-2 sm:gap-4 md:gap-8">
+        <div className="flex-1 min-h-0 flex flex-row items-center justify-center w-full gap-2 sm:gap-4 md:gap-6 py-[3vh] sm:py-[4vh]">
           {/* Left control panel: display and buttons */}
-          <div className="w-1/3 min-w-0 min-h-[200px] bg-zinc-800 rounded-lg border-2 border-zinc-600 p-2 sm:p-4 md:p-6 relative transform skew-x-2 shadow-xl flex flex-col">
+          <div className="h-[90%] aspect-[16/16] min-w-0 bg-zinc-800 rounded-lg border-2 border-zinc-600 p-2 sm:p-3 relative z-10 transform skew-x-2 shadow-xl flex flex-col">
             <div className="absolute top-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             <div className="absolute top-3 right-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             <div className="absolute bottom-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
@@ -1109,7 +1081,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                 </>
               )}
               
-              {/* Borda do display - SEMPRE VISÍVEL */}
+              {/* Borda do display - SEMPRE VISÃƒÂVEL */}
               <div className="border-b-2 border-zinc-800 py-1 px-2 bg-[#0c3d0c] bg-opacity-90 relative z-10 flex-shrink-0">
                 <div className="text-xs text-[#6bd865] flex justify-between items-center">
                   <span className={`font-bold tracking-widest ${!systemPowered ? 'opacity-0' : ''} ${severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''}`}>
@@ -1131,7 +1103,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
               {/* Display content with vertical scroll */}
               <div 
                 ref={displayRef}
-                className={`flex-1 p-4 px-6 text-xs overflow-y-auto relative z-10 ${
+                className={`flex-1 p-2 px-3 text-[10px] sm:text-xs overflow-y-auto relative z-10 ${
                   systemPowered && controlDisplayBooted ? 'text-[#65ff63] bg-[#126d12]' : 'text-[#0a290a] bg-[#0a290a]'
                 } ${displayGlitch ? 'animate-textDistortion' : ''} ${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''}`}
                 style={{ 
@@ -1156,7 +1128,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                   </>
                 )}
                 
-                {/* Text content — typewriter effect version */}
+                {/* Text content Ã¢â‚¬â€ typewriter effect version */}
                 <div className={`w-full flex-1 overflow-y-auto ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}>
                   {displayLog.map((logItem, index) => (
                     <div 
@@ -1198,11 +1170,11 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
               )}
             </div>
             
-            {/* Power button (green) — only one in first panel; Burn is in centre panel */}
+            {/* Power button (green) Ã¢â‚¬â€ only one in first panel; Burn is in centre panel */}
             <div className="flex justify-center w-full mt-auto">
               {/* On/off button (green) */}
-              <div className="relative w-20 h-20 rounded-full flex items-center justify-center">
-                {/* Metal button base — now outside motion */}
+              <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center">
+                {/* Metal button base Ã¢â‚¬â€ now outside motion */}
                 <div className="absolute inset-0 rounded-full bg-gradient-to-b from-zinc-400 to-zinc-700 z-10"></div>
                 
                 <motion.button
@@ -1250,7 +1222,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
           </div>
           
           {/* Painel central: BURN NFT */}
-          <div className="w-1/3 min-w-0 min-h-[200px] bg-zinc-800 rounded-lg border-2 border-zinc-600 p-2 sm:p-4 md:p-6 relative transform skew-x-2 shadow-xl flex flex-col">
+          <div className="h-[90%] aspect-[16/16] min-w-0 bg-zinc-800 rounded-lg border-2 border-zinc-600 p-2 sm:p-3 relative z-10 transform skew-x-2 shadow-xl flex flex-col">
             <div className="absolute top-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             <div className="absolute top-3 right-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             <div className="absolute bottom-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
@@ -1318,7 +1290,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                 </div>
               </div>
               
-              {/* Selection menu — only visible after init (simulation does not require wallet) */}
+              {/* Selection menu Ã¢â‚¬â€ only visible after init (simulation does not require wallet) */}
               {systemPowered && burnDisplayBooted && (isCampaignMode || simulationScheme || isConnected) && (
                 <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0">
                   <div className={`${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''} ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''}`}>
@@ -1355,21 +1327,21 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
               )}
 
               {/* Display content with NFT view or boot message */}
-              <div className={`flex-grow flex items-center justify-center p-6 relative z-10 ${systemPowered && burnDisplayBooted ? 'bg-[#126d12]' : 'bg-[#0a290a]'}`}>
+              <div className={`flex-grow flex items-center justify-center p-3 relative z-10 ${systemPowered && burnDisplayBooted ? 'bg-[#126d12]' : 'bg-[#0a290a]'}`}>
                 <div className={`${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''}`}>
                   {!systemPowered ? (
                     <div className="text-[#0a290a]">DESLIGADO</div>
                   ) : !burnDisplayBooted ? (
                     <div className="text-[#65ff63] text-center p-4 font-mono text-xs flex flex-col items-center justify-center animate-fadeIn">
                       <div className={`mb-4 ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
-                        <TypewriterText text="INICIALIZANDO MÓDULO BURN..." glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />
+                        <TypewriterText text="INICIALIZANDO MÃƒâ€œDULO BURN..." glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />
                       </div>
                       <div className="w-16 h-16 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin"></div>
                     </div>
                   ) : !isCampaignMode && !simulationScheme && !isConnected ? (
                     <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
                       <span className={`${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
-                        <TypewriterText text="AGUARDANDO CONEXÃO DE WALLET" glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />
+                        <TypewriterText text="AGUARDANDO CONEXÃƒÆ’O DE WALLET" glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />
                       </span>
                       <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin mx-auto"></div>
                     </div>
@@ -1381,7 +1353,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                       <p className="mt-2 text-[#2a5f2a]">AGUARDANDO RESGATE</p>
                     </div>
                   ) : selectedBurnToken ? (
-                    <div className={`w-[200px] h-[200px] mx-auto relative flex-shrink-0 ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''} ${burnedDisplayPhase === 'fragmenting' ? 'animate-fragment-out' : ''}`}>
+                    <div className={`w-full max-w-[70%] aspect-square mx-auto relative flex-shrink-0 ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''} ${burnedDisplayPhase === 'fragmenting' ? 'animate-fragment-out' : ''}`}>
                       <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
                         <div className={`relative w-full h-full ${severeGlitchMode ? 'animate-glitch' : ''}`}>
                           <Image 
@@ -1465,9 +1437,9 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
               )}
             </div>
             
-            {/* Burn button on centre terminal — same style and size as first panel */}
+            {/* Burn button on centre terminal Ã¢â‚¬â€ same style and size as first panel */}
             <div className="flex flex-col items-center w-full mt-2 flex-shrink-0">
-              <div className="relative w-20 h-20 rounded-full flex items-center justify-center">
+              <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center">
                 <div className="absolute inset-0 rounded-full bg-gradient-to-b from-zinc-400 to-zinc-700 z-10"></div>
                 <motion.button
                   type="button"
@@ -1504,7 +1476,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
           </div>
           
           {/* Painel direito: REDEEM TOKEN */}
-          <div className="w-1/3 min-w-0 min-h-[200px] bg-zinc-800 rounded-lg border-2 border-zinc-600 p-2 sm:p-4 md:p-6 relative transform -skew-x-0 shadow-xl flex flex-col">
+          <div className="h-[90%] aspect-[16/16] min-w-0 bg-zinc-800 rounded-lg border-2 border-zinc-600 p-2 sm:p-3 relative z-10 transform -skew-x-0 shadow-xl flex flex-col">
             <div className="absolute top-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             <div className="absolute top-3 right-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
             <div className="absolute bottom-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500"></div>
@@ -1572,7 +1544,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                 </div>
               </div>
 
-              {/* Display status — only visible after init */}
+              {/* Display status Ã¢â‚¬â€ only visible after init */}
               {systemPowered && redeemDisplayBooted && (
                 <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0">
                   <div className={`${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''} ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''}`}>
@@ -1585,7 +1557,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                           speed="normal"
                         /> : 
                         <TypewriterText 
-                          text="STATUS: AGUARDANDO CONEXÃO" 
+                          text="STATUS: AGUARDANDO CONEXÃƒÆ’O" 
                           glitched={severeGlitchMode || textGlitchEffect} 
                           applyGlitch={applyTextGlitch}
                           speed="normal"
@@ -1597,21 +1569,21 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
               )}
 
               {/* Redeem display content */}
-              <div className={`flex-grow flex flex-col items-center justify-center p-6 relative z-10 ${systemPowered && redeemDisplayBooted ? 'bg-[#126d12]' : 'bg-[#0a290a]'}`}>
+              <div className={`flex-grow flex flex-col items-center justify-center p-3 relative z-10 ${systemPowered && redeemDisplayBooted ? 'bg-[#126d12]' : 'bg-[#0a290a]'}`}>
                 <div className={`${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''}`}>
                   {!systemPowered ? (
                     <div className="text-[#0a290a]">DESLIGADO</div>
                   ) : !redeemDisplayBooted ? (
                     <div className="text-[#65ff63] text-center p-4 font-mono text-xs flex flex-col items-center justify-center animate-fadeIn">
                       <div className={`mb-4 ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
-                        <TypewriterText text="INICIALIZANDO MÓDULO REDEEM..." glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />
+                        <TypewriterText text="INICIALIZANDO MÃƒâ€œDULO REDEEM..." glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />
                       </div>
                       <div className="w-16 h-16 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin"></div>
                     </div>
                   ) : !isCampaignMode && !simulationScheme && !isConnected ? (
                     <div className="text-[#65ff63] text-center font-mono text-xs">
                       <span className={`${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
-                        <TypewriterText text="AGUARDANDO CONEXÃO DE WALLET" glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />
+                        <TypewriterText text="AGUARDANDO CONEXÃƒÆ’O DE WALLET" glitched={severeGlitchMode || textGlitchEffect} applyGlitch={applyTextGlitch} />
                       </span>
                       <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin mx-auto"></div>
                     </div>
@@ -1623,7 +1595,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                     <div className={`w-full h-full flex flex-col items-center justify-center animate-fadeIn ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}>
                       <p className={`text-[#65ff63] text-xs mb-1 font-mono ${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
                         <TypewriterText 
-                          text="TOKEN DISPONÍVEL PARA RESGATE:"
+                          text="TOKEN DISPONÃƒÂVEL PARA RESGATE:"
                           glitched={severeGlitchMode || textGlitchEffect}
                           applyGlitch={applyTextGlitch}
                           speed="normal"
@@ -1631,12 +1603,12 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                       </p>
                       {isCampaignMode && campaign && campaign.redeemCredits > 0 && (
                         <p className="text-[#65ff63] text-xs mb-4 font-mono">
-                          {campaign.redeemCredits} crédito(s) — Pronto para resgatar
+                          {campaign.redeemCredits} crÃƒÂ©dito(s) Ã¢â‚¬â€ Pronto para resgatar
                         </p>
                       )}
                       {(!isCampaignMode || !campaign || campaign.redeemCredits === 0) && <div className="mb-4" />}
                       
-                      <div className={`relative w-[200px] h-[200px] mx-auto flex-shrink-0 ${severeGlitchMode ? 'animate-glitch' : ''}`}>
+                      <div className={`relative w-full max-w-[70%] aspect-square mx-auto flex-shrink-0 ${severeGlitchMode ? 'animate-glitch' : ''}`}>
                         <Image 
                           src={effectiveRedeemTokens[0].image}
                           alt={`NFT #${effectiveRedeemTokens[0].id}`}
@@ -1666,7 +1638,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                     <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
                       <span className={`${severeGlitchMode ? 'animate-glitch-severe animate-rgb-split' : textGlitchEffect ? 'animate-glitch' : ''}`}>
                         <TypewriterText 
-                          text="NENHUM TOKEN DISPONÍVEL PARA RESGATE"
+                          text="NENHUM TOKEN DISPONÃƒÂVEL PARA RESGATE"
                           glitched={severeGlitchMode || textGlitchEffect}
                           applyGlitch={applyTextGlitch}
                         />
@@ -1682,9 +1654,9 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
               )}
             </div>
             
-            {/* Redeem button on right terminal — same style and size as first panel */}
+            {/* Redeem button on right terminal Ã¢â‚¬â€ same style and size as first panel */}
             <div className="flex flex-col items-center w-full mt-2 flex-shrink-0">
-              <div className="relative w-20 h-20 rounded-full flex items-center justify-center">
+              <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center">
                 <div className="absolute inset-0 rounded-full bg-gradient-to-b from-zinc-400 to-zinc-700 z-10"></div>
                 <motion.button
                   type="button"
@@ -1696,7 +1668,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                   disabled={!canRedeem || redeemStatus === 'redeeming'}
                 >
                   <div className="absolute top-1/4 left-1/4 w-1/4 h-1/4 bg-white opacity-20 rounded-full"></div>
-                  {/* Ícone presente/resgatar */}
+                  {/* ÃƒÂcone presente/resgatar */}
                   <svg className="w-8 h-8 text-white opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
                   </svg>
