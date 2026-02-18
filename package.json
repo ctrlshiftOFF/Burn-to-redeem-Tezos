@@ -15,6 +15,7 @@
     "deploy:fa2": "node scripts/deploy-fa2-shadownet.js",
     "mint:fa2": "node scripts/mint-one-token-shadownet.js",
     "mint:fa2:three": "node scripts/mint-three-tokens-shadownet.js",
+    "mint:fa2:ten": "node scripts/mint-ten-tokens-shadownet.js",
     "set-platform-fee": "node scripts/set-platform-fee.js",
     "contracts:compile:fa2": "cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy/deploy_fa2.py",
     "test:factory": "node scripts/test-factory-shadownet.js"

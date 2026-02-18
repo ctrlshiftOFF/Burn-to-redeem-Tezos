@@ -8,6 +8,7 @@ import { TypewriterText } from './typewriter-text'
 import { LcdDisplayPanel } from './lcd-display-panel'
 import type { DisplayLogItem } from '@/hooks/use-burn-redeem-state'
 import type { BurnedDisplayPhase } from '@/hooks/use-burn-redeem-state'
+import type { CampaignProps } from '@/lib/burn-redeem-types'
 
 interface ControlPanelProps {
   systemPowered: boolean
@@ -24,6 +25,9 @@ interface ControlPanelProps {
   isConnected: boolean
   userAddress: string | null
   isCampaignMode: boolean
+  campaign: CampaignProps | null
+  redeemCredits?: number
+  hasRewardAvailable?: boolean
   simulationScheme: { burnTokens?: unknown[] } | null
   applyTextGlitch: (text: string) => string
   toggleSystemPower: () => void
@@ -49,6 +53,9 @@ export function ControlPanel({
   isConnected,
   userAddress,
   isCampaignMode,
+  campaign,
+  redeemCredits = 0,
+  hasRewardAvailable = true,
   simulationScheme,
   applyTextGlitch,
   toggleSystemPower,
@@ -103,14 +110,45 @@ export function ControlPanel({
       addToDisplay(`> ${raw}`)
 
       if (raw === 'help') {
-        addToDisplay('Commands: create, view, burn, redeem, exit')
-        addToDisplay('Type command then confirm with Y/N')
+        addToDisplay('Commands: create, view, burn, redeem, status, exit')
+        addToDisplay('Type command then confirm with Y/N (except status)')
+        return
+      }
+
+      if (raw === 'status') {
+        if (!campaign?.campaignData) {
+          addToDisplay('No campaign loaded')
+          return
+        }
+        const d = campaign.campaignData
+        addToDisplay(`CAMPAIGN #${campaign.campaignId}`)
+        addToDisplay(`Status: ${hasRewardAvailable ? 'ACTIVE' : 'ENDED'}`)
+        addToDisplay(`Creator: ${d.creator}`)
+        addToDisplay(`Burn tokens: ${d.burn_token_ids.length ? d.burn_token_ids.join(', ') : 'all'}`)
+        const burnMap = Object.entries(d.burn_amount_by_token_id ?? {})
+        if (burnMap.length) {
+          addToDisplay(`Burn amounts: ${burnMap.map(([k, v]) => `#${k}:${v}`).join(', ')}`)
+        }
+        addToDisplay(`Credits per redeem: ${d.credits_per_redeem}`)
+        addToDisplay(`Reward: #${d.reward_token_id} x${d.reward_amount}`)
+        addToDisplay(`Balance: ${d.reward_balance} | Redeems: ${d.total_redeems}/${d.total_max || '∞'}`)
+        addToDisplay(`Per address max: ${d.per_address_max || '∞'}`)
+        if (isCampaignMode) {
+          addToDisplay(`Your credits: ${redeemCredits}`)
+        }
+        if (d.start_time) addToDisplay(`Start: ${d.start_time}`)
+        if (d.end_time) addToDisplay(`End: ${d.end_time}`)
+        if (d.ended_at) addToDisplay(`Closed: ${d.ended_at}`)
         return
       }
 
       if (['create', 'view', 'burn', 'redeem', 'exit'].includes(raw)) {
         if (raw === 'redeem' && burnedDisplayPhase !== 'gone') {
           addToDisplay('ERROR: BURN MUST OCCUR FIRST')
+          return
+        }
+        if (raw === 'burn' && !hasRewardAvailable) {
+          addToDisplay('ERROR: NO REWARD AVAILABLE')
           return
         }
         const prompts: Record<string, string> = {
@@ -126,7 +164,17 @@ export function ControlPanel({
         addToDisplay(`Unknown command: ${raw}. Type 'help' for commands.`)
       }
     },
-    [terminalInput, pendingConfirm, addToDisplay, executeCommand, burnedDisplayPhase]
+    [
+      terminalInput,
+      pendingConfirm,
+      addToDisplay,
+      executeCommand,
+      burnedDisplayPhase,
+      hasRewardAvailable,
+      campaign,
+      redeemCredits,
+      isCampaignMode,
+    ]
   )
   const hasPlatformWallet =
     typeof process.env.NEXT_PUBLIC_PLATFORM_WALLET === 'string' &&
@@ -169,35 +217,45 @@ export function ControlPanel({
         className="mb-2 sm:mb-4 flex-shrink-0"
       >
         {systemPowered && controlDisplayBooted && (
-          <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0 flex flex-wrap items-center gap-2">
-            <Link
-              href="/create"
-              className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
-            >
-              CREATE
-            </Link>
-            <Link
-              href="/minhas-campanhas"
-              className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
-            >
-              VIEW
-            </Link>
-            {isAdmin && (
-              <Link
-                href="/admin"
-                className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
-              >
-                ADMIN
-              </Link>
-            )}
-            {!isCampaignMode && simulationScheme && (
+          <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Link
                 href="/create"
-                onClick={clearSimulation}
                 className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
               >
-                EXIT
+                CREATE
               </Link>
+              <Link
+                href="/minhas-campanhas"
+                className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
+              >
+                VIEW
+              </Link>
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
+                >
+                  ADMIN
+                </Link>
+              )}
+              {!isCampaignMode && simulationScheme && (
+                <Link
+                  href="/create"
+                  onClick={clearSimulation}
+                  className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
+                >
+                  EXIT
+                </Link>
+              )}
+            </div>
+            {campaign && (
+              <span className="font-mono text-xs text-[#65ff63]">
+                CAMPAIGN #{campaign.campaignId} ·{' '}
+                <span className={hasRewardAvailable ? 'text-[#65ff63]' : 'text-amber-400'}>
+                  {hasRewardAvailable ? 'ACTIVE' : 'ENDED'}
+                </span>
+              </span>
             )}
           </div>
         )}

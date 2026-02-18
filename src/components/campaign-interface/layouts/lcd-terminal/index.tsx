@@ -42,6 +42,11 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             isConnected={state.isConnected}
             userAddress={state.userAddress}
             isCampaignMode={state.isCampaignMode}
+            campaign={campaign}
+            redeemCredits={state.isCampaignMode ? (campaign?.redeemCredits ?? 0) : 0}
+            hasRewardAvailable={
+              !campaign?.campaignData || campaign.campaignData.reward_balance >= campaign.campaignData.reward_amount
+            }
             simulationScheme={state.simulationScheme}
             applyTextGlitch={state.applyTextGlitch}
             toggleSystemPower={state.toggleSystemPower}
@@ -65,6 +70,9 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             burnedDisplayPhase={state.burnedDisplayPhase}
             effectiveBurnTokens={state.effectiveBurnTokens}
             isCampaignMode={state.isCampaignMode}
+            hasRewardAvailable={
+              !campaign?.campaignData || campaign.campaignData.reward_balance >= campaign.campaignData.reward_amount
+            }
             burnAmount={state.burnAmount}
             burnAmountByTokenId={state.burnAmountByTokenId}
             totalCreditsFromSelection={state.totalCreditsFromSelection}

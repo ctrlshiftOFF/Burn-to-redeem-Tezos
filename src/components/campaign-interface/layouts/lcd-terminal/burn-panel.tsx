@@ -24,6 +24,7 @@ interface BurnPanelProps {
   burnedDisplayPhase: 'idle' | 'fragmenting' | 'gone'
   effectiveBurnTokens: NFTToken[]
   isCampaignMode: boolean
+  hasRewardAvailable?: boolean
   burnAmount: number
   burnAmountByTokenId: Record<string, number>
   totalCreditsFromSelection: number
@@ -52,6 +53,7 @@ export function BurnPanel({
   burnedDisplayPhase,
   effectiveBurnTokens,
   isCampaignMode,
+  hasRewardAvailable = true,
   burnAmount,
   burnAmountByTokenId,
   totalCreditsFromSelection,
@@ -66,7 +68,7 @@ export function BurnPanel({
   startProcess,
 }: BurnPanelProps) {
   const glitchClass = severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''
-  const canBurn = systemPowered && (isCampaignMode || !!simulationScheme || isConnected) && totalCreditsFromSelection >= 1 && burnSelectionPhase === 'confirm'
+  const canBurn = systemPowered && (isCampaignMode || !!simulationScheme || isConnected) && totalCreditsFromSelection >= 1 && burnSelectionPhase === 'confirm' && hasRewardAvailable
   const isReady = isCampaignMode || !!simulationScheme || isConnected
   const showBar = systemPowered && burnDisplayBooted
   const showPreview = burnSelectionPhase === 'confirm' && selectedBurnTokens.length > 0
@@ -372,7 +374,14 @@ export function BurnPanel({
             }}
             whileTap={canBurn ? { scale: 0.92 } : {}}
             transition={{ type: 'spring', stiffness: 500, damping: 15 }}
-            disabled={!systemPowered || (!isCampaignMode && !simulationScheme && !isConnected) || selectedBurnTokens.length === 0 || totalCreditsFromSelection < 1}
+            disabled={
+              !systemPowered ||
+              (!isCampaignMode && !simulationScheme && !isConnected) ||
+              selectedBurnTokens.length === 0 ||
+              totalCreditsFromSelection < 1 ||
+              !hasRewardAvailable
+            }
+            title={!hasRewardAvailable ? 'No reward available' : undefined}
           >
             <div className="absolute top-1/4 left-1/4 w-1/4 h-1/4 bg-white opacity-20 rounded-full" />
             <svg className="w-8 h-8 text-white opacity-90" viewBox="0 0 612 612" fill="none">

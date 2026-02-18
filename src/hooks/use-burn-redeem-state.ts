@@ -342,6 +342,13 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       addToDisplay('ERROR: CONNECT WALLET')
       return
     }
+    if (isCampaignMode && campaign?.campaignData) {
+      const { reward_balance, reward_amount } = campaign.campaignData
+      if (reward_balance < reward_amount) {
+        addToDisplay('ERROR: NO REWARD AVAILABLE')
+        return
+      }
+    }
     const invalidAmount = selectedBurnTokens.find(item => {
       const required = burnAmountByTokenId[item.token.id] ?? burnAmount ?? 1
       return item.amount < required
@@ -465,9 +472,9 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     systemPowered,
     selectedBurnTokens,
     isCampaignMode,
+    campaign,
     simulationScheme,
     isConnected,
-    campaign,
     addToDisplay,
     burnAmountByTokenId,
     burnAmount,
