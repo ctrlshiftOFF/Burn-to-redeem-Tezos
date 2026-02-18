@@ -7,6 +7,7 @@ import { TypewriterText } from './typewriter-text'
 import { LcdDisplayPanel } from './lcd-display-panel'
 import type { NFTToken } from '@/context/tezos-context'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
+import type { SelectedBurnItem } from '@/hooks/use-burn-redeem-state'
 
 interface RedeemPanelProps {
   systemPowered: boolean
@@ -16,7 +17,7 @@ interface RedeemPanelProps {
   displayShake: boolean
   displayOffset: boolean
   textGlitchEffect: boolean
-  selectedBurnToken: NFTToken | null
+  selectedBurnTokens: SelectedBurnItem[]
   effectiveRedeemTokens: NFTToken[]
   isCampaignMode: boolean
   campaign: CampaignProps | null
@@ -37,7 +38,7 @@ export function RedeemPanel({
   displayShake,
   displayOffset,
   textGlitchEffect,
-  selectedBurnToken,
+  selectedBurnTokens,
   effectiveRedeemTokens,
   isCampaignMode,
   campaign,
@@ -51,7 +52,7 @@ export function RedeemPanel({
 }: RedeemPanelProps) {
   const glitchClass = severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''
   const isReady = isCampaignMode || !!simulationScheme || isConnected
-  const showRedeemContent = (!!selectedBurnToken || (isCampaignMode && hasRedeemCredits)) && effectiveRedeemTokens.length > 0
+  const showRedeemContent = (selectedBurnTokens.length > 0 || (isCampaignMode && hasRedeemCredits)) && effectiveRedeemTokens.length > 0
 
   const title = (
     <div className="text-xs text-[#6bd865] flex justify-between items-center">
@@ -142,7 +143,7 @@ export function RedeemPanel({
                 </span>
                 <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin mx-auto" />
               </div>
-            ) : !selectedBurnToken && !(isCampaignMode && hasRedeemCredits) ? (
+            ) : selectedBurnTokens.length === 0 && !(isCampaignMode && hasRedeemCredits) ? (
               <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
                 <TypewriterText
                   text="SELECT A TOKEN IN THE BURN PANEL"

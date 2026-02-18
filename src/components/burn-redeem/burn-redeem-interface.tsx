@@ -56,15 +56,20 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
             displayShake={state.displayShake}
             displayOffset={state.displayOffset}
             textGlitchEffect={state.textGlitchEffect}
-            selectedBurnToken={state.selectedBurnToken}
+            selectedBurnTokens={state.selectedBurnTokens}
+            burnSelectionPhase={state.burnSelectionPhase}
+            setBurnSelectionPhase={state.setBurnSelectionPhase}
             burnedDisplayPhase={state.burnedDisplayPhase}
             effectiveBurnTokens={state.effectiveBurnTokens}
             isCampaignMode={state.isCampaignMode}
+            burnAmount={state.burnAmount}
             simulationScheme={state.simulationScheme}
             isConnected={state.isConnected}
             applyTextGlitch={state.applyTextGlitch}
             addToDisplay={state.addToDisplay}
-            setSelectedBurnToken={state.setSelectedBurnToken}
+            toggleBurnToken={state.toggleBurnToken}
+            updateBurnTokenAmount={state.updateBurnTokenAmount}
+            clearSelectedBurnTokens={state.clearSelectedBurnTokens}
             startProcess={state.startProcess}
           />
           <RedeemPanel
@@ -75,7 +80,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
             displayShake={state.displayShake}
             displayOffset={state.displayOffset}
             textGlitchEffect={state.textGlitchEffect}
-            selectedBurnToken={state.selectedBurnToken}
+            selectedBurnTokens={state.selectedBurnTokens}
             effectiveRedeemTokens={state.effectiveRedeemTokens}
             isCampaignMode={state.isCampaignMode}
             campaign={campaign ?? null}

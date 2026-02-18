@@ -7,6 +7,12 @@ export interface SimulationToken {
   id: string
   name: string
   image: string
+  /** Edições que o usuário possui (campaign mode) */
+  quantity?: number
+  /** Total de edições do token */
+  supply?: number
+  /** Nome da coleção */
+  collectionName?: string | null
 }
 
 export interface SimulationScheme {

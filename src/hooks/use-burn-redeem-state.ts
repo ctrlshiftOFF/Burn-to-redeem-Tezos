@@ -14,6 +14,12 @@ const EXAMPLE_NFTS: NFTToken[] = [
 
 export type DisplayLogItem = { text: string; isTyping: boolean; isComplete: boolean }
 export type BurnedDisplayPhase = 'idle' | 'fragmenting' | 'gone'
+export type BurnSelectionPhase = 'select' | 'confirm'
+
+export interface SelectedBurnItem {
+  token: NFTToken
+  amount: number
+}
 
 export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const [systemPowered, setSystemPowered] = useState(false)
@@ -30,7 +36,8 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const [burnDisplayBooted, setBurnDisplayBooted] = useState(false)
   const [redeemDisplayBooted, setRedeemDisplayBooted] = useState(false)
   const [displayGlitch, setDisplayGlitch] = useState(false)
-  const [selectedBurnToken, setSelectedBurnToken] = useState<NFTToken | null>(null)
+  const [selectedBurnTokens, setSelectedBurnTokens] = useState<SelectedBurnItem[]>([])
+  const [burnSelectionPhase, setBurnSelectionPhase] = useState<BurnSelectionPhase>('select')
   const [selectedRedeemToken, setSelectedRedeemToken] = useState<NFTToken | null>(null)
   const [burnedDisplayPhase, setBurnedDisplayPhase] = useState<BurnedDisplayPhase>('idle')
   const [simulationScheme, setSimulationSchemeState] = useState<SimulationScheme | null>(null)
@@ -75,6 +82,8 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   }, [])
 
   const isCampaignMode = !!campaign
+  const burnAmount =
+    isCampaignMode ? (campaign?.campaignData?.burn_amount ?? 1) : (simulationScheme?.burnAmount ?? 1)
   const effectiveBurnTokens: NFTToken[] = campaign?.burnTokens?.length
     ? campaign.burnTokens
     : simulationScheme?.burnTokens?.length
@@ -119,12 +128,38 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     setControlDisplayBooted(false)
     setBurnDisplayBooted(false)
     setRedeemDisplayBooted(false)
-    setSelectedBurnToken(null)
+    setSelectedBurnTokens([])
+    setBurnSelectionPhase('select')
     setSelectedRedeemToken(null)
     setBurnedDisplayPhase('idle')
     setDisplayLog([])
     if (isConnected) disconnectWallet()
   }, [isConnected, disconnectWallet])
+
+  const toggleBurnToken = useCallback((token: NFTToken) => {
+    setSelectedBurnTokens(prev => {
+      const has = prev.some(item => item.token.id === token.id)
+      if (has) return prev.filter(item => item.token.id !== token.id)
+      const maxAmount = token.quantity ?? 1
+      return [...prev, { token, amount: Math.min(Math.max(burnAmount, 1), maxAmount) }]
+    })
+  }, [burnAmount])
+
+  const updateBurnTokenAmount = useCallback((tokenId: string, amount: number) => {
+    setSelectedBurnTokens(prev =>
+      prev.map(item => {
+        if (item.token.id !== tokenId) return item
+        const maxAmount = item.token.quantity ?? 1
+        const clamped = Math.max(burnAmount, Math.min(amount, maxAmount))
+        return { ...item, amount: clamped }
+      })
+    )
+  }, [burnAmount])
+
+  const clearSelectedBurnTokens = useCallback(() => {
+    setSelectedBurnTokens([])
+    setBurnSelectionPhase('select')
+  }, [])
 
   const addToDisplay = useCallback((message: string) => {
     if (!message || !controlDisplayBootedRef.current) return
@@ -277,13 +312,18 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   ])
 
   const startProcess = useCallback(() => {
-    if (!systemPowered || !selectedBurnToken) {
+    if (!systemPowered || selectedBurnTokens.length === 0) {
       addToDisplay('ERROR: SYSTEM NOT READY')
       return
     }
     const isSimulation = !isCampaignMode && !!simulationScheme
     if (!isSimulation && !isConnected) {
       addToDisplay('ERROR: CONNECT WALLET')
+      return
+    }
+    const invalidAmount = selectedBurnTokens.find(item => item.amount < burnAmount)
+    if (invalidAmount) {
+      addToDisplay(`ERROR: TOKEN #${invalidAmount.token.id} NEEDS ${burnAmount} UNITS`)
       return
     }
     setProcessStatus('burning')
@@ -299,9 +339,17 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       burnTimeoutsRef.current.push(id)
     }
 
-    const tokenId = selectedBurnToken.id
+    const tokenIds = selectedBurnTokens.flatMap(({ token, amount }) =>
+      Array(Math.floor(amount / burnAmount)).fill(token.id)
+    )
+    if (tokenIds.length === 0) {
+      addToDisplay('ERROR: NO VALID BURNS')
+      return
+    }
     scheduleBurn(() => {
-      addToDisplay(`TOKEN: #${tokenId}`)
+      addToDisplay(tokenIds.length === 1
+        ? `TOKEN: #${tokenIds[0]}`
+        : `${tokenIds.length} BURNS`)
       scheduleBurn(() => {
         addToDisplay('PREPARING TRANSACTION...')
         try {
@@ -317,7 +365,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
               scheduleBurn(async () => {
                 try {
                   if (isCampaignMode && campaign?.onBurn) {
-                    await campaign.onBurn(tokenId)
+                    await campaign.onBurn(tokenIds)
                   } else if (!isSimulation) {
                     addToDisplay('ERROR: MODE NOT SUPPORTED')
                     throw new Error('No burn handler available')
@@ -392,7 +440,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     }, 1000)
   }, [
     systemPowered,
-    selectedBurnToken,
+    selectedBurnTokens,
     isCampaignMode,
     simulationScheme,
     isConnected,
@@ -406,29 +454,17 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     effectiveRedeemTokens.length > 0 &&
     (isCampaignMode
       ? isConnected && hasRedeemCredits
-      : hasRedeemCredits && (!!simulationScheme || isConnected) && !!selectedBurnToken)
+      : hasRedeemCredits && (!!simulationScheme || isConnected) && selectedBurnTokens.length > 0)
 
   const doRedeem = useCallback(async () => {
     if (!canRedeem) return
     const rewardToken = effectiveRedeemTokens[0]
     setRedeemStatus('redeeming')
     const isSimulation = !isCampaignMode && !!simulationScheme
-    const shutdownAfterRedeem = () => {
-      addToDisplay('SYSTEM SHUTDOWN')
-      setTimeout(() => {
-        controlDisplayBootedRef.current = false
-        setSystemPowered(false)
-        if (isConnected) disconnectWallet()
-        setControlDisplayBooted(false)
-        setBurnDisplayBooted(false)
-        setRedeemDisplayBooted(false)
-        setSelectedBurnToken(null)
-        setSelectedRedeemToken(null)
-        setBurnedDisplayPhase('idle')
-        setDisplayLog([])
-        setRedeemStatus('')
-        campaign?.onRefresh?.()
-      }, 1500)
+    const finishRedeem = () => {
+      addToDisplay('REDEEM COMPLETE')
+      setRedeemStatus('')
+      // onRedeem (handleRedeem) already refreshes campaign data silently; no extra refresh needed
     }
     if (isCampaignMode && campaign?.onRedeem) {
       try {
@@ -436,7 +472,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
         addToDisplay(`TOKEN #${rewardToken.id}: ${rewardToken.name}`)
         await campaign.onRedeem()
         addToDisplay('REDEEM CONFIRMED!')
-        shutdownAfterRedeem()
+        finishRedeem()
       } catch (err) {
         console.error(err)
         addToDisplay('REDEEM ERROR')
@@ -447,14 +483,13 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       addToDisplay(`TOKEN #${rewardToken.id}: ${rewardToken.name}`)
       setTimeout(() => {
         addToDisplay('REDEEM COMPLETE (MOCK)')
-        setRedeemStatus('')
-        shutdownAfterRedeem()
+        finishRedeem()
       }, 1500)
     } else {
       addToDisplay('ERROR: MODE NOT SUPPORTED')
       setRedeemStatus('')
     }
-  }, [canRedeem, effectiveRedeemTokens, isCampaignMode, simulationScheme, campaign, addToDisplay, isConnected, disconnectWallet])
+  }, [canRedeem, effectiveRedeemTokens, isCampaignMode, simulationScheme, campaign, addToDisplay])
 
   useEffect(() => {
     if (!systemPowered) return
@@ -523,8 +558,12 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     burnDisplayBooted,
     redeemDisplayBooted,
     displayGlitch,
-    selectedBurnToken,
-    setSelectedBurnToken,
+    selectedBurnTokens,
+    burnSelectionPhase,
+    setBurnSelectionPhase,
+    toggleBurnToken,
+    updateBurnTokenAmount,
+    clearSelectedBurnTokens,
     selectedRedeemToken,
     burnedDisplayPhase,
     simulationScheme,
@@ -537,6 +576,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     textGlitchEffect,
     redeemStatus,
     isCampaignMode,
+    burnAmount,
     effectiveBurnTokens,
     effectiveRedeemTokens,
     hasRedeemCredits,

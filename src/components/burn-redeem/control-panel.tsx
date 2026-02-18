@@ -168,35 +168,35 @@ export function ControlPanel({
         displayOffset={displayOffset}
         className="mb-2 sm:mb-4 flex-shrink-0"
       >
-        {systemPowered && (
-          <div className="relative z-20 border-b border-[#1a8f1a]/60 px-2 py-1.5 flex-shrink-0 flex flex-wrap items-center gap-2 bg-[#0c3d0c]">
+        {systemPowered && controlDisplayBooted && (
+          <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0 flex flex-wrap items-center gap-2">
             <Link
               href="/create"
-              className="px-2 py-1 rounded-none text-[10px] sm:text-xs font-mono border border-[#65ff63] bg-[#126d12] text-[#65ff63] hover:bg-[#14532d] transition-colors"
+              className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
             >
-              Create
+              CREATE
             </Link>
             <Link
               href="/minhas-campanhas"
-              className="px-2 py-1 rounded-none text-[10px] sm:text-xs font-mono border border-[#65ff63] bg-[#126d12] text-[#65ff63] hover:bg-[#14532d] transition-colors"
+              className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
             >
-              View
+              VIEW
             </Link>
             {isAdmin && (
               <Link
                 href="/admin"
-                className="px-2 py-1 rounded-none text-[10px] sm:text-xs font-mono border border-[#65ff63] bg-[#126d12] text-[#65ff63] hover:bg-[#14532d] transition-colors"
+                className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
               >
-                Admin
+                ADMIN
               </Link>
             )}
             {!isCampaignMode && simulationScheme && (
               <Link
                 href="/create"
                 onClick={clearSimulation}
-                className="px-2 py-1 rounded-none text-[10px] sm:text-xs font-mono border border-[#65ff63] bg-[#126d12] text-[#65ff63] hover:bg-[#14532d] transition-colors"
+                className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
               >
-                Exit
+                EXIT
               </Link>
             )}
           </div>

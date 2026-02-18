@@ -252,39 +252,47 @@ export async function createAndDeposit(
 }
 
 /**
- * Burn a token for a specific campaign.
+ * Burn one or more tokens for a campaign in a single transaction.
  *
- * Batches FA2 operator approval + factory.burn into a single operation.
+ * Batches FA2 operator approval (once per unique token_id) + factory.burn for each occurrence.
+ * Same token_id may appear multiple times to burn multiple editions.
  */
-export async function burnForCampaign(
+export async function burnMultipleForCampaign(
   tezos: TezosToolkit,
   userAddress: string,
   campaignId: number,
-  tokenId: number,
+  tokenIds: number[],
   burnTokenContract: string,
 ): Promise<string> {
+  if (tokenIds.length === 0) {
+    throw new Error('At least one token must be specified')
+  }
+
   const factoryContract = await tezos.wallet.at(FACTORY_ADDRESS)
   const fa2Contract = await tezos.wallet.at(burnTokenContract)
 
-  const approvalOp = fa2Contract.methods.update_operators([
-    {
-      add_operator: {
-        owner: userAddress,
-        operator: FACTORY_ADDRESS,
-        token_id: tokenId,
+  let batch = tezos.wallet.batch()
+
+  const uniqueIds = Array.from(new Set(tokenIds))
+  for (const tokenId of uniqueIds) {
+    const approvalOp = fa2Contract.methods.update_operators([
+      {
+        add_operator: {
+          owner: userAddress,
+          operator: FACTORY_ADDRESS,
+          token_id: tokenId,
+        },
       },
-    },
-  ])
-
-  const burnOp = factoryContract.methodsObject.burn({
-    campaign_id: campaignId,
-    token_id: tokenId,
-  })
-
-  const batch = tezos.wallet
-    .batch()
-    .withContractCall(approvalOp)
-    .withContractCall(burnOp)
+    ])
+    batch = batch.withContractCall(approvalOp)
+  }
+  for (const tokenId of tokenIds) {
+    const burnOp = factoryContract.methodsObject.burn({
+      campaign_id: campaignId,
+      token_id: tokenId,
+    })
+    batch = batch.withContractCall(burnOp)
+  }
 
   const op = await batch.send()
   await op.confirmation(1)

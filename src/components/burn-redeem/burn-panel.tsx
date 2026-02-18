@@ -6,6 +6,9 @@ import { motion } from 'framer-motion'
 import { TypewriterText } from './typewriter-text'
 import { LcdDisplayPanel } from './lcd-display-panel'
 import type { NFTToken } from '@/context/tezos-context'
+import type { SelectedBurnItem } from '@/hooks/use-burn-redeem-state'
+
+type BurnSelectionPhase = 'select' | 'confirm'
 
 interface BurnPanelProps {
   systemPowered: boolean
@@ -15,15 +18,20 @@ interface BurnPanelProps {
   displayShake: boolean
   displayOffset: boolean
   textGlitchEffect: boolean
-  selectedBurnToken: NFTToken | null
+  selectedBurnTokens: SelectedBurnItem[]
+  burnSelectionPhase: BurnSelectionPhase
+  setBurnSelectionPhase: (phase: BurnSelectionPhase) => void
   burnedDisplayPhase: 'idle' | 'fragmenting' | 'gone'
   effectiveBurnTokens: NFTToken[]
   isCampaignMode: boolean
+  burnAmount: number
   simulationScheme: unknown
   isConnected: boolean
   applyTextGlitch: (text: string) => string
   addToDisplay: (msg: string) => void
-  setSelectedBurnToken: (token: NFTToken | null) => void
+  toggleBurnToken: (token: NFTToken) => void
+  updateBurnTokenAmount: (tokenId: string, amount: number) => void
+  clearSelectedBurnTokens: () => void
   startProcess: () => void
 }
 
@@ -35,19 +43,27 @@ export function BurnPanel({
   displayShake,
   displayOffset,
   textGlitchEffect,
-  selectedBurnToken,
+  selectedBurnTokens,
+  burnSelectionPhase,
+  setBurnSelectionPhase,
   burnedDisplayPhase,
   effectiveBurnTokens,
   isCampaignMode,
+  burnAmount,
   simulationScheme,
   isConnected,
   applyTextGlitch,
   addToDisplay,
-  setSelectedBurnToken,
+  toggleBurnToken,
+  updateBurnTokenAmount,
+  clearSelectedBurnTokens,
   startProcess,
 }: BurnPanelProps) {
   const glitchClass = severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''
-  const canBurn = systemPowered && (isCampaignMode || !!simulationScheme || isConnected) && !!selectedBurnToken
+  const canBurn = systemPowered && (isCampaignMode || !!simulationScheme || isConnected) && selectedBurnTokens.length > 0 && burnSelectionPhase === 'confirm'
+  const isReady = isCampaignMode || !!simulationScheme || isConnected
+  const showBar = systemPowered && burnDisplayBooted
+  const showPreview = burnSelectionPhase === 'confirm' && selectedBurnTokens.length > 0
 
   const title = (
     <div className="text-xs text-[#6bd865] flex justify-between items-center">
@@ -67,8 +83,18 @@ export function BurnPanel({
     </div>
   )
 
-  const showTokenSelect = systemPowered && burnDisplayBooted && (isCampaignMode || !!simulationScheme || isConnected)
-  const isReady = isCampaignMode || !!simulationScheme || isConnected
+  const showTokenSelect = systemPowered && burnDisplayBooted && (isCampaignMode || !!simulationScheme) && isConnected
+
+  const totalUnits = selectedBurnTokens.reduce((sum, item) => sum + item.amount, 0)
+  const hasMultipleUnits = totalUnits > selectedBurnTokens.length
+  const barStatusText =
+    selectedBurnTokens.length === 0
+      ? 'SELECT TOKENS'
+      : selectedBurnTokens.length === 1 && selectedBurnTokens[0].amount === 1
+        ? `TOKEN #${selectedBurnTokens[0].token.id}`
+        : hasMultipleUnits
+          ? `${selectedBurnTokens.length} TOKENS (${totalUnits} UNITS)`
+          : `${selectedBurnTokens.length} TOKENS SELECTED`
 
   return (
     <div className="h-[90%] aspect-[16/16] min-w-0 bg-zinc-800 rounded-lg border-2 border-zinc-600 p-2 sm:p-3 relative z-10 transform skew-x-2 shadow-xl flex flex-col">
@@ -86,45 +112,27 @@ export function BurnPanel({
         displayShake={displayShake}
         displayOffset={displayOffset}
       >
-        {showTokenSelect && (
-          <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0 relative">
-            <div
-              className={`${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''} ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''}`}
-            >
-              <select
-                className={`w-full bg-[#0a290a] font-mono text-xs rounded border border-[#208020] focus:border-[#65ff63] focus:outline-none appearance-none p-1.5 ${
-                  systemPowered && isConnected ? 'text-[#65ff63]' : 'text-[#2a5f2a]'
-                } ${severeGlitchMode ? 'animate-rgb-split' : ''}`}
-                onChange={e => {
-                  if (systemPowered) {
-                    const selected = effectiveBurnTokens.find(t => t.id === e.target.value)
-                    setSelectedBurnToken(selected ?? null)
-                    if (selected) addToDisplay(`SELECTED: TOKEN #${selected.id}`)
-                  }
-                }}
-                value={selectedBurnToken?.id ?? ''}
-                disabled={!systemPowered || (!isCampaignMode && !simulationScheme && !isConnected)}
+        {showBar && (
+          <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0 flex items-center justify-between gap-2">
+            <p className="font-mono text-xs text-[#65ff63]">{barStatusText}</p>
+            {burnSelectionPhase === 'select' ? (
+              <button
+                type="button"
+                onClick={() => setBurnSelectionPhase('confirm')}
+                disabled={selectedBurnTokens.length === 0}
+                className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent"
               >
-                <option value="" className={`bg-black text-[#65ff63] ${glitchClass}`}>
-                  SELECT A TOKEN TO BURN
-                </option>
-                {effectiveBurnTokens.map(token => (
-                  <option key={token.id} value={token.id} className={`bg-black text-[#65ff63] ${glitchClass}`}>
-                    TOKEN #{token.id}: {token.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="absolute inset-y-0 right-3 top-8 flex items-center px-2 pointer-events-none">
-              <svg
-                className={`w-4 h-4 ${systemPowered ? 'text-[#65ff63]' : 'text-[#2a5f2a]'}`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+                CONTINUE
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setBurnSelectionPhase('select')}
+                className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
               >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-              </svg>
-            </div>
+                &lt; BACK
+              </button>
+            )}
           </div>
         )}
         <div
@@ -132,7 +140,9 @@ export function BurnPanel({
             systemPowered && burnDisplayBooted ? 'bg-[#126d12]' : 'bg-[#0a290a]'
           }`}
         >
-          <div className={severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''}>
+          <div
+            className={`flex flex-col min-h-0 flex-1 w-full ${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''}`}
+          >
             {!systemPowered ? (
               <div className="text-[#0a290a]">OFF</div>
             ) : !burnDisplayBooted ? (
@@ -157,6 +167,17 @@ export function BurnPanel({
                 </span>
                 <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin mx-auto" />
               </div>
+            ) : !showTokenSelect ? (
+              <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
+                <span className={`${glitchClass} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}>
+                  <TypewriterText
+                    text="AWAITING WALLET CONNECTION"
+                    glitched={severeGlitchMode || textGlitchEffect}
+                    applyGlitch={applyTextGlitch}
+                  />
+                </span>
+                <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin mx-auto" />
+              </div>
             ) : burnedDisplayPhase === 'gone' ? (
               <div className="text-[#65ff63] text-center p-4 font-mono text-xs flex flex-col items-center justify-center">
                 <span className={glitchClass}>
@@ -168,21 +189,40 @@ export function BurnPanel({
                 </span>
                 <p className="mt-2 text-[#2a5f2a]">AWAITING REDEEM</p>
               </div>
-            ) : selectedBurnToken ? (
+            ) : showPreview ? (
               <div
                 className={`w-full max-w-[70%] aspect-square mx-auto relative flex-shrink-0 ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''} ${burnedDisplayPhase === 'fragmenting' ? 'animate-fragment-out' : ''}`}
               >
                 <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
                   <div className={`relative w-full h-full ${severeGlitchMode ? 'animate-glitch' : ''}`}>
-                    <Image
-                      src={selectedBurnToken.image}
-                      alt={`NFT #${selectedBurnToken.id}`}
-                      fill
-                      sizes="200px"
-                      className={`rounded object-contain mix-blend-screen ${severeGlitchMode ? 'animate-screen-glitch' : ''}`}
-                    />
-                    <div className="absolute inset-0 bg-[#65ff63] opacity-30 mix-blend-color" />
-                    <div className="absolute inset-0 bg-[linear-gradient(rgba(0,20,0,0.1)_1px,transparent_1px)] bg-[length:2px_2px]" />
+                    {/* Stacked cards: each token slightly offset for deck effect */}
+                    {selectedBurnTokens.map((item, index) => (
+                      <div
+                        key={`${item.token.id}-${index}`}
+                        className="absolute inset-0 flex items-center justify-center"
+                        style={{
+                          transform: `translate(${index * 6}px, ${-index * 6}px)`,
+                          zIndex: index,
+                        }}
+                      >
+                        <div className="relative w-[85%] h-[85%]">
+                          <Image
+                            src={item.token.image}
+                            alt={`NFT #${item.token.id}`}
+                            fill
+                            sizes="200px"
+                            className={`rounded object-contain mix-blend-screen ${severeGlitchMode ? 'animate-screen-glitch' : ''}`}
+                          />
+                          {item.amount > 1 && (
+                            <div className="absolute top-1 right-1 bg-[#0a290a] border border-[#65ff63] text-[#65ff63] font-mono text-[10px] px-1.5 py-0.5 rounded z-10">
+                              x{item.amount}
+                            </div>
+                          )}
+                          <div className="absolute inset-0 bg-[#65ff63] opacity-30 mix-blend-color" />
+                          <div className="absolute inset-0 bg-[linear-gradient(rgba(0,20,0,0.1)_1px,transparent_1px)] bg-[length:2px_2px]" />
+                        </div>
+                      </div>
+                    ))}
                     {burnedDisplayPhase === 'fragmenting' &&
                       [...Array(12)].map((_, i) => {
                         const angle = (i / 12) * 2 * Math.PI
@@ -221,7 +261,13 @@ export function BurnPanel({
                   <div className="absolute bottom-[-20px] left-0 w-full text-center">
                     <p className={`text-[#65ff63] font-mono text-xs ${glitchClass}`}>
                       <TypewriterText
-                        text={`TOKEN #${selectedBurnToken.id}`}
+                        text={
+                          selectedBurnTokens.length === 1 && selectedBurnTokens[0].amount === 1
+                            ? `TOKEN #${selectedBurnTokens[0].token.id}`
+                            : hasMultipleUnits
+                              ? `${selectedBurnTokens.length} TOKENS (${totalUnits} UNITS)`
+                              : `${selectedBurnTokens.length} TOKENS SELECTED`
+                        }
                         glitched={severeGlitchMode || textGlitchEffect}
                         applyGlitch={applyTextGlitch}
                         speed="fast"
@@ -231,14 +277,68 @@ export function BurnPanel({
                 )}
               </div>
             ) : (
-              <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
-                <span className={glitchClass}>
-                  <TypewriterText
-                    text="SELECT A TOKEN IN THE MENU ABOVE"
-                    glitched={severeGlitchMode || textGlitchEffect}
-                    applyGlitch={applyTextGlitch}
-                  />
-                </span>
+              <div
+                className={`flex flex-col gap-1 overflow-y-auto min-h-0 flex-1 p-2 scrollbar-hidden ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
+              >
+                {effectiveBurnTokens.length === 0 ? (
+                  <p className="text-[#65ff63] font-mono text-xs text-center py-4">NO TOKENS AVAILABLE</p>
+                ) : (
+                effectiveBurnTokens.map(token => {
+                  const selectedItem = selectedBurnTokens.find(item => item.token.id === token.id)
+                  const isSelected = !!selectedItem
+                  const maxQty = token.quantity ?? 1
+                  return (
+                    <button
+                      key={token.id}
+                      type="button"
+                      onClick={() => {
+                        toggleBurnToken(token)
+                        addToDisplay(isSelected ? `DESELECTED: TOKEN #${token.id}` : `SELECTED: TOKEN #${token.id}`)
+                      }}
+                      className={`flex items-center gap-2 p-2 w-full text-left font-mono text-xs rounded-none border transition-colors min-h-[52px] ${
+                        isSelected
+                          ? 'border-[#65ff63] bg-[#1a5f1a] text-[#65ff63]'
+                          : 'border-[#1a8f1a]/40 bg-[#0a290a]/80 text-[#65ff63] hover:bg-[#14532d] hover:border-[#65ff63]/60'
+                      } ${glitchClass} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}
+                    >
+                      <div className="relative w-12 h-12 flex-shrink-0 overflow-hidden">
+                        <Image
+                          src={token.image}
+                          alt={token.name}
+                          fill
+                          sizes="48px"
+                          className="rounded object-contain mix-blend-screen"
+                        />
+                        <div className="absolute inset-0 bg-[#65ff63] opacity-30 mix-blend-color" />
+                        <div className="absolute inset-0 bg-[linear-gradient(rgba(0,20,0,0.1)_1px,transparent_1px)] bg-[length:2px_2px]" />
+                      </div>
+                      <div className="min-w-0 flex-1 flex flex-col gap-0.5 overflow-hidden">
+                        <p className="truncate font-medium text-xs">{token.name}</p>
+                        <p className="text-[10px] text-[#2d7a2d] truncate">
+                          #{token.id}
+                          {token.quantity != null && token.quantity > 1 && ` · x${token.quantity}`}
+                          {token.collectionName && ` · ${token.collectionName}`}
+                        </p>
+                      </div>
+                      {token.quantity != null && token.quantity > 1 && isSelected && (
+                        <div onClick={e => e.stopPropagation()} className="flex-shrink-0">
+                          <input
+                            type="number"
+                            min={burnAmount}
+                            max={maxQty}
+                            value={selectedItem.amount}
+                            onChange={e => {
+                              const v = parseInt(e.target.value, 10)
+                              if (!Number.isNaN(v)) updateBurnTokenAmount(token.id, v)
+                            }}
+                            className="w-12 bg-[#0a290a] border border-[#65ff63] text-[#65ff63] font-mono text-xs px-1 py-0.5 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          />
+                        </div>
+                      )}
+                    </button>
+                  )
+                })
+                )}
               </div>
             )}
           </div>
@@ -252,10 +352,16 @@ export function BurnPanel({
             type="button"
             className={`absolute inset-2 rounded-full flex items-center justify-center focus:outline-none z-20
               ${canBurn ? 'bg-red-500' : 'bg-red-800'}`}
-            onClick={startProcess}
+            onClick={() => {
+              if (burnSelectionPhase === 'select' && selectedBurnTokens.length > 0) {
+                addToDisplay('CONFIRM YOUR SELECTION FIRST')
+                return
+              }
+              startProcess()
+            }}
             whileTap={canBurn ? { scale: 0.92 } : {}}
             transition={{ type: 'spring', stiffness: 500, damping: 15 }}
-            disabled={!systemPowered || (!isCampaignMode && !simulationScheme && !isConnected) || !selectedBurnToken}
+            disabled={!systemPowered || (!isCampaignMode && !simulationScheme && !isConnected) || selectedBurnTokens.length === 0}
           >
             <div className="absolute top-1/4 left-1/4 w-1/4 h-1/4 bg-white opacity-20 rounded-full" />
             <svg className="w-8 h-8 text-white opacity-90" viewBox="0 0 612 612" fill="none">

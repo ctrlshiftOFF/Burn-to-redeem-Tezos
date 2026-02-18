@@ -9,7 +9,7 @@ import BurnRedeemInterface, { type CampaignProps } from '@/components/burn-redee
 import {
   getCampaign,
   getRedeemCredits,
-  burnForCampaign,
+  burnMultipleForCampaign,
   redeemForCampaign,
   type CampaignData,
 } from '@/lib/factory'
@@ -123,6 +123,9 @@ export default function CampaignPage() {
             id: h.tokenId,
             name: h.name ?? `#${h.tokenId}`,
             image: pickImageUri(h) ?? 'https://placekitten.com/200/200',
+            quantity: 'quantity' in h ? h.quantity : undefined,
+            supply: h.supply,
+            collectionName: h.collectionName ?? undefined,
           })),
         )
       } catch (err) {
@@ -150,15 +153,15 @@ export default function CampaignPage() {
     loadUserData()
   }, [loadUserData])
 
-  const handleBurn = async (tokenId: string) => {
+  const handleBurn = async (tokenIds: string[]) => {
     if (!tezos || !userAddress || state.status !== 'ready') {
       throw new Error('Wallet not connected')
     }
-    await burnForCampaign(
+    await burnMultipleForCampaign(
       tezos,
       userAddress,
       campaignId,
-      Number(tokenId),
+      tokenIds.map(Number),
       state.campaignData.burn_token_contract,
     )
     const newData = await loadCampaign({ silent: true })
