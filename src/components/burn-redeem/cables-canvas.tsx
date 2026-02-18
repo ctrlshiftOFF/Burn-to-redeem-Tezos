@@ -38,11 +38,12 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
     if (!ctx) return
 
     const TRAIL_SIZE = 150
-    const PULSE_SPEED = 0.0012
-    const TRAIL_DECAY = 0.99
-    const TRAIL_ADD = 0.25
+    const PULSE_SPEEDS = [0.0018, 0.0011, 0.0015] as const
+    const TRAIL_DECAY = 0.995
+    const TRAIL_ADD = 0.35
+    const TRAIL_SPREAD = 6
 
-    const flowStates: FlowState[] = [
+    const flowStates: FlowState[][] = CABLE_PATHS.map(() => [
       {
         trailBuffer: new Float32Array(TRAIL_SIZE),
         pulsePosition: 0,
@@ -53,7 +54,7 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
         pulsePosition: 1,
         direction: "right",
       },
-    ]
+    ])
 
     function resize() {
       const dpr = window.devicePixelRatio ?? 1
@@ -77,22 +78,22 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
         const { dark: darkW, green: greenW } = CABLE_STROKES[cableIdx]
 
         const path = new Path2D(pathD)
-        ctx.strokeStyle = cableIdx === 0 ? "#000" : cableIdx === 1 ? "#001a08" : "#000"
+        ctx.strokeStyle = "#000"
         ctx.lineWidth = darkW
         ctx.lineCap = "round"
         ctx.lineJoin = "round"
         ctx.stroke(path)
 
-        const green = severeGlitchMode ? "#00ff00" : cableIdx === 1 ? "#016815" : "#00ff00"
-        const dark = cableIdx === 1 ? "#001a08" : "#001a00"
+        const green = severeGlitchMode ? "#00ff00" : "#00ff00"
+        const dark = "#001a00"
         if (!systemPowered) {
-          ctx.strokeStyle = green
+          ctx.strokeStyle = dark
           ctx.lineWidth = greenW
-          ctx.globalAlpha = 0.5
+          ctx.globalAlpha = 0.6
           ctx.stroke(path)
           ctx.globalAlpha = 1
         } else {
-          const flows = flowStates
+          const flows = flowStates[cableIdx]
 
           flows.forEach(flow => {
             const { trailBuffer, pulsePosition, direction } = flow
@@ -106,13 +107,25 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
                 Math.floor((pulsePosition / 0.5) * (TRAIL_SIZE - 1)),
                 TRAIL_SIZE - 1
               )
-              if (slot >= 0) trailBuffer[slot] = Math.min(1, trailBuffer[slot] + TRAIL_ADD)
+              for (let offset = -TRAIL_SPREAD; offset <= TRAIL_SPREAD; offset++) {
+                const s = slot + offset
+                if (s >= 0 && s < TRAIL_SIZE) {
+                  const falloff = 1 - Math.abs(offset) / (TRAIL_SPREAD + 1)
+                  trailBuffer[s] = Math.min(1, trailBuffer[s] + TRAIL_ADD * falloff)
+                }
+              }
             } else {
               const slot = Math.min(
                 Math.floor(((pulsePosition - 0.5) / 0.5) * (TRAIL_SIZE - 1)),
                 TRAIL_SIZE - 1
               )
-              if (slot >= 0) trailBuffer[slot] = Math.min(1, trailBuffer[slot] + TRAIL_ADD)
+              for (let offset = -TRAIL_SPREAD; offset <= TRAIL_SPREAD; offset++) {
+                const s = slot + offset
+                if (s >= 0 && s < TRAIL_SIZE) {
+                  const falloff = 1 - Math.abs(offset) / (TRAIL_SPREAD + 1)
+                  trailBuffer[s] = Math.min(1, trailBuffer[s] + TRAIL_ADD * falloff)
+                }
+              }
             }
           })
 
@@ -182,14 +195,17 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
       ctx.clearRect(0, 0, canvas.width, canvas.height)
 
       if (systemPowered) {
-        flowStates.forEach(flow => {
-          if (flow.direction === "left") {
-            flow.pulsePosition += PULSE_SPEED
-            if (flow.pulsePosition >= 0.5) flow.pulsePosition = 0
-          } else {
-            flow.pulsePosition -= PULSE_SPEED
-            if (flow.pulsePosition <= 0.5) flow.pulsePosition = 1
-          }
+        flowStates.forEach((flows, cableIdx) => {
+          const speed = PULSE_SPEEDS[cableIdx]
+          flows.forEach(flow => {
+            if (flow.direction === "left") {
+              flow.pulsePosition += speed
+              if (flow.pulsePosition >= 0.5) flow.pulsePosition = 0
+            } else {
+              flow.pulsePosition -= speed
+              if (flow.pulsePosition <= 0.5) flow.pulsePosition = 1
+            }
+          })
         })
       }
 
