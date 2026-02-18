@@ -3,7 +3,7 @@
 import React from 'react'
 import { useBurnRedeemState } from '@/hooks/use-burn-redeem-state'
 import { BurnRedeemBackground } from './burn-redeem-background'
-import { CablesSvg } from './cables-svg'
+import { CablesCanvas } from './cables-canvas'
 import { ControlPanel } from './control-panel'
 import { BurnPanel } from './burn-panel'
 import { RedeemPanel } from './redeem-panel'
@@ -21,7 +21,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
         overlayCrescendo={state.overlayCrescendo}
         severeGlitchMode={state.severeGlitchMode}
       />
-      <CablesSvg systemPowered={state.systemPowered} severeGlitchMode={state.severeGlitchMode} />
+      <CablesCanvas systemPowered={state.systemPowered} severeGlitchMode={state.severeGlitchMode} />
       <div className="relative z-20 flex flex-col flex-1 min-h-0 w-full max-w-7xl mx-auto px-3 py-2 sm:p-4 md:p-6 gap-2 sm:gap-4 overflow-hidden">
         <div className="flex-1 min-h-0 flex flex-row items-center justify-center w-full gap-2 sm:gap-4 md:gap-6 py-[3vh] sm:py-[4vh]">
           <ControlPanel
