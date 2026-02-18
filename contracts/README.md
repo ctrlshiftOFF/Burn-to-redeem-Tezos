@@ -116,7 +116,7 @@ The project includes a Node.js script that uses Taquito and **RPC forging** (com
 
 **Explorer:** https://shadownet.tzkt.io/ — look up the KT1 address to verify the contract.
 
-Full guide: [doc/guides/deploy-shadownet.md](../doc/guides/deploy-shadownet.md).
+Full guide: [docs/guides/deploy-shadownet.md](../docs/guides/deploy-shadownet.md).
 
 ### Deploy via octez-client (alternative)
 
@@ -136,11 +136,11 @@ Full guide: [doc/guides/deploy-shadownet.md](../doc/guides/deploy-shadownet.md).
    ```
 4. **Save the contract address** (KT1...) for `NEXT_PUBLIC_FACTORY_ADDRESS`.
 
-Full guide (including Windows PowerShell): [doc/guides/deploy-shadownet.md](../doc/guides/deploy-shadownet.md).
+Full guide (including Windows PowerShell): [docs/guides/deploy-shadownet.md](../docs/guides/deploy-shadownet.md).
 
 ## Architecture Reference
 
-See [doc/architecture/contracts/factory-spec.md](../doc/architecture/contracts/factory-spec.md) for the full specification.
+See [docs/architecture/contracts/factory-spec.md](../docs/architecture/contracts/factory-spec.md) for the full specification.
 
 ## Key Design Decisions
 

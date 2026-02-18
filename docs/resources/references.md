@@ -23,7 +23,7 @@ Useful links for development and testing in the Tezos ecosystem.
   - **Shadownet:** main testnet, pre-production environment (used in this project).
   - **Shadownet TzKT (explorer):** https://shadownet.tzkt.io/ — inspect contracts and operations.
   - **Teztnets** (current details, faucets, nodes): https://teztnets.com/
-  - **Project deploy on Shadownet:** [doc/guides/deploy-shadownet.md](../guides/deploy-shadownet.md). Reference factory: [KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL](https://shadownet.tzkt.io/KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL). TzKT API Shadownet: https://api.shadownet.tzkt.io/
+  - **Project deploy on Shadownet:** [docs/guides/deploy-shadownet.md](../guides/deploy-shadownet.md). Reference factory: [KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL](https://shadownet.tzkt.io/KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL). TzKT API Shadownet: https://api.shadownet.tzkt.io/
 
 ## APIs and indexers
 

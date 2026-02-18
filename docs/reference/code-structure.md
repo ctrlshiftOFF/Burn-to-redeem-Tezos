@@ -5,7 +5,7 @@
 ```
 src/
 ├── app/
-│   ├── api/                    # API Routes (see doc/reference/api-routes.md)
+│   ├── api/                    # API Routes (see docs/reference/api-routes.md)
 │   │   ├── created/
 │   │   │   ├── contracts/     # GET ?creator= — collections created (objkt)
 │   │   │   └── tokens/        # GET ?contract= — collection tokens (objkt)
@@ -21,7 +21,7 @@ src/
 │   ├── page.tsx               # Home (/) — BurnRedeemInterface in Suspense
 │   └── globals.css
 ├── components/
-│   ├── burn-redeem/               # Burn-redeem feature (see doc/reference/burn-redeem-structure.md)
+│   ├── burn-redeem/               # Burn-redeem feature (see docs/reference/burn-redeem-structure.md)
 │   │   ├── burn-redeem-interface.tsx
 │   │   ├── control-panel.tsx
 │   │   ├── burn-panel.tsx

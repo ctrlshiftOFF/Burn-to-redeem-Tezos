@@ -36,7 +36,7 @@ This project implements an interface for **Burn to Redeem** on the Tezos blockch
 
 ## Documentation
 
-Documentation (architecture, setup, deploy, platform fee, roadmap) is in [doc/](doc/). Index: [doc/README.md](doc/README.md).
+Documentation (architecture, setup, deploy, platform fee, roadmap) is in [docs/](docs/). Index: [docs/README.md](docs/README.md).
 
 ## License
 

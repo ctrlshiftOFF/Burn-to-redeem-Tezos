@@ -4,7 +4,7 @@
 
 The **Burn to Redeem** project is a single Next.js application at the **root** of the repository:
 
-- **Root:** `package.json`, `next.config.js`, `src/`, `contracts/`, `scripts/`, `doc/` (and `docs_old/` with previous docs).
+- **Root:** `package.json`, `next.config.js`, `src/`, `contracts/`, `scripts/`, `docs/`.
 - **App:** UI at `/` (Home) and `/create`, APIs in `src/app/api/`, Tezos integration (Taquito, Beacon), objkt.com, simulation (localStorage).
 - **Contracts:** SmartPy in `contracts/` (factory, tests, deploy); Node deploy script in `scripts/deploy-factory.js`.
 
@@ -16,7 +16,7 @@ The **Burn to Redeem** project is a single Next.js application at the **root** o
 | SmartPy contracts (factory, tests, compilation) | `contracts/` |
 | Factory deploy (Node + RPC forging) | `scripts/deploy-factory.js` |
 | Set platform fee after deploy | `scripts/set-platform-fee.js` |
-| Documentation (architecture, guides, reference, product) | `doc/` |
+| Documentation (architecture, guides, reference, product) | `docs/` |
 
 See [Documentation index](../README.md) for the full index.
 

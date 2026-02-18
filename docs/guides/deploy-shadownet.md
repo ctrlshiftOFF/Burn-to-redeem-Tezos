@@ -241,9 +241,9 @@ Detailed guide: [Test the factory on Shadownet](test-factory-shadownet.md).
 - **Node deploy script:** `scripts/deploy-factory.js`.
 - **E2E test script:** `scripts/test-factory-shadownet.js`.
 - **Compilation scripts:** `contracts/deploy/deploy_factory.py` (factory), `contracts/deploy/deploy_fa2.py` (test token).
-- **Contract specification:** [doc/architecture/contracts/factory-spec.md](../architecture/contracts/factory-spec.md).
-- **Roadmap Phase 1:** [doc/architecture/roadmap/phase-1.md](../architecture/roadmap/phase-1.md).
-- **External references (testnets):** [doc/resources/references.md](../resources/references.md).
+- **Contract specification:** [docs/architecture/contracts/factory-spec.md](../architecture/contracts/factory-spec.md).
+- **Roadmap Phase 1:** [docs/architecture/roadmap/phase-1.md](../architecture/roadmap/phase-1.md).
+- **External references (testnets):** [docs/resources/references.md](../resources/references.md).
 
 ---
 
