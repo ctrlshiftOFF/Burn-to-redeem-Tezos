@@ -1,19 +1,22 @@
 "use client"
 
 import React from 'react'
-import { useBurnRedeemState } from '@/hooks/use-burn-redeem-state'
 import { BurnRedeemBackground } from './burn-redeem-background'
 import { CablesCanvas } from './cables-canvas'
 import { ControlPanel } from './control-panel'
 import { BurnPanel } from './burn-panel'
 import { RedeemPanel } from './redeem-panel'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
+import type { useBurnRedeemState } from '@/hooks/use-burn-redeem-state'
 
-export type { CampaignProps }
+type BurnRedeemState = ReturnType<typeof useBurnRedeemState>
 
-export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignProps }) {
-  const state = useBurnRedeemState(campaign ?? null)
+export interface CampaignLayoutProps {
+  campaign: CampaignProps | null
+  state: BurnRedeemState
+}
 
+export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
   return (
     <div className="h-screen w-full bg-[#03622c] relative overflow-hidden flex flex-col">
       <BurnRedeemBackground
@@ -83,7 +86,7 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
             selectedBurnTokens={state.selectedBurnTokens}
             effectiveRedeemTokens={state.effectiveRedeemTokens}
             isCampaignMode={state.isCampaignMode}
-            campaign={campaign ?? null}
+            campaign={campaign}
             simulationScheme={state.simulationScheme}
             isConnected={state.isConnected}
             hasRedeemCredits={state.hasRedeemCredits}

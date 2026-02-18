@@ -277,7 +277,7 @@
   animation: cursorBlink 0.75s step-end infinite;
 }
 
-/* ── Animações do burn-redeem-interface ── */
+/* ── Animations for campaign-interface (LCD terminal layout) ── */
 
 @keyframes fadeIn {
   0% { opacity: 0; }

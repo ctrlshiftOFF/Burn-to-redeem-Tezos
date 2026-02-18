@@ -1,4 +1,4 @@
-import BurnRedeemInterface from '@/components/burn-redeem'
+import CampaignInterface from '@/components/campaign-interface'
 import { Suspense } from 'react'
 
 export default function Home() {
@@ -7,7 +7,7 @@ export default function Home() {
       {/* Simplified header without wallet button */}
 
       <Suspense fallback={<div className="w-full h-screen flex items-center justify-center text-white">Loading...</div>}>
-        <BurnRedeemInterface />
+        <CampaignInterface />
       </Suspense>
     </main>
   )

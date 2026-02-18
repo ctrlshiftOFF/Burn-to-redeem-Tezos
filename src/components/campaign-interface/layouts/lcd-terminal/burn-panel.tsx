@@ -195,7 +195,6 @@ export function BurnPanel({
               >
                 <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
                   <div className={`relative w-full h-full ${severeGlitchMode ? 'animate-glitch' : ''}`}>
-                    {/* Stacked cards: each token slightly offset for deck effect */}
                     {selectedBurnTokens.map((item, index) => (
                       <div
                         key={`${item.token.id}-${index}`}

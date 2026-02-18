@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation'
 import { Suspense } from 'react'
 import { TezosToolkit } from '@taquito/taquito'
 import { useTezos, type NFTToken } from '@/context/tezos-context'
-import BurnRedeemInterface, { type CampaignProps } from '@/components/burn-redeem'
+import CampaignInterface, { type CampaignProps } from '@/components/campaign-interface'
 import {
   getCampaign,
   getRedeemCredits,
@@ -235,7 +235,7 @@ export default function CampaignPage() {
   return (
     <main className="h-screen flex flex-col bg-[#03622c] overflow-hidden">
       <Suspense fallback={<div className="w-full h-screen flex items-center justify-center text-[#65ff63]">Loading...</div>}>
-        <BurnRedeemInterface campaign={campaignProps} />
+        <CampaignInterface campaign={campaignProps} />
       </Suspense>
     </main>
   )
