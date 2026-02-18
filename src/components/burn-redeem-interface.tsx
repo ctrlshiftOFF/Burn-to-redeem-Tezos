@@ -115,6 +115,9 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
     Array<{text: string; isTyping: boolean; isComplete: boolean}>
   >([]);
   const displayRef = useRef<HTMLDivElement>(null);
+  const bootTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const burnTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const isBootingRef = useRef(false);
   
   // Boot state for each display
   const [controlDisplayBooted, setControlDisplayBooted] = useState(false);
@@ -192,6 +195,38 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
   const [textGlitchEffect, setTextGlitchEffect] = useState(false);
   // State to store texts with swapped characters during glitch
   const [glitchedTexts, setGlitchedTexts] = useState<{[key: string]: string}>({});
+
+  // Kill switch helpers
+  const clearAllBootTimeouts = () => {
+    bootTimeoutsRef.current.forEach(clearTimeout);
+    bootTimeoutsRef.current = [];
+    isBootingRef.current = false;
+  };
+
+  const clearAllBurnTimeouts = () => {
+    burnTimeoutsRef.current.forEach(clearTimeout);
+    burnTimeoutsRef.current = [];
+  };
+
+  const performShutdown = () => {
+    setSystemPowered(false);
+    setSevereGlitchMode(false);
+    setOverlayCrescendo(false);
+    setDisplayFlicker(false);
+    setDisplayShake(false);
+    setDisplayOffset(false);
+    setDisplayGlitch(false);
+    setProcessStatus("");
+    setControlDisplayBooted(false);
+    setBurnDisplayBooted(false);
+    setRedeemDisplayBooted(false);
+    setSelectedBurnToken(null);
+    setSelectedRedeemToken(null);
+    setBurnedDisplayPhase('idle');
+    setDisplayLog([]);
+    setSystemMessage("SISTEMA DESLIGADO");
+    if (isConnected) disconnectWallet();
+  };
 
   // Add message to display with typewriter effect
   const addToDisplay = (message: string) => {
@@ -335,83 +370,116 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
     return glitchedText;
   };
 
-  // Function to turn system on/off + connect wallet
+  // Function to turn system on/off + connect wallet (kill switch)
   const toggleSystemPower = async () => {
-    if (!systemPowered) {
-      // Ligando o sistema
-      setSystemMessage("INICIANDO SISTEMA...");
-      setDisplayLog([]);
+    if (systemPowered || isBootingRef.current) {
+      // Kill switch: desligar imediatamente (sistema ligado ou boot em andamento)
+      clearAllBootTimeouts();
+      clearAllBurnTimeouts();
       setIsButtonPressed(true);
-      
+      setSystemMessage("DESLIGANDO...");
       setTimeout(() => {
         setIsButtonPressed(false);
-        setSystemPowered(true);
-        setSystemMessage("CONECTANDO...");
-        
-        // Boot sequence for the control panel
-        setTimeout(() => {
-          addToDisplay("INICIANDO SISTEMA...");
-          
-          setTimeout(() => {
-            addToDisplay("VERIFICANDO HARDWARE...");
-            
-            setTimeout(() => {
-              addToDisplay("OK");
-              
-              setTimeout(() => {
-                addToDisplay("CARREGANDO MÃƒâ€œDULOS...");
-                
-                setTimeout(() => {
-                  addToDisplay("MÃƒâ€œDULO DE CONTROLE: OK");
-                  
-                  setTimeout(() => {
-                    setControlDisplayBooted(true);
-                    addToDisplay("SISTEMA DE CONTROLE PRONTO");
-                    
-                    // Iniciar boot do display de burn
-                    setTimeout(() => {
-                      setBurnDisplayBooted(true);
-                      
-                      // Iniciar boot do display de redeem
-                      setTimeout(() => {
-                        setRedeemDisplayBooted(true);
+        performShutdown();
+      }, 50);
+      return;
+    }
+
+    // Ligando o sistema
+    isBootingRef.current = true;
+    setSystemMessage("INICIANDO SISTEMA...");
+    setDisplayLog([]);
+    setIsButtonPressed(true);
+
+    const scheduleBoot = (cb: () => void, ms: number) => {
+      const id = setTimeout(() => {
+        if (!isBootingRef.current) return;
+        cb();
+      }, ms);
+      bootTimeoutsRef.current.push(id);
+      return id;
+    };
+
+    scheduleBoot(() => {
+      if (!isBootingRef.current) return;
+      setIsButtonPressed(false);
+      setSystemPowered(true);
+      setSystemMessage("CONECTANDO...");
+
+      scheduleBoot(() => {
+        if (!isBootingRef.current) return;
+        addToDisplay("INICIANDO SISTEMA...");
+
+        scheduleBoot(() => {
+          if (!isBootingRef.current) return;
+          addToDisplay("VERIFICANDO HARDWARE...");
+
+          scheduleBoot(() => {
+            if (!isBootingRef.current) return;
+            addToDisplay("OK");
+
+            scheduleBoot(() => {
+              if (!isBootingRef.current) return;
+              addToDisplay("CARREGANDO MÃƒâ€œDULOS...");
+
+              scheduleBoot(() => {
+                if (!isBootingRef.current) return;
+                addToDisplay("MÃƒâ€œDULO DE CONTROLE: OK");
+
+                scheduleBoot(() => {
+                  if (!isBootingRef.current) return;
+                  setControlDisplayBooted(true);
+                  addToDisplay("SISTEMA DE CONTROLE PRONTO");
+
+                  scheduleBoot(() => {
+                    if (!isBootingRef.current) return;
+                    setBurnDisplayBooted(true);
+
+                    scheduleBoot(() => {
+                      if (!isBootingRef.current) return;
+                      setRedeemDisplayBooted(true);
             
                         // Auto integration to connect wallet
                         if (!isConnected) {
                           addToDisplay("INICIALIZANDO CONEXÃƒÆ’O...");
                           
-                          setTimeout(() => {
+                          scheduleBoot(() => {
+                            if (!isBootingRef.current) return;
                             addToDisplay("DETECTANDO CARTEIRAS...");
                             
-                            setTimeout(() => {
+                            scheduleBoot(() => {
+                              if (!isBootingRef.current) return;
                               addToDisplay("SOLICITANDO AUTORIZAÃƒâ€¡ÃƒÆ’O...");
                               
                               // Warning that the burn process is irreversible
-                              setTimeout(() => {
+                              scheduleBoot(() => {
+                                if (!isBootingRef.current) return;
                                 addToDisplay("AVISO: PROCESSO DE QUEIMA IRREVERSÃƒÂVEL");
                                 
-                                setTimeout(() => {
-                                  // Tentar conectar wallet
+                                scheduleBoot(() => {
+                                  if (!isBootingRef.current) return;
                                   connectWallet()
-                                    .then(() => {
-                                      // Success will be handled by useEffect that watches isConnected
-                                    })
-                                    .catch((err) => {
-                                      addToDisplay("FALHA NA CONEXÃƒÆ’O COM WALLET");
+                                    .then(() => {})
+                                    .catch(() => {
+                                      if (isBootingRef.current) addToDisplay("FALHA NA CONEXÃƒÆ’O COM WALLET");
                                     });
                                 }, 1500);
                               }, 1000);
                             }, 1000);
                           }, 1000);
                         } else {
-                          // Already connected
-                          addToDisplay("WALLET JÃƒÂ CONECTADA");
-                          
-                          setTimeout(() => {
-                            addToDisplay("SISTEMA OPERACIONAL");
-                            
-                            setTimeout(() => {
-                              addToDisplay("AGUARDANDO TOKEN...");
+                          scheduleBoot(() => {
+                            if (!isBootingRef.current) return;
+                            addToDisplay("WALLET JÃƒÂ CONECTADA");
+
+                            scheduleBoot(() => {
+                              if (!isBootingRef.current) return;
+                              addToDisplay("SISTEMA OPERACIONAL");
+
+                              scheduleBoot(() => {
+                                if (!isBootingRef.current) return;
+                                addToDisplay("AGUARDANDO TOKEN...");
+                              }, 800);
                             }, 800);
                           }, 800);
                         }
@@ -424,35 +492,6 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
           }, 500);
         }, 1000);
       }, 1000);
-    } else {
-      // Desligando o sistema
-      setIsButtonPressed(true);
-      setSystemMessage("DESLIGANDO...");
-      addToDisplay("DESLIGANDO SISTEMA...");
-      
-      setTimeout(() => {
-        setIsButtonPressed(false);
-        setSystemPowered(false);
-        
-        // Desconectar wallet ao desligar o sistema
-        if (isConnected) {
-          disconnectWallet();
-        }
-        
-        // Reset boot states
-        setControlDisplayBooted(false);
-        setBurnDisplayBooted(false);
-        setRedeemDisplayBooted(false);
-        
-        setSystemMessage("SISTEMA DESLIGADO");
-        // Reset process state
-        setSelectedBurnToken(null);
-        setSelectedRedeemToken(null);
-        setBurnedDisplayPhase('idle');
-        // Limpar o display
-        setDisplayLog([]);
-      }, 1000);
-    }
   };
 
   // Start burn process (real campaign, mock simulation, or legacy contract)
@@ -478,15 +517,21 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
     
     if (isSimulation) addToDisplay("[SIMULAÃƒâ€¡ÃƒÆ’O] INICIANDO PROCESSO DE QUEIMA...");
     else addToDisplay("INICIANDO PROCESSO DE QUEIMA...");
-    
-    setTimeout(() => {
+
+    const scheduleBurn = (cb: () => void, ms: number) => {
+      const id = setTimeout(cb, ms);
+      burnTimeoutsRef.current.push(id);
+      return id;
+    };
+
+    scheduleBurn(() => {
       addToDisplay(`TOKEN: #${selectedBurnToken.id}`);
       
-      setTimeout(() => {
+      scheduleBurn(() => {
         addToDisplay("PREPARANDO TRANSAÃƒâ€¡ÃƒÆ’O...");
         
         try {
-          setTimeout(() => {
+          scheduleBurn(() => {
             if (isSimulation) {
               addToDisplay("SIMULAÃƒâ€¡ÃƒÆ’O: TRANSAÃƒâ€¡ÃƒÆ’O MOCK");
             } else {
@@ -494,10 +539,10 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
               addToDisplay("CONFIRME NA WALLET PARA QUEIMAR");
             }
             
-            setTimeout(() => {
+            scheduleBurn(() => {
               if (!isSimulation) addToDisplay("AGUARDANDO CONFIRMAÃƒâ€¡ÃƒÆ’O NA WALLET");
               
-              setTimeout(async () => {
+              scheduleBurn(async () => {
                 try {
                   if (isCampaignMode && campaign?.onBurn) {
                     await campaign.onBurn(selectedBurnToken.id);
@@ -508,21 +553,20 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                   
                   addToDisplay("ASSINATURA CONFIRMADA!");
                   
-                  setTimeout(() => {
+                  scheduleBurn(() => {
                     addToDisplay("TRANSMITINDO TRANSAÃƒâ€¡ÃƒÆ’O...");
                     
-                    setTimeout(() => {
+                    scheduleBurn(() => {
                       addToDisplay("AGUARDANDO CONFIRMAÃƒâ€¡ÃƒÆ’O...");
                       
                       // Simulate even more intense glitch at critical moment
                       setDisplayGlitch(true);
                       
-                      // Simulate blockchain confirmation time
-                      setTimeout(() => {
+                      scheduleBurn(() => {
                         addToDisplay("TRANSAÃƒâ€¡ÃƒÆ’O CONFIRMADA!");
                         setDisplayGlitch(false);
                         
-                        setTimeout(() => {
+                        scheduleBurn(() => {
                           addToDisplay("QUEIMA CONCLUÃƒÂDA!");
                           // Item no painel central desfragmenta e some
                           setBurnedDisplayPhase('fragmenting');
@@ -531,25 +575,24 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                           // Start reducing glitch effects
                           setDisplayShake(false);
                           
-                          // Ao fim do crescendo (2.5s): snap para normal
-                          setTimeout(() => {
+                          scheduleBurn(() => {
                             setOverlayCrescendo(false);
                             setSevereGlitchMode(false);
                             setDisplayFlicker(false);
                           }, 2500);
-                          
-                          setTimeout(() => {
+
+                          scheduleBurn(() => {
                             setBurnedDisplayPhase('gone');
                           }, 2500);
-                          
-                          setTimeout(() => {
+
+                          scheduleBurn(() => {
                             addToDisplay("RECEBENDO RECOMPENSA...");
                             setDisplayOffset(false);
-                            
-                            setTimeout(() => {
+
+                            scheduleBurn(() => {
                               addToDisplay("PROCESSO FINALIZADO");
-                              
-                              setTimeout(() => {
+
+                              scheduleBurn(() => {
                                   addToDisplay("AGUARDANDO COMANDO");
                                 // Turn off all glitch effects
                                 setSevereGlitchMode(false);
@@ -568,10 +611,10 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                   console.error("Transaction error:", err);
                   addToDisplay("ERRO: FALHA NO PROCESSO");
                   
-                  setTimeout(() => {
+                  scheduleBurn(() => {
                     addToDisplay("TRANSAÃƒâ€¡ÃƒÆ’O CANCELADA");
-                    
-                    setTimeout(() => {
+
+                    scheduleBurn(() => {
                       addToDisplay("AGUARDANDO COMANDO");
                       setOverlayCrescendo(false);
                       setSevereGlitchMode(false);
@@ -747,15 +790,19 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
     <div className="h-screen w-full bg-[#03622c] relative overflow-hidden flex flex-col">
       {/* Background: imagem preenche todo o viewport */}
       <div className="absolute inset-0 z-0">
-        <div className="absolute inset-0 bg-[#03622c] opacity-80 z-0" aria-hidden />
+        <div className={`absolute inset-0 bg-[#03622c] z-0 transition-opacity duration-500 ${systemPowered ? 'opacity-80' : 'opacity-20'}`} aria-hidden />
         <div
-          className="absolute inset-0 z-10 bg-cover bg-center bg-no-repeat"
+          className={`absolute inset-0 z-10 bg-cover bg-center bg-no-repeat transition-opacity duration-500 ${systemPowered ? 'opacity-100' : 'opacity-15'}`}
           style={{
             backgroundImage: 'url("/toxic-img.jpg")',
             backgroundAttachment: 'fixed',
           }}
           aria-hidden
         />
+        {/* Overlay escuro no background quando desligado: quase completamente escuro */}
+        {!systemPowered && (
+          <div className="absolute inset-0 z-[25] bg-black opacity-90 pointer-events-none" aria-hidden />
+        )}
         {/* Overlay preto com gradiente radial. Flicker irregular durante Burn; crescendo/explosão ao final. */}
         <div
           className={`absolute inset-0 z-20 pointer-events-none ${overlayCrescendo ? 'animate-overlay-crescendo' : severeGlitchMode ? 'animate-overlay-flicker' : ''}`}
@@ -776,6 +823,10 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
           />
         )}
       </div>
+      {/* Overlay na frente (20%) quando desligado */}
+      {!systemPowered && (
+        <div className="absolute inset-0 z-[60] pointer-events-none bg-black opacity-40" aria-hidden />
+      )}
       {/* Cables - FORA do container, viewport inteira, atrás de tudo */}
       <svg
         className="absolute inset-0 w-full h-full pointer-events-none overflow-visible"
@@ -794,33 +845,35 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                 <stop offset="0.5%" stopColor="#00ff00">
                   <animate attributeName="offset" values="0.005;0.5" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
-                <stop offset="2.5%" stopColor="#001a00">
-                  <animate attributeName="offset" values="0.025;0.52" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                <stop offset="5%" stopColor="#001a00">
+                  <animate attributeName="offset" values="0.05;0.55" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
-                <stop offset="3.5%" stopColor="#00ff00">
+                <stop offset="6%" stopColor="#00ff00">
                   <animate attributeName="offset" values="0.005;0.5" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.3s" : "0.75s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
-                <stop offset="4.5%" stopColor="#001a00">
-                  <animate attributeName="offset" values="0.025;0.52" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.3s" : "0.75s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                <stop offset="10%" stopColor="#001a00">
+                  <animate attributeName="offset" values="0.05;0.55" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.3s" : "0.75s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
                 <stop offset="50%" stopColor="#001a00" />
-                <stop offset="93%" stopColor="#001a00">
-                  <animate attributeName="offset" values="0.96;0.48" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.3s" : "0.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                {/* Direita: pulso 2 (trail mais longo ~5%) */}
+                <stop offset="91%" stopColor="#001a00">
+                  <animate attributeName="offset" values="0.91;0.45" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.3s" : "0.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
                 <stop offset="94%" stopColor="#00ff00">
                   <animate attributeName="offset" values="1;0.5" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.3s" : "0.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
-                <stop offset="95%" stopColor="#00aa00">
-                  <animate attributeName="offset" values="1;0.49" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.3s" : "0.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                <stop offset="96%" stopColor="#00aa00">
+                  <animate attributeName="offset" values="1;0.47" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.3s" : "0.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
-                <stop offset="96%" stopColor="#001a00">
-                  <animate attributeName="offset" values="0.96;0.48" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                {/* Direita: pulso 1 (trail mais longo ~5%) */}
+                <stop offset="96.5%" stopColor="#001a00">
+                  <animate attributeName="offset" values="0.94;0.47" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
                 <stop offset="98%" stopColor="#00ff00">
                   <animate attributeName="offset" values="1;0.5" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
-                <stop offset="99%" stopColor="#00aa00">
-                  <animate attributeName="offset" values="1;0.49" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                <stop offset="99.5%" stopColor="#00aa00">
+                  <animate attributeName="offset" values="1;0.48" dur={severeGlitchMode ? "1.2s" : "3s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
                 <stop offset="100%" stopColor="#001a00" />
               </linearGradient>
@@ -829,33 +882,33 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                 <stop offset="0.5%" stopColor="#016815">
                   <animate attributeName="offset" values="0.008;0.5" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
-                <stop offset="2.5%" stopColor="#001a08">
-                  <animate attributeName="offset" values="0.028;0.52" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                <stop offset="5%" stopColor="#001a08">
+                  <animate attributeName="offset" values="0.05;0.55" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
-                <stop offset="3.5%" stopColor="#016815">
+                <stop offset="6%" stopColor="#016815">
                   <animate attributeName="offset" values="0.008;0.5" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
-                <stop offset="4.5%" stopColor="#001a08">
-                  <animate attributeName="offset" values="0.028;0.52" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                <stop offset="10%" stopColor="#001a08">
+                  <animate attributeName="offset" values="0.05;0.55" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
                 <stop offset="50%" stopColor="#001a08" />
-                <stop offset="93%" stopColor="#001a08">
-                  <animate attributeName="offset" values="0.96;0.48" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                <stop offset="91%" stopColor="#001a08">
+                  <animate attributeName="offset" values="0.91;0.45" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
                 <stop offset="94%" stopColor="#028a1a">
                   <animate attributeName="offset" values="1;0.5" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
-                <stop offset="95%" stopColor="#016815">
-                  <animate attributeName="offset" values="1;0.49" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                <stop offset="96%" stopColor="#016815">
+                  <animate attributeName="offset" values="1;0.47" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
-                <stop offset="96%" stopColor="#001a08">
-                  <animate attributeName="offset" values="0.96;0.48" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                <stop offset="96.5%" stopColor="#001a08">
+                  <animate attributeName="offset" values="0.94;0.47" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
                 <stop offset="98%" stopColor="#028a1a">
                   <animate attributeName="offset" values="1;0.5" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
-                <stop offset="99%" stopColor="#016815">
-                  <animate attributeName="offset" values="1;0.49" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                <stop offset="99.5%" stopColor="#016815">
+                  <animate attributeName="offset" values="1;0.48" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
                 <stop offset="100%" stopColor="#001a08" />
               </linearGradient>
@@ -864,33 +917,33 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                 <stop offset="0.5%" stopColor="#222">
                   <animate attributeName="offset" values="0.01;0.5" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
-                <stop offset="2.5%" stopColor="#000">
-                  <animate attributeName="offset" values="0.03;0.52" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                <stop offset="5%" stopColor="#000">
+                  <animate attributeName="offset" values="0.05;0.55" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
-                <stop offset="3.5%" stopColor="#222">
+                <stop offset="6%" stopColor="#222">
                   <animate attributeName="offset" values="0.01;0.5" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
-                <stop offset="4.5%" stopColor="#000">
-                  <animate attributeName="offset" values="0.03;0.52" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                <stop offset="10%" stopColor="#000">
+                  <animate attributeName="offset" values="0.05;0.55" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
                 <stop offset="50%" stopColor="#000" />
-                <stop offset="93%" stopColor="#000">
-                  <animate attributeName="offset" values="0.96;0.48" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                <stop offset="91%" stopColor="#000">
+                  <animate attributeName="offset" values="0.91;0.45" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
                 <stop offset="94%" stopColor="#333">
                   <animate attributeName="offset" values="1;0.5" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
-                <stop offset="95%" stopColor="#111">
-                  <animate attributeName="offset" values="1;0.49" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                <stop offset="96%" stopColor="#111">
+                  <animate attributeName="offset" values="1;0.47" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" begin={severeGlitchMode ? "0.625s" : "1.5s"} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
-                <stop offset="96%" stopColor="#000">
-                  <animate attributeName="offset" values="0.96;0.48" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                <stop offset="96.5%" stopColor="#000">
+                  <animate attributeName="offset" values="0.94;0.47" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
                 <stop offset="98%" stopColor="#333">
                   <animate attributeName="offset" values="1;0.5" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
-                <stop offset="99%" stopColor="#111">
-                  <animate attributeName="offset" values="1;0.49" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                <stop offset="99.5%" stopColor="#111">
+                  <animate attributeName="offset" values="1;0.48" dur={severeGlitchMode ? "2.5s" : "6s"} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
                 </stop>
                 <stop offset="100%" stopColor="#000" />
               </linearGradient>
@@ -982,53 +1035,6 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
       </svg>
       {/* Container principal: tudo cabe no viewport, sem scroll */}
       <div className="relative z-20 flex flex-col flex-1 min-h-0 w-full max-w-7xl mx-auto px-3 py-2 sm:p-4 md:p-6 gap-2 sm:gap-4 overflow-hidden">
-        {/* Create button + simulation/campaign mode */}
-        <div className="flex-shrink-0 w-full flex items-center justify-between gap-2 sm:gap-4 flex-wrap">
-          <div className="flex items-center gap-2">
-            <Link
-              href="/create"
-              className="px-4 py-2 rounded-lg border-2 border-[#65ff63] bg-[#0a290a] text-[#65ff63] font-semibold text-sm hover:bg-[#14532d] transition-colors"
-            >
-              Create
-            </Link>
-            <Link
-              href="/minhas-campanhas"
-              className="px-4 py-2 rounded-lg border border-[#65ff63]/60 bg-[#0a290a]/80 text-[#65ff63] font-medium text-sm hover:bg-[#14532d]/50 transition-colors"
-            >
-              Minhas campanhas
-            </Link>
-            {typeof process.env.NEXT_PUBLIC_PLATFORM_WALLET === 'string' &&
-              process.env.NEXT_PUBLIC_PLATFORM_WALLET.length > 0 &&
-              isConnected &&
-              userAddress === process.env.NEXT_PUBLIC_PLATFORM_WALLET && (
-              <Link
-                href="/admin"
-                className="px-4 py-2 rounded-lg border border-amber-500/60 bg-amber-950/30 text-amber-400 font-medium text-sm hover:bg-amber-900/40 transition-colors"
-              >
-                Admin
-              </Link>
-            )}
-          </div>
-          {isCampaignMode && campaign && (
-            <span className="text-sm text-cyan-400 font-mono px-3 py-1 rounded border border-cyan-500/50 bg-cyan-950/30">
-              Campaign #{campaign.campaignId} Ã¢â‚¬â€ on-chain
-            </span>
-          )}
-          {!isCampaignMode && simulationScheme && (
-            <>
-              <span className="text-sm text-amber-400 font-mono px-3 py-1 rounded border border-amber-500/50 bg-amber-950/30">
-                Simulation mode Ã¢â‚¬â€ real token data, mock process
-              </span>
-              <Link
-                href="/create"
-                onClick={() => { clearSimulationScheme(); setSimulationScheme(null); }}
-                className="text-xs text-[#65ff63] hover:underline"
-              >
-                Exit simulation
-              </Link>
-            </>
-          )}
-        </div>
         {/* Three panels: take remaining space and shrink to fit */}
         <div className="flex-1 min-h-0 flex flex-row items-center justify-center w-full gap-2 sm:gap-4 md:gap-6 py-[3vh] sm:py-[4vh]">
           {/* Left control panel: display and buttons */}
@@ -1097,6 +1103,58 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
                     )}
                   </span>
                   <span className={`h-2 w-2 rounded-full ${systemPowered ? 'bg-green-400 animate-pulse' : 'bg-red-500'} ${severeGlitchMode ? 'animate-pulse' : ''}`}></span>
+                </div>
+              </div>
+              
+              {/* Menu interno do terminal */}
+              <div className={`border-b border-[#1a8f1a]/60 px-2 py-1.5 flex-shrink-0 flex flex-wrap items-center gap-1.5 justify-between ${
+                systemPowered && controlDisplayBooted ? 'bg-[#0c3d0c]' : 'bg-[#0a290a]'
+              }`}>
+                <div className="flex items-center gap-1">
+                  <span className="text-[9px] font-mono text-[#65ff63]/80 uppercase tracking-wider">Campanhas</span>
+                  <div className="h-2.5 w-px bg-[#65ff63]/40" />
+                  <Link
+                    href="/create"
+                    className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold border ${
+                      systemPowered && controlDisplayBooted
+                        ? 'border-[#65ff63] bg-[#126d12] text-[#65ff63] hover:bg-[#14532d]'
+                        : 'border-[#2a5f2a] bg-[#0a290a] text-[#2a5f2a]'
+                    } transition-colors`}
+                  >
+                    Create
+                  </Link>
+                  <Link
+                    href="/minhas-campanhas"
+                    className={`px-1.5 py-0.5 rounded text-[9px] font-mono border ${
+                      systemPowered && controlDisplayBooted
+                        ? 'border-[#65ff63]/50 bg-transparent text-[#65ff63]/90 hover:bg-[#14532d]/30'
+                        : 'border-[#2a5f2a]/50 bg-transparent text-[#2a5f2a]'
+                    } transition-colors`}
+                  >
+                    Ver
+                  </Link>
+                </div>
+                <div className="flex items-center gap-1">
+                  {typeof process.env.NEXT_PUBLIC_PLATFORM_WALLET === 'string' &&
+                    process.env.NEXT_PUBLIC_PLATFORM_WALLET.length > 0 &&
+                    isConnected &&
+                    userAddress === process.env.NEXT_PUBLIC_PLATFORM_WALLET && (
+                      <Link
+                        href="/admin"
+                        className="px-1.5 py-0.5 rounded text-[9px] font-mono border border-amber-500/60 bg-amber-950/30 text-amber-400 hover:bg-amber-900/40 transition-colors"
+                      >
+                        Admin
+                      </Link>
+                    )}
+                  {!isCampaignMode && simulationScheme && (
+                    <Link
+                      href="/create"
+                      onClick={() => { clearSimulationScheme(); setSimulationScheme(null); }}
+                      className="text-[9px] text-[#65ff63] hover:underline"
+                    >
+                      Exit sim
+                    </Link>
+                  )}
                 </div>
               </div>
               
@@ -1170,10 +1228,9 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
               )}
             </div>
             
-            {/* Power button (green) Ã¢â‚¬â€ only one in first panel; Burn is in centre panel */}
+            {/* Botão ON/OFF - exatamente ao centro */}
             <div className="flex justify-center w-full mt-auto">
-              {/* On/off button (green) */}
-              <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center">
+              <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center flex-shrink-0">
                 {/* Metal button base Ã¢â‚¬â€ now outside motion */}
                 <div className="absolute inset-0 rounded-full bg-gradient-to-b from-zinc-400 to-zinc-700 z-10"></div>
                 
