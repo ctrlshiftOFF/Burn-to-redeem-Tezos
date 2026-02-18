@@ -9,7 +9,6 @@ export function CablesSvg({ systemPowered, severeGlitchMode }: CablesSvgProps) {
   const durGreen = severeGlitchMode ? '1.2s' : '3s'
   const durDark = severeGlitchMode ? '2.5s' : '6s'
   const beginDark = severeGlitchMode ? '0.625s' : '1.5s'
-  const beginGreen2 = severeGlitchMode ? '0.3s' : '0.5s'
 
   return (
     <svg
@@ -38,29 +37,17 @@ export function CablesSvg({ systemPowered, severeGlitchMode }: CablesSvgProps) {
                 <animate attributeName="offset" values="0.05;0.48" dur={durGreen} repeatCount="indefinite" begin={severeGlitchMode ? '0.3s' : '0.75s'} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
               </stop>
               <stop offset="50%" stopColor="#001a00" />
-              <stop offset="94%" stopColor="#001a00">
-                <animate attributeName="offset" values="1;0.52" dur={durGreen} repeatCount="indefinite" begin={beginGreen2} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+              <stop offset="90%" stopColor="#001a00">
+                <animate attributeName="offset" values="0.95;0.52" dur={durGreen} repeatCount="indefinite" begin={severeGlitchMode ? '0.3s' : '0.75s'} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+              </stop>
+              <stop offset="94%" stopColor="#00ff00">
+                <animate attributeName="offset" values="0.995;0.5" dur={durGreen} repeatCount="indefinite" begin={severeGlitchMode ? '0.3s' : '0.75s'} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
               </stop>
               <stop offset="95%" stopColor="#001a00">
-                <animate attributeName="offset" values="0.99;0.518" dur={durGreen} repeatCount="indefinite" begin={beginGreen2} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+                <animate attributeName="offset" values="0.95;0.52" dur={durGreen} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
               </stop>
-              <stop offset="96%" stopColor="#003300">
-                <animate attributeName="offset" values="0.98;0.515" dur={durGreen} repeatCount="indefinite" begin={beginGreen2} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
-              </stop>
-              <stop offset="97%" stopColor="#006600">
-                <animate attributeName="offset" values="0.97;0.508" dur={durGreen} repeatCount="indefinite" begin={beginGreen2} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
-              </stop>
-              <stop offset="98%" stopColor="#00aa00">
-                <animate attributeName="offset" values="0.96;0.505" dur={durGreen} repeatCount="indefinite" begin={beginGreen2} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
-              </stop>
-              <stop offset="99%" stopColor="#00ff00">
-                <animate attributeName="offset" values="0.95;0.5" dur={durGreen} repeatCount="indefinite" begin={beginGreen2} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
-              </stop>
-              <stop offset="99.3%" stopColor="#006600">
-                <animate attributeName="offset" values="0.953;0.502" dur={durGreen} repeatCount="indefinite" begin={beginGreen2} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
-              </stop>
-              <stop offset="99.6%" stopColor="#003300">
-                <animate attributeName="offset" values="0.956;0.504" dur={durGreen} repeatCount="indefinite" begin={beginGreen2} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+              <stop offset="99.5%" stopColor="#00ff00">
+                <animate attributeName="offset" values="0.995;0.5" dur={durGreen} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
               </stop>
               <stop offset="100%" stopColor="#001a00" />
             </linearGradient>
@@ -79,29 +66,17 @@ export function CablesSvg({ systemPowered, severeGlitchMode }: CablesSvgProps) {
                 <animate attributeName="offset" values="0.05;0.48" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
               </stop>
               <stop offset="50%" stopColor="#001a08" />
-              <stop offset="94%" stopColor="#001a08">
-                <animate attributeName="offset" values="1;0.52" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.42 0 0.58 1" keyTimes="0;1" calcMode="spline" />
+              <stop offset="90%" stopColor="#001a08">
+                <animate attributeName="offset" values="0.95;0.52" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+              </stop>
+              <stop offset="94%" stopColor="#016815">
+                <animate attributeName="offset" values="0.995;0.5" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
               </stop>
               <stop offset="95%" stopColor="#001a08">
-                <animate attributeName="offset" values="0.99;0.518" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.42 0 0.58 1" keyTimes="0;1" calcMode="spline" />
+                <animate attributeName="offset" values="0.95;0.52" dur={durDark} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
               </stop>
-              <stop offset="96%" stopColor="#002a10">
-                <animate attributeName="offset" values="0.98;0.515" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.42 0 0.58 1" keyTimes="0;1" calcMode="spline" />
-              </stop>
-              <stop offset="97%" stopColor="#014d18">
-                <animate attributeName="offset" values="0.97;0.508" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.42 0 0.58 1" keyTimes="0;1" calcMode="spline" />
-              </stop>
-              <stop offset="98%" stopColor="#016815">
-                <animate attributeName="offset" values="0.96;0.505" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.42 0 0.58 1" keyTimes="0;1" calcMode="spline" />
-              </stop>
-              <stop offset="99%" stopColor="#028a1a">
-                <animate attributeName="offset" values="0.95;0.5" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
-              </stop>
-              <stop offset="99.3%" stopColor="#014d18">
-                <animate attributeName="offset" values="0.953;0.502" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
-              </stop>
-              <stop offset="99.6%" stopColor="#002a10">
-                <animate attributeName="offset" values="0.956;0.504" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+              <stop offset="99.5%" stopColor="#016815">
+                <animate attributeName="offset" values="0.995;0.5" dur={durDark} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
               </stop>
               <stop offset="100%" stopColor="#001a08" />
             </linearGradient>
@@ -120,23 +95,17 @@ export function CablesSvg({ systemPowered, severeGlitchMode }: CablesSvgProps) {
                 <animate attributeName="offset" values="0.05;0.48" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
               </stop>
               <stop offset="50%" stopColor="#000" />
-              <stop offset="94%" stopColor="#000">
-                <animate attributeName="offset" values="1;0.52" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.42 0 0.58 1" keyTimes="0;1" calcMode="spline" />
+              <stop offset="90%" stopColor="#000">
+                <animate attributeName="offset" values="0.95;0.52" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
+              </stop>
+              <stop offset="94%" stopColor="#222">
+                <animate attributeName="offset" values="0.995;0.5" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
               </stop>
               <stop offset="95%" stopColor="#000">
-                <animate attributeName="offset" values="0.99;0.518" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.42 0 0.58 1" keyTimes="0;1" calcMode="spline" />
+                <animate attributeName="offset" values="0.95;0.52" dur={durDark} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
               </stop>
-              <stop offset="96%" stopColor="#0a0a0a">
-                <animate attributeName="offset" values="0.98;0.515" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.42 0 0.58 1" keyTimes="0;1" calcMode="spline" />
-              </stop>
-              <stop offset="97%" stopColor="#111">
-                <animate attributeName="offset" values="0.97;0.508" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.42 0 0.58 1" keyTimes="0;1" calcMode="spline" />
-              </stop>
-              <stop offset="98%" stopColor="#222">
-                <animate attributeName="offset" values="0.96;0.505" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.42 0 0.58 1" keyTimes="0;1" calcMode="spline" />
-              </stop>
-              <stop offset="99%" stopColor="#333">
-                <animate attributeName="offset" values="0.95;0.5" dur={durDark} repeatCount="indefinite" begin={beginDark} keySplines="0.42 0 0.58 1" keyTimes="0;1" calcMode="spline" />
+              <stop offset="99.5%" stopColor="#222">
+                <animate attributeName="offset" values="0.995;0.5" dur={durDark} repeatCount="indefinite" keySplines="0.25 0.1 0.25 1" keyTimes="0;1" calcMode="spline" />
               </stop>
               <stop offset="100%" stopColor="#000" />
             </linearGradient>
