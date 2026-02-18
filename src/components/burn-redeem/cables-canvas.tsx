@@ -171,6 +171,18 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
             grad.addColorStop(t, color)
           }
 
+          if (severeGlitchMode) {
+            ctx.filter = "blur(5px)"
+            ctx.strokeStyle = grad
+            ctx.lineWidth = greenW * 1.5
+            ctx.lineCap = "round"
+            ctx.lineJoin = "round"
+            ctx.globalAlpha = 0.65
+            ctx.stroke(path)
+            ctx.filter = "none"
+            ctx.globalAlpha = 1
+          }
+
           ctx.strokeStyle = grad
           ctx.lineWidth = greenW
           ctx.lineCap = "round"
@@ -195,8 +207,9 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
       ctx.clearRect(0, 0, canvas.width, canvas.height)
 
       if (systemPowered) {
+        const speedMultiplier = severeGlitchMode ? 8 : 1
         flowStates.forEach((flows, cableIdx) => {
-          const speed = PULSE_SPEEDS[cableIdx]
+          const speed = PULSE_SPEEDS[cableIdx] * speedMultiplier
           flows.forEach(flow => {
             if (flow.direction === "left") {
               flow.pulsePosition += speed
