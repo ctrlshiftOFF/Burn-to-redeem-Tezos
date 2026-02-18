@@ -30,8 +30,6 @@ src/
 │   │   ├── cables-svg.tsx
 │   │   ├── burn-redeem-background.tsx
 │   │   └── typewriter-text.tsx
-│   ├── burn-redeem-interface.tsx  # Re-export from burn-redeem/
-│   ├── burn-redeem-interface-old.tsx  # Original preserved backup
 │   ├── forms/
 │   │   └── create-scheme-form.tsx  # Form /create (collections/tokens via objkt, simulation)
 │   ├── sections/

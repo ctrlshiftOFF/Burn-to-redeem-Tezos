@@ -17,8 +17,6 @@ src/
 │   │   ├── cables-svg.tsx              # SVG cable layer
 │   │   ├── burn-redeem-background.tsx  # Background + overlays
 │   │   └── typewriter-text.tsx         # Letter-by-letter text effect
-│   ├── burn-redeem-interface.tsx       # Re-export from burn-redeem/ (backward compat)
-│   └── burn-redeem-interface-old.tsx   # Original preserved backup
 ├── hooks/
 │   └── use-burn-redeem-state.ts        # State + boot/burn/redeem logic
 └── lib/

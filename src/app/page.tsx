@@ -1,4 +1,4 @@
-import BurnRedeemInterface from '@/components/burn-redeem-interface'
+import BurnRedeemInterface from '@/components/burn-redeem'
 import { Suspense } from 'react'
 
 export default function Home() {

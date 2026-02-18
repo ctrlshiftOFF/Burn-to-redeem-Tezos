@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation'
 import { Suspense } from 'react'
 import { TezosToolkit } from '@taquito/taquito'
 import { useTezos, type NFTToken } from '@/context/tezos-context'
-import BurnRedeemInterface, { type CampaignProps } from '@/components/burn-redeem-interface'
+import BurnRedeemInterface, { type CampaignProps } from '@/components/burn-redeem'
 import {
   getCampaign,
   getRedeemCredits,
