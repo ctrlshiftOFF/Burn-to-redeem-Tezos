@@ -99,14 +99,14 @@ export function BurnPanel({
                   if (systemPowered) {
                     const selected = effectiveBurnTokens.find(t => t.id === e.target.value)
                     setSelectedBurnToken(selected ?? null)
-                    if (selected) addToDisplay(`SELECIONADO: TOKEN #${selected.id}`)
+                    if (selected) addToDisplay(`SELECTED: TOKEN #${selected.id}`)
                   }
                 }}
                 value={selectedBurnToken?.id ?? ''}
                 disabled={!systemPowered || (!isCampaignMode && !simulationScheme && !isConnected)}
               >
                 <option value="" className={`bg-black text-[#65ff63] ${glitchClass}`}>
-                  SELECIONE UM TOKEN PARA QUEIMAR
+                  SELECT A TOKEN TO BURN
                 </option>
                 {effectiveBurnTokens.map(token => (
                   <option key={token.id} value={token.id} className={`bg-black text-[#65ff63] ${glitchClass}`}>
@@ -134,12 +134,12 @@ export function BurnPanel({
         >
           <div className={severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''}>
             {!systemPowered ? (
-              <div className="text-[#0a290a]">DESLIGADO</div>
+              <div className="text-[#0a290a]">OFF</div>
             ) : !burnDisplayBooted ? (
               <div className="text-[#65ff63] text-center p-4 font-mono text-xs flex flex-col items-center justify-center animate-fadeIn">
                 <div className={`mb-4 ${glitchClass} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}>
                   <TypewriterText
-                    text="INICIALIZANDO MÓDULO BURN..."
+                    text="INITIALIZING BURN MODULE..."
                     glitched={severeGlitchMode || textGlitchEffect}
                     applyGlitch={applyTextGlitch}
                   />
@@ -150,7 +150,7 @@ export function BurnPanel({
               <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
                 <span className={`${glitchClass} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}>
                   <TypewriterText
-                    text="AGUARDANDO CONEXÃO DE WALLET"
+                    text="AWAITING WALLET CONNECTION"
                     glitched={severeGlitchMode || textGlitchEffect}
                     applyGlitch={applyTextGlitch}
                   />
@@ -161,12 +161,12 @@ export function BurnPanel({
               <div className="text-[#65ff63] text-center p-4 font-mono text-xs flex flex-col items-center justify-center">
                 <span className={glitchClass}>
                   <TypewriterText
-                    text="ITEM QUEIMADO"
+                    text="ITEM BURNED"
                     glitched={severeGlitchMode || textGlitchEffect}
                     applyGlitch={applyTextGlitch}
                   />
                 </span>
-                <p className="mt-2 text-[#2a5f2a]">AGUARDANDO RESGATE</p>
+                <p className="mt-2 text-[#2a5f2a]">AWAITING REDEEM</p>
               </div>
             ) : selectedBurnToken ? (
               <div
@@ -234,7 +234,7 @@ export function BurnPanel({
               <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
                 <span className={glitchClass}>
                   <TypewriterText
-                    text="SELECIONE UM TOKEN NO MENU ACIMA"
+                    text="SELECT A TOKEN IN THE MENU ABOVE"
                     glitched={severeGlitchMode || textGlitchEffect}
                     applyGlitch={applyTextGlitch}
                   />
@@ -275,7 +275,7 @@ export function BurnPanel({
         </div>
         <div className="flex justify-center w-full mt-2 text-xs text-zinc-400">
           <div className="flex flex-col items-center w-20">
-            <span className="mt-1">QUEIMAR</span>
+            <span className="mt-1">BURN</span>
           </div>
         </div>
       </div>

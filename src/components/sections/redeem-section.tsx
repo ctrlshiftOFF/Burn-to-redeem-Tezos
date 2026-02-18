@@ -30,7 +30,7 @@ export default function RedeemSection({
             </div>
           ) : !redeemableToken ? (
             <div className="text-center py-12 text-muted-foreground">
-              Selecione um token para queimar primeiro
+              Select a token to burn first
             </div>
           ) : (
             <motion.div
@@ -48,16 +48,16 @@ export default function RedeemSection({
                 />
               </div>
               <h4 className="text-xl font-semibold mb-2">{redeemableToken.name}</h4>
-              <p className="text-muted-foreground">NFT Arte Exclusiva</p>
+              <p className="text-muted-foreground">Exclusive Art NFT</p>
               
               <div className="mt-6 bg-muted p-3 rounded-md text-sm">
                 <div className="flex justify-between mb-2">
-                  <span>Raridade:</span>
-                  <span className="font-medium text-primary">Rara</span>
+                  <span>Rarity:</span>
+                  <span className="font-medium text-primary">Rare</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Collection:</span>
-                  <span className="font-medium">NFT Arte Tezos</span>
+                  <span className="font-medium">Tezos Art NFT</span>
                 </div>
               </div>
             </motion.div>
@@ -67,7 +67,7 @@ export default function RedeemSection({
       
       <div className="mt-auto pt-4">
         <div className="border-t border-border pt-4">
-          <h3 className="text-sm font-medium mb-2">Receba diretamente na sua carteira</h3>
+          <h3 className="text-sm font-medium mb-2">Receive directly in your wallet</h3>
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 bg-tezos rounded-md flex items-center justify-center text-white">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">

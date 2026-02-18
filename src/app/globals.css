@@ -269,6 +269,14 @@
   50%, 100% { opacity: 0; }
 }
 
+.terminal-input-cursor {
+  display: inline-block;
+  width: 8px;
+  height: 14px;
+  background-color: #65ff63;
+  animation: cursorBlink 0.75s step-end infinite;
+}
+
 /* ── Animações do burn-redeem-interface ── */
 
 @keyframes fadeIn {
@@ -467,7 +475,7 @@
   z-index: 5;
 }
 
-/* Overlay radial: flicker irregular como lâmpada queimando */
+/* Overlay radial: irregular flicker like burning lamp */
 @keyframes overlayFlicker {
   0%, 100% {
     background: radial-gradient(ellipse 100% 80% at 50% 90%, transparent 0%, rgba(0,0,0,0.4) 60%, rgba(0,0,0,0.7) 100%);
@@ -546,4 +554,12 @@
 
 .animate-overlay-blackout {
   animation: overlayBlackout 6s steps(1) infinite;
+}
+
+.scrollbar-hidden {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-hidden::-webkit-scrollbar {
+  display: none;
 }

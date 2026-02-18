@@ -62,7 +62,7 @@ const TezosContext = createContext<TezosContextType | null>(null)
 export function useTezos() {
   const context = useContext(TezosContext)
   if (!context) {
-    throw new Error('useTezos deve ser usado dentro de um TezosProvider')
+    throw new Error('useTezos must be used within a TezosProvider')
   }
   return context
 }
@@ -160,7 +160,7 @@ export function TezosProvider({
       setUserAddress(null)
       setIsConnected(false)
     } catch (err) {
-      console.error("Erro ao desconectar wallet:", err)
+      console.error("Wallet disconnect error:", err)
       setError("Failed to disconnect wallet")
     }
   }

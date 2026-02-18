@@ -395,7 +395,7 @@ export default function CreateSchemeForm() {
       ? displayedBurnTokens
       : displayedBurnTokens.filter(t => formData.burnTokenIds.includes(t.tokenId));
     if (burnList.length === 0) {
-      alert('Selecione pelo menos um token para queimar (ou marque Allow all tokens).');
+      alert('Select at least one token to burn (or check Allow all tokens).');
       return;
     }
     const rewardToken = displayedRedeemTokens.find(t => t.tokenId === formData.redeemTokenId);
@@ -687,7 +687,7 @@ export default function CreateSchemeForm() {
           />
         </label>
 
-        <label className="flex flex-col text-sm" title="Quantidade total de tokens de recompensa a depositar no factory">
+        <label className="flex flex-col text-sm" title="Total reward tokens to deposit in the factory">
           Reward deposit
           <span className="text-xs text-[#2d7a2d] font-normal">
             Total reward tokens to deposit (must be &ge; amount per reward). E.g. deposit 10 tokens with amount 1 = 10 redeems possible.
@@ -814,7 +814,7 @@ export default function CreateSchemeForm() {
         ) : platformFee !== null ? (
           <p className="text-sm text-[#3d9b3d]">
             Taxa: <span className="text-[#65ff63] font-bold">{(platformFee / 1_000_000).toFixed(6)} tez</span>
-            <span className="text-xs text-[#2d7a2d] ml-2">({platformFee} mutez) — cobrada ao criar a campanha</span>
+            <span className="text-xs text-[#2d7a2d] ml-2">({platformFee} mutez) — charged when creating the campaign</span>
           </p>
         ) : (
           <p className="text-xs text-amber-400">Could not load fee. Connect wallet and try again.</p>
@@ -838,13 +838,13 @@ export default function CreateSchemeForm() {
           className="px-6 py-3 bg-green-800 hover:bg-green-700 rounded-lg text-base font-semibold transition-colors disabled:opacity-50"
           disabled={loading || platformFee === null}
         >
-          {loading ? 'Criando campanha...' : 'Criar Campanha (on-chain)'}
+          {loading ? 'Creating campaign...' : 'Create Campaign (on-chain)'}
         </button>
       </div>
 
       {createdCampaignId !== null && (
         <div className="p-4 rounded-lg bg-[#0a290a] border border-[#65ff63] text-sm">
-          <p className="text-[#65ff63] font-bold">Campanha criada com sucesso!</p>
+          <p className="text-[#65ff63] font-bold">Campaign created successfully!</p>
           <p className="text-[#3d9b3d] mt-1">
             ID: <span className="text-[#65ff63]">{createdCampaignId}</span>
           </p>

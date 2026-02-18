@@ -29,7 +29,7 @@ export default function LeverButton({ onPull, isActive }: LeverButtonProps) {
         {/* Metal base */}
         <div className="w-24 h-12 rounded-t-xl bg-gradient-to-b from-gray-400 to-gray-600 shadow-lg border-2 border-gray-700 flex items-center justify-center">
           <div className="text-xs font-bold text-gray-800 text-center">
-            {isActive ? "PUXE PARA QUEIMAR" : "CONECTE SUA CARTEIRA"}
+            {isActive ? "PULL TO BURN" : "CONNECT YOUR WALLET"}
           </div>
         </div>
         
@@ -48,7 +48,7 @@ export default function LeverButton({ onPull, isActive }: LeverButtonProps) {
         >
           {/* Haste */}
           <div className="w-6 h-48 bg-gradient-to-b from-red-500 to-red-700 rounded-md shadow-md mx-auto border-2 border-red-800">
-            {/* Luz indicadora */}
+            {/* Indicator light */}
             <div className={`w-3 h-3 rounded-full mx-auto mt-2 ${
               isActive ? "bg-green-500 animate-pulse" : "bg-red-900"
             }`} />

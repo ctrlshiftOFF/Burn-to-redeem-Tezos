@@ -32,7 +32,7 @@ export default function MinhasCampanhasPage() {
       setCampaigns(list)
     } catch (err: unknown) {
       setCampaigns([])
-      setError(err instanceof Error ? err.message : 'Erro ao carregar campanhas')
+      setError(err instanceof Error ? err.message : 'Failed to load campaigns')
     } finally {
       setLoading(false)
     }
@@ -51,7 +51,7 @@ export default function MinhasCampanhasPage() {
       await load()
     } catch (err) {
       console.error(err)
-      setError(err instanceof Error ? err.message : 'Erro ao encerrar campanha')
+      setError(err instanceof Error ? err.message : 'Failed to close campaign')
     } finally {
       setWithdrawingId(null)
     }
@@ -60,22 +60,22 @@ export default function MinhasCampanhasPage() {
   if (!isConnected) {
     return (
       <main className="min-h-screen flex flex-col items-center justify-center bg-[#03622c] text-[#65ff63] font-mono p-6">
-        <h1 className="text-2xl font-bold mb-4">Minhas campanhas</h1>
+        <h1 className="text-2xl font-bold mb-4">My campaigns</h1>
         <p className="text-center mb-6 opacity-90">
-          Conecte a wallet para ver as campanhas que você criou.
+          Connect your wallet to see the campaigns you created.
         </p>
         <button
           type="button"
           onClick={() => connectWallet()}
           className="px-6 py-3 rounded-lg border-2 border-[#65ff63] bg-[#0a290a] text-[#65ff63] font-semibold hover:bg-[#14532d] transition-colors"
         >
-          Conectar wallet
+          Connect wallet
         </button>
         <Link
           href="/"
           className="mt-6 text-[#65ff63] underline hover:text-white"
         >
-          Voltar ao início
+          Back to home
         </Link>
       </main>
     )
@@ -85,19 +85,19 @@ export default function MinhasCampanhasPage() {
     <main className="min-h-screen bg-[#03622c] text-[#65ff63] font-mono p-6">
       <div className="max-w-4xl mx-auto">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-          <h1 className="text-2xl font-bold">Minhas campanhas</h1>
+          <h1 className="text-2xl font-bold">My campaigns</h1>
           <div className="flex items-center gap-3">
             <Link
               href="/"
               className="text-[#65ff63] underline hover:text-white"
             >
-              Início
+              Home
             </Link>
             <Link
               href="/create"
               className="px-4 py-2 rounded-lg border-2 border-[#65ff63] bg-[#0a290a] text-[#65ff63] font-semibold text-sm hover:bg-[#14532d] transition-colors"
             >
-              Nova campanha
+              New campaign
             </Link>
           </div>
         </div>
@@ -111,16 +111,16 @@ export default function MinhasCampanhasPage() {
         {loading ? (
           <div className="flex flex-col items-center justify-center py-16 gap-4">
             <div className="w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin" />
-            <p>Carregando campanhas...</p>
+            <p>Loading campaigns...</p>
           </div>
         ) : campaigns.length === 0 ? (
           <div className="py-16 text-center rounded-lg border border-[#65ff63]/30 bg-[#0a290a]/50">
-            <p className="opacity-90">Você ainda não criou nenhuma campanha.</p>
+            <p className="opacity-90">You have not created any campaigns yet.</p>
             <Link
               href="/create"
               className="inline-block mt-4 px-4 py-2 rounded-lg border-2 border-[#65ff63] bg-[#0a290a] text-[#65ff63] font-semibold hover:bg-[#14532d] transition-colors"
             >
-              Criar primeira campanha
+              Create first campaign
             </Link>
           </div>
         ) : (
@@ -145,17 +145,17 @@ export default function MinhasCampanhasPage() {
                         : 'bg-[#65ff63]/20 text-[#65ff63]'
                     }`}
                   >
-                    {isClosed ? 'Encerrada' : 'Ativa'}
+                    {isClosed ? 'Closed' : 'Active'}
                   </span>
                   <span className="opacity-80 text-sm">
-                    Saldo: {data.reward_balance} · Resgates: {data.total_redeems}
+                    Balance: {data.reward_balance} · Redeems: {data.total_redeems}
                   </span>
                   <div className="flex items-center gap-2 ml-auto">
                     <Link
                       href={`/burn/${campaignId}`}
                       className="px-3 py-1.5 rounded border border-[#65ff63] text-[#65ff63] text-sm hover:bg-[#65ff63]/10 transition-colors"
                     >
-                      Abrir
+                      Open
                     </Link>
                     {canWithdraw && (
                       <div className="relative">
@@ -169,7 +169,7 @@ export default function MinhasCampanhasPage() {
                           }
                           className="px-3 py-1.5 rounded border border-amber-500 text-amber-400 text-sm hover:bg-amber-500/10 disabled:opacity-50 transition-colors"
                         >
-                          {isWithdrawing ? 'Encerrando...' : 'Encerrar campanha'}
+                          {isWithdrawing ? 'Closing...' : 'Close campaign'}
                         </button>
                         {showModeDropdown && (
                           <>
@@ -180,28 +180,28 @@ export default function MinhasCampanhasPage() {
                             />
                             <div className="absolute right-0 top-full mt-1 z-20 min-w-[200px] py-2 rounded-lg border border-[#65ff63]/50 bg-[#0a290a] shadow-lg">
                               <p className="px-3 py-1 text-xs opacity-80">
-                                Enviar saldo para:
+                                Send balance to:
                               </p>
                               <button
                                 type="button"
                                 onClick={() => handleWithdraw(campaignId, 0)}
                                 className="block w-full text-left px-3 py-2 text-sm hover:bg-[#65ff63]/10"
                               >
-                                Mim (criador)
+                                Me (creator)
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleWithdraw(campaignId, 1)}
                                 className="block w-full text-left px-3 py-2 text-sm hover:bg-[#65ff63]/10"
                               >
-                                Carteira comunidade
+                                Community wallet
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleWithdraw(campaignId, 2)}
                                 className="block w-full text-left px-3 py-2 text-sm hover:bg-[#65ff63]/10 text-amber-400"
                               >
-                                Queimar (irreversível)
+                                Burn (irreversible)
                               </button>
                             </div>
                           </>

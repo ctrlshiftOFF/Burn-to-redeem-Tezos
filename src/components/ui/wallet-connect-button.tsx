@@ -30,7 +30,7 @@ export default function WalletConnectButton({ className = '' }: WalletConnectBut
       onClick={handleClick}
       disabled={isConnecting}
     >
-      {isConnecting ? 'Conectando...' : isConnected ? 'Carteira Conectada' : 'Conectar Carteira'}
+      {isConnecting ? 'Connecting...' : isConnected ? 'Wallet Connected' : 'Connect Wallet'}
     </motion.button>
   )
 } 

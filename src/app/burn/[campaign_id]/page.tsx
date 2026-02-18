@@ -184,7 +184,7 @@ export default function CampaignPage() {
       <main className="h-screen flex items-center justify-center bg-[#03622c] text-[#65ff63] font-mono">
         <div className="flex flex-col items-center gap-4">
           <div className="w-16 h-16 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin" />
-          <p>Carregando campanha #{isNaN(campaignId) ? '?' : campaignId}...</p>
+          <p>Loading campaign #{isNaN(campaignId) ? '?' : campaignId}...</p>
         </div>
       </main>
     )
@@ -206,9 +206,9 @@ export default function CampaignPage() {
     return (
       <main className="h-screen flex items-center justify-center bg-[#03622c] text-[#65ff63] font-mono">
         <div className="flex flex-col items-center gap-4 text-center">
-          <p className="text-xl text-red-400">Erro</p>
+          <p className="text-xl text-red-400">Error</p>
           <p>{state.message}</p>
-          <button onClick={handleRefresh} className="underline hover:text-white">Tentar novamente</button>
+          <button onClick={handleRefresh} className="underline hover:text-white">Try again</button>
         </div>
       </main>
     )
@@ -231,7 +231,7 @@ export default function CampaignPage() {
 
   return (
     <main className="h-screen flex flex-col bg-[#03622c] overflow-hidden">
-      <Suspense fallback={<div className="w-full h-screen flex items-center justify-center text-[#65ff63]">Carregando...</div>}>
+      <Suspense fallback={<div className="w-full h-screen flex items-center justify-center text-[#65ff63]">Loading...</div>}>
         <BurnRedeemInterface campaign={campaignProps} />
       </Suspense>
     </main>

@@ -57,6 +57,18 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     setSimulationSchemeState(getSimulationScheme())
   }, [])
 
+  useEffect(() => {
+    const el = displayRef.current
+    if (!el) return
+    const scrollToBottom = () => {
+      el.scrollTop = el.scrollHeight
+    }
+    requestAnimationFrame(() => {
+      scrollToBottom()
+      requestAnimationFrame(scrollToBottom)
+    })
+  }, [displayLog])
+
   const clearSimulation = useCallback(() => {
     clearSimulationScheme()
     setSimulationSchemeState(null)
@@ -187,24 +199,24 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       setSystemPowered(true)
       scheduleBoot(() => {
         if (!isBootingRef.current) return
-        addToDisplay('INICIANDO SISTEMA...')
+        addToDisplay('STARTING SYSTEM...')
         scheduleBoot(() => {
           if (!isBootingRef.current) return
-          addToDisplay('VERIFICANDO HARDWARE...')
+          addToDisplay('VERIFYING HARDWARE...')
           scheduleBoot(() => {
             if (!isBootingRef.current) return
             addToDisplay('OK')
             scheduleBoot(() => {
               if (!isBootingRef.current) return
-              addToDisplay('CARREGANDO MÓDULOS...')
+              addToDisplay('LOADING MODULES...')
               scheduleBoot(() => {
                 if (!isBootingRef.current) return
-                addToDisplay('MÓDULO DE CONTROLE: OK')
+                addToDisplay('CONTROL MODULE: OK')
                 scheduleBoot(() => {
                   if (!isBootingRef.current) return
                   setControlDisplayBooted(true)
                   controlDisplayBootedRef.current = true
-                  addToDisplay('SISTEMA DE CONTROLE PRONTO')
+                  addToDisplay('CONTROL SYSTEM READY')
                   scheduleBoot(() => {
                     if (!isBootingRef.current) return
                     setBurnDisplayBooted(true)
@@ -212,20 +224,20 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
                       if (!isBootingRef.current) return
                       setRedeemDisplayBooted(true)
                       if (!isConnected) {
-                        addToDisplay('INICIALIZANDO CONEXÃO...')
+                        addToDisplay('INITIALIZING CONNECTION...')
                         scheduleBoot(() => {
                           if (!isBootingRef.current) return
-                          addToDisplay('DETECTANDO CARTEIRAS...')
+                          addToDisplay('DETECTING WALLETS...')
                           scheduleBoot(() => {
                             if (!isBootingRef.current) return
-                            addToDisplay('SOLICITANDO AUTORIZAÇÃO...')
+                            addToDisplay('REQUESTING AUTHORIZATION...')
                             scheduleBoot(() => {
                               if (!isBootingRef.current) return
-                              addToDisplay('AVISO: PROCESSO DE QUEIMA IRREVERSÍVEL')
+                              addToDisplay('WARNING: IRREVERSIBLE BURN PROCESS')
                               scheduleBoot(() => {
                                 if (!isBootingRef.current) return
                                 connectWallet().catch(() => {
-                                  if (isBootingRef.current) addToDisplay('FALHA NA CONEXÃO COM WALLET')
+                                  if (isBootingRef.current) addToDisplay('WALLET CONNECTION FAILED')
                                 })
                               }, 1500)
                             }, 1000)
@@ -234,13 +246,13 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
                       } else {
                         scheduleBoot(() => {
                           if (!isBootingRef.current) return
-                          addToDisplay('WALLET JÁ CONECTADA')
+                          addToDisplay('WALLET ALREADY CONNECTED')
                           scheduleBoot(() => {
                             if (!isBootingRef.current) return
-                            addToDisplay('SISTEMA OPERACIONAL')
+                            addToDisplay('SYSTEM OPERATIONAL')
                             scheduleBoot(() => {
                               if (!isBootingRef.current) return
-                              addToDisplay('AGUARDANDO TOKEN...')
+                              addToDisplay('AWAITING TOKEN...')
                             }, 800)
                           }, 800)
                         }, 800)
@@ -266,12 +278,12 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
 
   const startProcess = useCallback(() => {
     if (!systemPowered || !selectedBurnToken) {
-      addToDisplay('ERRO: SISTEMA NÃO ESTÁ PRONTO')
+      addToDisplay('ERROR: SYSTEM NOT READY')
       return
     }
     const isSimulation = !isCampaignMode && !!simulationScheme
     if (!isSimulation && !isConnected) {
-      addToDisplay('ERRO: CONECTE A WALLET')
+      addToDisplay('ERROR: CONNECT WALLET')
       return
     }
     setProcessStatus('burning')
@@ -279,8 +291,8 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     setDisplayFlicker(true)
     setDisplayShake(true)
     setDisplayOffset(true)
-    if (isSimulation) addToDisplay('[SIMULAÇÃO] INICIANDO PROCESSO DE QUEIMA...')
-    else addToDisplay('INICIANDO PROCESSO DE QUEIMA...')
+    if (isSimulation) addToDisplay('[SIMULATION] STARTING BURN PROCESS...')
+    else addToDisplay('STARTING BURN PROCESS...')
 
     const scheduleBurn = (cb: () => void, ms: number) => {
       const id = setTimeout(cb, ms)
@@ -291,36 +303,36 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     scheduleBurn(() => {
       addToDisplay(`TOKEN: #${tokenId}`)
       scheduleBurn(() => {
-        addToDisplay('PREPARANDO TRANSAÇÃO...')
+        addToDisplay('PREPARING TRANSACTION...')
         try {
           scheduleBurn(() => {
             if (isSimulation) {
-              addToDisplay('SIMULAÇÃO: TRANSAÇÃO MOCK')
+              addToDisplay('SIMULATION: MOCK TRANSACTION')
             } else {
-              addToDisplay('SOLICITANDO ASSINATURA NA CARTEIRA...')
-              addToDisplay('CONFIRME NA WALLET PARA QUEIMAR')
+              addToDisplay('REQUESTING WALLET SIGNATURE...')
+              addToDisplay('CONFIRM IN WALLET TO BURN')
             }
             scheduleBurn(() => {
-              if (!isSimulation) addToDisplay('AGUARDANDO CONFIRMAÇÃO NA WALLET')
+              if (!isSimulation) addToDisplay('AWAITING WALLET CONFIRMATION')
               scheduleBurn(async () => {
                 try {
                   if (isCampaignMode && campaign?.onBurn) {
                     await campaign.onBurn(tokenId)
                   } else if (!isSimulation) {
-                    addToDisplay('ERRO: MODO NÃO SUPORTADO')
+                    addToDisplay('ERROR: MODE NOT SUPPORTED')
                     throw new Error('No burn handler available')
                   }
-                  addToDisplay('ASSINATURA CONFIRMADA!')
+                  addToDisplay('SIGNATURE CONFIRMED!')
                   scheduleBurn(() => {
-                    addToDisplay('TRANSMITINDO TRANSAÇÃO...')
+                    addToDisplay('TRANSMITTING TRANSACTION...')
                     scheduleBurn(() => {
-                      addToDisplay('AGUARDANDO CONFIRMAÇÃO...')
+                      addToDisplay('AWAITING CONFIRMATION...')
                       setDisplayGlitch(true)
                       scheduleBurn(() => {
-                        addToDisplay('TRANSAÇÃO CONFIRMADA!')
+                        addToDisplay('TRANSACTION CONFIRMED!')
                         setDisplayGlitch(false)
                         scheduleBurn(() => {
-                          addToDisplay('QUEIMA CONCLUÍDA!')
+                          addToDisplay('BURN COMPLETE!')
                           setBurnedDisplayPhase('fragmenting')
                           setOverlayCrescendo(true)
                           setDisplayShake(false)
@@ -331,12 +343,12 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
                           }, 2500)
                           scheduleBurn(() => setBurnedDisplayPhase('gone'), 2500)
                           scheduleBurn(() => {
-                            addToDisplay('RECEBENDO RECOMPENSA...')
+                            addToDisplay('RECEIVING REWARD...')
                             setDisplayOffset(false)
                             scheduleBurn(() => {
-                              addToDisplay('PROCESSO FINALIZADO')
+                              addToDisplay('PROCESS COMPLETE')
                               scheduleBurn(() => {
-                                addToDisplay('AGUARDANDO COMANDO')
+                                addToDisplay('AWAITING COMMAND')
                                 setSevereGlitchMode(false)
                                 setDisplayFlicker(false)
                                 setProcessStatus('')
@@ -349,11 +361,11 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
                   }, 1000)
                 } catch (err) {
                   console.error('Transaction error:', err)
-                  addToDisplay('ERRO: FALHA NO PROCESSO')
+                  addToDisplay('ERROR: PROCESS FAILED')
                   scheduleBurn(() => {
-                    addToDisplay('TRANSAÇÃO CANCELADA')
+                    addToDisplay('TRANSACTION CANCELLED')
                     scheduleBurn(() => {
-                      addToDisplay('AGUARDANDO COMANDO')
+                      addToDisplay('AWAITING COMMAND')
                       setOverlayCrescendo(false)
                       setSevereGlitchMode(false)
                       setDisplayFlicker(false)
@@ -368,7 +380,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
           }, 1000)
         } catch (err) {
           console.error('Preparation error:', err)
-          addToDisplay('ERRO: FALHA NA PREPARAÇÃO')
+          addToDisplay('ERROR: PREPARATION FAILED')
           setOverlayCrescendo(false)
           setSevereGlitchMode(false)
           setDisplayFlicker(false)
@@ -402,7 +414,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     setRedeemStatus('redeeming')
     const isSimulation = !isCampaignMode && !!simulationScheme
     const shutdownAfterRedeem = () => {
-      addToDisplay('SISTEMA ENCERRADO')
+      addToDisplay('SYSTEM SHUTDOWN')
       setTimeout(() => {
         controlDisplayBootedRef.current = false
         setSystemPowered(false)
@@ -420,26 +432,26 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     }
     if (isCampaignMode && campaign?.onRedeem) {
       try {
-        addToDisplay('INICIANDO RESGATE...')
+        addToDisplay('STARTING REDEEM...')
         addToDisplay(`TOKEN #${rewardToken.id}: ${rewardToken.name}`)
         await campaign.onRedeem()
-        addToDisplay('RESGATE CONFIRMADO!')
+        addToDisplay('REDEEM CONFIRMED!')
         shutdownAfterRedeem()
       } catch (err) {
         console.error(err)
-        addToDisplay('ERRO NO RESGATE')
+        addToDisplay('REDEEM ERROR')
         setRedeemStatus('')
       }
     } else if (isSimulation) {
-      addToDisplay('[SIMULAÇÃO] RESGATANDO RECOMPENSA...')
+      addToDisplay('[SIMULATION] REDEEMING REWARD...')
       addToDisplay(`TOKEN #${rewardToken.id}: ${rewardToken.name}`)
       setTimeout(() => {
-        addToDisplay('RESGATE CONCLUÍDO (MOCK)')
+        addToDisplay('REDEEM COMPLETE (MOCK)')
         setRedeemStatus('')
         shutdownAfterRedeem()
       }, 1500)
     } else {
-      addToDisplay('ERRO: MODO NÃO SUPORTADO')
+      addToDisplay('ERROR: MODE NOT SUPPORTED')
       setRedeemStatus('')
     }
   }, [canRedeem, effectiveRedeemTokens, isCampaignMode, simulationScheme, campaign, addToDisplay, isConnected, disconnectWallet])
@@ -447,35 +459,35 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   useEffect(() => {
     if (!systemPowered) return
     if (isConnecting) {
-      addToDisplay('SOLICITANDO CONEXÃO...')
+      addToDisplay('REQUESTING CONNECTION...')
     } else if (isConnected && userAddress) {
-      addToDisplay('CONEXÃO ESTABELECIDA')
+      addToDisplay('CONNECTION ESTABLISHED')
       setTimeout(() => {
         const addressShort = userAddress.substring(0, 6) + '...' + userAddress.substring(userAddress.length - 4)
         addToDisplay('WALLET: ' + addressShort)
         setTimeout(() => {
-          addToDisplay('VERIFICANDO TOKENS...')
+          addToDisplay('VERIFYING TOKENS...')
           setTimeout(() => {
             if (effectiveBurnTokens.length > 0) {
-              addToDisplay(`${effectiveBurnTokens.length} TOKENS DISPONÍVEIS`)
+              addToDisplay(`${effectiveBurnTokens.length} TOKENS AVAILABLE`)
             } else {
-              addToDisplay('NENHUM TOKEN DISPONÍVEL')
+              addToDisplay('NO TOKENS AVAILABLE')
             }
             if (isCampaignMode && campaign) {
-              addToDisplay(`CAMPANHA #${campaign.campaignId}`)
+              addToDisplay(`CAMPAIGN #${campaign.campaignId}`)
               if (campaign.redeemCredits > 0) {
-                addToDisplay(`CRÉDITOS DE RESGATE: ${campaign.redeemCredits}`)
+                addToDisplay(`REDEEM CREDITS: ${campaign.redeemCredits}`)
               }
             }
             setTimeout(() => {
-              addToDisplay('SISTEMA OPERACIONAL')
-              setTimeout(() => addToDisplay('AGUARDANDO COMANDO'), 800)
+              addToDisplay('SYSTEM OPERATIONAL')
+              setTimeout(() => addToDisplay('AWAITING COMMAND'), 800)
             }, 800)
           }, 1000)
         }, 800)
       }, 800)
     } else if (error) {
-      addToDisplay(`ERRO: ${error}`)
+      addToDisplay(`ERROR: ${error}`)
     }
   }, [isConnected, isConnecting, userAddress, error, systemPowered, effectiveBurnTokens, isCampaignMode, campaign, addToDisplay])
 

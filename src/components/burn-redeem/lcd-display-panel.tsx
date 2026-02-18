@@ -30,7 +30,7 @@ export function LcdDisplayPanel({
   const hasGlow = systemPowered && booted
   return (
     <div
-      className={`w-full border-2 border-zinc-800  p-0 font-mono min-h-0 flex-1 flex flex-col relative overflow-hidden ${className} ${
+      className={`w-full border-2 border-zinc-800 rounded-none p-0 font-mono min-h-0 flex-1 flex flex-col relative overflow-hidden ${className} ${
         hasGlow ? 'shadow-[0_0_10px_3px_rgba(0,255,0,0.15)]' : ''
       }`}
     >

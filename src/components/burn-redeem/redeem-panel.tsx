@@ -95,14 +95,14 @@ export function RedeemPanel({
               <p className={`font-mono text-xs ${systemPowered ? 'text-[#65ff63]' : 'text-[#2a5f2a]'} ${glitchClass} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}>
                 {isReady ? (
                   <TypewriterText
-                    text="STATUS: PRONTO PARA RECEBER"
+                    text="STATUS: READY TO RECEIVE"
                     glitched={severeGlitchMode || textGlitchEffect}
                     applyGlitch={applyTextGlitch}
                     speed="normal"
                   />
                 ) : (
                   <TypewriterText
-                    text="STATUS: AGUARDANDO CONEXÃO"
+                    text="STATUS: AWAITING CONNECTION"
                     glitched={severeGlitchMode || textGlitchEffect}
                     applyGlitch={applyTextGlitch}
                     speed="normal"
@@ -119,12 +119,12 @@ export function RedeemPanel({
         >
           <div className={severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''}>
             {!systemPowered ? (
-              <div className="text-[#0a290a]">DESLIGADO</div>
+              <div className="text-[#0a290a]">OFF</div>
             ) : !redeemDisplayBooted ? (
               <div className="text-[#65ff63] text-center p-4 font-mono text-xs flex flex-col items-center justify-center animate-fadeIn">
                 <div className={`mb-4 ${glitchClass} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}>
                   <TypewriterText
-                    text="INICIALIZANDO MÓDULO REDEEM..."
+                    text="INITIALIZING REDEEM MODULE..."
                     glitched={severeGlitchMode || textGlitchEffect}
                     applyGlitch={applyTextGlitch}
                   />
@@ -135,7 +135,7 @@ export function RedeemPanel({
               <div className="text-[#65ff63] text-center font-mono text-xs">
                 <span className={glitchClass}>
                   <TypewriterText
-                    text="AGUARDANDO CONEXÃO DE WALLET"
+                    text="AWAITING WALLET CONNECTION"
                     glitched={severeGlitchMode || textGlitchEffect}
                     applyGlitch={applyTextGlitch}
                   />
@@ -145,7 +145,7 @@ export function RedeemPanel({
             ) : !selectedBurnToken && !(isCampaignMode && hasRedeemCredits) ? (
               <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
                 <TypewriterText
-                  text="SELECIONE UM TOKEN NO PAINEL DE BURN"
+                  text="SELECT A TOKEN IN THE BURN PANEL"
                   glitched={severeGlitchMode || textGlitchEffect}
                   applyGlitch={applyTextGlitch}
                 />
@@ -156,7 +156,7 @@ export function RedeemPanel({
               >
                 <p className={`text-[#65ff63] text-xs mb-1 font-mono ${glitchClass}`}>
                   <TypewriterText
-                    text="TOKEN DISPONÍVEL PARA RESGATE:"
+                    text="TOKEN AVAILABLE FOR REDEEM:"
                     glitched={severeGlitchMode || textGlitchEffect}
                     applyGlitch={applyTextGlitch}
                     speed="normal"
@@ -164,7 +164,7 @@ export function RedeemPanel({
                 </p>
                 {isCampaignMode && campaign && campaign.redeemCredits > 0 && (
                   <p className="text-[#65ff63] text-xs mb-4 font-mono">
-                    {campaign.redeemCredits} crédito(s) — Pronto para resgatar
+                    {campaign.redeemCredits} credit(s) — Ready to redeem
                   </p>
                 )}
                 {(!isCampaignMode || !campaign || campaign.redeemCredits === 0) && <div className="mb-4" />}
@@ -194,7 +194,7 @@ export function RedeemPanel({
               <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
                 <span className={glitchClass}>
                   <TypewriterText
-                    text="NENHUM TOKEN DISPONÍVEL PARA RESGATE"
+                    text="NO TOKEN AVAILABLE FOR REDEEM"
                     glitched={severeGlitchMode || textGlitchEffect}
                     applyGlitch={applyTextGlitch}
                   />
@@ -230,7 +230,7 @@ export function RedeemPanel({
         </div>
         <div className="flex justify-center w-full mt-2 text-xs text-zinc-400">
           <div className="flex flex-col items-center w-20">
-            <span className="mt-1">RESGATAR</span>
+            <span className="mt-1">REDEEM</span>
           </div>
         </div>
       </div>

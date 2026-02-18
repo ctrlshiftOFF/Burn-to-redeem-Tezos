@@ -43,6 +43,10 @@ export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignP
             applyTextGlitch={state.applyTextGlitch}
             toggleSystemPower={state.toggleSystemPower}
             clearSimulation={state.clearSimulation}
+            startProcess={state.startProcess}
+            doRedeem={state.doRedeem}
+            burnedDisplayPhase={state.burnedDisplayPhase}
+            addToDisplay={state.addToDisplay}
           />
           <BurnPanel
             systemPowered={state.systemPowered}

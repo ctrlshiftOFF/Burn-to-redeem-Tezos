@@ -37,7 +37,7 @@ export default function BurnSection({
       
       {!isWalletConnected ? (
         <div className="text-center py-12 text-muted-foreground">
-          Conecte sua carteira para queimar tokens
+          Connect your wallet to burn tokens
         </div>
       ) : (
         <>
@@ -47,7 +47,7 @@ export default function BurnSection({
               onClick={() => setShowDropdown(!showDropdown)}
               disabled={!isWalletConnected}
             >
-              <span>{selectedToken ? selectedToken.name : "Selecione o token"}</span>
+              <span>{selectedToken ? selectedToken.name : "Select the token"}</span>
               <svg 
                 width="20" 
                 height="20" 
@@ -113,7 +113,7 @@ export default function BurnSection({
                 </div>
                 <div className="flex justify-between">
                   <span>Status:</span>
-                  <span className="font-medium text-green-500">Pronto para queimar</span>
+                  <span className="font-medium text-green-500">Ready to burn</span>
                 </div>
               </div>
               

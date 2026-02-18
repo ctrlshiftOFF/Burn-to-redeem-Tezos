@@ -1,11 +1,13 @@
 "use client"
 
-import React from 'react'
+import React, { useState, useCallback } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { TypewriterText } from './typewriter-text'
 import { LcdDisplayPanel } from './lcd-display-panel'
 import type { DisplayLogItem } from '@/hooks/use-burn-redeem-state'
+import type { BurnedDisplayPhase } from '@/hooks/use-burn-redeem-state'
 
 interface ControlPanelProps {
   systemPowered: boolean
@@ -26,6 +28,10 @@ interface ControlPanelProps {
   applyTextGlitch: (text: string) => string
   toggleSystemPower: () => void
   clearSimulation: () => void
+  startProcess: () => void
+  doRedeem: () => void
+  burnedDisplayPhase: BurnedDisplayPhase
+  addToDisplay: (message: string) => void
 }
 
 export function ControlPanel({
@@ -47,8 +53,81 @@ export function ControlPanel({
   applyTextGlitch,
   toggleSystemPower,
   clearSimulation,
+  startProcess,
+  doRedeem,
+  burnedDisplayPhase,
+  addToDisplay,
 }: ControlPanelProps) {
+  const router = useRouter()
+  const [terminalInput, setTerminalInput] = useState('')
+  const [pendingConfirm, setPendingConfirm] = useState<string | null>(null)
+
   const glitchClass = severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''
+
+  const executeCommand = useCallback(
+    (cmd: string) => {
+      if (cmd === 'create') {
+        router.push('/create')
+      } else if (cmd === 'view') {
+        router.push('/minhas-campanhas')
+      } else if (cmd === 'burn') {
+        startProcess()
+      } else if (cmd === 'redeem') {
+        doRedeem()
+      } else if (cmd === 'exit') {
+        toggleSystemPower()
+      }
+    },
+    [router, startProcess, doRedeem, toggleSystemPower]
+  )
+
+  const handleTerminalSubmit = useCallback(
+    (e: React.FormEvent) => {
+      e.preventDefault()
+      const raw = terminalInput.trim().toLowerCase()
+      setTerminalInput('')
+
+      if (pendingConfirm) {
+        const isYes = raw === 'y' || raw === 'yes'
+        const isNo = raw === 'n' || raw === 'no'
+        if (isYes || isNo) {
+          if (isYes) executeCommand(pendingConfirm)
+          else addToDisplay('Cancelled')
+          setPendingConfirm(null)
+        }
+        return
+      }
+
+      if (!raw) return
+
+      addToDisplay(`> ${raw}`)
+
+      if (raw === 'help') {
+        addToDisplay('Commands: create, view, burn, redeem, exit')
+        addToDisplay('Type command then confirm with Y/N')
+        return
+      }
+
+      if (['create', 'view', 'burn', 'redeem', 'exit'].includes(raw)) {
+        if (raw === 'redeem' && burnedDisplayPhase !== 'gone') {
+          addToDisplay('ERROR: BURN MUST OCCUR FIRST')
+          return
+        }
+        const prompts: Record<string, string> = {
+          create: 'Navigate to /create? (Y/N)',
+          view: 'Navigate to /minhas-campanhas? (Y/N)',
+          burn: 'Execute burn? (Y/N)',
+          redeem: 'Execute redeem? (Y/N)',
+          exit: 'Shutdown system? (Y/N)',
+        }
+        addToDisplay(prompts[raw])
+        setPendingConfirm(raw)
+      } else {
+        addToDisplay(`Unknown command: ${raw}. Type 'help' for commands.`)
+      }
+    },
+    [terminalInput, pendingConfirm, addToDisplay, executeCommand, burnedDisplayPhase]
+  )
   const hasPlatformWallet =
     typeof process.env.NEXT_PUBLIC_PLATFORM_WALLET === 'string' &&
     process.env.NEXT_PUBLIC_PLATFORM_WALLET.length > 0
@@ -90,43 +169,40 @@ export function ControlPanel({
         className="mb-2 sm:mb-4 flex-shrink-0"
       >
         {systemPowered && (
-          <div className="relative z-20 border-b border-[#1a8f1a]/60 px-2 py-1.5 flex-shrink-0 flex flex-wrap items-center gap-1.5 justify-between bg-[#0c3d0c]">
-            <div className="flex items-center gap-1">
-              <span className="text-[9px] font-mono uppercase tracking-wider text-[#65ff63]/80">Campanhas</span>
-              <div className="h-2.5 w-px bg-[#65ff63]/40" />
+          <div className="relative z-20 border-b border-[#1a8f1a]/60 px-2 py-1.5 flex-shrink-0 flex flex-wrap items-center gap-2 bg-[#0c3d0c]">
+            <Link
+              href="/create"
+              className="px-2 py-1 rounded-none text-[10px] sm:text-xs font-mono border border-[#65ff63] bg-[#126d12] text-[#65ff63] hover:bg-[#14532d] transition-colors"
+            >
+              Create
+            </Link>
+            <Link
+              href="/minhas-campanhas"
+              className="px-2 py-1 rounded-none text-[10px] sm:text-xs font-mono border border-[#65ff63] bg-[#126d12] text-[#65ff63] hover:bg-[#14532d] transition-colors"
+            >
+              View
+            </Link>
+            {isAdmin && (
+              <Link
+                href="/admin"
+                className="px-2 py-1 rounded-none text-[10px] sm:text-xs font-mono border border-[#65ff63] bg-[#126d12] text-[#65ff63] hover:bg-[#14532d] transition-colors"
+              >
+                Admin
+              </Link>
+            )}
+            {!isCampaignMode && simulationScheme && (
               <Link
                 href="/create"
-                className="px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold border border-[#65ff63] bg-[#126d12] text-[#65ff63] hover:bg-[#14532d] transition-colors"
+                onClick={clearSimulation}
+                className="px-2 py-1 rounded-none text-[10px] sm:text-xs font-mono border border-[#65ff63] bg-[#126d12] text-[#65ff63] hover:bg-[#14532d] transition-colors"
               >
-                Create
+                Exit
               </Link>
-              <Link
-                href="/minhas-campanhas"
-                className="px-1.5 py-0.5 rounded text-[9px] font-mono border border-[#65ff63]/50 bg-transparent text-[#65ff63]/90 hover:bg-[#14532d]/30 transition-colors"
-              >
-                Ver
-              </Link>
-            </div>
-            <div className="flex items-center gap-1">
-              {isAdmin && (
-                <Link
-                  href="/admin"
-                  className="px-1.5 py-0.5 rounded text-[9px] font-mono border border-amber-500/60 bg-amber-950/30 text-amber-400 hover:bg-amber-900/40 transition-colors"
-                >
-                  Admin
-                </Link>
-              )}
-              {!isCampaignMode && simulationScheme && (
-                <Link href="/create" onClick={clearSimulation} className="text-[9px] text-[#65ff63] hover:underline">
-                  Exit sim
-                </Link>
-              )}
-            </div>
+            )}
           </div>
         )}
         <div
-          ref={displayRef}
-          className={`flex-1 p-2 px-3 text-[10px] sm:text-xs overflow-y-auto relative z-10 ${
+          className={`flex-1 min-h-0 p-2 px-3 text-[10px] sm:text-xs overflow-y-auto scrollbar-hidden relative z-10 ${
             systemPowered && controlDisplayBooted ? 'text-[#65ff63] bg-[#126d12]' : 'text-[#0a290a] bg-[#0a290a]'
           } ${displayGlitch ? 'animate-textDistortion' : ''} ${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''}`}
           style={{
@@ -135,8 +211,6 @@ export function ControlPanel({
             letterSpacing: '0.06em',
             lineHeight: '1.5',
             fontWeight: '500',
-            scrollbarWidth: 'thin',
-            scrollbarColor: '#166534 #14532d',
             maxHeight: '100%',
             display: 'flex',
             flexDirection: 'column',
@@ -150,7 +224,8 @@ export function ControlPanel({
             </>
           )}
           <div
-            className={`w-full flex-1 overflow-y-auto ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
+            ref={displayRef}
+            className={`w-full flex-1 min-h-0 overflow-y-auto scrollbar-hidden ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
           >
             {displayLog.map((logItem, index) => (
               <div key={`line-${index}-${logItem.text}`} className="mb-2 flex items-start">
@@ -178,6 +253,37 @@ export function ControlPanel({
                 </div>
               </div>
             ))}
+            {systemPowered && controlDisplayBooted && (isCampaignMode || !!simulationScheme || isConnected) && (
+              <form onSubmit={handleTerminalSubmit} className="mb-2 flex items-center flex-shrink-0">
+                <span className={`text-[#8eff8c] mr-2 inline-block flex-shrink-0 ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}>
+                  {'>'}
+                </span>
+                <div className="flex-1 min-w-0 flex items-center relative">
+                  <span
+                    className="font-mono text-[10px] sm:text-xs text-[#65ff63] whitespace-pre"
+                    style={{ fontFamily: 'monospace', letterSpacing: '0.06em', fontWeight: '500' }}
+                  >
+                    {terminalInput}
+                  </span>
+                  <span className="terminal-input-cursor ml-0.5 flex-shrink-0" aria-hidden />
+                  <input
+                    type="text"
+                    value={terminalInput}
+                    onChange={e => setTerminalInput(e.target.value)}
+                    className="absolute inset-0 w-full bg-transparent border-none outline-none text-transparent caret-transparent font-mono text-[10px] sm:text-xs cursor-text"
+                    style={{
+                      fontFamily: 'monospace',
+                      letterSpacing: '0.06em',
+                      fontWeight: '500',
+                    }}
+                    placeholder=""
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-label="Terminal command"
+                  />
+                </div>
+              </form>
+            )}
           </div>
         </div>
       </LcdDisplayPanel>

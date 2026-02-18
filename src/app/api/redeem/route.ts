@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
     // Contrato FA2 de resgate
     const contract = await tezos.contract.at(redeemContract);
 
-    // Construir operação de transferência (do criador para o usuário)
+    // Build transfer operation (from creator to user)
     const op = await contract.methods.transfer([
       {
         from_: process.env.CREATOR_ADDRESS,

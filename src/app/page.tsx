@@ -6,7 +6,7 @@ export default function Home() {
     <main className="h-screen flex flex-col bg-[#03622c] overflow-hidden">
       {/* Simplified header without wallet button */}
 
-      <Suspense fallback={<div className="w-full h-screen flex items-center justify-center text-white">Carregando...</div>}>
+      <Suspense fallback={<div className="w-full h-screen flex items-center justify-center text-white">Loading...</div>}>
         <BurnRedeemInterface />
       </Suspense>
     </main>
