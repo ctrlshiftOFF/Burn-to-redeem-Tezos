@@ -21,6 +21,12 @@ const CABLE_STROKES = [
 
 const VIEWBOX = { x: -3000, y: 0, w: 8000, h: 1000 }
 
+function createPathElement(d: string): SVGPathElement {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", "path")
+  el.setAttribute("d", d)
+  return el
+}
+
 interface FlowState {
   trailBuffer: Float32Array
   pulsePosition: number
@@ -29,6 +35,10 @@ interface FlowState {
 
 export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const severeGlitchModeRef = useRef(severeGlitchMode)
+  const systemPoweredRef = useRef(systemPowered)
+  severeGlitchModeRef.current = severeGlitchMode
+  systemPoweredRef.current = systemPowered
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -37,11 +47,25 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
     const ctx = canvas.getContext("2d")
     if (!ctx) return
 
-    const TRAIL_SIZE = 150
+    const TRAIL_SIZE = 600
     const PULSE_SPEEDS = [0.0018, 0.0011, 0.0015] as const
     const TRAIL_DECAY = 0.995
     const TRAIL_ADD = 0.35
     const TRAIL_SPREAD = 6
+    const TRAIL_SPREAD_GLITCH = 600
+
+    const pathElements = CABLE_PATHS.map(d => createPathElement(d))
+
+    const SEGMENTS = 500
+    const cachedPoints: { x: number; y: number }[][] = pathElements.map(pathEl => {
+      const len = pathEl.getTotalLength()
+      const pts: { x: number; y: number }[] = []
+      for (let i = 0; i <= SEGMENTS; i++) {
+        const p = pathEl.getPointAtLength((i / SEGMENTS) * len)
+        pts.push({ x: p.x, y: p.y })
+      }
+      return pts
+    })
 
     const flowStates: FlowState[][] = CABLE_PATHS.map(() => [
       {
@@ -56,6 +80,10 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
       },
     ])
 
+    const RAMP_DURATION_MS = 500
+    let glitchStartTime: number | null = null
+    let prevSevereGlitchMode = false
+
     function resize() {
       const dpr = window.devicePixelRatio ?? 1
       const rect = canvas.getBoundingClientRect()
@@ -64,7 +92,7 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
       ctx.setTransform(1, 0, 0, 1, 0, 0)
     }
 
-    function draw() {
+    function draw(rampProgress: number) {
       const rect = canvas.getBoundingClientRect()
       const dpr = window.devicePixelRatio ?? 1
       const scaleX = (rect.width * dpr) / VIEWBOX.w
@@ -84,9 +112,9 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
         ctx.lineJoin = "round"
         ctx.stroke(path)
 
-        const green = severeGlitchMode ? "#00ff00" : "#00ff00"
+        const green = severeGlitchModeRef.current ? "#00ff00" : "#00ff00"
         const dark = "#001a00"
-        if (!systemPowered) {
+        if (!systemPoweredRef.current) {
           ctx.strokeStyle = dark
           ctx.lineWidth = greenW
           ctx.globalAlpha = 0.6
@@ -95,6 +123,9 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
         } else {
           const flows = flowStates[cableIdx]
 
+          const trailSpread = severeGlitchModeRef.current
+            ? 80 + (TRAIL_SPREAD_GLITCH - 80) * rampProgress
+            : TRAIL_SPREAD
           flows.forEach(flow => {
             const { trailBuffer, pulsePosition, direction } = flow
 
@@ -107,10 +138,10 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
                 Math.floor((pulsePosition / 0.5) * (TRAIL_SIZE - 1)),
                 TRAIL_SIZE - 1
               )
-              for (let offset = -TRAIL_SPREAD; offset <= TRAIL_SPREAD; offset++) {
+              for (let offset = -trailSpread; offset <= trailSpread; offset++) {
                 const s = slot + offset
                 if (s >= 0 && s < TRAIL_SIZE) {
-                  const falloff = 1 - Math.abs(offset) / (TRAIL_SPREAD + 1)
+                  const falloff = 1 - Math.abs(offset) / (trailSpread + 1)
                   trailBuffer[s] = Math.min(1, trailBuffer[s] + TRAIL_ADD * falloff)
                 }
               }
@@ -119,10 +150,10 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
                 Math.floor(((pulsePosition - 0.5) / 0.5) * (TRAIL_SIZE - 1)),
                 TRAIL_SIZE - 1
               )
-              for (let offset = -TRAIL_SPREAD; offset <= TRAIL_SPREAD; offset++) {
+              for (let offset = -trailSpread; offset <= trailSpread; offset++) {
                 const s = slot + offset
                 if (s >= 0 && s < TRAIL_SIZE) {
-                  const falloff = 1 - Math.abs(offset) / (TRAIL_SPREAD + 1)
+                  const falloff = 1 - Math.abs(offset) / (trailSpread + 1)
                   trailBuffer[s] = Math.min(1, trailBuffer[s] + TRAIL_ADD * falloff)
                 }
               }
@@ -138,6 +169,7 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
 
           const GRADIENT_SAMPLES = 120
           const PULSE_WIDTH = 0.015
+          const WIDTH_BOOST = 28
           const dr = parseInt(dark.slice(1, 3), 16)
           const dg = parseInt(dark.slice(3, 5), 16)
           const db = parseInt(dark.slice(5, 7), 16)
@@ -145,50 +177,73 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
           const gg = parseInt(green.slice(3, 5), 16)
           const gb = parseInt(green.slice(5, 7), 16)
 
-          for (let i = 0; i <= GRADIENT_SAMPLES; i++) {
-            const t = i / GRADIENT_SAMPLES
+          const getBrightness = (t: number): number => {
             let brightness = 0
-
             for (const flow of flows) {
               const { trailBuffer, pulsePosition, direction } = flow
               const inRange = direction === "left" ? t <= 0.5 : t >= 0.5
               if (!inRange) continue
-
               const rangeT = direction === "left" ? t / 0.5 : (t - 0.5) / 0.5
               const slot = Math.floor(rangeT * (TRAIL_SIZE - 1))
               const trail = slot >= 0 && slot < TRAIL_SIZE ? trailBuffer[slot] : 0
-
-              const pulseT = pulsePosition
-              const nearPulse = Math.abs(t - pulseT) < PULSE_WIDTH
-
+              const nearPulse = Math.abs(t - pulsePosition) < PULSE_WIDTH
               brightness = Math.max(brightness, nearPulse ? 1 : trail)
             }
+            return brightness
+          }
+
+          const BALL_SIGMA = 0.06
+          const getBallWidthBoost = (t: number): number => {
+            let boost = 0
+            for (const flow of flows) {
+              const dist = Math.abs(t - flow.pulsePosition)
+              boost = Math.max(boost, Math.exp(-(dist * dist) / (2 * BALL_SIGMA * BALL_SIGMA)))
+            }
+            return boost
+          }
+
+          for (let i = 0; i <= GRADIENT_SAMPLES; i++) {
+            const t = i / GRADIENT_SAMPLES
+            const brightness = getBrightness(t)
             const r = Math.round(dr + brightness * (gr - dr))
             const g = Math.round(dg + brightness * (gg - dg))
             const b = Math.round(db + brightness * (gb - db))
             const hex = (n: number) => Math.min(255, Math.max(0, n)).toString(16).padStart(2, "0")
-            const color = `#${hex(r)}${hex(g)}${hex(b)}`
-            grad.addColorStop(t, color)
+            grad.addColorStop(t, `#${hex(r)}${hex(g)}${hex(b)}`)
           }
 
-          if (severeGlitchMode) {
-            ctx.filter = "blur(5px)"
+          if (severeGlitchModeRef.current) {
+            const points = cachedPoints[cableIdx]
+            if (points) {
+              const effectiveWidthBoost = WIDTH_BOOST
+              for (let i = 0; i < SEGMENTS; i++) {
+                const t = i / SEGMENTS
+                const brightness = getBrightness(t)
+                const ballBoost = getBallWidthBoost(t)
+                const width = greenW + ballBoost * effectiveWidthBoost
+                const r = Math.round(dr + brightness * (gr - dr))
+                const g = Math.round(dg + brightness * (gg - dg))
+                const b = Math.round(db + brightness * (gb - db))
+                const hex = (n: number) => Math.min(255, Math.max(0, n)).toString(16).padStart(2, "0")
+                ctx.strokeStyle = `#${hex(r)}${hex(g)}${hex(b)}`
+                ctx.lineWidth = width
+                ctx.lineCap = "round"
+                ctx.lineJoin = "round"
+                ctx.beginPath()
+                const p1 = points[i]
+                const p2 = points[i + 1]
+                ctx.moveTo(p1.x, p1.y)
+                ctx.lineTo(p2.x, p2.y)
+                ctx.stroke()
+              }
+            }
+          } else {
             ctx.strokeStyle = grad
-            ctx.lineWidth = greenW * 1.5
+            ctx.lineWidth = greenW
             ctx.lineCap = "round"
             ctx.lineJoin = "round"
-            ctx.globalAlpha = 0.65
             ctx.stroke(path)
-            ctx.filter = "none"
-            ctx.globalAlpha = 1
           }
-
-          ctx.strokeStyle = grad
-          ctx.lineWidth = greenW
-          ctx.lineCap = "round"
-          ctx.lineJoin = "round"
-          ctx.globalAlpha = 1
-          ctx.stroke(path)
         }
       })
 
@@ -204,10 +259,21 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
       const rect = canvas.getBoundingClientRect()
       if (rect.width === 0 || rect.height === 0) return
 
+      const glitchMode = severeGlitchModeRef.current
+      if (glitchMode && !prevSevereGlitchMode) {
+        glitchStartTime = performance.now()
+      }
+      prevSevereGlitchMode = glitchMode
+      if (!glitchMode) glitchStartTime = null
+
+      const rampProgress = glitchMode && glitchStartTime != null
+        ? Math.min(1, (performance.now() - glitchStartTime) / RAMP_DURATION_MS)
+        : 0
+
       ctx.clearRect(0, 0, canvas.width, canvas.height)
 
-      if (systemPowered) {
-        const speedMultiplier = severeGlitchMode ? 8 : 1
+      if (systemPoweredRef.current) {
+        const speedMultiplier = glitchMode ? 1 + 7 * rampProgress : 1
         flowStates.forEach((flows, cableIdx) => {
           const speed = PULSE_SPEEDS[cableIdx] * speedMultiplier
           flows.forEach(flow => {
@@ -222,7 +288,7 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
         })
       }
 
-      draw()
+      draw(rampProgress)
     }
     rafId = requestAnimationFrame(loop)
 
@@ -230,7 +296,7 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
       ro.disconnect()
       cancelAnimationFrame(rafId)
     }
-  }, [systemPowered, severeGlitchMode])
+  }, [])
 
   return (
     <canvas
