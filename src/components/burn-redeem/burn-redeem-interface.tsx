@@ -1,0 +1,90 @@
+"use client"
+
+import React from 'react'
+import { useBurnRedeemState } from '@/hooks/use-burn-redeem-state'
+import { BurnRedeemBackground } from './burn-redeem-background'
+import { CablesSvg } from './cables-svg'
+import { ControlPanel } from './control-panel'
+import { BurnPanel } from './burn-panel'
+import { RedeemPanel } from './redeem-panel'
+import type { CampaignProps } from '@/lib/burn-redeem-types'
+
+export type { CampaignProps }
+
+export default function BurnRedeemInterface({ campaign }: { campaign?: CampaignProps }) {
+  const state = useBurnRedeemState(campaign ?? null)
+
+  return (
+    <div className="h-screen w-full bg-[#03622c] relative overflow-hidden flex flex-col">
+      <BurnRedeemBackground
+        systemPowered={state.systemPowered}
+        overlayCrescendo={state.overlayCrescendo}
+        severeGlitchMode={state.severeGlitchMode}
+      />
+      <CablesSvg systemPowered={state.systemPowered} severeGlitchMode={state.severeGlitchMode} />
+      <div className="relative z-20 flex flex-col flex-1 min-h-0 w-full max-w-7xl mx-auto px-3 py-2 sm:p-4 md:p-6 gap-2 sm:gap-4 overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-row items-center justify-center w-full gap-2 sm:gap-4 md:gap-6 py-[3vh] sm:py-[4vh]">
+          <ControlPanel
+            systemPowered={state.systemPowered}
+            isButtonPressed={state.isButtonPressed}
+            controlDisplayBooted={state.controlDisplayBooted}
+            displayLog={state.displayLog}
+            displayRef={state.displayRef}
+            displayGlitch={state.displayGlitch}
+            severeGlitchMode={state.severeGlitchMode}
+            displayFlicker={state.displayFlicker}
+            displayShake={state.displayShake}
+            displayOffset={state.displayOffset}
+            textGlitchEffect={state.textGlitchEffect}
+            isConnected={state.isConnected}
+            userAddress={state.userAddress}
+            isCampaignMode={state.isCampaignMode}
+            simulationScheme={state.simulationScheme}
+            applyTextGlitch={state.applyTextGlitch}
+            toggleSystemPower={state.toggleSystemPower}
+            clearSimulation={state.clearSimulation}
+          />
+          <BurnPanel
+            systemPowered={state.systemPowered}
+            burnDisplayBooted={state.burnDisplayBooted}
+            severeGlitchMode={state.severeGlitchMode}
+            displayFlicker={state.displayFlicker}
+            displayShake={state.displayShake}
+            displayOffset={state.displayOffset}
+            textGlitchEffect={state.textGlitchEffect}
+            selectedBurnToken={state.selectedBurnToken}
+            burnedDisplayPhase={state.burnedDisplayPhase}
+            effectiveBurnTokens={state.effectiveBurnTokens}
+            isCampaignMode={state.isCampaignMode}
+            simulationScheme={state.simulationScheme}
+            isConnected={state.isConnected}
+            applyTextGlitch={state.applyTextGlitch}
+            addToDisplay={state.addToDisplay}
+            setSelectedBurnToken={state.setSelectedBurnToken}
+            startProcess={state.startProcess}
+          />
+          <RedeemPanel
+            systemPowered={state.systemPowered}
+            redeemDisplayBooted={state.redeemDisplayBooted}
+            severeGlitchMode={state.severeGlitchMode}
+            displayFlicker={state.displayFlicker}
+            displayShake={state.displayShake}
+            displayOffset={state.displayOffset}
+            textGlitchEffect={state.textGlitchEffect}
+            selectedBurnToken={state.selectedBurnToken}
+            effectiveRedeemTokens={state.effectiveRedeemTokens}
+            isCampaignMode={state.isCampaignMode}
+            campaign={campaign ?? null}
+            simulationScheme={state.simulationScheme}
+            isConnected={state.isConnected}
+            hasRedeemCredits={state.hasRedeemCredits}
+            canRedeem={state.canRedeem}
+            redeemStatus={state.redeemStatus}
+            applyTextGlitch={state.applyTextGlitch}
+            doRedeem={state.doRedeem}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}

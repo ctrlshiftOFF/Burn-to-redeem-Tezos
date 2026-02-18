@@ -21,7 +21,17 @@ src/
 │   ├── page.tsx               # Home (/) — BurnRedeemInterface in Suspense
 │   └── globals.css
 ├── components/
-│   ├── burn-redeem-interface.tsx   # Main home UI (3 LCD panels, banner, simulation)
+│   ├── burn-redeem/               # Burn-redeem feature (see doc/reference/burn-redeem-structure.md)
+│   │   ├── burn-redeem-interface.tsx
+│   │   ├── control-panel.tsx
+│   │   ├── burn-panel.tsx
+│   │   ├── redeem-panel.tsx
+│   │   ├── lcd-display-panel.tsx
+│   │   ├── cables-svg.tsx
+│   │   ├── burn-redeem-background.tsx
+│   │   └── typewriter-text.tsx
+│   ├── burn-redeem-interface.tsx  # Re-export from burn-redeem/
+│   ├── burn-redeem-interface-old.tsx  # Original preserved backup
 │   ├── forms/
 │   │   └── create-scheme-form.tsx  # Form /create (collections/tokens via objkt, simulation)
 │   ├── sections/
@@ -40,7 +50,11 @@ src/
 │       └── wallet-connect-button.tsx
 ├── context/
 │   └── tezos-context.tsx      # TezosProvider, useTezos, wallet, burnableTokens, redeemableTokens
+├── hooks/
+│   └── use-burn-redeem-state.ts  # State + boot/burn/redeem logic for burn-redeem
 └── lib/
+    ├── burn-redeem-types.ts   # CampaignProps and related types
+    ├── glitch-utils.ts        # applyTextGlitch for LCD terminal aesthetic
     ├── objkt.ts               # objkt.com GraphQL client (collections, tokens, creators, burn address)
     ├── objkt-endpoint.ts      # Objkt endpoint/config
     ├── simulation-scheme.ts   # SimulationScheme type, save/get/clear in localStorage

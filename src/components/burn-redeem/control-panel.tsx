@@ -1,0 +1,224 @@
+"use client"
+
+import React from 'react'
+import Link from 'next/link'
+import { motion } from 'framer-motion'
+import { TypewriterText } from './typewriter-text'
+import { LcdDisplayPanel } from './lcd-display-panel'
+import type { DisplayLogItem } from '@/hooks/use-burn-redeem-state'
+
+interface ControlPanelProps {
+  systemPowered: boolean
+  isButtonPressed: boolean
+  controlDisplayBooted: boolean
+  displayLog: DisplayLogItem[]
+  displayRef: React.RefObject<HTMLDivElement | null>
+  displayGlitch: boolean
+  severeGlitchMode: boolean
+  displayFlicker: boolean
+  displayShake: boolean
+  displayOffset: boolean
+  textGlitchEffect: boolean
+  isConnected: boolean
+  userAddress: string | null
+  isCampaignMode: boolean
+  simulationScheme: { burnTokens?: unknown[] } | null
+  applyTextGlitch: (text: string) => string
+  toggleSystemPower: () => void
+  clearSimulation: () => void
+}
+
+export function ControlPanel({
+  systemPowered,
+  isButtonPressed,
+  controlDisplayBooted,
+  displayLog,
+  displayRef,
+  displayGlitch,
+  severeGlitchMode,
+  displayFlicker,
+  displayShake,
+  displayOffset,
+  textGlitchEffect,
+  isConnected,
+  userAddress,
+  isCampaignMode,
+  simulationScheme,
+  applyTextGlitch,
+  toggleSystemPower,
+  clearSimulation,
+}: ControlPanelProps) {
+  const glitchClass = severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''
+  const hasPlatformWallet =
+    typeof process.env.NEXT_PUBLIC_PLATFORM_WALLET === 'string' &&
+    process.env.NEXT_PUBLIC_PLATFORM_WALLET.length > 0
+  const isAdmin = hasPlatformWallet && isConnected && userAddress === process.env.NEXT_PUBLIC_PLATFORM_WALLET
+
+  const title = (
+    <div className="text-xs text-[#6bd865] flex justify-between items-center">
+      <span className={`font-bold tracking-widest ${!systemPowered ? 'opacity-0' : ''} ${glitchClass}`}>
+        {systemPowered ? (
+          <TypewriterText
+            text="LCD_TERMINAL"
+            glitched={severeGlitchMode || textGlitchEffect}
+            applyGlitch={applyTextGlitch}
+            speed="fast"
+          />
+        ) : null}
+      </span>
+      <span
+        className={`h-2 w-2 rounded-full ${systemPowered ? 'bg-green-400 animate-pulse' : 'bg-red-500'} ${severeGlitchMode ? 'animate-pulse' : ''}`}
+      />
+    </div>
+  )
+
+  return (
+    <div className="h-[90%] aspect-[16/16] min-w-0 bg-zinc-800 rounded-lg border-2 border-zinc-600 p-2 sm:p-3 relative z-10 transform skew-x-2 shadow-xl flex flex-col">
+      <div className="absolute top-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500" />
+      <div className="absolute top-3 right-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500" />
+      <div className="absolute bottom-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500" />
+      <div className="absolute bottom-3 right-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500" />
+
+      <LcdDisplayPanel
+        title={title}
+        booted={controlDisplayBooted}
+        systemPowered={systemPowered}
+        severeGlitchMode={severeGlitchMode}
+        displayFlicker={displayFlicker}
+        displayShake={displayShake}
+        displayOffset={displayOffset}
+        className="mb-2 sm:mb-4 flex-shrink-0"
+      >
+        {systemPowered && (
+          <div className="relative z-20 border-b border-[#1a8f1a]/60 px-2 py-1.5 flex-shrink-0 flex flex-wrap items-center gap-1.5 justify-between bg-[#0c3d0c]">
+            <div className="flex items-center gap-1">
+              <span className="text-[9px] font-mono uppercase tracking-wider text-[#65ff63]/80">Campanhas</span>
+              <div className="h-2.5 w-px bg-[#65ff63]/40" />
+              <Link
+                href="/create"
+                className="px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold border border-[#65ff63] bg-[#126d12] text-[#65ff63] hover:bg-[#14532d] transition-colors"
+              >
+                Create
+              </Link>
+              <Link
+                href="/minhas-campanhas"
+                className="px-1.5 py-0.5 rounded text-[9px] font-mono border border-[#65ff63]/50 bg-transparent text-[#65ff63]/90 hover:bg-[#14532d]/30 transition-colors"
+              >
+                Ver
+              </Link>
+            </div>
+            <div className="flex items-center gap-1">
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  className="px-1.5 py-0.5 rounded text-[9px] font-mono border border-amber-500/60 bg-amber-950/30 text-amber-400 hover:bg-amber-900/40 transition-colors"
+                >
+                  Admin
+                </Link>
+              )}
+              {!isCampaignMode && simulationScheme && (
+                <Link href="/create" onClick={clearSimulation} className="text-[9px] text-[#65ff63] hover:underline">
+                  Exit sim
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
+        <div
+          ref={displayRef}
+          className={`flex-1 p-2 px-3 text-[10px] sm:text-xs overflow-y-auto relative z-10 ${
+            systemPowered && controlDisplayBooted ? 'text-[#65ff63] bg-[#126d12]' : 'text-[#0a290a] bg-[#0a290a]'
+          } ${displayGlitch ? 'animate-textDistortion' : ''} ${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''}`}
+          style={{
+            textShadow: systemPowered && controlDisplayBooted ? '0 0 6px rgba(101, 255, 99, 0.8)' : 'none',
+            fontFamily: 'monospace',
+            letterSpacing: '0.06em',
+            lineHeight: '1.5',
+            fontWeight: '500',
+            scrollbarWidth: 'thin',
+            scrollbarColor: '#166534 #14532d',
+            maxHeight: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
+          {displayGlitch && (
+            <>
+              <div className="absolute inset-0 bg-[#65ff63] bg-opacity-5 z-20" />
+              <div className="absolute left-0 top-[33%] h-[2px] w-full bg-[#65ff63] bg-opacity-10 z-20 animate-glitchLine" />
+              <div className="absolute left-[25%] top-0 h-full w-[2px] bg-[#65ff63] bg-opacity-10 z-20 animate-glitchVertical" />
+            </>
+          )}
+          <div
+            className={`w-full flex-1 overflow-y-auto ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
+          >
+            {displayLog.map((logItem, index) => (
+              <div key={`line-${index}-${logItem.text}`} className="mb-2 flex items-start">
+                <span className={`text-[#8eff8c] mr-2 inline-block animate-pulse ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}>
+                  {'>'}
+                </span>
+                <div
+                  className={`relative inline-block ${textGlitchEffect || severeGlitchMode ? 'animate-glitch' : ''} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}
+                >
+                  {logItem.isTyping ? (
+                    <TypewriterText
+                      text={logItem.text}
+                      glitched={textGlitchEffect || severeGlitchMode}
+                      applyGlitch={applyTextGlitch}
+                      speed="normal"
+                    />
+                  ) : (
+                    <span>{applyTextGlitch(logItem.text)}</span>
+                  )}
+                  {logItem.isTyping && (
+                    <span
+                      className={`inline-block h-[10px] w-[6px] bg-[#65ff63] ml-1 animate-pulse opacity-80 ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}
+                    />
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </LcdDisplayPanel>
+
+      <div className="flex justify-center w-full mt-auto">
+        <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center flex-shrink-0">
+          <div className="absolute inset-0 rounded-full bg-gradient-to-b from-zinc-400 to-zinc-700 z-10" />
+          <motion.button
+            className={`absolute inset-2 rounded-full flex items-center justify-center focus:outline-none z-20
+              ${systemPowered ? 'bg-green-500' : 'bg-green-800'} 
+              ${isButtonPressed ? 'scale-95' : 'scale-100'}`}
+            onClick={toggleSystemPower}
+            whileTap={{ scale: 0.92 }}
+            transition={{ type: 'spring', stiffness: 500, damping: 15 }}
+            animate={{
+              boxShadow: systemPowered
+                ? ['0 0 15px 5px rgba(0,255,0,0.7)', '0 0 20px 10px rgba(0,255,0,0.5)', '0 0 15px 5px rgba(0,255,0,0.7)']
+                : '0 0 5px 2px rgba(0,255,0,0.3)',
+              transition: { duration: 2, repeat: systemPowered ? Infinity : 0, repeatType: 'reverse' },
+            }}
+          >
+            <div className="absolute top-1/4 left-1/4 w-1/4 h-1/4 bg-white opacity-20 rounded-full" />
+            <svg
+              className={`w-8 h-8 ${systemPowered ? 'text-white' : 'text-zinc-300'} opacity-70`}
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 3v10M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" />
+            </svg>
+            <div
+              className={`absolute inset-[-5px] rounded-full ${systemPowered ? 'bg-green-500 opacity-30 animate-pulse' : 'bg-transparent'}`}
+            />
+          </motion.button>
+        </div>
+      </div>
+      <div className="flex justify-center w-full mt-2 text-xs text-zinc-400">
+        <div className="flex flex-col items-center w-20">
+          <span className="mt-1">ON/OFF</span>
+        </div>
+      </div>
+    </div>
+  )
+}
