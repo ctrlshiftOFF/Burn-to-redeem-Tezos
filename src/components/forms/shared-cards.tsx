@@ -51,6 +51,9 @@ export function TokenCard({
   userQuantity,
   burnAmount,
   onBurnAmountChange,
+  rewardDeposit,
+  onRewardDepositChange,
+  redeemAmount,
   disabled,
   disabledReason,
 }: {
@@ -60,6 +63,11 @@ export function TokenCard({
   userQuantity?: number;
   burnAmount?: number;
   onBurnAmountChange?: (value: number) => void;
+  /** Reward token mode: deposit input when selected. */
+  rewardDeposit?: number;
+  onRewardDepositChange?: (value: number) => void;
+  /** Min value for reward deposit (amount per reward). */
+  redeemAmount?: number;
   /** When true, card is shown but not selectable (e.g. token is used for burn). */
   disabled?: boolean;
   /** Short label when disabled (e.g. "Burn token"). */
@@ -67,6 +75,7 @@ export function TokenCard({
 }) {
   const img = pickImageUri(token);
   const showAmountInput = burnAmount != null && onBurnAmountChange != null && !disabled;
+  const showRewardDeposit = rewardDeposit != null && onRewardDepositChange != null && !disabled && isSelected;
   const Wrapper = disabled ? 'div' : 'button';
   return (
     <Wrapper
@@ -95,17 +104,46 @@ export function TokenCard({
         <span className="text-[9px] text-[#5a8a5a] mt-0.5">{disabledReason}</span>
       )}
       {!disabled && isSelected && (
-        <div className="flex items-center gap-1 mt-0.5" onClick={e => e.stopPropagation()}>
+        <div className="flex flex-col items-center gap-0.5 mt-0.5" onClick={e => e.stopPropagation()}>
           {showAmountInput && (
-            <input
-              type="number"
-              min={1}
-              value={burnAmount}
-              onChange={e => onBurnAmountChange(Number(e.target.value) || 1)}
-              className="w-10 bg-[#071507] border border-[#14532d] rounded px-1 py-0.5 text-[10px] text-[#65ff63] text-center"
-            />
+            <>
+              <span className="text-[8px] text-[#2d7a2d]">units → 1 credit</span>
+              <div className="flex items-center gap-1">
+                <input
+                  type="number"
+                  min={1}
+                  value={burnAmount}
+                  onChange={e => onBurnAmountChange(Number(e.target.value) || 1)}
+                  title={`${burnAmount} unit(s) of this token = 1 credit`}
+                  className="w-10 bg-[#071507] border border-[#14532d] rounded px-1 py-0.5 text-[10px] text-[#65ff63] text-center"
+                />
+                <span className="text-[#65ff63] text-xs">&#10003;</span>
+              </div>
+            </>
           )}
-          <span className="text-[#65ff63] text-xs">&#10003;</span>
+          {showRewardDeposit && (
+            <div className="flex flex-col items-center gap-0.5">
+              <span className="text-[8px] text-[#2d7a2d]">Deposit (max: {userQuantity ?? 0})</span>
+              <div className="flex items-center gap-1">
+                <input
+                  type="number"
+                  min={redeemAmount ?? 1}
+                  max={userQuantity ?? undefined}
+                  value={rewardDeposit}
+                  onChange={e => {
+                    const min = redeemAmount ?? 1
+                    const max = userQuantity ?? Infinity
+                    const val = Number(e.target.value) || 1
+                    onRewardDepositChange(Math.min(Math.max(min, val), max))
+                  }}
+                  title={`Total reward tokens to deposit (max: editions you own). Must be ≥ ${redeemAmount ?? 1}.`}
+                  className="w-12 bg-[#071507] border border-[#14532d] rounded px-1 py-0.5 text-[10px] text-[#65ff63] text-center"
+                />
+                <span className="text-[#65ff63] text-xs">&#10003;</span>
+              </div>
+            </div>
+          )}
+          {!showAmountInput && !showRewardDeposit && <span className="text-[#65ff63] text-xs">&#10003;</span>}
         </div>
       )}
     </Wrapper>

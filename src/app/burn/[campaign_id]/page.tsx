@@ -9,7 +9,7 @@ import CampaignInterface, { type CampaignProps } from '@/components/campaign-int
 import {
   getCampaign,
   getRedeemCredits,
-  burnMultipleForCampaign,
+  burnBatchForCampaign,
   redeemForCampaign,
   type CampaignData,
 } from '@/lib/factory'
@@ -153,15 +153,15 @@ export default function CampaignPage() {
     loadUserData()
   }, [loadUserData])
 
-  const handleBurn = async (tokenIds: string[]) => {
+  const handleBurn = async (burns: { tokenId: string; amount: number }[]) => {
     if (!tezos || !userAddress || state.status !== 'ready') {
       throw new Error('Wallet not connected')
     }
-    await burnMultipleForCampaign(
+    await burnBatchForCampaign(
       tezos,
       userAddress,
       campaignId,
-      tokenIds.map(Number),
+      burns.map(b => ({ tokenId: Number(b.tokenId), amount: b.amount })),
       state.campaignData.burn_token_contract,
     )
     const newData = await loadCampaign({ silent: true })

@@ -24,7 +24,8 @@ export interface CampaignData {
   creator: string
   burn_token_contract: string
   burn_token_ids: number[]
-  burn_amount: number
+  burn_amount_by_token_id: Record<number, number>
+  credits_per_redeem: number
   reward_token_contract: string
   reward_token_id: number
   reward_amount: number
@@ -39,8 +40,8 @@ export interface CampaignData {
 
 export interface CreateAndDepositParams {
   burn_token_contract: string
-  burn_token_ids: number[]
-  burn_amount: number
+  burn_tokens: [number, number][]
+  credits_per_redeem: number
   reward_token_contract: string
   reward_token_id: number
   reward_amount: number
@@ -49,6 +50,11 @@ export interface CreateAndDepositParams {
   end_time: string | null
   total_max: number
   per_address_max: number
+}
+
+export interface BurnItem {
+  tokenId: number
+  amount: number
 }
 
 // ---------------------------------------------------------------------------
@@ -80,13 +86,43 @@ function numList(val: any): number[] {
   return []
 }
 
+/** Parse map (nat, nat) or MichelsonMap to Record<number, number> */
+function parseBurnAmountByTokenId(val: any): Record<number, number> {
+  const result: Record<number, number> = {}
+  if (!val) return result
+
+  // Taquito returns Michelson map as MichelsonMap; Object.entries returns []
+  if (typeof val.forEach === 'function') {
+    val.forEach((v: any, k: any) => {
+      result[num(k)] = num(v)
+    })
+    return result
+  }
+
+  if (typeof val === 'object' && !Array.isArray(val)) {
+    for (const [k, v] of Object.entries(val)) {
+      result[num(k)] = num(v)
+    }
+    return result
+  }
+  if (Array.isArray(val)) {
+    for (const pair of val) {
+      const [k, v] = Array.isArray(pair) ? pair : [pair?.key ?? pair?.[0], pair?.value ?? pair?.[1]]
+      if (k != null && v != null) result[num(k)] = num(v)
+    }
+    return result
+  }
+  return result
+}
+
 /** Parse raw Taquito campaign view result into typed CampaignData */
 function parseCampaign(raw: any): CampaignData {
   return {
     creator: raw.creator,
     burn_token_contract: raw.burn_token_contract,
     burn_token_ids: numList(raw.burn_token_ids),
-    burn_amount: num(raw.burn_amount),
+    burn_amount_by_token_id: parseBurnAmountByTokenId(raw.burn_amount_by_token_id),
+    credits_per_redeem: num(raw.credits_per_redeem) || 1,
     reward_token_contract: raw.reward_token_contract,
     reward_token_id: num(raw.reward_token_id),
     reward_amount: num(raw.reward_amount),
@@ -223,8 +259,8 @@ export async function createAndDeposit(
 
   const createOp = factoryContract.methodsObject.create_and_deposit({
     burn_token_contract: params.burn_token_contract,
-    burn_token_ids: params.burn_token_ids,
-    burn_amount: params.burn_amount,
+    burn_tokens: params.burn_tokens,
+    credits_per_redeem: params.credits_per_redeem,
     reward_token_contract: params.reward_token_contract,
     reward_token_id: params.reward_token_id,
     reward_amount: params.reward_amount,
@@ -252,20 +288,20 @@ export async function createAndDeposit(
 }
 
 /**
- * Burn one or more tokens for a campaign in a single transaction.
+ * Burn multiple tokens in one transaction via burn_batch.
  *
- * Batches FA2 operator approval (once per unique token_id) + factory.burn for each occurrence.
- * Same token_id may appear multiple times to burn multiple editions.
+ * Batches FA2 operator approval (once per unique token_id) + factory.burn_batch.
+ * Credits = sum(amount_i / burn_amount_i) per campaign config.
  */
-export async function burnMultipleForCampaign(
+export async function burnBatchForCampaign(
   tezos: TezosToolkit,
   userAddress: string,
   campaignId: number,
-  tokenIds: number[],
+  burns: BurnItem[],
   burnTokenContract: string,
 ): Promise<string> {
-  if (tokenIds.length === 0) {
-    throw new Error('At least one token must be specified')
+  if (burns.length === 0) {
+    throw new Error('At least one burn item must be specified')
   }
 
   const factoryContract = await tezos.wallet.at(FACTORY_ADDRESS)
@@ -273,7 +309,7 @@ export async function burnMultipleForCampaign(
 
   let batch = tezos.wallet.batch()
 
-  const uniqueIds = Array.from(new Set(tokenIds))
+  const uniqueIds = Array.from(new Set(burns.map((b) => b.tokenId)))
   for (const tokenId of uniqueIds) {
     const approvalOp = fa2Contract.methods.update_operators([
       {
@@ -286,13 +322,12 @@ export async function burnMultipleForCampaign(
     ])
     batch = batch.withContractCall(approvalOp)
   }
-  for (const tokenId of tokenIds) {
-    const burnOp = factoryContract.methodsObject.burn({
-      campaign_id: campaignId,
-      token_id: tokenId,
-    })
-    batch = batch.withContractCall(burnOp)
-  }
+
+  const burnOp = factoryContract.methodsObject.burn_batch({
+    campaign_id: campaignId,
+    burns: burns.map((b) => [b.tokenId, b.amount]),
+  })
+  batch = batch.withContractCall(burnOp)
 
   const op = await batch.send()
   await op.confirmation(1)

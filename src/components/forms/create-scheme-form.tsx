@@ -460,20 +460,26 @@ export default function CreateSchemeForm() {
     setCreatedCampaignId(null);
 
     try {
-      const burnTokenIds = formData.allowAll
-        ? []
-        : formData.burnTokenIds.map(Number).slice(0, 5);
-      const burnAmount = formData.allowAll
-        ? formData.burnAmount
-        : (formData.burnAmountByTokenId[formData.burnTokenIds[0] ?? ''] ?? 1);
+      const burn_tokens: [number, number][] = formData.allowAll
+        ? burnTokens.slice(0, 20).map((t) => [Number(t.tokenId), formData.burnAmount])
+        : formData.burnTokenIds.slice(0, 20).map((tid) => [
+            Number(tid),
+            formData.burnAmountByTokenId[tid] ?? 1,
+          ]);
+
+      if (burn_tokens.length === 0) {
+        alert('Select at least one burn token.');
+        setLoading(false);
+        return;
+      }
 
       const { campaignId } = await createAndDeposit(
         tezos,
         userAddress,
         {
           burn_token_contract: formData.burnContract,
-          burn_token_ids: burnTokenIds,
-          burn_amount: burnAmount,
+          burn_tokens,
+          credits_per_redeem: 1,
           reward_token_contract: formData.redeemContract,
           reward_token_id: Number(formData.redeemTokenId),
           reward_amount: formData.redeemAmount,

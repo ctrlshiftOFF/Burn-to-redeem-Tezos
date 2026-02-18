@@ -14,6 +14,7 @@ Project documentation: overview, architecture, features, code structure, APIs, a
 | [**architecture**](architecture/README.md) | System vision, stack, flows, [Factory contract](architecture/contracts/README.md), [Roadmap](architecture/roadmap/README.md), [Shareable schemas and links](architecture/schemas-shareable-links.md), [UI ↔ Factory flow](architecture/flow-ui-factory.md) |
 | [**reference**](reference/README.md) | [API routes](reference/api-routes.md), [Code structure](reference/code-structure.md), [Home page structure](reference/home-page.md), [Repository layout](reference/repository.md), [Environment variables](reference/environment-variables.md) |
 | [**product**](product/README.md) | Features: Home, Simulation, Create (collections/tokens, limits, metadata), Wallet |
+| [**updates**](updates/README.md) | Future plans and deferred work (e.g. [Burn recipes](updates/burn-recipes-future-plan.md)) |
 | [**resources**](resources/references.md) | External links — Tezos testnets, objkt.com API, official docs |
 
 ## Quick links

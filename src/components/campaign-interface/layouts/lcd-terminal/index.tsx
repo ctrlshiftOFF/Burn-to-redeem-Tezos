@@ -66,6 +66,8 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             effectiveBurnTokens={state.effectiveBurnTokens}
             isCampaignMode={state.isCampaignMode}
             burnAmount={state.burnAmount}
+            burnAmountByTokenId={state.burnAmountByTokenId}
+            totalCreditsFromSelection={state.totalCreditsFromSelection}
             simulationScheme={state.simulationScheme}
             isConnected={state.isConnected}
             applyTextGlitch={state.applyTextGlitch}
@@ -73,6 +75,7 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             toggleBurnToken={state.toggleBurnToken}
             updateBurnTokenAmount={state.updateBurnTokenAmount}
             clearSelectedBurnTokens={state.clearSelectedBurnTokens}
+            resetToSelectMore={state.resetToSelectMore}
             startProcess={state.startProcess}
           />
           <RedeemPanel
@@ -87,6 +90,7 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             effectiveRedeemTokens={state.effectiveRedeemTokens}
             isCampaignMode={state.isCampaignMode}
             campaign={campaign}
+            creditsPerRedeem={state.creditsPerRedeem}
             simulationScheme={state.simulationScheme}
             isConnected={state.isConnected}
             hasRedeemCredits={state.hasRedeemCredits}

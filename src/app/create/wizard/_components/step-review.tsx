@@ -11,6 +11,7 @@ interface StepReviewProps {
   burnTokenIds: string[];
   burnAmountByTokenId: Record<string, number>;
   burnAmount: number;
+  creditsPerRedeem: number;
   redeemContract: string;
   redeemTokenId: string;
   redeemAmount: number;
@@ -36,6 +37,7 @@ export function StepReview({
   burnTokenIds,
   burnAmountByTokenId,
   burnAmount,
+  creditsPerRedeem,
   redeemContract,
   redeemTokenId,
   redeemAmount,
@@ -79,11 +81,16 @@ export function StepReview({
           Mode: <span className="text-[#65ff63]">{allowAll ? 'Allow all tokens' : `${selectedBurnTokens.length} specific token(s)`}</span>
         </p>
         <p className="text-xs text-[#3d9b3d]">
-          Amount per burn: <span className="text-[#65ff63]">{effectiveBurnAmount}</span>
+          Amount per credit: <span className="text-[#65ff63]">{allowAll ? `${effectiveBurnAmount} (all tokens)` : 'Per-token (see below)'}</span>
         </p>
         {!allowAll && selectedBurnTokens.length > 0 && (
+          <p className="text-xs text-[#2d7a2d]">
+            {selectedBurnTokens.slice(0, 20).map(t => `#${t.tokenId}: ${burnAmountByTokenId[t.tokenId] ?? 1} unit(s)`).join(', ')}
+          </p>
+        )}
+        {!allowAll && selectedBurnTokens.length > 0 && (
           <div className="flex flex-wrap gap-1 mt-1">
-            {selectedBurnTokens.slice(0, 5).map(t => {
+            {selectedBurnTokens.slice(0, 20).map(t => {
               const img = pickImageUri(t);
               return (
                 <div key={t.pk} className="w-10 h-10 rounded overflow-hidden bg-[#0a290a]" title={t.name ?? `#${t.tokenId}`}>
@@ -139,6 +146,9 @@ export function StepReview({
         </p>
         <p className="text-xs text-[#3d9b3d]">
           Max per address: <span className="text-[#65ff63]">{perAddressMax === 0 ? 'Unlimited' : perAddressMax}</span>
+        </p>
+        <p className="text-xs text-[#3d9b3d]">
+          Credits per redeem: <span className="text-[#65ff63]">{creditsPerRedeem}</span>
         </p>
       </div>
 

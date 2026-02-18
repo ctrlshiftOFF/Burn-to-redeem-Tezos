@@ -25,6 +25,8 @@ interface BurnPanelProps {
   effectiveBurnTokens: NFTToken[]
   isCampaignMode: boolean
   burnAmount: number
+  burnAmountByTokenId: Record<string, number>
+  totalCreditsFromSelection: number
   simulationScheme: unknown
   isConnected: boolean
   applyTextGlitch: (text: string) => string
@@ -32,6 +34,7 @@ interface BurnPanelProps {
   toggleBurnToken: (token: NFTToken) => void
   updateBurnTokenAmount: (tokenId: string, amount: number) => void
   clearSelectedBurnTokens: () => void
+  resetToSelectMore: () => void
   startProcess: () => void
 }
 
@@ -50,6 +53,8 @@ export function BurnPanel({
   effectiveBurnTokens,
   isCampaignMode,
   burnAmount,
+  burnAmountByTokenId,
+  totalCreditsFromSelection,
   simulationScheme,
   isConnected,
   applyTextGlitch,
@@ -57,10 +62,11 @@ export function BurnPanel({
   toggleBurnToken,
   updateBurnTokenAmount,
   clearSelectedBurnTokens,
+  resetToSelectMore,
   startProcess,
 }: BurnPanelProps) {
   const glitchClass = severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''
-  const canBurn = systemPowered && (isCampaignMode || !!simulationScheme || isConnected) && selectedBurnTokens.length > 0 && burnSelectionPhase === 'confirm'
+  const canBurn = systemPowered && (isCampaignMode || !!simulationScheme || isConnected) && totalCreditsFromSelection >= 1 && burnSelectionPhase === 'confirm'
   const isReady = isCampaignMode || !!simulationScheme || isConnected
   const showBar = systemPowered && burnDisplayBooted
   const showPreview = burnSelectionPhase === 'confirm' && selectedBurnTokens.length > 0
@@ -91,10 +97,10 @@ export function BurnPanel({
     selectedBurnTokens.length === 0
       ? 'SELECT TOKENS'
       : selectedBurnTokens.length === 1 && selectedBurnTokens[0].amount === 1
-        ? `TOKEN #${selectedBurnTokens[0].token.id}`
+        ? `TOKEN #${selectedBurnTokens[0].token.id} · ${totalCreditsFromSelection} CREDITS`
         : hasMultipleUnits
-          ? `${selectedBurnTokens.length} TOKENS (${totalUnits} UNITS)`
-          : `${selectedBurnTokens.length} TOKENS SELECTED`
+          ? `${selectedBurnTokens.length} TOKENS (${totalUnits} UNITS) · ${totalCreditsFromSelection} CREDITS`
+          : `${selectedBurnTokens.length} TOKENS SELECTED · ${totalCreditsFromSelection} CREDITS`
 
   return (
     <div className="h-[90%] aspect-[16/16] min-w-0 bg-zinc-800 rounded-lg border-2 border-zinc-600 p-2 sm:p-3 relative z-10 transform skew-x-2 shadow-xl flex flex-col">
@@ -127,7 +133,13 @@ export function BurnPanel({
             ) : (
               <button
                 type="button"
-                onClick={() => setBurnSelectionPhase('select')}
+                onClick={() => {
+                  if (burnedDisplayPhase === 'gone') {
+                    resetToSelectMore()
+                  } else {
+                    setBurnSelectionPhase('select')
+                  }
+                }}
                 className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
               >
                 &lt; BACK
@@ -180,14 +192,14 @@ export function BurnPanel({
               </div>
             ) : burnedDisplayPhase === 'gone' ? (
               <div className="text-[#65ff63] text-center p-4 font-mono text-xs flex flex-col items-center justify-center">
-                <span className={glitchClass}>
+                <span className={`font-semibold ${glitchClass}`}>
                   <TypewriterText
                     text="ITEM BURNED"
                     glitched={severeGlitchMode || textGlitchEffect}
                     applyGlitch={applyTextGlitch}
                   />
                 </span>
-                <p className="mt-2 text-[#2a5f2a]">AWAITING REDEEM</p>
+                <p className="mt-2 text-[#65ff63] opacity-90">AWAITING REDEEM</p>
               </div>
             ) : showPreview ? (
               <div
@@ -323,7 +335,7 @@ export function BurnPanel({
                         <div onClick={e => e.stopPropagation()} className="flex-shrink-0">
                           <input
                             type="number"
-                            min={burnAmount}
+                            min={burnAmountByTokenId[token.id] ?? burnAmount ?? 1}
                             max={maxQty}
                             value={selectedItem.amount}
                             onChange={e => {
@@ -360,7 +372,7 @@ export function BurnPanel({
             }}
             whileTap={canBurn ? { scale: 0.92 } : {}}
             transition={{ type: 'spring', stiffness: 500, damping: 15 }}
-            disabled={!systemPowered || (!isCampaignMode && !simulationScheme && !isConnected) || selectedBurnTokens.length === 0}
+            disabled={!systemPowered || (!isCampaignMode && !simulationScheme && !isConnected) || selectedBurnTokens.length === 0 || totalCreditsFromSelection < 1}
           >
             <div className="absolute top-1/4 left-1/4 w-1/4 h-1/4 bg-white opacity-20 rounded-full" />
             <svg className="w-8 h-8 text-white opacity-90" viewBox="0 0 612 612" fill="none">

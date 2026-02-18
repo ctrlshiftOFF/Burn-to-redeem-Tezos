@@ -64,7 +64,8 @@ def factory_module():
         creator=sp.address,
         burn_token_contract=sp.address,
         burn_token_ids=sp.list[sp.nat],
-        burn_amount=sp.nat,
+        burn_amount_by_token_id=sp.map[sp.nat, sp.nat],
+        credits_per_redeem=sp.nat,
         reward_token_contract=sp.address,
         reward_token_id=sp.nat,
         reward_amount=sp.nat,
@@ -79,8 +80,8 @@ def factory_module():
 
     t_create_and_deposit_params: type = sp.record(
         burn_token_contract=sp.address,
-        burn_token_ids=sp.list[sp.nat],
-        burn_amount=sp.nat,
+        burn_tokens=sp.list[sp.pair[sp.nat, sp.nat]],
+        credits_per_redeem=sp.nat,
         reward_token_contract=sp.address,
         reward_token_id=sp.nat,
         reward_amount=sp.nat,
@@ -91,9 +92,10 @@ def factory_module():
         per_address_max=sp.nat,
     )
 
-    t_burn_deposit_params: type = sp.record(
+    t_burn_item: type = sp.pair[sp.nat, sp.nat]
+    t_burn_batch_params: type = sp.record(
         campaign_id=sp.nat,
-        token_id=sp.nat,
+        burns=sp.list[t_burn_item],
     )
 
     t_withdraw_params: type = sp.record(
@@ -179,12 +181,15 @@ def factory_module():
             sp.cast(params, t_create_and_deposit_params)
 
             # --- Checks ---
-            assert params.burn_amount > 0, "BURN_AMOUNT_ZERO"
+            assert sp.len(params.burn_tokens) > 0, "BURN_TOKENS_EMPTY"
+            assert sp.len(params.burn_tokens) <= 20, "BURN_TOKENS_MAX_20"
+            assert params.credits_per_redeem > 0, "CREDITS_PER_REDEEM_ZERO"
+            for item in params.burn_tokens:
+                assert sp.snd(item) > 0, "BURN_AMOUNT_ZERO"
             assert params.reward_amount > 0, "REWARD_AMOUNT_ZERO"
             assert params.reward_deposit > 0, "ZERO_DEPOSIT"
             assert params.reward_deposit >= params.reward_amount, "INSUFFICIENT_REWARD_DEPOSIT"
             assert sp.amount == self.data.platform_fee, "WRONG_FEE_AMOUNT"
-            assert sp.len(params.burn_token_ids) <= 5, "BURN_TOKEN_IDS_MAX_5"
 
             match params.start_time:
                 case Some(start):
@@ -196,13 +201,21 @@ def factory_module():
                 case None:
                     pass
 
+            # --- Build burn_amount_by_token_id and burn_token_ids from burn_tokens ---
+            burn_amount_by_token_id = sp.cast({}, sp.map[sp.nat, sp.nat])
+            burn_token_ids = sp.cast([], sp.list[sp.nat])
+            for item in params.burn_tokens:
+                burn_amount_by_token_id[sp.fst(item)] = sp.snd(item)
+                burn_token_ids = sp.cons(sp.fst(item), burn_token_ids)
+
             # --- Effects ---
             campaign_id = self.data.next_campaign_id
             self.data.campaigns[campaign_id] = sp.record(
                 creator=sp.sender,
                 burn_token_contract=params.burn_token_contract,
-                burn_token_ids=params.burn_token_ids,
-                burn_amount=params.burn_amount,
+                burn_token_ids=burn_token_ids,
+                burn_amount_by_token_id=burn_amount_by_token_id,
+                credits_per_redeem=params.credits_per_redeem,
                 reward_token_contract=params.reward_token_contract,
                 reward_token_id=params.reward_token_id,
                 reward_amount=params.reward_amount,
@@ -231,26 +244,28 @@ def factory_module():
             )
 
         # ----------------------------------------------------------------
-        # Entrypoint: burn (user sends token to burn)
+        # Entrypoint: burn_batch (user burns multiple tokens in one call)
         # ----------------------------------------------------------------
 
         @sp.entrypoint
-        def burn(self, params):
+        def burn_batch(self, params):
             """
-            The user calls this to burn a token for a specific campaign.
-            The user must have approved the factory as operator beforehand.
+            User burns multiple tokens in one call. Credits = sum(amount_i / burn_amount_i).
+            User must have approved the factory as operator for each token.
 
             The factory:
-            1. Validates the campaign and token
-            2. Grants a redeem credit (effects first)
-            3. Pulls the token from the user
-            4. Forwards it to the burn address
+            1. Validates the campaign and each token
+            2. Computes total credits (integer division per token)
+            3. Grants credits (effects first)
+            4. Pulls tokens from user, forwards to burn address
 
             Follows checks-effects-interactions pattern.
             """
-            sp.cast(params, t_burn_deposit_params)
+            sp.cast(params, t_burn_batch_params)
             campaign_id = params.campaign_id
-            token_id = params.token_id
+            burns = params.burns
+
+            assert sp.len(burns) > 0, "BURNS_EMPTY"
 
             campaign = self.data.campaigns.get(
                 campaign_id, error="CAMPAIGN_NOT_FOUND"
@@ -276,16 +291,6 @@ def factory_module():
                 case None:
                     pass
 
-            # Validate token_id is accepted (empty list = all accepted)
-            burn_ids = campaign.burn_token_ids
-            is_empty = sp.len(burn_ids) == 0
-            if not is_empty:
-                found = False
-                for bid in burn_ids:
-                    if bid == token_id:
-                        found = True
-                assert found, "TOKEN_ID_NOT_ACCEPTED"
-
             # Reject if no reward available
             assert (
                 campaign.reward_balance >= campaign.reward_amount
@@ -294,33 +299,61 @@ def factory_module():
             # Reject self-burn
             assert sp.sender != sp.self_address, "SELF_BURN_FORBIDDEN"
 
+            # Compute credits and validate each burn
+            total_credits = sp.nat(0)
+
+            for item in burns:
+                token_id = sp.fst(item)
+                amount = sp.snd(item)
+
+                burn_amount = campaign.burn_amount_by_token_id.get(
+                    token_id, error="TOKEN_NOT_IN_CAMPAIGN"
+                )
+                assert amount >= burn_amount, "INSUFFICIENT_AMOUNT"
+                div_result = sp.ediv(amount, burn_amount).unwrap_some(
+                    error="DIV_BY_ZERO"
+                )
+                total_credits = total_credits + sp.fst(div_result)
+
+            assert total_credits > 0, "NO_CREDITS_EARNED"
+
             # --- Effects (before interactions) ---
             key = sp.record(campaign_id=campaign_id, address=sp.sender)
             current_credits = self.data.redeem_credits.get(
                 key, default=sp.nat(0)
             )
-            self.data.redeem_credits[key] = current_credits + sp.nat(1)
+            self.data.redeem_credits[key] = current_credits + total_credits
 
-            # --- Interactions ---
-            self._fa2_transfer(
-                sp.record(
-                    contract_address=campaign.burn_token_contract,
-                    from_=sp.sender,
-                    to_=sp.self_address,
-                    token_id=token_id,
-                    amount=campaign.burn_amount,
-                )
-            )
-
-            self._fa2_transfer(
-                sp.record(
-                    contract_address=campaign.burn_token_contract,
-                    from_=sp.self_address,
-                    to_=sp.address("tz1burnburnburnburnburnburnburjAYjjX"),
-                    token_id=token_id,
-                    amount=campaign.burn_amount,
-                )
-            )
+            # --- Interactions: pull from user, then forward to burn ---
+            burn_addr = sp.address("tz1burnburnburnburnburnburnburjAYjjX")
+            for item in burns:
+                tid = sp.fst(item)
+                amt = sp.snd(item)
+                transfer_arg = [
+                    sp.record(
+                        from_=sp.sender,
+                        txs=[sp.record(to_=sp.self_address, token_id=tid, amount=amt)],
+                    )
+                ]
+                sp.cast(transfer_arg, t_transfer_params)
+                fa2 = sp.contract(
+                    t_transfer_params, campaign.burn_token_contract, entrypoint="transfer"
+                ).unwrap_some(error="INVALID_FA2_CONTRACT")
+                sp.transfer(transfer_arg, sp.mutez(0), fa2)
+            for item in burns:
+                tid = sp.fst(item)
+                amt = sp.snd(item)
+                transfer_arg = [
+                    sp.record(
+                        from_=sp.self_address,
+                        txs=[sp.record(to_=burn_addr, token_id=tid, amount=amt)],
+                    )
+                ]
+                sp.cast(transfer_arg, t_transfer_params)
+                fa2 = sp.contract(
+                    t_transfer_params, campaign.burn_token_contract, entrypoint="transfer"
+                ).unwrap_some(error="INVALID_FA2_CONTRACT")
+                sp.transfer(transfer_arg, sp.mutez(0), fa2)
 
         # ----------------------------------------------------------------
         # Entrypoint: redeem
@@ -335,7 +368,7 @@ def factory_module():
             1. Campaign exists and is active
             2. total_redeems < total_max (if set)
             3. redeems(campaign_id, sender) < per_address_max (if set)
-            4. redeem_credits(campaign_id, sender) >= 1
+            4. redeem_credits(campaign_id, sender) >= credits_per_redeem
             5. reward_balance >= reward_amount
 
             If reward_balance reaches 0 after this redeem, the campaign
@@ -374,14 +407,15 @@ def factory_module():
                 ), "PER_ADDRESS_MAX_REACHED"
 
             credits = self.data.redeem_credits.get(key, default=sp.nat(0))
-            assert credits >= sp.nat(1), "NO_REDEEM_CREDIT"
+            credits_needed = campaign.credits_per_redeem
+            assert credits >= credits_needed, "NO_REDEEM_CREDIT"
 
             assert (
                 campaign.reward_balance >= campaign.reward_amount
             ), "REWARD_EXHAUSTED"
 
             # --- Effects (before interactions) ---
-            self.data.redeem_credits[key] = sp.as_nat(credits - sp.nat(1))
+            self.data.redeem_credits[key] = sp.as_nat(credits - credits_needed)
             campaign.reward_balance = sp.as_nat(
                 campaign.reward_balance - campaign.reward_amount
             )

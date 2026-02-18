@@ -21,6 +21,7 @@ interface RedeemPanelProps {
   effectiveRedeemTokens: NFTToken[]
   isCampaignMode: boolean
   campaign: CampaignProps | null
+  creditsPerRedeem: number
   simulationScheme: unknown
   isConnected: boolean
   hasRedeemCredits: boolean
@@ -42,6 +43,7 @@ export function RedeemPanel({
   effectiveRedeemTokens,
   isCampaignMode,
   campaign,
+  creditsPerRedeem,
   simulationScheme,
   isConnected,
   hasRedeemCredits,
@@ -165,7 +167,9 @@ export function RedeemPanel({
                 </p>
                 {isCampaignMode && campaign && campaign.redeemCredits > 0 && (
                   <p className="text-[#65ff63] text-xs mb-4 font-mono">
-                    {campaign.redeemCredits} credit(s) — Ready to redeem
+                    {creditsPerRedeem > 1
+                      ? `${campaign.redeemCredits} / ${creditsPerRedeem} credits${campaign.redeemCredits >= creditsPerRedeem ? ' — Ready to redeem' : ' needed'}`
+                      : `${campaign.redeemCredits} credit(s) — Ready to redeem`}
                   </p>
                 )}
                 {(!isCampaignMode || !campaign || campaign.redeemCredits === 0) && <div className="mb-4" />}

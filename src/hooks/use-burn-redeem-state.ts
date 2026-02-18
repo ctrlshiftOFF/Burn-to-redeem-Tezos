@@ -82,8 +82,20 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   }, [])
 
   const isCampaignMode = !!campaign
+  const burnAmountByTokenId: Record<string, number> =
+    isCampaignMode
+      ? (campaign?.campaignData?.burn_amount_by_token_id ?? {})
+      : (simulationScheme?.burnAmountByTokenId ?? {})
   const burnAmount =
-    isCampaignMode ? (campaign?.campaignData?.burn_amount ?? 1) : (simulationScheme?.burnAmount ?? 1)
+    isCampaignMode ? 1 : (simulationScheme?.burnAmount ?? 1)
+  const creditsPerRedeem =
+    isCampaignMode ? (campaign?.campaignData?.credits_per_redeem ?? 1) : 1
+
+  const totalCreditsFromSelection = selectedBurnTokens.reduce((sum, item) => {
+    const amt = item.amount
+    const burnAmt = burnAmountByTokenId[item.token.id] ?? burnAmount ?? 1
+    return sum + Math.floor(amt / burnAmt)
+  }, 0)
   const effectiveBurnTokens: NFTToken[] = campaign?.burnTokens?.length
     ? campaign.burnTokens
     : simulationScheme?.burnTokens?.length
@@ -140,23 +152,32 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     setSelectedBurnTokens(prev => {
       const has = prev.some(item => item.token.id === token.id)
       if (has) return prev.filter(item => item.token.id !== token.id)
+      const minForToken = burnAmountByTokenId[token.id] ?? burnAmount ?? 1
       const maxAmount = token.quantity ?? 1
-      return [...prev, { token, amount: Math.min(Math.max(burnAmount, 1), maxAmount) }]
+      return [...prev, { token, amount: Math.min(Math.max(minForToken, 1), maxAmount) }]
     })
-  }, [burnAmount])
+  }, [burnAmount, burnAmountByTokenId])
 
   const updateBurnTokenAmount = useCallback((tokenId: string, amount: number) => {
+    const minForToken = burnAmountByTokenId[tokenId] ?? burnAmount ?? 1
     setSelectedBurnTokens(prev =>
       prev.map(item => {
         if (item.token.id !== tokenId) return item
         const maxAmount = item.token.quantity ?? 1
-        const clamped = Math.max(burnAmount, Math.min(amount, maxAmount))
+        const clamped = Math.max(minForToken, Math.min(amount, maxAmount))
         return { ...item, amount: clamped }
       })
     )
-  }, [burnAmount])
+  }, [burnAmount, burnAmountByTokenId])
 
   const clearSelectedBurnTokens = useCallback(() => {
+    setSelectedBurnTokens([])
+    setBurnSelectionPhase('select')
+  }, [])
+
+  /** Reset burn state after a completed burn so the user can select more tokens. */
+  const resetToSelectMore = useCallback(() => {
+    setBurnedDisplayPhase('idle')
     setSelectedBurnTokens([])
     setBurnSelectionPhase('select')
   }, [])
@@ -321,9 +342,17 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       addToDisplay('ERROR: CONNECT WALLET')
       return
     }
-    const invalidAmount = selectedBurnTokens.find(item => item.amount < burnAmount)
+    const invalidAmount = selectedBurnTokens.find(item => {
+      const required = burnAmountByTokenId[item.token.id] ?? burnAmount ?? 1
+      return item.amount < required
+    })
     if (invalidAmount) {
-      addToDisplay(`ERROR: TOKEN #${invalidAmount.token.id} NEEDS ${burnAmount} UNITS`)
+      const required = burnAmountByTokenId[invalidAmount.token.id] ?? burnAmount ?? 1
+      addToDisplay(`ERROR: TOKEN #${invalidAmount.token.id} NEEDS ${required} UNITS`)
+      return
+    }
+    if (totalCreditsFromSelection < 1) {
+      addToDisplay('ERROR: SELECTION YIELDS 0 CREDITS')
       return
     }
     setProcessStatus('burning')
@@ -339,17 +368,11 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       burnTimeoutsRef.current.push(id)
     }
 
-    const tokenIds = selectedBurnTokens.flatMap(({ token, amount }) =>
-      Array(Math.floor(amount / burnAmount)).fill(token.id)
-    )
-    if (tokenIds.length === 0) {
-      addToDisplay('ERROR: NO VALID BURNS')
-      return
-    }
+    const burns = selectedBurnTokens.map(s => ({ tokenId: s.token.id, amount: s.amount }))
     scheduleBurn(() => {
-      addToDisplay(tokenIds.length === 1
-        ? `TOKEN: #${tokenIds[0]}`
-        : `${tokenIds.length} BURNS`)
+      addToDisplay(burns.length === 1
+        ? `TOKEN: #${burns[0].tokenId} x${burns[0].amount}`
+        : `${burns.length} TOKENS (${totalCreditsFromSelection} CREDITS)`)
       scheduleBurn(() => {
         addToDisplay('PREPARING TRANSACTION...')
         try {
@@ -365,7 +388,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
               scheduleBurn(async () => {
                 try {
                   if (isCampaignMode && campaign?.onBurn) {
-                    await campaign.onBurn(tokenIds)
+                    await campaign.onBurn(burns)
                   } else if (!isSimulation) {
                     addToDisplay('ERROR: MODE NOT SUPPORTED')
                     throw new Error('No burn handler available')
@@ -446,9 +469,14 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     isConnected,
     campaign,
     addToDisplay,
+    burnAmountByTokenId,
+    burnAmount,
+    totalCreditsFromSelection,
   ])
 
-  const hasRedeemCredits = isCampaignMode ? (campaign?.redeemCredits ?? 0) > 0 : true
+  const hasRedeemCredits = isCampaignMode
+    ? (campaign?.redeemCredits ?? 0) >= creditsPerRedeem
+    : true
   const canRedeem =
     systemPowered &&
     effectiveRedeemTokens.length > 0 &&
@@ -564,6 +592,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     toggleBurnToken,
     updateBurnTokenAmount,
     clearSelectedBurnTokens,
+    resetToSelectMore,
     selectedRedeemToken,
     burnedDisplayPhase,
     simulationScheme,
@@ -577,6 +606,9 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     redeemStatus,
     isCampaignMode,
     burnAmount,
+    burnAmountByTokenId,
+    totalCreditsFromSelection,
+    creditsPerRedeem,
     effectiveBurnTokens,
     effectiveRedeemTokens,
     hasRedeemCredits,

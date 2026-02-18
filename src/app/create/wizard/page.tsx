@@ -36,6 +36,7 @@ interface WizardFormData {
   burnTokenIds: string[];
   burnAmountByTokenId: Record<string, number>;
   burnAmount: number;
+  creditsPerRedeem: number;
   redeemContract: string;
   redeemTokenId: string;
   redeemAmount: number;
@@ -112,6 +113,7 @@ export default function CreateWizardPage() {
     burnTokenIds: [],
     burnAmountByTokenId: {},
     burnAmount: 1,
+    creditsPerRedeem: 1,
     redeemContract: '',
     redeemTokenId: '',
     redeemAmount: 1,
@@ -330,10 +332,21 @@ export default function CreateWizardPage() {
   }
 
   function selectRedeemToken(token: ObjktToken) {
-    setFormData(prev => ({
-      ...prev,
-      redeemTokenId: prev.redeemTokenId === token.tokenId ? '' : token.tokenId,
-    }));
+    setFormData(prev => {
+      const isDeselecting = prev.redeemTokenId === token.tokenId;
+      if (isDeselecting) {
+        return { ...prev, redeemTokenId: '' };
+      }
+      const qty = getUserQuantity(prev.redeemContract, token.tokenId);
+      const maxDeposit = qty ?? Infinity;
+      const minDeposit = prev.redeemAmount || 1;
+      const clampedDeposit = Math.min(Math.max(prev.rewardDeposit, minDeposit), maxDeposit);
+      return {
+        ...prev,
+        redeemTokenId: token.tokenId,
+        rewardDeposit: clampedDeposit,
+      };
+    });
   }
 
   // -----------------------------------------------------------------------
@@ -348,9 +361,14 @@ export default function CreateWizardPage() {
       case 3:
         return !!formData.redeemContract;
       case 4:
+        const rewardQty = formData.redeemTokenId
+          ? getUserQuantity(formData.redeemContract, formData.redeemTokenId)
+          : undefined;
+        const depositWithinLimit = rewardQty == null || formData.rewardDeposit <= rewardQty;
         return (
           !!formData.redeemTokenId &&
           formData.rewardDeposit >= formData.redeemAmount &&
+          depositWithinLimit &&
           !rewardStepDisabledTokenIds.includes(formData.redeemTokenId)
         );
       case 5:
@@ -391,20 +409,26 @@ export default function CreateWizardPage() {
     setCreatedCampaignId(null);
 
     try {
-      const burnTokenIds = formData.allowAll
-        ? []
-        : formData.burnTokenIds.map(Number).slice(0, 5);
-      const burnAmount = formData.allowAll
-        ? formData.burnAmount
-        : (formData.burnAmountByTokenId[formData.burnTokenIds[0] ?? ''] ?? 1);
+      const burn_tokens: [number, number][] = formData.allowAll
+        ? burnTokens.slice(0, 20).map((t) => [Number(t.tokenId), formData.burnAmount])
+        : formData.burnTokenIds.slice(0, 20).map((tid) => [
+            Number(tid),
+            formData.burnAmountByTokenId[tid] ?? 1,
+          ]);
+
+      if (burn_tokens.length === 0) {
+        alert('Select at least one burn token.');
+        setIsSubmitting(false);
+        return;
+      }
 
       const { campaignId } = await createAndDeposit(
         tezos,
         userAddress,
         {
           burn_token_contract: formData.burnContract,
-          burn_token_ids: burnTokenIds,
-          burn_amount: burnAmount,
+          burn_tokens,
+          credits_per_redeem: formData.creditsPerRedeem,
           reward_token_contract: formData.redeemContract,
           reward_token_id: Number(formData.redeemTokenId),
           reward_amount: formData.redeemAmount,
@@ -450,6 +474,7 @@ export default function CreateWizardPage() {
             burnTokenIds={formData.burnTokenIds}
             burnAmountByTokenId={formData.burnAmountByTokenId}
             burnAmount={formData.burnAmount}
+            creditsPerRedeem={formData.creditsPerRedeem}
             burnTokens={burnTokens}
             isLoadingBurnTokens={isLoadingBurnTokens}
             userHasAllTokens={userHasAllTokensInBurnCollection}
@@ -457,6 +482,7 @@ export default function CreateWizardPage() {
             onSelectBurnToken={selectBurnToken}
             onSetBurnAmountForToken={setBurnAmountForToken}
             onSetBurnAmount={val => setFormData(prev => ({ ...prev, burnAmount: val }))}
+            onSetCreditsPerRedeem={val => setFormData(prev => ({ ...prev, creditsPerRedeem: val }))}
             getUserQuantity={getUserQuantity}
           />
         );
@@ -500,8 +526,10 @@ export default function CreateWizardPage() {
           <StepLimits
             totalMax={formData.totalMax}
             perAddressMax={formData.perAddressMax}
+            creditsPerRedeem={formData.creditsPerRedeem}
             onSetTotalMax={val => setFormData(prev => ({ ...prev, totalMax: val }))}
             onSetPerAddressMax={val => setFormData(prev => ({ ...prev, perAddressMax: val }))}
+            onSetCreditsPerRedeem={val => setFormData(prev => ({ ...prev, creditsPerRedeem: val }))}
           />
         );
       case 7:
@@ -512,6 +540,7 @@ export default function CreateWizardPage() {
             burnTokenIds={formData.burnTokenIds}
             burnAmountByTokenId={formData.burnAmountByTokenId}
             burnAmount={formData.burnAmount}
+            creditsPerRedeem={formData.creditsPerRedeem}
             redeemContract={formData.redeemContract}
             redeemTokenId={formData.redeemTokenId}
             redeemAmount={formData.redeemAmount}

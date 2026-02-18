@@ -56,6 +56,9 @@ export function StepRewardToken({
                   userQuantity={getUserQuantity(redeemContract, token.tokenId)}
                   disabled={isDisabled(token.tokenId)}
                   disabledReason={isDisabled(token.tokenId) ? 'Burn token' : undefined}
+                  rewardDeposit={redeemTokenId ? rewardDeposit : undefined}
+                  onRewardDepositChange={redeemTokenId ? onSetRewardDeposit : undefined}
+                  redeemAmount={redeemAmount}
                 />
               ))}
             </div>
@@ -65,7 +68,7 @@ export function StepRewardToken({
 
       {redeemTokenId && (
         <p className="text-xs text-[#3d9b3d]">
-          Token ID: <span className="text-[#65ff63]">{redeemTokenId}</span>
+          Token ID: <span className="text-[#65ff63]">{redeemTokenId}</span>. Set reward deposit in the selected card above.
         </p>
       )}
 
@@ -73,28 +76,13 @@ export function StepRewardToken({
       <label className="flex flex-col text-sm" title="Reward tokens given per redeem">
         Amount per reward
         <span className="text-xs text-[#2d7a2d] font-normal">
-          Reward tokens given per redeem (e.g. 1 = one NFT per burn)
+          Reward tokens given per redeem (e.g. 1 = one NFT per redeem).
         </span>
         <input
           type="number"
           value={redeemAmount}
           onChange={e => onSetRedeemAmount(Number(e.target.value) || 1)}
           min={1}
-          className="mt-1 bg-[#071507] border border-[#14532d] rounded px-3 py-2 text-[#65ff63] w-32"
-        />
-      </label>
-
-      {/* Reward deposit */}
-      <label className="flex flex-col text-sm" title="Total reward tokens to deposit">
-        Reward deposit
-        <span className="text-xs text-[#2d7a2d] font-normal">
-          Total reward tokens to deposit (must be &ge; amount per reward). E.g. deposit 10 tokens with amount 1 = 10 redeems possible.
-        </span>
-        <input
-          type="number"
-          value={rewardDeposit}
-          onChange={e => onSetRewardDeposit(Number(e.target.value) || 1)}
-          min={redeemAmount || 1}
           className="mt-1 bg-[#071507] border border-[#14532d] rounded px-3 py-2 text-[#65ff63] w-32"
         />
       </label>

@@ -249,7 +249,7 @@ function CampaignsTab({ campaigns, filter, onFilter }: CampaignsTabProps) {
                   <th className="text-left py-2 px-3">Creator</th>
                   <th className="text-left py-2 px-3">Burn contract</th>
                   <th className="text-left py-2 px-3">Reward contract</th>
-                  <th className="text-right py-2 px-3">Burn amt</th>
+                  <th className="text-right py-2 px-3">Burn (token:amt)</th>
                   <th className="text-right py-2 px-3">Reward amt</th>
                   <th className="text-right py-2 px-3">Balance</th>
                   <th className="text-right py-2 px-3">Redeems</th>
@@ -279,7 +279,11 @@ function CampaignsTab({ campaigns, filter, onFilter }: CampaignsTabProps) {
                     <td className="py-1.5 px-3 font-mono text-xs" title={data.reward_token_contract}>
                       {truncateAddress(data.reward_token_contract, 6, 4)}
                     </td>
-                    <td className="py-1.5 px-3 text-right">{data.burn_amount}</td>
+                    <td className="py-1.5 px-3 text-right font-mono text-xs" title={Object.entries(data.burn_amount_by_token_id ?? {}).map(([k, v]) => `#${k}: ${v}/credit`).join(', ')}>
+                      {Object.keys(data.burn_amount_by_token_id ?? {}).length > 0
+                        ? Object.entries(data.burn_amount_by_token_id ?? {}).map(([k, v]) => `${k}:${v}`).join(', ')
+                        : '—'}
+                    </td>
                     <td className="py-1.5 px-3 text-right">{data.reward_amount}</td>
                     <td className="py-1.5 px-3 text-right">{data.reward_balance}</td>
                     <td className="py-1.5 px-3 text-right">{data.total_redeems}</td>

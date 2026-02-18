@@ -37,6 +37,8 @@ export interface SimulationScheme {
   /** Allow all tokens in collection vs specific list */
   allowAll: boolean
   burnAmount: number
+  /** Per-token burn amount (tokenId -> amount for 1 credit). When absent, use burnAmount for all. */
+  burnAmountByTokenId?: Record<string, number>
   rewardAmount: number
 }
 
