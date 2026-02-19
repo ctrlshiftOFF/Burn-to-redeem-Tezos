@@ -48,7 +48,7 @@ Layout `flex flex-row`, three equal-width columns (`w-1/3`), fixed height `h-[45
 |------|----------------|--------------|-----------------|----------------|
 | Simulation | `simulationScheme.burnTokens` | `simulationScheme.rewardToken` | No | Mock (messages only) |
 | Normal (home) | Context `burnableTokens` or exampleNFTs | Context `redeemableTokens` | Yes | `burnToken(id)` (context) |
-| **By campaign** (`/burn/[campaign_id]`) | Factory burn_token_ids; TzKT or RPC | get_campaign + get_redeem_credits | Yes | **factory.burn** and **factory.redeem** |
+| **By campaign** (`/burn/[campaign_id]`) | Factory burn_token_ids + burn_amount_by_token_id; TzKT or RPC | get_campaign + get_redeem_credits | Yes | **factory.burn_batch** and **factory.redeem** |
 
 ## LCD displays (mock vs real)
 

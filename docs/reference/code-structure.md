@@ -31,7 +31,7 @@ src/
 │   │   ├── burn-redeem-background.tsx
 │   │   └── typewriter-text.tsx
 │   ├── forms/
-│   │   └── create-scheme-form.tsx  # Form /create (collections/tokens via objkt, simulation)
+│   │   └── shared-cards.tsx        # CollectionCard, TokenCard, SectionLoader (used by wizard)
 │   ├── sections/
 │   │   ├── burn-section.tsx
 │   │   └── redeem-section.tsx

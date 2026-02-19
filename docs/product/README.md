@@ -29,8 +29,8 @@ Summary of product features: Home, Simulation, Create, Wallet, and APIs.
 
 ## Create page (`/create`)
 
-- **Component:** `CreateSchemeForm` (full form with local state).
-- Allows configuring a “scheme” and submitting to the contract (Create Scheme) or **simulating** (save scheme and go to home).
+- **Component:** Create Wizard (`/create/wizard`).
+- Allows configuring a “scheme” and submitting to the Factory (create_and_deposit) or **simulating** (save scheme and go to home).
 
 ### Collections and tokens (objkt.com)
 
@@ -61,7 +61,7 @@ Summary of product features: Home, Simulation, Create, Wallet, and APIs.
 ## On-chain flow (implemented)
 
 - **Create** → Factory **create_and_deposit** → link `/burn/[campaign_id]`.
-- **Burn/Redeem** on `/burn/[campaign_id]`: **factory.burn(campaign_id, token_id)** and **factory.redeem(campaign_id)**. Burnable tokens via TzKT or RPC fallback (e.g. Shadownet).
+- **Burn/Redeem** on `/burn/[campaign_id]`: **factory.burn_batch(params)** and **factory.redeem(campaign_id)** (user must send `sp.amount >= campaign.redeem_fee`). Burnable tokens via TzKT or RPC fallback (e.g. Shadownet).
 - **LCD displays** on home remain mock in simulation mode; on `/burn/[campaign_id]` they can be fed with real data (get_redeem_credits, op hash). See [Home page — LCD data](../reference/home-page.md#lcd-displays-mock-vs-real).
 
 ---

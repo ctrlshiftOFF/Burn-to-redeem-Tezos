@@ -27,7 +27,16 @@ if "SMARTPY_OUTPUT_DIR" not in os.environ:
     os.environ["SMARTPY_OUTPUT_DIR"] = os.path.join(_contracts_root, "output")
 
 from src.factory import factory_module
-from deploy.config import PLATFORM_WALLET, PLATFORM_FEE, COMMUNITY_WALLET
+from deploy.config import (
+    PLATFORM_WALLET,
+    PLATFORM_FEE,
+    COMMUNITY_WALLET,
+    REDEEM_FEE_MIN,
+    REDEEM_COMMUNITY_PER_THOUSAND,
+    REDEEM_CREATOR_PER_THOUSAND,
+    REDEEM_PLATFORM_PER_THOUSAND,
+    REDEEM_PLATFORM_ONLY_COMMUNITY_PER_THOUSAND,
+)
 
 
 @sp.add_test()
@@ -39,6 +48,13 @@ def deploy_factory():
         platform_wallet=PLATFORM_WALLET,
         platform_fee=PLATFORM_FEE,
         community_wallet=COMMUNITY_WALLET,
+        redeem_fee_min=REDEEM_FEE_MIN,
+        redeem_community_per_thousand=sp.nat(REDEEM_COMMUNITY_PER_THOUSAND),
+        redeem_creator_per_thousand=sp.nat(REDEEM_CREATOR_PER_THOUSAND),
+        redeem_platform_per_thousand=sp.nat(REDEEM_PLATFORM_PER_THOUSAND),
+        redeem_platform_only_community_per_thousand=sp.nat(
+            REDEEM_PLATFORM_ONLY_COMMUNITY_PER_THOUSAND
+        ),
     )
     scenario += factory
 

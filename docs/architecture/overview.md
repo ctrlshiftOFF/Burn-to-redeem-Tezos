@@ -11,7 +11,7 @@
 
 - **Create:** Form on `/create` → collection/token selection (objkt), limits, metadata → “Create Scheme” (on-chain) or “Simulate” (saves scheme and redirects to `/`).
 - **Simulation:** Scheme in localStorage → Home shows real tokens (burn + reward), time window and limits; Burn button runs mock logic only.
-- **Burn (real):** On `/burn/[campaign_id]` the user picks a token, approves the Factory as FA2 operator and calls **factory.burn(campaign_id, token_id)**.
+- **Burn (real):** On `/burn/[campaign_id]` the user picks tokens, approves the Factory as FA2 operator and calls **factory.burn_batch(params)**.
 - **Redeem:** **factory.redeem(campaign_id)**; the Factory transfers the reward token from its custody to the user.
 
 ## Technical decisions

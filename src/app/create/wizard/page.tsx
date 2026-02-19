@@ -14,6 +14,7 @@ import { isShadownet } from '@/lib/objkt-endpoint';
 import { fetchFa2TokensFromRpc } from '@/lib/fa2-rpc';
 import {
   getPlatformFee,
+  getRedeemFeeMin,
   createAndDeposit,
 } from '@/lib/factory';
 
@@ -37,6 +38,7 @@ interface WizardFormData {
   redeemTokenId: string;
   redeemAmount: number;
   rewardDeposit: number;
+  redeemFeeTez: number;
   startTime: string;
   endTime: string;
   perAddressMax: number;
@@ -114,6 +116,7 @@ export default function CreateWizardPage() {
     redeemTokenId: '',
     redeemAmount: 1,
     rewardDeposit: 1,
+    redeemFeeTez: 0,
     startTime: '',
     endTime: '',
     perAddressMax: 0,
@@ -122,6 +125,9 @@ export default function CreateWizardPage() {
   // Platform fee
   const [platformFee, setPlatformFee] = useState<number | null>(null);
   const [isLoadingFee, setIsLoadingFee] = useState(false);
+
+  // Redeem fee min (when creator chooses 0)
+  const [redeemFeeMinMutez, setRedeemFeeMinMutez] = useState<number | null>(null);
 
   // Collections & held tokens
   const [collections, setCollections] = useState<ObjktCollection[]>([]);
@@ -169,13 +175,19 @@ export default function CreateWizardPage() {
     if (userAddress) loadCollections(userAddress);
   }, [userAddress, loadCollections]);
 
-  // Load platform fee
+  // Load platform fee and redeem fee min
   useEffect(() => {
     if (!tezos) return;
     setIsLoadingFee(true);
-    getPlatformFee(tezos)
-      .then(fee => setPlatformFee(fee))
-      .catch(err => console.warn('Could not load platform fee:', err))
+    Promise.all([
+      getPlatformFee(tezos),
+      getRedeemFeeMin(tezos).catch(() => 0),
+    ])
+      .then(([fee, min]) => {
+        setPlatformFee(fee);
+        setRedeemFeeMinMutez(min);
+      })
+      .catch(err => console.warn('Could not load fees:', err))
       .finally(() => setIsLoadingFee(false));
   }, [tezos]);
 
@@ -423,6 +435,7 @@ export default function CreateWizardPage() {
           end_time: formData.endTime ? new Date(formData.endTime).toISOString() : null,
           total_max: totalMax,
           per_address_max: formData.perAddressMax,
+          redeem_fee: Math.round(formData.redeemFeeTez * 1_000_000),
         },
         platformFee,
       );
@@ -483,6 +496,8 @@ export default function CreateWizardPage() {
             redeemAmount={formData.redeemAmount}
             creditsPerRedeem={formData.creditsPerRedeem}
             rewardDeposit={formData.rewardDeposit}
+            redeemFeeTez={formData.redeemFeeTez}
+            redeemFeeMinTez={redeemFeeMinMutez != null ? redeemFeeMinMutez / 1_000_000 : null}
             redeemTokens={displayedRedeemTokens}
             isLoadingRedeemTokens={isLoadingRedeemTokens}
             disabledTokenIds={rewardStepDisabledTokenIds}
@@ -490,6 +505,7 @@ export default function CreateWizardPage() {
             onSetRedeemAmount={val => setFormData(prev => ({ ...prev, redeemAmount: val }))}
             onSetCreditsPerRedeem={val => setFormData(prev => ({ ...prev, creditsPerRedeem: val }))}
             onSetRewardDeposit={val => setFormData(prev => ({ ...prev, rewardDeposit: val }))}
+            onSetRedeemFeeTez={val => setFormData(prev => ({ ...prev, redeemFeeTez: Math.max(0, val) }))}
             getUserQuantity={getUserQuantity}
           />
         );
@@ -515,6 +531,8 @@ export default function CreateWizardPage() {
             redeemTokenId={formData.redeemTokenId}
             redeemAmount={formData.redeemAmount}
             rewardDeposit={formData.rewardDeposit}
+            redeemFeeTez={formData.redeemFeeTez}
+            redeemFeeMinTez={redeemFeeMinMutez != null ? redeemFeeMinMutez / 1_000_000 : null}
             startTime={formData.startTime}
             endTime={formData.endTime}
             perAddressMax={formData.perAddressMax}

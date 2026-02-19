@@ -10,6 +10,8 @@ isProject: false
 
 # Per-Token Burn Amounts and Credits-per-Redeem
 
+**Implementation status:** The contract already implements `burn_tokens`, `burn_amount_by_token_id`, `credits_per_redeem`, and the `burn_batch` entrypoint. The "future" scope of this document is about recipes/combinations and any remaining app-layer integration, not the basic contract structure.
+
 ## Model
 
 ```mermaid
@@ -53,8 +55,7 @@ Modify the existing Factory contract and deploy a new instance (Tezos contracts 
 
 **Create params**
 
-- Replace `burn_token_ids` + `burn_amount` with `burn_tokens: list[(nat, nat)]` (token_id, amount per credit)
-- Add `credits_per_redeem: nat`
+- **Implemented:** The contract uses `burn_tokens: list[(nat, nat)]` (token_id, amount per credit) and `credits_per_redeem: nat`. The basic structure is in place.
 
 **New entrypoint: `burn_batch`**
 

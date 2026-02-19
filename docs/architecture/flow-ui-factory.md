@@ -12,7 +12,7 @@ This document describes the **current** UI state and the flow with the Burn-to-R
 |-------|-----------|-------------|
 | `/` | BurnRedeemInterface | localStorage (simulation scheme) **or** Tezos context (mock) **or** example NFTs |
 | `/create` | Wizard (Create) | Form → submit calls **Factory** `create_and_deposit` (fee via `get_platform_fee`); “Simulate” saves to localStorage and redirects to `/` |
-| **`/burn/[campaign_id]`** | Campaign page | **get_campaign** on Factory; burnable tokens via TzKT or **RPC fallback** (e.g. Shadownet); burn/redeem via **factory.burn** and **factory.redeem** |
+| **`/burn/[campaign_id]`** | Campaign page | **get_campaign** on Factory; burnable tokens via TzKT or **RPC fallback** (e.g. Shadownet); burn/redeem via **factory.burn_batch** and **factory.redeem** |
 
 ### 1.2 Create (wizard)
 
@@ -31,9 +31,9 @@ This document describes the **current** UI state and the flow with the Burn-to-R
 ### 1.4 Page `/burn/[campaign_id]`
 
 - Loads the campaign via **get_campaign(campaign_id)** on the Factory.
-- Burnable token list: TzKT (balances by address) or **RPC fallback** when TzKT returns `[]` (e.g. Shadownet); filtered by campaign `burn_token_ids` to avoid `TOKEN_ID_NOT_ACCEPTED`.
-- Credits: **get_redeem_credits(campaign_id, userAddress)**.
-- **Burn:** factory.burn({ campaign_id, token_id }); **Redeem:** factory.redeem(campaign_id).
+- Burnable token list: TzKT (balances by address) or **RPC fallback** when TzKT returns `[]` (e.g. Shadownet); filtered by campaign `burn_token_ids` and `burn_amount_by_token_id` (amount per token).
+- Credits: **get_redeem_credits({ campaign_id, address })**.
+- **Burn:** factory.burn_batch({ campaign_id, burns: [(token_id, amount), ...] }); **Redeem:** factory.redeem(campaign_id) (must send `sp.amount >= campaign.redeem_fee`).
 
 ### 1.5 TezosContext
 
@@ -46,9 +46,9 @@ This document describes the **current** UI state and the flow with the Burn-to-R
 The deployed Factory contract has:
 
 - **create_and_deposit(params)** — creates campaign and deposits rewards; the new id is what was in `next_campaign_id` at tx time (after the tx it becomes `next_campaign_id - 1`).
-- **burn(params)** — `params = { campaign_id, token_id }`; the user must have approved the **factory** as operator of the token to burn.
-- **redeem(campaign_id)** — redeems 1 credit for the campaign (no token_id).
-- **get_campaign(campaign_id)** — view that returns all campaign data (burn_token_contract, burn_token_ids, reward_token_contract, reward_token_id, reward_amount, limits, etc.).
+- **burn_batch(params)** — `params = { campaign_id, burns: [(token_id, amount), ...] }`; the user must have approved the **factory** as operator of each token to burn.
+- **redeem(campaign_id)** — redeems `credits_per_redeem` credits for the campaign; user must send `sp.amount >= campaign.redeem_fee`.
+- **get_campaign(campaign_id)** — view that returns all campaign data (burn_token_contract, burn_token_ids, burn_amount_by_token_id, reward_token_contract, reward_token_id, reward_amount, limits, redeem_fee, etc.).
 - **get_redeem_credits({ campaign_id, address })** — pending credits for an address in a campaign.
 - **get_platform_fee()** — fee in mutez for `create_and_deposit`.
 
@@ -56,7 +56,7 @@ The flow:
 
 1. **Create campaign** — User on `/create` fills the form. The UI calls the **Factory** (not a per-campaign contract): read `get_platform_fee()`, show fee and network estimate; ensure the creator has approved the factory as operator for the reward token; call **create_and_deposit** with form params and `amount = get_platform_fee()`; after confirmation, get **campaign_id** (e.g. from `get_next_campaign_id()` before the tx; the new id is that value); show the link **`/burn/[campaign_id]`**.
 2. **Share** — The shared link is **`/burn/[campaign_id]`**. Anyone who opens it goes to the right campaign.
-3. **Burn / Redeem** — On **`/burn/[campaign_id]`**: page calls **get_campaign(campaign_id)** on the factory; if the campaign does not exist → 404; with campaign data, feed the **same** BurnRedeemInterface (or equivalent): burn panel = user’s tokens in `burn_token_contract` that are in `burn_token_ids` (or all if empty); redeem panel = reward token + “you have X credits” (via **get_redeem_credits**). **Burn:** call **factory.burn({ campaign_id, token_id })**. **Redeem:** call **factory.redeem(campaign_id)**.
+3. **Burn / Redeem** — On **`/burn/[campaign_id]`**: page calls **get_campaign(campaign_id)** on the factory; if the campaign does not exist → 404; with campaign data, feed the **same** BurnRedeemInterface (or equivalent): burn panel = user’s tokens in `burn_token_contract` that are in `burn_token_ids`, with amounts from `burn_amount_by_token_id`; redeem panel = reward token + “you have X credits” (via **get_redeem_credits**). **Burn:** call **factory.burn_batch({ campaign_id, burns: [(token_id, amount), ...] })**. **Redeem:** call **factory.redeem(campaign_id)** (with `sp.amount >= campaign.redeem_fee`).
 
 The **source of truth** is the chain (factory + campaign_id); the UI only reflects it and calls the right contract.
 
@@ -65,7 +65,7 @@ The **source of truth** is the chain (factory + campaign_id); the UI only reflec
 ## 3. UI adjustments (summary)
 
 - **Route `/burn/[campaign_id]`:** `src/app/burn/[campaign_id]/page.tsx`; get `campaign_id` from params; call **get_campaign(campaign_id)**; handle loading, 404, RPC error; render burn/redeem UI fed by that campaign.
-- **Feed BurnRedeemInterface by campaign:** Optional prop e.g. `campaignData` (result of get_campaign). When present: burn list = user tokens in `campaignData.burn_token_contract` with token_id in `campaignData.burn_token_ids`; reward = campaign reward token; credits = **get_redeem_credits**; actions = **factory.burn** and **factory.redeem**.
+- **Feed BurnRedeemInterface by campaign:** Optional prop e.g. `campaignData` (result of get_campaign). When present: burn list = user tokens in `campaignData.burn_token_contract` with token_id in `campaignData.burn_token_ids` and amounts from `burn_amount_by_token_id`; reward = campaign reward token; credits = **get_redeem_credits**; actions = **factory.burn_batch** and **factory.redeem**.
 - **Create form → Factory:** Submit = read **get_platform_fee()**, build params (including **reward_deposit**), ensure factory approved as operator, call **create_and_deposit** with **amount = get_platform_fee()**, then redirect to **`/burn/[campaign_id]`**.
 - **Home (`/`):** Can stay as simulation (localStorage) + fallback; real links are **`/burn/[campaign_id]`**.
 

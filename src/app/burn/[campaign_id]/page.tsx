@@ -172,7 +172,8 @@ export default function CampaignPage() {
     if (!tezos || state.status !== 'ready') {
       throw new Error('Wallet not connected')
     }
-    await redeemForCampaign(tezos, campaignId)
+    const redeemFeeMutez = state.campaignData.redeem_fee ?? 0
+    await redeemForCampaign(tezos, campaignId, redeemFeeMutez)
     const newData = await loadCampaign({ silent: true })
     if (newData) await loadUserData(newData)
   }

@@ -42,7 +42,15 @@ from src.factory import factory_module
 # Helper: set up a full test environment
 # ================================================================
 
-def setup_test_env(scenario, platform_fee=sp.mutez(0)):
+# Redeem fee config for tests: 0 so most tests don't need to pass tez on redeem
+TEST_REDEEM_FEE_MIN = sp.mutez(0)
+TEST_REDEEM_COMMUNITY = sp.nat(200)
+TEST_REDEEM_CREATOR = sp.nat(750)
+TEST_REDEEM_PLATFORM = sp.nat(50)
+TEST_REDEEM_PLATFORM_ONLY_COMMUNITY = sp.nat(200)
+
+
+def setup_test_env(scenario, platform_fee=sp.mutez(0), redeem_fee_min=None):
     """
     Creates a test environment with:
     - admin, creator, user1, user2, community accounts
@@ -62,10 +70,16 @@ def setup_test_env(scenario, platform_fee=sp.mutez(0)):
     reward_token = fa2_test.FA2TestToken(admin.address)
     scenario += reward_token
 
+    _redeem_fee_min = redeem_fee_min if redeem_fee_min is not None else TEST_REDEEM_FEE_MIN
     factory = factory_module.BurnToRedeemFactory(
         platform_wallet=admin.address,
         platform_fee=platform_fee,
         community_wallet=community.address,
+        redeem_fee_min=_redeem_fee_min,
+        redeem_community_per_thousand=TEST_REDEEM_COMMUNITY,
+        redeem_creator_per_thousand=TEST_REDEEM_CREATOR,
+        redeem_platform_per_thousand=TEST_REDEEM_PLATFORM,
+        redeem_platform_only_community_per_thousand=TEST_REDEEM_PLATFORM_ONLY_COMMUNITY,
     )
     scenario += factory
 
@@ -85,10 +99,11 @@ def create_campaign_and_deposit(
     scenario, env, reward_supply=sp.nat(10), burn_tokens=None,
     credits_per_redeem=sp.nat(1), reward_amount=sp.nat(1), total_max=sp.nat(0),
     per_address_max=sp.nat(0), start_time=None, end_time=None,
-    platform_fee=sp.mutez(0), reward_token_id=sp.nat(0),
+    platform_fee=sp.mutez(0), reward_token_id=sp.nat(0), redeem_fee=sp.mutez(0),
 ):
     """Helper: creates a campaign atomically (create_and_deposit).
     burn_tokens: list of (token_id, amount_per_credit), default [(0, 1)] for token 0.
+    redeem_fee: 0 = use platform min (creator gets no split); > 0 = creator gets split.
     """
     if burn_tokens is None:
         burn_tokens = [sp.pair(sp.nat(0), sp.nat(1))]
@@ -122,6 +137,7 @@ def create_campaign_and_deposit(
             end_time=end_time,
             total_max=total_max,
             per_address_max=per_address_max,
+            redeem_fee=redeem_fee,
         ),
         _sender=env.creator,
         _amount=platform_fee,
@@ -194,6 +210,7 @@ def test_create_and_deposit():
             end_time=None,
             total_max=sp.nat(0),
             per_address_max=sp.nat(0),
+            redeem_fee=sp.mutez(0),
         ),
         _sender=env.creator,
     )
@@ -244,6 +261,7 @@ def test_create_and_deposit_with_fee():
         end_time=None,
         total_max=sp.nat(0),
         per_address_max=sp.nat(0),
+        redeem_fee=sp.mutez(0),
     )
 
     # Without fee — fails
@@ -298,6 +316,7 @@ def test_create_and_deposit_validations():
             reward_deposit=sp.nat(1),
             start_time=None, end_time=None,
             total_max=sp.nat(0), per_address_max=sp.nat(0),
+            redeem_fee=sp.mutez(0),
         ),
         _sender=env.creator,
         _valid=False,
@@ -316,6 +335,7 @@ def test_create_and_deposit_validations():
             reward_deposit=sp.nat(1),
             start_time=None, end_time=None,
             total_max=sp.nat(0), per_address_max=sp.nat(0),
+            redeem_fee=sp.mutez(0),
         ),
         _sender=env.creator,
         _valid=False,
@@ -335,6 +355,7 @@ def test_create_and_deposit_validations():
             start_time=sp.Some(sp.timestamp(200)),
             end_time=sp.Some(sp.timestamp(100)),
             total_max=sp.nat(0), per_address_max=sp.nat(0),
+            redeem_fee=sp.mutez(0),
         ),
         _sender=env.creator,
         _valid=False,
@@ -353,6 +374,7 @@ def test_create_and_deposit_validations():
             reward_deposit=sp.nat(5),
             start_time=None, end_time=None,
             total_max=sp.nat(0), per_address_max=sp.nat(0),
+            redeem_fee=sp.mutez(0),
         ),
         _sender=env.creator,
         _valid=False,
@@ -373,6 +395,7 @@ def test_create_and_deposit_validations():
             reward_deposit=sp.nat(1),
             start_time=None, end_time=None,
             total_max=sp.nat(0), per_address_max=sp.nat(0),
+            redeem_fee=sp.mutez(0),
         ),
         _sender=env.creator,
         _valid=False,
@@ -416,6 +439,7 @@ def test_burn_token_ids_max_twenty_accepted():
             end_time=None,
             total_max=sp.nat(0),
             per_address_max=sp.nat(0),
+            redeem_fee=sp.mutez(0),
         ),
         _sender=env.creator,
     )
@@ -591,6 +615,120 @@ def test_redeem_without_credit_fails():
 
 
 # ================================================================
+# Test 7b: Redeem with fee split (creator defined fee > 0)
+# ================================================================
+
+@sp.add_test()
+def test_redeem_with_fee_split():
+    """Test: Creator defined fee > 0; redeem succeeds and user gets reward."""
+    scenario = sp.test_scenario("test_redeem_with_fee_split")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Redeem with fee split (creator gets share)")
+    create_campaign_and_deposit(
+        scenario, env, redeem_fee=sp.tez(1),
+    )
+    mint_and_burn(scenario, env, env.user1, sp.nat(0))
+
+    env.factory.redeem(sp.nat(0), _sender=env.user1, _amount=sp.tez(1))
+
+    scenario.verify(
+        env.reward_token.data.ledger[(env.user1.address, sp.nat(0))] == sp.nat(1)
+    )
+    campaign = env.factory.get_campaign(sp.nat(0))
+    scenario.verify(campaign.creator_gets_split == True)
+
+
+# ================================================================
+# Test 7c: Redeem creator no split (creator chose 0)
+# ================================================================
+
+@sp.add_test()
+def test_redeem_creator_no_split():
+    """Test: Creator chose 0; campaign uses fee_min; creator_gets_split is False."""
+    scenario = sp.test_scenario("test_redeem_creator_no_split")
+    env = setup_test_env(scenario, redeem_fee_min=sp.tez(1))
+
+    scenario.h1("Redeem when creator chose 0 (creator gets no split)")
+    create_campaign_and_deposit(scenario, env, redeem_fee=sp.mutez(0))
+    mint_and_burn(scenario, env, env.user1, sp.nat(0))
+
+    campaign = env.factory.get_campaign(sp.nat(0))
+    scenario.verify(campaign.redeem_fee == sp.tez(1))
+    scenario.verify(campaign.creator_gets_split == False)
+
+    env.factory.redeem(sp.nat(0), _sender=env.user1, _amount=sp.tez(1))
+
+    scenario.verify(
+        env.reward_token.data.ledger[(env.user1.address, sp.nat(0))] == sp.nat(1)
+    )
+
+
+# ================================================================
+# Test 7d: Admin set_redeem_fee_split
+# ================================================================
+
+@sp.add_test()
+def test_set_redeem_fee_split():
+    """Test: Admin alters redeem fee split."""
+    scenario = sp.test_scenario("test_set_redeem_fee_split")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Admin set_redeem_fee_split")
+    split_before = env.factory.get_redeem_fee_split()
+    scenario.verify(split_before.community == 200)
+    scenario.verify(split_before.creator == 750)
+    scenario.verify(split_before.platform == 50)
+
+    env.factory.set_redeem_fee_split(
+        sp.record(
+            community_per_thousand=sp.nat(100),
+            creator_per_thousand=sp.nat(800),
+            platform_per_thousand=sp.nat(100),
+        ),
+        _sender=env.admin,
+    )
+    split_after = env.factory.get_redeem_fee_split()
+    scenario.verify(split_after.community == 100)
+    scenario.verify(split_after.creator == 800)
+    scenario.verify(split_after.platform == 100)
+
+
+# ================================================================
+# Test 7e: Admin set_redeem_fee_min
+# ================================================================
+
+@sp.add_test()
+def test_set_redeem_fee_min():
+    """Test: Admin alters minimum redeem fee when creator chooses 0."""
+    scenario = sp.test_scenario("test_set_redeem_fee_min")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Admin set_redeem_fee_min")
+    scenario.verify(env.factory.get_redeem_fee_min() == sp.mutez(0))
+
+    env.factory.set_redeem_fee_min(sp.tez(2), _sender=env.admin)
+    scenario.verify(env.factory.get_redeem_fee_min() == sp.tez(2))
+
+
+# ================================================================
+# Test 7f: Admin set_redeem_platform_only_split
+# ================================================================
+
+@sp.add_test()
+def test_set_redeem_platform_only_split():
+    """Test: Admin alters split when creator chose 0."""
+    scenario = sp.test_scenario("test_set_redeem_platform_only_split")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Admin set_redeem_platform_only_split")
+    scenario.verify(env.factory.get_redeem_platform_only_split() == 200)
+
+    env.factory.set_redeem_platform_only_split(sp.nat(300), _sender=env.admin)
+    scenario.verify(env.factory.get_redeem_platform_only_split() == 300)
+
+
+# ================================================================
 # Test 8: Redeem Exhausted Rewards
 # ================================================================
 
@@ -753,6 +891,7 @@ def test_time_window():
             end_time=sp.Some(sp.timestamp(200)),
             total_max=sp.nat(0),
             per_address_max=sp.nat(0),
+            redeem_fee=sp.mutez(0),
         ),
         _sender=env.creator,
     )
@@ -824,6 +963,7 @@ def test_specific_token_ids():
             reward_deposit=sp.nat(10),
             start_time=None, end_time=None,
             total_max=sp.nat(0), per_address_max=sp.nat(0),
+            redeem_fee=sp.mutez(0),
         ),
         _sender=env.creator,
     )
@@ -1463,7 +1603,119 @@ def test_withdraw_excess_tez():
 
 
 # ================================================================
-# Test 35: Exact fee enforcement — WRONG_FEE_AMOUNT
+# Test 35: Withdraw stuck tokens
+# ================================================================
+
+@sp.add_test()
+def test_withdraw_stuck_tokens():
+    """Test: Admin can withdraw FA2 tokens stuck in the contract; non-admin cannot."""
+    scenario = sp.test_scenario("test_withdraw_stuck_tokens")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Withdraw stuck tokens")
+
+    # Mint token_id 0 to creator (for potential campaign), token_id 1 to factory (stuck)
+    env.reward_token.mint(to_=env.creator.address, amount=sp.nat(10), _sender=env.admin)
+    env.reward_token.mint(to_=env.factory.address, amount=sp.nat(5), _sender=env.admin)
+
+    # Factory has 5 of token_id 1 (stuck - not part of any campaign)
+    scenario.verify(
+        env.reward_token.get_balance(
+            sp.record(owner=env.factory.address, token_id=sp.nat(1))
+        )
+        == 5
+    )
+
+    # Non-admin cannot withdraw
+    env.factory.withdraw_stuck_tokens(
+        sp.record(
+            contract_address=env.reward_token.address,
+            token_id=sp.nat(1),
+            amount=sp.nat(3),
+            destination=env.admin.address,
+        ),
+        _sender=env.creator,
+        _valid=False,
+        _exception="NOT_ADMIN",
+    )
+
+    # Admin withdraws 3 tokens to platform_wallet
+    env.factory.withdraw_stuck_tokens(
+        sp.record(
+            contract_address=env.reward_token.address,
+            token_id=sp.nat(1),
+            amount=sp.nat(3),
+            destination=env.admin.address,
+        ),
+        _sender=env.admin,
+    )
+
+    scenario.verify(
+        env.reward_token.get_balance(
+            sp.record(owner=env.admin.address, token_id=sp.nat(1))
+        )
+        == 3
+    )
+    scenario.verify(
+        env.reward_token.get_balance(
+            sp.record(owner=env.factory.address, token_id=sp.nat(1))
+        )
+        == 2
+    )
+
+    # INSUFFICIENT_CONTRACT_BALANCE: factory has 2, admin tries to withdraw 5
+    env.factory.withdraw_stuck_tokens(
+        sp.record(
+            contract_address=env.reward_token.address,
+            token_id=sp.nat(1),
+            amount=sp.nat(5),
+            destination=env.admin.address,
+        ),
+        _sender=env.admin,
+        _valid=False,
+        _exception="INSUFFICIENT_CONTRACT_BALANCE",
+    )
+
+    # Withdraw exact remaining balance (2) — should succeed
+    env.factory.withdraw_stuck_tokens(
+        sp.record(
+            contract_address=env.reward_token.address,
+            token_id=sp.nat(1),
+            amount=sp.nat(2),
+            destination=env.admin.address,
+        ),
+        _sender=env.admin,
+    )
+
+    scenario.verify(
+        env.reward_token.get_balance(
+            sp.record(owner=env.admin.address, token_id=sp.nat(1))
+        )
+        == 5
+    )
+    scenario.verify(
+        env.reward_token.get_balance(
+            sp.record(owner=env.factory.address, token_id=sp.nat(1))
+        )
+        == 0
+    )
+
+    # Zero amount fails
+    env.factory.withdraw_stuck_tokens(
+        sp.record(
+            contract_address=env.reward_token.address,
+            token_id=sp.nat(1),
+            amount=sp.nat(0),
+            destination=env.admin.address,
+        ),
+        _sender=env.admin,
+        _valid=False,
+        _exception="ZERO_AMOUNT",
+    )
+
+
+# ================================================================
+# Test 36: Exact fee enforcement — WRONG_FEE_AMOUNT
 # ================================================================
 
 @sp.add_test()
@@ -1498,6 +1750,7 @@ def test_exact_fee_enforcement():
         end_time=None,
         total_max=sp.nat(0),
         per_address_max=sp.nat(0),
+        redeem_fee=sp.mutez(0),
     )
 
     # Less than fee

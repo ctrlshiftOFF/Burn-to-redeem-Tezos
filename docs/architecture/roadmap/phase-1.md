@@ -12,7 +12,7 @@ This document details the **Phase 1** tasks from the [Implementation roadmap](im
 - **App:** Configurable via `NEXT_PUBLIC_FACTORY_ADDRESS` and `NEXT_PUBLIC_TEZOS_RPC_URL` (see [Setup](../../guides/setup.md)).
 - **Home** (`/`): `BurnRedeemInterface` — simulation (localStorage) or Tezos context (mock); real on-chain flow on `/burn/[campaign_id]`.
 - **Create** (`/create`): Wizard that calls Factory **create_and_deposit** (fee via `get_platform_fee`); “Simulate” option saves to localStorage.
-- **Route `/burn/[campaign_id]`:** Page that loads campaign from the Factory, lists burnable tokens (TzKT or RPC fallback), calls **factory.burn** and **factory.redeem**.
+- **Route `/burn/[campaign_id]`:** Page that loads campaign from the Factory, lists burnable tokens (TzKT or RPC fallback), calls **factory.burn_batch** and **factory.redeem**.
 - **Context:** `TezosProvider` with `rpcUrl` and factory address; no “factory” or “campaign_id” notion in the UI flow.
 
 ---
@@ -34,7 +34,7 @@ This document details the **Phase 1** tasks from the [Implementation roadmap](im
 **Goal:** Have a contract that stores N campaigns and exposes `create_and_deposit` and (at minimum) the logic or bridge for burn/redeem per `campaign_id`.
 
 - **Storage (minimum):** `campaigns` map, `next_campaign_id`; optional for Phase 1: `platform_fee`, `platform_wallet`.
-- **Entrypoints (implemented):** `create_and_deposit(params)`, `burn(campaign_id, token_id)`, `redeem(campaign_id)`.
+- **Entrypoints (implemented):** `create_and_deposit(params)`, `burn_batch(params)`, `redeem(campaign_id)`.
 - **Views:** `get_campaign(campaign_id)` for the app to read without a tx.
 
 **Completion criterion:** Contract compiles, tests pass, minimal documentation available; testnet chosen (recommended: Shadownet).
@@ -67,7 +67,7 @@ This document details the **Phase 1** tasks from the [Implementation roadmap](im
 
 - Page `/burn/[campaign_id]` gets campaign data (burn contract(s), reward, limits).
 - Pass data to BurnRedeemInterface (or context) as “active contract/campaign”.
-- **Burn:** call factory `burn(campaign_id, token_id)`; **Redeem:** call factory `redeem(campaign_id)`.
+- **Burn:** call factory `burn_batch(params)`; **Redeem:** call factory `redeem(campaign_id)`.
 
 **Completion criterion:** On `/burn/[campaign_id]`, a user with wallet connected can see burnable tokens, choose one, burn and redeem; transactions succeed on testnet.
 

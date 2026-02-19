@@ -59,6 +59,8 @@ interface StepReviewProps {
   redeemTokenId: string;
   redeemAmount: number;
   rewardDeposit: number;
+  redeemFeeTez: number;
+  redeemFeeMinTez: number | null;
   startTime: string;
   endTime: string;
   perAddressMax: number;
@@ -82,6 +84,8 @@ export function StepReview({
   redeemTokenId,
   redeemAmount,
   rewardDeposit,
+  redeemFeeTez,
+  redeemFeeMinTez,
   startTime,
   endTime,
   perAddressMax,
@@ -98,6 +102,8 @@ export function StepReview({
   const rewardImg = rewardToken ? pickImageUri(rewardToken) : null;
   const selectedBurnTokens = burnTokens.filter(t => burnTokenIds.includes(t.tokenId));
   const maxRedeems = redeemAmount > 0 ? Math.floor(rewardDeposit / redeemAmount) : 0;
+  const effectiveRedeemFeeTez =
+    redeemFeeTez > 0 ? redeemFeeTez : redeemFeeMinTez ?? 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -159,6 +165,11 @@ export function StepReview({
         <p className="text-xs text-[#3d9b3d]">
           Editions per redeem: <span className="text-[#65ff63]">{redeemAmount}</span> · Deposit: <span className="text-[#65ff63]">{rewardDeposit}</span> · Up to <span className="text-[#65ff63] font-semibold">{maxRedeems}</span> redeems
         </p>
+        {effectiveRedeemFeeTez > 0 && (
+          <p className="text-xs text-[#3d9b3d]">
+            Redeem fee: <span className="text-[#65ff63]">{effectiveRedeemFeeTez.toFixed(2)} tez</span> per redeem
+          </p>
+        )}
       </div>
 
       {/* Time + Limits */}

@@ -36,6 +36,8 @@ export interface CampaignData {
   per_address_max: number
   total_redeems: number
   ended_at: string | null
+  redeem_fee: number
+  creatorGetsSplit: boolean
 }
 
 export interface CreateAndDepositParams {
@@ -50,6 +52,7 @@ export interface CreateAndDepositParams {
   end_time: string | null
   total_max: number
   per_address_max: number
+  redeem_fee: number
 }
 
 export interface BurnItem {
@@ -133,6 +136,8 @@ function parseCampaign(raw: any): CampaignData {
     per_address_max: num(raw.per_address_max),
     total_redeems: num(raw.total_redeems),
     ended_at: optStr(raw.ended_at),
+    redeem_fee: raw?.redeem_fee != null ? num(raw.redeem_fee) : 0,
+    creatorGetsSplit: raw?.creator_gets_split === true,
   }
 }
 
@@ -175,6 +180,41 @@ export async function getNextCampaignId(tezos: TezosToolkit): Promise<number> {
   const contract = await tezos.contract.at(FACTORY_ADDRESS)
   const raw = await contract.contractViews
     .get_next_campaign_id()
+    .executeView({ viewCaller: FACTORY_ADDRESS })
+  return num(raw)
+}
+
+/** Read redeem fee split (community, creator, platform per thousand) when creator defines fee. */
+export async function getRedeemFeeSplit(
+  tezos: TezosToolkit,
+): Promise<{ community: number; creator: number; platform: number }> {
+  const contract = await tezos.contract.at(FACTORY_ADDRESS)
+  const raw = await contract.contractViews
+    .get_redeem_fee_split()
+    .executeView({ viewCaller: FACTORY_ADDRESS })
+  return {
+    community: num(raw.community),
+    creator: num(raw.creator),
+    platform: num(raw.platform),
+  }
+}
+
+/** Read minimum redeem fee (mutez) when creator chooses 0. */
+export async function getRedeemFeeMin(tezos: TezosToolkit): Promise<number> {
+  const contract = await tezos.contract.at(FACTORY_ADDRESS)
+  const raw = await contract.contractViews
+    .get_redeem_fee_min()
+    .executeView({ viewCaller: FACTORY_ADDRESS })
+  return num(raw)
+}
+
+/** Read community per thousand when creator chose 0 (rest = platform). */
+export async function getRedeemPlatformOnlySplit(
+  tezos: TezosToolkit,
+): Promise<number> {
+  const contract = await tezos.contract.at(FACTORY_ADDRESS)
+  const raw = await contract.contractViews
+    .get_redeem_platform_only_split()
     .executeView({ viewCaller: FACTORY_ADDRESS })
   return num(raw)
 }
@@ -229,10 +269,12 @@ export async function getCampaignsByCreator(
 // ---------------------------------------------------------------------------
 
 /**
- * Create a campaign and deposit reward tokens (atomic).
+ * Create a campaign and deposit reward tokens.
  *
- * Batches the FA2 operator approval + create_and_deposit into a single
- * wallet operation so the user only confirms once.
+ * Two sequential wallet operations so the Temple wallet shows the platform fee
+ * in the second signature:
+ * 1. FA2 operator approval (0 tez)
+ * 2. create_and_deposit (platform fee)
  *
  * Returns the operation hash and the campaign id (read before tx).
  */
@@ -247,7 +289,8 @@ export async function createAndDeposit(
   const factoryContract = await tezos.wallet.at(FACTORY_ADDRESS)
   const fa2Contract = await tezos.wallet.at(params.reward_token_contract)
 
-  const approvalOp = fa2Contract.methods.update_operators([
+  // 1. Approval (0 tez) — Temple shows "0 tez"
+  const approvalOp = fa2Contract.methodsObject.update_operators([
     {
       add_operator: {
         owner: userAddress,
@@ -256,7 +299,10 @@ export async function createAndDeposit(
       },
     },
   ])
+  const approvalResult = await approvalOp.send()
+  await approvalResult.confirmation(1)
 
+  // 2. Create with platform fee — Temple shows the amount
   const createOp = factoryContract.methodsObject.create_and_deposit({
     burn_token_contract: params.burn_token_contract,
     burn_tokens: params.burn_tokens,
@@ -269,22 +315,15 @@ export async function createAndDeposit(
     end_time: params.end_time ?? null,
     total_max: params.total_max,
     per_address_max: params.per_address_max,
+    redeem_fee: params.redeem_fee,
   })
+  const createResult = await createOp.send({
+    amount: platformFeeMutez,
+    mutez: true,
+  })
+  await createResult.confirmation(1)
 
-  const batch = tezos.wallet
-    .batch()
-    .withContractCall(approvalOp)
-    .withTransfer(
-      createOp.toTransferParams({
-        amount: platformFeeMutez,
-        mutez: true,
-      }),
-    )
-
-  const op = await batch.send()
-  await op.confirmation(1)
-
-  return { opHash: op.opHash, campaignId: nextId }
+  return { opHash: createResult.opHash, campaignId: nextId }
 }
 
 /**
@@ -311,7 +350,7 @@ export async function burnBatchForCampaign(
 
   const uniqueIds = Array.from(new Set(burns.map((b) => b.tokenId)))
   for (const tokenId of uniqueIds) {
-    const approvalOp = fa2Contract.methods.update_operators([
+    const approvalOp = fa2Contract.methodsObject.update_operators([
       {
         add_operator: {
           owner: userAddress,
@@ -337,13 +376,17 @@ export async function burnBatchForCampaign(
 
 /**
  * Redeem reward for a campaign. No approval needed (factory holds the tokens).
+ * When campaign has redeem_fee > 0, pass amountMutez to pay the fee.
  */
 export async function redeemForCampaign(
   tezos: TezosToolkit,
   campaignId: number,
+  amountMutez: number = 0,
 ): Promise<string> {
   const factoryContract = await tezos.wallet.at(FACTORY_ADDRESS)
-  const op = await factoryContract.methods.redeem(campaignId).send()
+  const op = await factoryContract.methodsObject
+    .redeem(campaignId)
+    .send({ amount: amountMutez, mutez: true })
   await op.confirmation(1)
   return op.opHash
 }
@@ -413,10 +456,75 @@ export async function setCommunityWallet(
   return op.opHash
 }
 
+/** Admin: set redeem fee split (community, creator, platform per thousand; sum must be 1000). */
+export async function setRedeemFeeSplit(
+  tezos: TezosToolkit,
+  communityPerThousand: number,
+  creatorPerThousand: number,
+  platformPerThousand: number,
+): Promise<string> {
+  const contract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const op = await contract.methodsObject
+    .set_redeem_fee_split({
+      community_per_thousand: communityPerThousand,
+      creator_per_thousand: creatorPerThousand,
+      platform_per_thousand: platformPerThousand,
+    })
+    .send()
+  await op.confirmation(1)
+  return op.opHash
+}
+
+/** Admin: set minimum redeem fee (mutez) when creator chooses 0. */
+export async function setRedeemFeeMin(
+  tezos: TezosToolkit,
+  newMinMutez: number,
+): Promise<string> {
+  const contract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const op = await contract.methodsObject
+    .set_redeem_fee_min(newMinMutez)
+    .send()
+  await op.confirmation(1)
+  return op.opHash
+}
+
+/** Admin: set community per thousand when creator chose 0 (rest = platform). */
+export async function setRedeemPlatformOnlySplit(
+  tezos: TezosToolkit,
+  communityPerThousand: number,
+): Promise<string> {
+  const contract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const op = await contract.methodsObject
+    .set_redeem_platform_only_split(communityPerThousand)
+    .send()
+  await op.confirmation(1)
+  return op.opHash
+}
+
 /** Admin: withdraw all tez from the Factory to platform_wallet. */
 export async function withdrawExcessTez(tezos: TezosToolkit): Promise<string> {
   const contract = await tezos.wallet.at(FACTORY_ADDRESS)
-  const op = await contract.methods.withdraw_excess_tez().send()
+  const op = await contract.methodsObject.withdraw_excess_tez().send()
+  await op.confirmation(1)
+  return op.opHash
+}
+
+export interface WithdrawStuckTokensParams {
+  contract_address: string
+  token_id: number
+  amount: number
+  destination: string
+}
+
+/** Admin: withdraw FA2 tokens stuck in the Factory (e.g. sent by mistake). Use with care. */
+export async function withdrawStuckTokens(
+  tezos: TezosToolkit,
+  params: WithdrawStuckTokensParams
+): Promise<string> {
+  const contract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const op = await contract.methodsObject
+    .withdraw_stuck_tokens(params)
+    .send()
   await op.confirmation(1)
   return op.opHash
 }

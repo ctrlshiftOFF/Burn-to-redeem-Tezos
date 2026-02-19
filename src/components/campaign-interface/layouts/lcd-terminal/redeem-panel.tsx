@@ -172,6 +172,11 @@ export function RedeemPanel({
                       : `${campaign.redeemCredits} credit(s) — Ready to redeem`}
                   </p>
                 )}
+                {isCampaignMode && campaign && (campaign.campaignData.redeem_fee ?? 0) > 0 && (
+                  <p className="text-amber-400 text-xs mb-2 font-mono">
+                    Redeem costs {(campaign.campaignData.redeem_fee / 1_000_000).toFixed(2)} tez
+                  </p>
+                )}
                 {(!isCampaignMode || !campaign || campaign.redeemCredits === 0) && <div className="mb-4" />}
                 <div className={`relative w-full max-w-[70%] aspect-square mx-auto flex-shrink-0 ${severeGlitchMode ? 'animate-glitch' : ''}`}>
                   <Image

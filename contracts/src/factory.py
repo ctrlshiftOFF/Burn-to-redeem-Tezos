@@ -76,6 +76,8 @@ def factory_module():
         per_address_max=sp.nat,
         total_redeems=sp.nat,
         ended_at=sp.option[sp.timestamp],
+        redeem_fee=sp.mutez,
+        creator_gets_split=sp.bool,
     )
 
     t_create_and_deposit_params: type = sp.record(
@@ -90,6 +92,7 @@ def factory_module():
         end_time=sp.option[sp.timestamp],
         total_max=sp.nat,
         per_address_max=sp.nat,
+        redeem_fee=sp.mutez,
     )
 
     t_burn_item: type = sp.pair[sp.nat, sp.nat]
@@ -101,6 +104,13 @@ def factory_module():
     t_withdraw_params: type = sp.record(
         campaign_id=sp.nat,
         mode=sp.nat,
+    )
+
+    t_withdraw_stuck_tokens_params: type = sp.record(
+        contract_address=sp.address,
+        token_id=sp.nat,
+        amount=sp.nat,
+        destination=sp.address,
     )
 
     # ================================================================
@@ -121,7 +131,17 @@ def factory_module():
         - community_wallet: address
         """
 
-        def __init__(self, platform_wallet, platform_fee, community_wallet):
+        def __init__(
+            self,
+            platform_wallet,
+            platform_fee,
+            community_wallet,
+            redeem_fee_min,
+            redeem_community_per_thousand,
+            redeem_creator_per_thousand,
+            redeem_platform_per_thousand,
+            redeem_platform_only_community_per_thousand,
+        ):
             self.data.campaigns = sp.cast(
                 sp.big_map(), sp.big_map[sp.nat, t_campaign]
             )
@@ -135,6 +155,13 @@ def factory_module():
             self.data.platform_wallet = platform_wallet
             self.data.platform_fee = platform_fee
             self.data.community_wallet = community_wallet
+            self.data.redeem_fee_min = redeem_fee_min
+            self.data.redeem_community_per_thousand = redeem_community_per_thousand
+            self.data.redeem_creator_per_thousand = redeem_creator_per_thousand
+            self.data.redeem_platform_per_thousand = redeem_platform_per_thousand
+            self.data.redeem_platform_only_community_per_thousand = (
+                redeem_platform_only_community_per_thousand
+            )
 
         # ----------------------------------------------------------------
         # Private: FA2 transfer helper
@@ -190,6 +217,7 @@ def factory_module():
             assert params.reward_deposit > 0, "ZERO_DEPOSIT"
             assert params.reward_deposit >= params.reward_amount, "INSUFFICIENT_REWARD_DEPOSIT"
             assert sp.amount == self.data.platform_fee, "WRONG_FEE_AMOUNT"
+            assert params.redeem_fee >= sp.mutez(0), "INVALID_REDEEM_FEE"
 
             match params.start_time:
                 case Some(start):
@@ -207,6 +235,10 @@ def factory_module():
             for item in params.burn_tokens:
                 burn_amount_by_token_id[sp.fst(item)] = sp.snd(item)
                 burn_token_ids = sp.cons(sp.fst(item), burn_token_ids)
+
+            # --- Redeem fee: creator sets > 0 gets split; 0 uses platform min, creator gets nothing ---
+            creator_gets_split = params.redeem_fee > sp.mutez(0)
+            campaign_redeem_fee = params.redeem_fee if params.redeem_fee > sp.mutez(0) else self.data.redeem_fee_min
 
             # --- Effects ---
             campaign_id = self.data.next_campaign_id
@@ -226,6 +258,8 @@ def factory_module():
                 per_address_max=params.per_address_max,
                 total_redeems=sp.nat(0),
                 ended_at=None,
+                redeem_fee=campaign_redeem_fee,
+                creator_gets_split=creator_gets_split,
             )
             self.data.next_campaign_id = campaign_id + sp.nat(1)
 
@@ -414,6 +448,8 @@ def factory_module():
                 campaign.reward_balance >= campaign.reward_amount
             ), "REWARD_EXHAUSTED"
 
+            assert sp.amount >= campaign.redeem_fee, "INSUFFICIENT_REDEEM_FEE"
+
             # --- Effects (before interactions) ---
             self.data.redeem_credits[key] = sp.as_nat(credits - credits_needed)
             campaign.reward_balance = sp.as_nat(
@@ -438,6 +474,28 @@ def factory_module():
                     amount=campaign.reward_amount,
                 )
             )
+
+            # --- Redeem fee split (only when redeem_fee > 0) ---
+            if campaign.redeem_fee > sp.mutez(0):
+                fee = campaign.redeem_fee
+                if campaign.creator_gets_split:
+                    to_community = sp.split_tokens(fee, self.data.redeem_community_per_thousand, 1000)
+                    to_creator = sp.split_tokens(fee, self.data.redeem_creator_per_thousand, 1000)
+                    to_platform = sp.split_tokens(fee, self.data.redeem_platform_per_thousand, 1000)
+                    remainder = fee - (to_community + to_creator + to_platform)
+                    if to_community > sp.mutez(0):
+                        sp.send(self.data.community_wallet, to_community)
+                    if to_creator > sp.mutez(0):
+                        sp.send(campaign.creator, to_creator)
+                    if to_platform + remainder > sp.mutez(0):
+                        sp.send(self.data.platform_wallet, to_platform + remainder)
+                else:
+                    to_community = sp.split_tokens(fee, self.data.redeem_platform_only_community_per_thousand, 1000)
+                    to_platform = fee - to_community
+                    if to_community > sp.mutez(0):
+                        sp.send(self.data.community_wallet, to_community)
+                    if to_platform > sp.mutez(0):
+                        sp.send(self.data.platform_wallet, to_platform)
 
         # ----------------------------------------------------------------
         # Entrypoint: withdraw
@@ -606,6 +664,54 @@ def factory_module():
             assert sp.sender == self.data.platform_wallet, "NOT_ADMIN"
             self.data.community_wallet = new_wallet
 
+        @sp.entrypoint
+        def set_redeem_fee_split(self, params):
+            """
+            Admin-only: set split when creator defines fee > 0.
+            params: record(community_per_thousand, creator_per_thousand, platform_per_thousand)
+            Sum must equal 1000.
+            """
+            sp.cast(
+                params,
+                sp.record(
+                    community_per_thousand=sp.nat,
+                    creator_per_thousand=sp.nat,
+                    platform_per_thousand=sp.nat,
+                ),
+            )
+            assert sp.sender == self.data.platform_wallet, "NOT_ADMIN"
+            assert (
+                params.community_per_thousand
+                + params.creator_per_thousand
+                + params.platform_per_thousand
+                == 1000
+            ), "SPLIT_MUST_SUM_1000"
+            self.data.redeem_community_per_thousand = params.community_per_thousand
+            self.data.redeem_creator_per_thousand = params.creator_per_thousand
+            self.data.redeem_platform_per_thousand = params.platform_per_thousand
+
+        @sp.entrypoint
+        def set_redeem_fee_min(self, new_min):
+            """
+            Admin-only: set minimum redeem fee when creator chooses 0.
+            new_min: mutez
+            """
+            sp.cast(new_min, sp.mutez)
+            assert sp.sender == self.data.platform_wallet, "NOT_ADMIN"
+            self.data.redeem_fee_min = new_min
+
+        @sp.entrypoint
+        def set_redeem_platform_only_split(self, community_per_thousand):
+            """
+            Admin-only: set community % when creator chose 0 (rest goes to platform).
+            """
+            sp.cast(community_per_thousand, sp.nat)
+            assert sp.sender == self.data.platform_wallet, "NOT_ADMIN"
+            assert community_per_thousand <= 1000, "INVALID_PERCENT"
+            self.data.redeem_platform_only_community_per_thousand = (
+                community_per_thousand
+            )
+
         # ----------------------------------------------------------------
         # Entrypoint: withdraw_excess_tez
         # ----------------------------------------------------------------
@@ -621,6 +727,40 @@ def factory_module():
             balance = sp.balance
             assert balance > sp.mutez(0), "NO_EXCESS_TEZ"
             sp.send(self.data.platform_wallet, balance)
+
+        # ----------------------------------------------------------------
+        # Entrypoint: withdraw_stuck_tokens
+        # ----------------------------------------------------------------
+
+        @sp.entrypoint
+        def withdraw_stuck_tokens(self, params):
+            """
+            Admin-only: withdraw FA2 tokens stuck in the contract
+            (e.g. sent by mistake to the wrong address).
+            Use with care: do not withdraw tokens that belong to active campaigns.
+            """
+            sp.cast(params, t_withdraw_stuck_tokens_params)
+            assert sp.sender == self.data.platform_wallet, "NOT_ADMIN"
+            assert params.amount > sp.nat(0), "ZERO_AMOUNT"
+
+            # Check balance via FA2 get_balance view (requires target to support it)
+            balance = sp.view(
+                "get_balance",
+                params.contract_address,
+                sp.record(owner=sp.self_address, token_id=params.token_id),
+                sp.nat,
+            ).unwrap_some(error="BALANCE_VIEW_NOT_SUPPORTED")
+            assert balance >= params.amount, "INSUFFICIENT_CONTRACT_BALANCE"
+
+            self._fa2_transfer(
+                sp.record(
+                    contract_address=params.contract_address,
+                    from_=sp.self_address,
+                    to_=params.destination,
+                    token_id=params.token_id,
+                    amount=params.amount,
+                )
+            )
 
         # ----------------------------------------------------------------
         # Views
@@ -659,3 +799,22 @@ def factory_module():
         def get_next_campaign_id(self):
             """Returns the next campaign_id that will be assigned."""
             return self.data.next_campaign_id
+
+        @sp.onchain_view
+        def get_redeem_fee_split(self):
+            """Returns (community, creator, platform) per thousand when creator defines fee."""
+            return sp.record(
+                community=self.data.redeem_community_per_thousand,
+                creator=self.data.redeem_creator_per_thousand,
+                platform=self.data.redeem_platform_per_thousand,
+            )
+
+        @sp.onchain_view
+        def get_redeem_fee_min(self):
+            """Returns minimum redeem fee (mutez) when creator chooses 0."""
+            return self.data.redeem_fee_min
+
+        @sp.onchain_view
+        def get_redeem_platform_only_split(self):
+            """Returns community per thousand when creator chose 0 (rest = platform)."""
+            return self.data.redeem_platform_only_community_per_thousand

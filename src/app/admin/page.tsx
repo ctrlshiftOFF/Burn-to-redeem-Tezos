@@ -8,10 +8,17 @@ import {
   getNextCampaignId,
   getContractBalance,
   getCampaigns,
+  getRedeemFeeSplit,
+  getRedeemFeeMin,
+  getRedeemPlatformOnlySplit,
   setPlatformFee,
   setPlatformWallet,
   setCommunityWallet,
+  setRedeemFeeSplit,
+  setRedeemFeeMin,
+  setRedeemPlatformOnlySplit,
   withdrawExcessTez,
+  withdrawStuckTokens,
   type CampaignData,
 } from '@/lib/factory'
 
@@ -315,33 +322,88 @@ function CampaignsTab({ campaigns, filter, onFilter }: CampaignsTabProps) {
 interface SettingsTabProps {
   platformFee: number | null
   contractBalance: number | null
+  redeemFeeSplit: { community: number; creator: number; platform: number } | null
+  redeemFeeMin: number | null
+  redeemPlatformOnlyCommunity: number | null
   newFeeInput: string
   setNewFeeInput: (v: string) => void
   newPlatformWalletInput: string
   setNewPlatformWalletInput: (v: string) => void
   newCommunityWalletInput: string
   setNewCommunityWalletInput: (v: string) => void
+  redeemFeeMinInput: string
+  setRedeemFeeMinInput: (v: string) => void
+  redeemSplitCommunityInput: string
+  redeemSplitCreatorInput: string
+  redeemSplitPlatformInput: string
+  setRedeemSplitCommunityInput: (v: string) => void
+  setRedeemSplitCreatorInput: (v: string) => void
+  setRedeemSplitPlatformInput: (v: string) => void
+  redeemPlatformOnlyCommunityInput: string
+  setRedeemPlatformOnlyCommunityInput: (v: string) => void
   pendingOp: string | null
   onSetFee: () => void
   onWithdrawExcess: () => void
+  onWithdrawStuckTokens: (params: {
+    contract_address: string
+    token_id: number
+    amount: number
+    destination: string
+  }) => void
+  stuckTokensContractInput: string
+  stuckTokensTokenIdInput: string
+  stuckTokensAmountInput: string
+  stuckTokensDestinationInput: string
+  setStuckTokensContractInput: (v: string) => void
+  setStuckTokensTokenIdInput: (v: string) => void
+  setStuckTokensAmountInput: (v: string) => void
+  setStuckTokensDestinationInput: (v: string) => void
   onSetPlatformWallet: () => void
   onSetCommunityWallet: () => void
+  onSetRedeemFeeMin: () => void
+  onSetRedeemFeeSplit: () => void
+  onSetRedeemPlatformOnlySplit: () => void
 }
 
 function SettingsTab({
   platformFee,
   contractBalance,
+  redeemFeeSplit,
+  redeemFeeMin,
+  redeemPlatformOnlyCommunity,
   newFeeInput,
   setNewFeeInput,
   newPlatformWalletInput,
   setNewPlatformWalletInput,
   newCommunityWalletInput,
   setNewCommunityWalletInput,
+  redeemFeeMinInput,
+  setRedeemFeeMinInput,
+  redeemSplitCommunityInput,
+  redeemSplitCreatorInput,
+  redeemSplitPlatformInput,
+  setRedeemSplitCommunityInput,
+  setRedeemSplitCreatorInput,
+  setRedeemSplitPlatformInput,
+  redeemPlatformOnlyCommunityInput,
+  setRedeemPlatformOnlyCommunityInput,
   pendingOp,
   onSetFee,
   onWithdrawExcess,
+  onWithdrawStuckTokens,
+  stuckTokensContractInput,
+  stuckTokensTokenIdInput,
+  stuckTokensAmountInput,
+  stuckTokensDestinationInput,
+  setStuckTokensContractInput,
+  setStuckTokensTokenIdInput,
+  setStuckTokensAmountInput,
+  setStuckTokensDestinationInput,
   onSetPlatformWallet,
   onSetCommunityWallet,
+  onSetRedeemFeeMin,
+  onSetRedeemFeeSplit,
+  onSetRedeemPlatformOnlySplit,
 }: SettingsTabProps) {
   return (
     <section>
@@ -381,6 +443,68 @@ function SettingsTab({
           >
             {pendingOp === 'withdraw' ? 'Withdrawing...' : 'Withdraw excess tez'}
           </button>
+        </div>
+        <div className="p-4 rounded-lg border border-[#65ff63]/40 bg-[#0a290a]/50">
+          <h3 className="font-semibold mb-2">Withdraw stuck FA2 tokens</h3>
+          <p className="text-sm opacity-80 mb-3">
+            Recover FA2 tokens sent to the Factory by mistake. Use with care: do not withdraw tokens that belong to active campaigns.
+          </p>
+          <div className="flex flex-col gap-2 max-w-lg">
+            <input
+              type="text"
+              value={stuckTokensContractInput}
+              onChange={(e) => setStuckTokensContractInput(e.target.value)}
+              placeholder="FA2 contract (KT1...)"
+              className="w-full px-3 py-2 rounded bg-[#0a290a] border border-[#65ff63]/50 text-[#65ff63] font-mono text-sm"
+            />
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={stuckTokensTokenIdInput}
+                onChange={(e) => setStuckTokensTokenIdInput(e.target.value)}
+                placeholder="Token ID"
+                className="w-24 px-3 py-2 rounded bg-[#0a290a] border border-[#65ff63]/50 text-[#65ff63] font-mono text-sm"
+              />
+              <input
+                type="text"
+                value={stuckTokensAmountInput}
+                onChange={(e) => setStuckTokensAmountInput(e.target.value)}
+                placeholder="Amount"
+                className="flex-1 px-3 py-2 rounded bg-[#0a290a] border border-[#65ff63]/50 text-[#65ff63] font-mono text-sm"
+              />
+            </div>
+            <input
+              type="text"
+              value={stuckTokensDestinationInput}
+              onChange={(e) => setStuckTokensDestinationInput(e.target.value)}
+              placeholder="Destination (tz1... or KT1...)"
+              className="w-full px-3 py-2 rounded bg-[#0a290a] border border-[#65ff63]/50 text-[#65ff63] font-mono text-sm"
+            />
+            <button
+              type="button"
+              onClick={() =>
+                onWithdrawStuckTokens({
+                  contract_address: stuckTokensContractInput.trim(),
+                  token_id: Number(stuckTokensTokenIdInput),
+                  amount: Number(stuckTokensAmountInput),
+                  destination: stuckTokensDestinationInput.trim(),
+                })
+              }
+              disabled={
+                pendingOp !== null ||
+                !stuckTokensContractInput.trim() ||
+                !stuckTokensTokenIdInput ||
+                !stuckTokensAmountInput ||
+                !stuckTokensDestinationInput.trim() ||
+                Number.isNaN(Number(stuckTokensTokenIdInput)) ||
+                Number.isNaN(Number(stuckTokensAmountInput)) ||
+                Number(stuckTokensAmountInput) <= 0
+              }
+              className="self-start px-4 py-2 rounded border border-amber-500/70 text-amber-400 text-sm hover:bg-amber-500/10 disabled:opacity-50"
+            >
+              {pendingOp === 'withdraw_stuck_tokens' ? 'Withdrawing...' : 'Withdraw stuck tokens'}
+            </button>
+          </div>
         </div>
         <div className="p-4 rounded-lg border border-[#65ff63]/40 bg-[#0a290a]/50">
           <h3 className="font-semibold mb-2">Set platform wallet</h3>
@@ -424,6 +548,93 @@ function SettingsTab({
             </button>
           </div>
         </div>
+        <div className="p-4 rounded-lg border border-[#65ff63]/40 bg-[#0a290a]/50">
+          <h3 className="font-semibold mb-2">Redeem fee split (when creator defines fee)</h3>
+          <p className="text-sm opacity-80 mb-3">
+            Community / Creator / Platform (must sum to 100). Current: {redeemFeeSplit != null ? `${redeemFeeSplit.community / 10}% / ${redeemFeeSplit.creator / 10}% / ${redeemFeeSplit.platform / 10}%` : '—'}
+          </p>
+          <div className="flex gap-2 flex-wrap items-center">
+            <input
+              type="number"
+              value={redeemSplitCommunityInput}
+              onChange={(e) => setRedeemSplitCommunityInput(e.target.value)}
+              placeholder="20"
+              className="w-20 px-2 py-1.5 rounded bg-[#0a290a] border border-[#65ff63]/50 text-[#65ff63] font-mono text-sm"
+            />
+            <span className="text-sm">% community</span>
+            <input
+              type="number"
+              value={redeemSplitCreatorInput}
+              onChange={(e) => setRedeemSplitCreatorInput(e.target.value)}
+              placeholder="75"
+              className="w-20 px-2 py-1.5 rounded bg-[#0a290a] border border-[#65ff63]/50 text-[#65ff63] font-mono text-sm"
+            />
+            <span className="text-sm">% creator</span>
+            <input
+              type="number"
+              value={redeemSplitPlatformInput}
+              onChange={(e) => setRedeemSplitPlatformInput(e.target.value)}
+              placeholder="5"
+              className="w-20 px-2 py-1.5 rounded bg-[#0a290a] border border-[#65ff63]/50 text-[#65ff63] font-mono text-sm"
+            />
+            <span className="text-sm">% platform</span>
+            <button
+              type="button"
+              onClick={onSetRedeemFeeSplit}
+              disabled={pendingOp !== null}
+              className="px-4 py-2 rounded border border-[#65ff63] text-[#65ff63] text-sm hover:bg-[#65ff63]/10 disabled:opacity-50"
+            >
+              {pendingOp === 'set_redeem_fee_split' ? 'Setting...' : 'Set split'}
+            </button>
+          </div>
+        </div>
+        <div className="p-4 rounded-lg border border-[#65ff63]/40 bg-[#0a290a]/50">
+          <h3 className="font-semibold mb-2">Redeem fee min (when creator chooses 0)</h3>
+          <p className="text-sm opacity-80 mb-3">
+            Fee charged when creator sets redeem fee to 0. Current: {redeemFeeMin != null ? `${mutezToTez(redeemFeeMin)} tez` : '—'}
+          </p>
+          <div className="flex gap-2 flex-wrap">
+            <input
+              type="text"
+              value={redeemFeeMinInput}
+              onChange={(e) => setRedeemFeeMinInput(e.target.value)}
+              placeholder="e.g. 0.5 (tez)"
+              className="flex-1 min-w-[120px] px-3 py-2 rounded bg-[#0a290a] border border-[#65ff63]/50 text-[#65ff63] font-mono text-sm"
+            />
+            <button
+              type="button"
+              onClick={onSetRedeemFeeMin}
+              disabled={pendingOp !== null || redeemFeeMinInput === ''}
+              className="px-4 py-2 rounded border border-[#65ff63] text-[#65ff63] text-sm hover:bg-[#65ff63]/10 disabled:opacity-50"
+            >
+              {pendingOp === 'set_redeem_fee_min' ? 'Setting...' : 'Set fee min'}
+            </button>
+          </div>
+        </div>
+        <div className="p-4 rounded-lg border border-[#65ff63]/40 bg-[#0a290a]/50">
+          <h3 className="font-semibold mb-2">Redeem platform-only split (when creator chose 0)</h3>
+          <p className="text-sm opacity-80 mb-3">
+            Community % when creator did not define fee (rest goes to platform). Current: {redeemPlatformOnlyCommunity != null ? `${redeemPlatformOnlyCommunity / 10}%` : '—'}
+          </p>
+          <div className="flex gap-2 flex-wrap">
+            <input
+              type="number"
+              value={redeemPlatformOnlyCommunityInput}
+              onChange={(e) => setRedeemPlatformOnlyCommunityInput(e.target.value)}
+              placeholder="20"
+              className="w-24 px-3 py-2 rounded bg-[#0a290a] border border-[#65ff63]/50 text-[#65ff63] font-mono text-sm"
+            />
+            <span className="text-sm self-center">% community</span>
+            <button
+              type="button"
+              onClick={onSetRedeemPlatformOnlySplit}
+              disabled={pendingOp !== null || redeemPlatformOnlyCommunityInput === ''}
+              className="px-4 py-2 rounded border border-[#65ff63] text-[#65ff63] text-sm hover:bg-[#65ff63]/10 disabled:opacity-50"
+            >
+              {pendingOp === 'set_redeem_platform_only_split' ? 'Setting...' : 'Set'}
+            </button>
+          </div>
+        </div>
       </div>
     </section>
   )
@@ -441,11 +652,23 @@ export default function AdminPage() {
   const [contractBalance, setContractBalanceState] = useState<number | null>(null)
   const [nextCampaignId, setNextCampaignIdState] = useState<number | null>(null)
   const [campaigns, setCampaigns] = useState<{ campaignId: number; data: CampaignData }[]>([])
+  const [redeemFeeSplit, setRedeemFeeSplitState] = useState<{ community: number; creator: number; platform: number } | null>(null)
+  const [redeemFeeMin, setRedeemFeeMinState] = useState<number | null>(null)
+  const [redeemPlatformOnlyCommunity, setRedeemPlatformOnlyCommunityState] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [newFeeInput, setNewFeeInput] = useState('')
   const [newPlatformWalletInput, setNewPlatformWalletInput] = useState('')
   const [newCommunityWalletInput, setNewCommunityWalletInput] = useState('')
+  const [redeemFeeMinInput, setRedeemFeeMinInput] = useState('')
+  const [redeemSplitCommunityInput, setRedeemSplitCommunityInput] = useState('')
+  const [redeemSplitCreatorInput, setRedeemSplitCreatorInput] = useState('')
+  const [redeemSplitPlatformInput, setRedeemSplitPlatformInput] = useState('')
+  const [redeemPlatformOnlyCommunityInput, setRedeemPlatformOnlyCommunityInput] = useState('')
+  const [stuckTokensContractInput, setStuckTokensContractInput] = useState('')
+  const [stuckTokensTokenIdInput, setStuckTokensTokenIdInput] = useState('')
+  const [stuckTokensAmountInput, setStuckTokensAmountInput] = useState('')
+  const [stuckTokensDestinationInput, setStuckTokensDestinationInput] = useState('')
   const [pendingOp, setPendingOp] = useState<string | null>(null)
 
   const isAdmin =
@@ -459,16 +682,22 @@ export default function AdminPage() {
     setLoading(true)
     setError(null)
     try {
-      const [fee, balance, nextId, campaignsList] = await Promise.all([
+      const [fee, balance, nextId, campaignsList, split, min, platformOnly] = await Promise.all([
         getPlatformFee(tezos),
         getContractBalance(tezos),
         getNextCampaignId(tezos),
         getCampaigns(tezos),
+        getRedeemFeeSplit(tezos).catch(() => null),
+        getRedeemFeeMin(tezos).catch(() => null),
+        getRedeemPlatformOnlySplit(tezos).catch(() => null),
       ])
       setPlatformFeeState(fee)
       setContractBalanceState(balance)
       setNextCampaignIdState(nextId)
       setCampaigns(campaignsList)
+      setRedeemFeeSplitState(split)
+      setRedeemFeeMinState(min)
+      setRedeemPlatformOnlyCommunityState(platformOnly)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to load admin data')
     } finally {
@@ -540,6 +769,97 @@ export default function AdminPage() {
       await load()
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to withdraw excess tez')
+    } finally {
+      setPendingOp(null)
+    }
+  }
+
+  const handleWithdrawStuckTokens = async (params: {
+    contract_address: string
+    token_id: number
+    amount: number
+    destination: string
+  }) => {
+    if (!tezos) return
+    setPendingOp('withdraw_stuck_tokens')
+    setError(null)
+    try {
+      await withdrawStuckTokens(tezos, params)
+      setStuckTokensContractInput('')
+      setStuckTokensTokenIdInput('')
+      setStuckTokensAmountInput('')
+      setStuckTokensDestinationInput('')
+      await load()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to withdraw stuck tokens')
+    } finally {
+      setPendingOp(null)
+    }
+  }
+
+  const handleSetRedeemFeeMin = async () => {
+    if (!tezos || redeemFeeMinInput === '') return
+    const tez = Number(redeemFeeMinInput)
+    if (Number.isNaN(tez) || tez < 0) {
+      setError('Invalid fee (must be a non-negative number in tez)')
+      return
+    }
+    const mutez = Math.round(tez * 1_000_000)
+    setPendingOp('set_redeem_fee_min')
+    setError(null)
+    try {
+      await setRedeemFeeMin(tezos, mutez)
+      setRedeemFeeMinState(mutez)
+      setRedeemFeeMinInput('')
+      await load()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to set redeem fee min')
+    } finally {
+      setPendingOp(null)
+    }
+  }
+
+  const handleSetRedeemFeeSplit = async () => {
+    if (!tezos) return
+    const c = Number(redeemSplitCommunityInput)
+    const r = Number(redeemSplitCreatorInput)
+    const p = Number(redeemSplitPlatformInput)
+    if (Number.isNaN(c) || Number.isNaN(r) || Number.isNaN(p) || c + r + p !== 100) {
+      setError('Split must sum to 100')
+      return
+    }
+    setPendingOp('set_redeem_fee_split')
+    setError(null)
+    try {
+      await setRedeemFeeSplit(tezos, c * 10, r * 10, p * 10)
+      setRedeemFeeSplitState({ community: c * 10, creator: r * 10, platform: p * 10 })
+      setRedeemSplitCommunityInput('')
+      setRedeemSplitCreatorInput('')
+      setRedeemSplitPlatformInput('')
+      await load()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to set redeem fee split')
+    } finally {
+      setPendingOp(null)
+    }
+  }
+
+  const handleSetRedeemPlatformOnlySplit = async () => {
+    if (!tezos || redeemPlatformOnlyCommunityInput === '') return
+    const val = Number(redeemPlatformOnlyCommunityInput)
+    if (Number.isNaN(val) || val < 0 || val > 100) {
+      setError('Community % must be between 0 and 100')
+      return
+    }
+    setPendingOp('set_redeem_platform_only_split')
+    setError(null)
+    try {
+      await setRedeemPlatformOnlySplit(tezos, val * 10)
+      setRedeemPlatformOnlyCommunityState(val * 10)
+      setRedeemPlatformOnlyCommunityInput('')
+      await load()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to set redeem platform-only split')
     } finally {
       setPendingOp(null)
     }
@@ -619,17 +939,42 @@ export default function AdminPage() {
         <SettingsTab
           platformFee={platformFee}
           contractBalance={contractBalance}
+          redeemFeeSplit={redeemFeeSplit}
+          redeemFeeMin={redeemFeeMin}
+          redeemPlatformOnlyCommunity={redeemPlatformOnlyCommunity}
           newFeeInput={newFeeInput}
           setNewFeeInput={setNewFeeInput}
           newPlatformWalletInput={newPlatformWalletInput}
           setNewPlatformWalletInput={setNewPlatformWalletInput}
           newCommunityWalletInput={newCommunityWalletInput}
           setNewCommunityWalletInput={setNewCommunityWalletInput}
+          redeemFeeMinInput={redeemFeeMinInput}
+          setRedeemFeeMinInput={setRedeemFeeMinInput}
+          redeemSplitCommunityInput={redeemSplitCommunityInput}
+          redeemSplitCreatorInput={redeemSplitCreatorInput}
+          redeemSplitPlatformInput={redeemSplitPlatformInput}
+          setRedeemSplitCommunityInput={setRedeemSplitCommunityInput}
+          setRedeemSplitCreatorInput={setRedeemSplitCreatorInput}
+          setRedeemSplitPlatformInput={setRedeemSplitPlatformInput}
+          redeemPlatformOnlyCommunityInput={redeemPlatformOnlyCommunityInput}
+          setRedeemPlatformOnlyCommunityInput={setRedeemPlatformOnlyCommunityInput}
           pendingOp={pendingOp}
           onSetFee={handleSetFee}
           onWithdrawExcess={handleWithdrawExcess}
+          onWithdrawStuckTokens={handleWithdrawStuckTokens}
+          stuckTokensContractInput={stuckTokensContractInput}
+          stuckTokensTokenIdInput={stuckTokensTokenIdInput}
+          stuckTokensAmountInput={stuckTokensAmountInput}
+          stuckTokensDestinationInput={stuckTokensDestinationInput}
+          setStuckTokensContractInput={setStuckTokensContractInput}
+          setStuckTokensTokenIdInput={setStuckTokensTokenIdInput}
+          setStuckTokensAmountInput={setStuckTokensAmountInput}
+          setStuckTokensDestinationInput={setStuckTokensDestinationInput}
           onSetPlatformWallet={handleSetPlatformWallet}
           onSetCommunityWallet={handleSetCommunityWallet}
+          onSetRedeemFeeMin={handleSetRedeemFeeMin}
+          onSetRedeemFeeSplit={handleSetRedeemFeeSplit}
+          onSetRedeemPlatformOnlySplit={handleSetRedeemPlatformOnlySplit}
         />
       )}
     </DashboardLayout>

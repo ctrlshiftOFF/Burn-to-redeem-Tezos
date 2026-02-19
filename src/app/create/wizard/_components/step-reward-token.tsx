@@ -11,6 +11,8 @@ interface StepRewardTokenProps {
   redeemAmount: number;
   creditsPerRedeem: number;
   rewardDeposit: number;
+  redeemFeeTez: number;
+  redeemFeeMinTez: number | null;
   redeemTokens: ObjktToken[];
   isLoadingRedeemTokens: boolean;
   disabledTokenIds?: string[];
@@ -18,6 +20,7 @@ interface StepRewardTokenProps {
   onSetRedeemAmount: (amount: number) => void;
   onSetCreditsPerRedeem: (val: number) => void;
   onSetRewardDeposit: (deposit: number) => void;
+  onSetRedeemFeeTez: (val: number) => void;
   getUserQuantity: (contract: string, tokenId: string) => number | undefined;
 }
 
@@ -27,6 +30,8 @@ export function StepRewardToken({
   redeemAmount,
   creditsPerRedeem,
   rewardDeposit,
+  redeemFeeTez,
+  redeemFeeMinTez,
   redeemTokens,
   isLoadingRedeemTokens,
   disabledTokenIds = [],
@@ -34,6 +39,7 @@ export function StepRewardToken({
   onSetRedeemAmount,
   onSetCreditsPerRedeem,
   onSetRewardDeposit,
+  onSetRedeemFeeTez,
   getUserQuantity,
 }: StepRewardTokenProps) {
   const isDisabled = (tokenId: string) => disabledTokenIds.includes(String(tokenId));
@@ -84,6 +90,22 @@ export function StepRewardToken({
       )}
 
       <div className="flex flex-wrap gap-4">
+        <label className="flex flex-col text-sm" title="Fee users pay per redeem (tez)">
+          <span className="font-medium">Redeem fee (tez)</span>
+          <input
+            type="number"
+            value={redeemFeeTez}
+            onChange={e => onSetRedeemFeeTez(Number(e.target.value) || 0)}
+            min={0}
+            step={0.01}
+            className="mt-1 bg-[#071507] border border-[#14532d] rounded px-3 py-2 text-[#65ff63] w-32"
+          />
+          {redeemFeeMinTez != null && redeemFeeMinTez > 0 && (
+            <span className="text-xs text-[#3d9b3d] mt-1">
+              0 = platform min ({redeemFeeMinTez.toFixed(2)} tez); creator gets no split
+            </span>
+          )}
+        </label>
         <label className="flex flex-col text-sm" title="Credits needed per redeem">
           <span className="font-medium">Credits per redeem</span>
           <input
