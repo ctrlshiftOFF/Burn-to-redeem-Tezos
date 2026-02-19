@@ -93,15 +93,15 @@ export function BurnPanel({
 
   const showTokenSelect = systemPowered && burnDisplayBooted && (isCampaignMode || !!simulationScheme) && isConnected
 
-  const totalUnits = selectedBurnTokens.reduce((sum, item) => sum + item.amount, 0)
-  const hasMultipleUnits = totalUnits > selectedBurnTokens.length
+  const totalEditions = selectedBurnTokens.reduce((sum, item) => sum + item.amount, 0)
+  const hasMultipleEditions = totalEditions > selectedBurnTokens.length
   const barStatusText =
     selectedBurnTokens.length === 0
       ? 'SELECT TOKENS'
       : selectedBurnTokens.length === 1 && selectedBurnTokens[0].amount === 1
         ? `TOKEN #${selectedBurnTokens[0].token.id} · ${totalCreditsFromSelection} CREDITS`
-        : hasMultipleUnits
-          ? `${selectedBurnTokens.length} TOKENS (${totalUnits} UNITS) · ${totalCreditsFromSelection} CREDITS`
+        : hasMultipleEditions
+          ? `${selectedBurnTokens.length} TOKENS (${totalEditions} EDITIONS) · ${totalCreditsFromSelection} CREDITS`
           : `${selectedBurnTokens.length} TOKENS SELECTED · ${totalCreditsFromSelection} CREDITS`
 
   return (
@@ -277,8 +277,8 @@ export function BurnPanel({
                         text={
                           selectedBurnTokens.length === 1 && selectedBurnTokens[0].amount === 1
                             ? `TOKEN #${selectedBurnTokens[0].token.id}`
-                            : hasMultipleUnits
-                              ? `${selectedBurnTokens.length} TOKENS (${totalUnits} UNITS)`
+                            : hasMultipleEditions
+                              ? `${selectedBurnTokens.length} TOKENS (${totalEditions} EDITIONS)`
                               : `${selectedBurnTokens.length} TOKENS SELECTED`
                         }
                         glitched={severeGlitchMode || textGlitchEffect}

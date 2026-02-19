@@ -40,8 +40,8 @@ The script:
 1. If **no** `FA2_TOKEN_ADDRESS` in `.env`: originates the FA2 test contract (via RPC forging), using the compiled storage with the deployer address as admin.
 2. **Mints** two tokens (token_id 0 and 1) to the deployer.
 3. **create_and_deposit**: params with burn/reward and reward_deposit; amount = platform_fee.
-4. **burn**: deployer “burns” 1 unit of token 0 (campaign_id 0).
-5. **redeem**: deployer redeems (receives 1 unit of token 1).
+4. **burn**: deployer “burns” 1 edition of token 0 (campaign_id 0).
+5. **redeem**: deployer redeems (receives 1 edition of token 1).
 
 If everything succeeds, the console shows: `E2E test passed: create_and_deposit → burn → redeem.`
 

@@ -66,7 +66,7 @@ export function TokenCard({
   /** Reward token mode: deposit input when selected. */
   rewardDeposit?: number;
   onRewardDepositChange?: (value: number) => void;
-  /** Min value for reward deposit (amount per reward). */
+  /** Min value for reward deposit (editions per redeem). */
   redeemAmount?: number;
   /** When true, card is shown but not selectable (e.g. token is used for burn). */
   disabled?: boolean;
@@ -107,14 +107,14 @@ export function TokenCard({
         <div className="flex flex-col items-center gap-0.5 mt-0.5" onClick={e => e.stopPropagation()}>
           {showAmountInput && (
             <>
-              <span className="text-[8px] text-[#2d7a2d]">units → 1 credit</span>
+              <span className="text-[8px] text-[#2d7a2d]">editions → 1 credit</span>
               <div className="flex items-center gap-1">
                 <input
                   type="number"
                   min={1}
                   value={burnAmount}
                   onChange={e => onBurnAmountChange(Number(e.target.value) || 1)}
-                  title={`${burnAmount} unit(s) of this token = 1 credit`}
+                  title={`${burnAmount} edition(s) of this token = 1 credit`}
                   className="w-10 bg-[#071507] border border-[#14532d] rounded px-1 py-0.5 text-[10px] text-[#65ff63] text-center"
                 />
                 <span className="text-[#65ff63] text-xs">&#10003;</span>

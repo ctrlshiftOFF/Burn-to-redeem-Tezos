@@ -30,11 +30,21 @@ export function StepBurnTokens({
 }: StepBurnTokensProps) {
   const allSelected = burnTokens.length > 0 && burnTokenIds.length === burnTokens.length;
 
+  const totalMaxCredits =
+    burnTokenIds.length > 0
+      ? burnTokenIds.reduce((sum, tid) => {
+          const token = burnTokens.find(t => t.tokenId === tid);
+          const burnAmount = burnAmountByTokenId[tid] ?? 1;
+          if (!token || burnAmount <= 0) return sum;
+          return sum + Math.floor((token.availableEditions ?? 0) / burnAmount);
+        }, 0)
+      : 0;
+
   return (
     <div className="flex flex-col gap-4">
       <StepHeader
         title="Burn Tokens"
-        description="Select tokens to burn and set how many units = 1 credit on each card."
+        description="Select tokens to burn and set how many editions = 1 credit on each card."
       />
 
       {isLoadingBurnTokens && <SectionLoader text="Loading tokens..." />}
@@ -76,9 +86,16 @@ export function StepBurnTokens({
         </>
       )}
 
+      {burnTokenIds.length > 0 && (
+        <p className="text-sm text-[#3d9b3d]">
+          These tokens can generate up to <span className="text-[#65ff63] font-semibold">{totalMaxCredits}</span> credits
+          {' '}(credits are earned by burning and spent to redeem).
+        </p>
+      )}
+
       <DetailsHelp>
         <p>
-          <strong>Token:</strong> An NFT type (e.g. token #5). <strong>Unit:</strong> One edition of a token — the amount the user burns (1, 2, 3… editions). <strong>Credit:</strong> A virtual currency users earn by burning; they spend credits to redeem rewards. For each token, set &quot;X units = 1 credit&quot;: e.g. 2 means burning 2 editions gives 1 credit; 1 means 1 edition = 1 credit. Users can mix different tokens; each contributes credits by its ratio (e.g. burn 2 of token A + 1 of token B to get 2 credits if both have 1 unit = 1 credit). Max 20 tokens per campaign. <a href={WIZARD_LINKS.fa2} target="_blank" rel="noopener noreferrer">FA2 / TZIP-12</a>.
+          <strong>Token:</strong> An NFT type (e.g. token #5). <strong>Edition:</strong> One copy of a token — the amount the user burns (1, 2, 3… editions). <strong>Credit:</strong> A virtual currency users earn by burning; they spend credits to redeem rewards. For each token, set &quot;X editions = 1 credit&quot;: e.g. 2 means burning 2 editions gives 1 credit; 1 means 1 edition = 1 credit. Users can mix different tokens; each contributes credits by its ratio (e.g. burn 2 of token A + 1 of token B to get 2 credits if both have 1 edition = 1 credit). Max 20 tokens per campaign. <a href={WIZARD_LINKS.fa2} target="_blank" rel="noopener noreferrer">FA2 / TZIP-12</a>.
         </p>
       </DetailsHelp>
     </div>

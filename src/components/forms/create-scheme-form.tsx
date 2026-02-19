@@ -681,8 +681,8 @@ export default function CreateSchemeForm() {
         )}
 
         <label className="flex flex-col text-sm" title="How many reward tokens the user receives per redeem">
-          Amount per reward
-          <span className="text-xs text-[#2d7a2d] font-normal">Reward tokens given per redeem (e.g. 1 = one NFT per burn)</span>
+          Editions per redeem
+          <span className="text-xs text-[#2d7a2d] font-normal">Editions given per redeem (e.g. 1 = one NFT, 2 = two NFTs)</span>
           <input
             type="number"
             name="redeemAmount"
@@ -696,7 +696,7 @@ export default function CreateSchemeForm() {
         <label className="flex flex-col text-sm" title="Total reward tokens to deposit in the factory">
           Reward deposit
           <span className="text-xs text-[#2d7a2d] font-normal">
-            Total reward tokens to deposit (must be &ge; amount per reward). E.g. deposit 10 tokens with amount 1 = 10 redeems possible.
+            Total reward tokens to deposit (must be &ge; editions per redeem). E.g. deposit 10 tokens with editions 1 = 10 redeems possible.
           </span>
           <input
             type="number"

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTezos } from '@/context/tezos-context';
 import {
   fetchAllUserCollections,
@@ -22,7 +21,6 @@ import { StepBurnCollection } from './_components/step-burn-collection';
 import { StepBurnTokens } from './_components/step-burn-tokens';
 import { StepRewardCollection } from './_components/step-reward-collection';
 import { StepRewardToken } from './_components/step-reward-token';
-import { StepTimeWindow } from './_components/step-time-window';
 import { StepLimits } from './_components/step-limits';
 import { StepReview } from './_components/step-review';
 
@@ -44,14 +42,13 @@ interface WizardFormData {
   perAddressMax: number;
 }
 
-const TOTAL_STEPS = 7;
+const TOTAL_STEPS = 6;
 
 const STEP_LABELS = [
   'Burn Collection',
   'Burn Tokens',
   'Reward Collection',
   'Reward Token',
-  'Time Window',
   'Limits',
   'Review',
 ];
@@ -60,7 +57,7 @@ const STEP_LABELS = [
 // Progress bar
 // ---------------------------------------------------------------------------
 
-function ProgressBar({ currentStep }: { currentStep: number }) {
+function ProgressBar({ currentStep, onStepClick }: { currentStep: number; onStepClick?: (step: number) => void }) {
   return (
     <div className="flex items-center gap-1 w-full">
       {STEP_LABELS.map((label, i) => {
@@ -68,7 +65,12 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
         const isActive = stepNum === currentStep;
         const isDone = stepNum < currentStep;
         return (
-          <div key={label} className="flex-1 flex flex-col items-center gap-1">
+          <button
+            key={label}
+            type="button"
+            onClick={() => onStepClick?.(stepNum)}
+            className="flex-1 flex flex-col items-center gap-1 cursor-pointer hover:opacity-90 transition-opacity"
+          >
             <div
               className={`w-full h-1.5 rounded-full transition-colors ${
                 isDone
@@ -85,7 +87,7 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
             >
               {label}
             </span>
-          </div>
+          </button>
         );
       })}
     </div>
@@ -97,7 +99,6 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
 // ---------------------------------------------------------------------------
 
 export default function CreateWizardPage() {
-  const router = useRouter();
   const { tezos, userAddress, isConnected, isConnecting, connectWallet, disconnectWallet } = useTezos();
 
   // Current step (1-based)
@@ -427,7 +428,6 @@ export default function CreateWizardPage() {
       );
 
       setCreatedCampaignId(campaignId);
-      router.push(`/burn/${campaignId}`);
     } catch (err: any) {
       console.error('Create campaign error:', err);
       alert(`Failed to create campaign: ${err?.message ?? err}`);
@@ -481,35 +481,30 @@ export default function CreateWizardPage() {
             redeemContract={formData.redeemContract}
             redeemTokenId={formData.redeemTokenId}
             redeemAmount={formData.redeemAmount}
+            creditsPerRedeem={formData.creditsPerRedeem}
             rewardDeposit={formData.rewardDeposit}
             redeemTokens={displayedRedeemTokens}
             isLoadingRedeemTokens={isLoadingRedeemTokens}
             disabledTokenIds={rewardStepDisabledTokenIds}
             onSelectRedeemToken={selectRedeemToken}
             onSetRedeemAmount={val => setFormData(prev => ({ ...prev, redeemAmount: val }))}
+            onSetCreditsPerRedeem={val => setFormData(prev => ({ ...prev, creditsPerRedeem: val }))}
             onSetRewardDeposit={val => setFormData(prev => ({ ...prev, rewardDeposit: val }))}
             getUserQuantity={getUserQuantity}
           />
         );
       case 5:
         return (
-          <StepTimeWindow
+          <StepLimits
             startTime={formData.startTime}
             endTime={formData.endTime}
+            perAddressMax={formData.perAddressMax}
             onSetStartTime={val => setFormData(prev => ({ ...prev, startTime: val }))}
             onSetEndTime={val => setFormData(prev => ({ ...prev, endTime: val }))}
+            onSetPerAddressMax={val => setFormData(prev => ({ ...prev, perAddressMax: val }))}
           />
         );
       case 6:
-        return (
-          <StepLimits
-            perAddressMax={formData.perAddressMax}
-            creditsPerRedeem={formData.creditsPerRedeem}
-            onSetPerAddressMax={val => setFormData(prev => ({ ...prev, perAddressMax: val }))}
-            onSetCreditsPerRedeem={val => setFormData(prev => ({ ...prev, creditsPerRedeem: val }))}
-          />
-        );
-      case 7:
         return (
           <StepReview
             burnContract={formData.burnContract}
@@ -572,7 +567,7 @@ export default function CreateWizardPage() {
 
       {/* Progress bar */}
       <div className="shrink-0 w-full max-w-4xl mx-auto px-4 pt-4 pb-2">
-        <ProgressBar currentStep={step} />
+        <ProgressBar currentStep={step} onStepClick={setStep} />
       </div>
 
       {/* Step content */}

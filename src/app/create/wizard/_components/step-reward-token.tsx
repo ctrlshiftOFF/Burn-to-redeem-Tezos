@@ -9,12 +9,14 @@ interface StepRewardTokenProps {
   redeemContract: string;
   redeemTokenId: string;
   redeemAmount: number;
+  creditsPerRedeem: number;
   rewardDeposit: number;
   redeemTokens: ObjktToken[];
   isLoadingRedeemTokens: boolean;
   disabledTokenIds?: string[];
   onSelectRedeemToken: (token: ObjktToken) => void;
   onSetRedeemAmount: (amount: number) => void;
+  onSetCreditsPerRedeem: (val: number) => void;
   onSetRewardDeposit: (deposit: number) => void;
   getUserQuantity: (contract: string, tokenId: string) => number | undefined;
 }
@@ -23,12 +25,14 @@ export function StepRewardToken({
   redeemContract,
   redeemTokenId,
   redeemAmount,
+  creditsPerRedeem,
   rewardDeposit,
   redeemTokens,
   isLoadingRedeemTokens,
   disabledTokenIds = [],
   onSelectRedeemToken,
   onSetRedeemAmount,
+  onSetCreditsPerRedeem,
   onSetRewardDeposit,
   getUserQuantity,
 }: StepRewardTokenProps) {
@@ -38,7 +42,7 @@ export function StepRewardToken({
     <div className="flex flex-col gap-4">
       <StepHeader
         title="Select Reward Token"
-        description="Pick the token users will receive when redeeming. Set amount per redeem and total deposit."
+        description="Pick the token users receive when redeeming. Set credits per redeem, editions per redeem, and deposit."
       />
 
       {isLoadingRedeemTokens && <SectionLoader text="Loading tokens..." />}
@@ -79,19 +83,31 @@ export function StepRewardToken({
         </p>
       )}
 
-      <label className="flex flex-col text-sm" title="Reward tokens per redeem">
-        <span className="font-medium">Amount per reward</span>
-        <input
-          type="number"
-          value={redeemAmount}
-          onChange={e => onSetRedeemAmount(Number(e.target.value) || 1)}
-          min={1}
-          className="mt-1 bg-[#071507] border border-[#14532d] rounded px-3 py-2 text-[#65ff63] w-32"
-        />
-      </label>
+      <div className="flex flex-wrap gap-4">
+        <label className="flex flex-col text-sm" title="Credits needed per redeem">
+          <span className="font-medium">Credits per redeem</span>
+          <input
+            type="number"
+            value={creditsPerRedeem}
+            onChange={e => onSetCreditsPerRedeem(Math.max(1, Number(e.target.value) || 1))}
+            min={1}
+            className="mt-1 bg-[#071507] border border-[#14532d] rounded px-3 py-2 text-[#65ff63] w-32"
+          />
+        </label>
+        <label className="flex flex-col text-sm" title="Editions received per redeem">
+          <span className="font-medium">Editions per redeem</span>
+          <input
+            type="number"
+            value={redeemAmount}
+            onChange={e => onSetRedeemAmount(Number(e.target.value) || 1)}
+            min={1}
+            className="mt-1 bg-[#071507] border border-[#14532d] rounded px-3 py-2 text-[#65ff63] w-32"
+          />
+        </label>
+      </div>
 
       <DetailsHelp>
-        <p><strong>Amount per reward:</strong> How many editions the user receives each redeem (e.g. 1 = one NFT, 2 = two NFTs). <strong>Deposit:</strong> The total editions you lock in the factory as the reward pool. Each redeem deducts &quot;amount&quot; from this pool, so deposit must be ≥ amount. Example: amount 2, deposit 100 → each redeem gives 2 NFTs; pool allows up to 50 redeems (100 ÷ 2). You must own enough editions.</p>
+        <p><strong>Credits per redeem:</strong> How many credits the user spends for one redeem. <strong>Editions per redeem:</strong> How many editions the user receives each redeem (e.g. 1 = one NFT, 2 = two NFTs). <strong>Deposit:</strong> The total editions you lock in the factory as the reward pool. Each redeem deducts editions from this pool, so deposit must be ≥ editions per redeem. Example: 2 editions per redeem, deposit 100 → each redeem gives 2 NFTs; pool allows up to 50 redeems (100 ÷ 2). You must own enough editions.</p>
         <p><strong>Same collection:</strong> When burn and reward use the same collection, tokens selected for burn cannot be the reward — users burn those; they receive a different token. <strong>On submit:</strong> You approve the factory as <a href={WIZARD_LINKS.fa2} target="_blank" rel="noopener noreferrer">FA2</a> operator so it can transfer your reward tokens to redeemers.</p>
       </DetailsHelp>
     </div>

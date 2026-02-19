@@ -37,7 +37,7 @@ flowchart TB
 
 **Example**
 
-- Creator: Token A = 1 unit → 1 credit, Token B = 2 units → 1 credit, Token C = 1 unit → 1 credit; credits_per_redeem = 3
+- Creator: Token A = 1 edition → 1 credit, Token B = 2 editions → 1 credit, Token C = 1 edition → 1 credit; credits_per_redeem = 3
 - User burns 1× A + 2× B + 1× C → 1 + 1 + 1 = 3 credits. They can redeem once.
 
 ---
@@ -148,7 +148,7 @@ params: record(campaign_id, burns: list[(token_id, amount)])
 
 **File:** [src/components/campaign-interface/layouts/lcd-terminal/burn-panel.tsx](src/components/campaign-interface/layouts/lcd-terminal/burn-panel.tsx)
 
-- Receive `burnAmountByTokenId` (or derive from campaign) — each token shows "X units = 1 credit"
+- Receive `burnAmountByTokenId` (or derive from campaign) — each token shows "X editions = 1 credit"
 - `min` for amount input: use `burnAmountByTokenId[token.id] ?? 1` instead of global `burnAmount`
 - Show live: "Credits: X" when user selects tokens (sum of amount_i / burn_amount_i)
 - Enable BURN when `totalCredits >= 1`

@@ -355,7 +355,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     })
     if (invalidAmount) {
       const required = burnAmountByTokenId[invalidAmount.token.id] ?? burnAmount ?? 1
-      addToDisplay(`ERROR: TOKEN #${invalidAmount.token.id} NEEDS ${required} UNITS`)
+      addToDisplay(`ERROR: TOKEN #${invalidAmount.token.id} NEEDS ${required} EDITIONS`)
       return
     }
     if (totalCreditsFromSelection < 1) {

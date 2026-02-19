@@ -1,11 +1,54 @@
 "use client";
 
+import { useState } from 'react';
 import Image from 'next/image';
 import { SectionLoader } from '@/components/forms/shared-cards';
 import { StepHeader, DetailsHelp } from './step-layout';
 import { pickImageUri, type ObjktToken } from '@/lib/objkt';
 import { FACTORY_ADDRESS } from '@/lib/factory';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
+
+function CampaignCreatedLink({ campaignId }: { campaignId: number }) {
+  const [copied, setCopied] = useState(false);
+  const fullUrl = typeof window !== 'undefined' ? `${window.location.origin}/burn/${campaignId}` : `/burn/${campaignId}`;
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // fallback: select and copy
+      const input = document.createElement('input');
+      input.value = fullUrl;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand('copy');
+      document.body.removeChild(input);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  }
+
+  return (
+    <div className="p-4 rounded-lg bg-[#0a290a] border border-[#65ff63] text-sm flex flex-col gap-3">
+      <p className="text-[#65ff63] font-bold">Campaign created successfully!</p>
+      <p className="text-[#3d9b3d]">Share this link:</p>
+      <div className="flex items-center gap-2">
+        <code className="flex-1 bg-[#071507] border border-[#14532d] rounded px-2 py-2 text-[#65ff63] text-xs truncate" title={fullUrl}>
+          {fullUrl}
+        </code>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="shrink-0 px-3 py-2 border border-[#65ff63] text-[#65ff63] rounded hover:bg-[#14532d] transition-colors text-sm font-medium"
+        >
+          {copied ? 'Copied!' : 'Copy'}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 interface StepReviewProps {
   burnContract: string;
@@ -74,7 +117,7 @@ export function StepReview({
         </p>
         {selectedBurnTokens.length > 0 && (
           <p className="text-xs text-[#2d7a2d]">
-            {selectedBurnTokens.slice(0, 20).map(t => `#${t.tokenId}: ${burnAmountByTokenId[t.tokenId] ?? 1} unit(s)`).join(', ')}
+            {selectedBurnTokens.slice(0, 20).map(t => `#${t.tokenId}: ${burnAmountByTokenId[t.tokenId] ?? 1} edition(s)`).join(', ')}
           </p>
         )}
         {selectedBurnTokens.length > 0 && (
@@ -114,7 +157,7 @@ export function StepReview({
           </div>
         </div>
         <p className="text-xs text-[#3d9b3d]">
-          Amount per redeem: <span className="text-[#65ff63]">{redeemAmount}</span> · Deposit: <span className="text-[#65ff63]">{rewardDeposit}</span> · Up to <span className="text-[#65ff63] font-semibold">{maxRedeems}</span> redeems
+          Editions per redeem: <span className="text-[#65ff63]">{redeemAmount}</span> · Deposit: <span className="text-[#65ff63]">{rewardDeposit}</span> · Up to <span className="text-[#65ff63] font-semibold">{maxRedeems}</span> redeems
         </p>
       </div>
 
@@ -163,13 +206,7 @@ export function StepReview({
       </button>
 
       {createdCampaignId !== null && (
-        <div className="p-4 rounded-lg bg-[#0a290a] border border-[#65ff63] text-sm">
-          <p className="text-[#65ff63] font-bold">Campaign created successfully!</p>
-          <p className="text-[#3d9b3d] mt-1">ID: <span className="text-[#65ff63]">{createdCampaignId}</span></p>
-          <p className="text-[#3d9b3d] mt-1">
-            <a href={`/burn/${createdCampaignId}`} className="text-[#65ff63] underline">/burn/{createdCampaignId}</a>
-          </p>
-        </div>
+        <CampaignCreatedLink campaignId={createdCampaignId} />
       )}
 
       <DetailsHelp>
