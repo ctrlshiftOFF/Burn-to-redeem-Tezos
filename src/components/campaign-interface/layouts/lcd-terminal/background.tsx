@@ -1,16 +1,16 @@
 "use client"
 
-interface BurnRedeemBackgroundProps {
+interface BackgroundProps {
   systemPowered: boolean
   overlayCrescendo: boolean
   severeGlitchMode: boolean
 }
 
-export function BurnRedeemBackground({
+export function Background({
   systemPowered,
   overlayCrescendo,
   severeGlitchMode,
-}: BurnRedeemBackgroundProps) {
+}: BackgroundProps) {
   return (
     <div className="absolute inset-0 z-0">
       <div

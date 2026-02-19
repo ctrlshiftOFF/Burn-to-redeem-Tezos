@@ -1,6 +1,8 @@
 "use client";
 
 import { CollectionCard, SectionLoader } from '@/components/forms/shared-cards';
+import { StepHeader, DetailsHelp } from './step-layout';
+import { WIZARD_LINKS } from '../_constants/wizard-links';
 import type { ObjktCollection } from '@/lib/objkt';
 
 interface StepBurnCollectionProps {
@@ -20,10 +22,10 @@ export function StepBurnCollection({
 }: StepBurnCollectionProps) {
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-2xl font-semibold">Select Burn Collection</h2>
-      <p className="text-sm text-[#3d9b3d]">
-        Choose the collection from which tokens will be burned.
-      </p>
+      <StepHeader
+        title="Select Burn Collection"
+        description="Choose the collection from which tokens will be burned."
+      />
 
       {isLoading && <SectionLoader text="Loading your collections..." />}
 
@@ -32,13 +34,15 @@ export function StepBurnCollection({
       )}
 
       {!isLoading && collections.length === 0 && isConnected && (
-        <div className="text-sm text-[#2d7a2d] py-3 space-y-1">
-          <p>No collections found for this wallet.</p>
-          <p>Use the wallet that created the collections or holds the tokens. If you are on Shadownet and have no contracts yet, run <code className="bg-black/30 px-1 rounded">npm run deploy:fa2</code> to deploy a test FA2 with 2 NFTs, then reconnect with that wallet.</p>
+        <div className="flex flex-col gap-2">
+          <p className="text-sm text-[#2d7a2d]">No collections found for this wallet.</p>
+          <DetailsHelp summary="Why no collections?">
+            <p>Collections appear only when your wallet is linked to them. Use the wallet that created the collection or holds the tokens. If you have no collections yet, create or acquire NFTs with that wallet and try again.</p>
+          </DetailsHelp>
         </div>
       )}
 
-      <div className="grid gap-2 max-h-[50vh] overflow-y-auto pr-1">
+      <div className="grid gap-2">
         {collections.map(col => (
           <CollectionCard
             key={col.contract}
@@ -54,6 +58,10 @@ export function StepBurnCollection({
           Selected: <span className="text-[#65ff63]">{selectedContract}</span>
         </p>
       )}
+
+      <DetailsHelp>
+        <p>Collections are loaded from the <a href={WIZARD_LINKS.objktApi} target="_blank" rel="noopener noreferrer">Objkt.com API</a>, which indexes Tezos NFTs. We filter by your connected wallet address: you see collections you created and collections where you own or created tokens. The wallet you connect determines which collections appear — use the one that created the collection or holds the tokens you want users to burn. <a href={WIZARD_LINKS.github} target="_blank" rel="noopener noreferrer">Source</a>.</p>
+      </DetailsHelp>
     </div>
   );
 }

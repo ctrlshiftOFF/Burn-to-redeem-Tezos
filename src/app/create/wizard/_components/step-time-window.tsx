@@ -1,5 +1,7 @@
 "use client";
 
+import { StepHeader, DetailsHelp } from './step-layout';
+
 interface StepTimeWindowProps {
   startTime: string;
   endTime: string;
@@ -15,14 +17,14 @@ export function StepTimeWindow({
 }: StepTimeWindowProps) {
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-2xl font-semibold">Time Window</h2>
-      <p className="text-sm text-[#3d9b3d]">
-        Optionally set a start and end time for the campaign. Leave empty for no time restriction.
-      </p>
+      <StepHeader
+        title="Time Window"
+        description="Optionally set start and end times. Leave empty for no restriction."
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="flex flex-col text-sm">
-          Start Time
+          Start
           <input
             type="datetime-local"
             value={startTime}
@@ -31,7 +33,7 @@ export function StepTimeWindow({
           />
         </label>
         <label className="flex flex-col text-sm">
-          End Time
+          End
           <input
             type="datetime-local"
             value={endTime}
@@ -41,9 +43,9 @@ export function StepTimeWindow({
         </label>
       </div>
 
-      <p className="text-xs text-[#2d7a2d]">
-        Both fields are optional. If left empty the campaign has no time restriction.
-      </p>
+      <DetailsHelp>
+        <p>Start and end times are optional. Empty means no time limit — the campaign stays open until closed manually or rewards run out. Times use your browser timezone. After the end time passes, a 3‑day grace period begins: you can withdraw any remaining reward tokens. If you do nothing, anyone can send them to the community wallet after the grace period.</p>
+      </DetailsHelp>
     </div>
   );
 }

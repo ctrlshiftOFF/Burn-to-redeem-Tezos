@@ -1,7 +1,7 @@
 "use client"
 
 import React from 'react'
-import { BurnRedeemBackground } from './burn-redeem-background'
+import { Background } from './background'
 import { CablesCanvas } from './cables-canvas'
 import { ControlPanel } from './control-panel'
 import { BurnPanel } from './burn-panel'
@@ -19,7 +19,7 @@ export interface CampaignLayoutProps {
 export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
   return (
     <div className="h-screen w-full bg-[#03622c] relative overflow-hidden flex flex-col">
-      <BurnRedeemBackground
+      <Background
         systemPowered={state.systemPowered}
         overlayCrescendo={state.overlayCrescendo}
         severeGlitchMode={state.severeGlitchMode}
