@@ -14,7 +14,7 @@ import { isShadownet } from '@/lib/objkt-endpoint';
 import { fetchFa2TokensFromRpc } from '@/lib/fa2-rpc';
 import {
   getPlatformFee,
-  getRedeemFeeMin,
+  getRedeemFeeDefault,
   createAndDeposit,
 } from '@/lib/factory';
 
@@ -127,7 +127,7 @@ export default function CreateWizardPage() {
   const [isLoadingFee, setIsLoadingFee] = useState(false);
 
   // Redeem fee min (when creator chooses 0)
-  const [redeemFeeMinMutez, setRedeemFeeMinMutez] = useState<number | null>(null);
+  const [redeemFeeDefaultMutez, setRedeemFeeDefaultMutez] = useState<number | null>(null);
 
   // Collections & held tokens
   const [collections, setCollections] = useState<ObjktCollection[]>([]);
@@ -181,11 +181,11 @@ export default function CreateWizardPage() {
     setIsLoadingFee(true);
     Promise.all([
       getPlatformFee(tezos),
-      getRedeemFeeMin(tezos).catch(() => 0),
+      getRedeemFeeDefault(tezos).catch(() => 0),
     ])
       .then(([fee, min]) => {
         setPlatformFee(fee);
-        setRedeemFeeMinMutez(min);
+        setRedeemFeeDefaultMutez(min);
       })
       .catch(err => console.warn('Could not load fees:', err))
       .finally(() => setIsLoadingFee(false));
@@ -497,7 +497,7 @@ export default function CreateWizardPage() {
             creditsPerRedeem={formData.creditsPerRedeem}
             rewardDeposit={formData.rewardDeposit}
             redeemFeeTez={formData.redeemFeeTez}
-            redeemFeeMinTez={redeemFeeMinMutez != null ? redeemFeeMinMutez / 1_000_000 : null}
+            redeemFeeDefaultTez={redeemFeeDefaultMutez != null ? redeemFeeDefaultMutez / 1_000_000 : null}
             redeemTokens={displayedRedeemTokens}
             isLoadingRedeemTokens={isLoadingRedeemTokens}
             disabledTokenIds={rewardStepDisabledTokenIds}
@@ -532,7 +532,7 @@ export default function CreateWizardPage() {
             redeemAmount={formData.redeemAmount}
             rewardDeposit={formData.rewardDeposit}
             redeemFeeTez={formData.redeemFeeTez}
-            redeemFeeMinTez={redeemFeeMinMutez != null ? redeemFeeMinMutez / 1_000_000 : null}
+            redeemFeeDefaultTez={redeemFeeDefaultMutez != null ? redeemFeeDefaultMutez / 1_000_000 : null}
             startTime={formData.startTime}
             endTime={formData.endTime}
             perAddressMax={formData.perAddressMax}
