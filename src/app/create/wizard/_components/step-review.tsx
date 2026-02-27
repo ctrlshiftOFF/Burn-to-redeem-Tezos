@@ -60,7 +60,7 @@ interface StepReviewProps {
   redeemAmount: number;
   rewardDeposit: number;
   redeemFeeTez: number;
-  redeemFeeMinTez: number | null;
+  redeemFeeDefaultTez: number | null;
   startTime: string;
   endTime: string;
   perAddressMax: number;
@@ -85,7 +85,7 @@ export function StepReview({
   redeemAmount,
   rewardDeposit,
   redeemFeeTez,
-  redeemFeeMinTez,
+  redeemFeeDefaultTez,
   startTime,
   endTime,
   perAddressMax,
@@ -103,7 +103,7 @@ export function StepReview({
   const selectedBurnTokens = burnTokens.filter(t => burnTokenIds.includes(t.tokenId));
   const maxRedeems = redeemAmount > 0 ? Math.floor(rewardDeposit / redeemAmount) : 0;
   const effectiveRedeemFeeTez =
-    redeemFeeTez > 0 ? redeemFeeTez : redeemFeeMinTez ?? 0;
+    redeemFeeTez > 0 ? redeemFeeTez : redeemFeeDefaultTez ?? 0;
 
   return (
     <div className="flex flex-col gap-6">

@@ -1,50 +1,51 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
- 
+
 @layer base {
   :root {
     --background: 222 47% 11%;
     --foreground: 213 31% 91%;
- 
+
     --muted: 223 47% 20%;
     --muted-foreground: 215.4 16.3% 56.9%;
- 
+
     --popover: 224 71% 4%;
     --popover-foreground: 215 20.2% 65.1%;
- 
+
     --card: 224 71% 4%;
     --card-foreground: 213 31% 91%;
- 
+
     --border: 216 34% 17%;
     --input: 216 34% 17%;
- 
+
     --primary: 210 100% 53%;
     --primary-foreground: 210 40% 98%;
- 
+
     --secondary: 222 47% 20%;
     --secondary-foreground: 210 40% 98%;
- 
+
     --accent: 216 34% 17%;
     --accent-foreground: 210 40% 98%;
- 
+
     --destructive: 0 63% 31%;
     --destructive-foreground: 210 40% 98%;
- 
+
     --ring: 216 34% 17%;
- 
+
     --radius: 0.5rem;
   }
 }
- 
+
 @layer base {
   * {
     @apply border-border;
   }
+
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
-    background-image: 
+    background-image:
       radial-gradient(circle at 10% 20%, rgba(20, 30, 48, 0.8) 0%, rgba(36, 59, 85, 0.1) 10%),
       linear-gradient(to bottom, rgba(20, 30, 48, 0.8) 0%, rgba(10, 15, 24, 1) 100%);
     background-attachment: fixed;
@@ -54,7 +55,7 @@
 /* Grelha de fundo que imita circuitos elétricos */
 .circuit-board-background {
   background-color: transparent;
-  background-image: 
+  background-image:
     linear-gradient(rgba(43, 73, 125, 0.1) 1px, transparent 1px),
     linear-gradient(90deg, rgba(43, 73, 125, 0.1) 1px, transparent 1px);
   background-size: 20px 20px;
@@ -69,9 +70,12 @@
 }
 
 @keyframes pulse {
-  0%, 100% {
+
+  0%,
+  100% {
     opacity: 0.1;
   }
+
   50% {
     opacity: 0.3;
   }
@@ -79,8 +83,8 @@
 
 /* Glow effect for buttons */
 .glow-effect {
-  box-shadow: 0 0 10px rgba(15, 97, 255, 0.6), 
-              0 0 20px rgba(15, 97, 255, 0.4);
+  box-shadow: 0 0 10px rgba(15, 97, 255, 0.6),
+    0 0 20px rgba(15, 97, 255, 0.4);
 }
 
 /* Scanline effect for CRT monitor */
@@ -88,12 +92,10 @@
   position: absolute;
   width: 100%;
   height: 4px;
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(0, 255, 0, 0.15) 50%,
-    transparent 100%
-  );
+  background: linear-gradient(to bottom,
+      transparent 0%,
+      rgba(0, 255, 0, 0.15) 50%,
+      transparent 100%);
   opacity: 0.3;
   pointer-events: none;
 }
@@ -113,7 +115,7 @@
   opacity: 0.05;
   background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyCAYAAAAeP4ixAAAABmJLR0QA/wD/AP+gvaeTAAAA70lEQVRoge3ZQQ7CIBSG0Y9Fd678rWmX5gJ05bULSExjTBsKrfwDc5LZQArvFgohxMwAzsCcZRaRw5jpQDY/VLm2kEJqTWs+ufeKP1GBNEcXZK2ZbDOR+1TkCtyAlT3kBpyoVHII1F6S9m9vH9qSdeH+d0lOMRERERHZuxDCqOv0oQ3KyHIop3WkZmRFTrb7NyMPYCoVObciJ9tlI0+gnxWZupEHXc4oDUmNNEdE6nZeSEPqI7X6nJe1ZkSknqQhW0REREQkO0QakiQNSZKGJElDkqQhSdKQJGlIkjQkSRqSJA1JkoYkSUOSpCFJ0pAkaciefAFKdx3Mhe4rJQAAAABJRU5ErkJggg==");
   pointer-events: none;
-} 
+}
 
 /* Animações para o display LCD */
 @keyframes textDistortion {
@@ -121,22 +123,27 @@
     transform: skewX(0deg);
     filter: brightness(1);
   }
+
   20% {
     transform: skewX(-2deg);
     filter: brightness(1.2);
   }
+
   40% {
     transform: skewX(0deg);
     filter: brightness(1);
   }
+
   60% {
     transform: skewX(1deg);
     filter: brightness(1.1);
   }
+
   80% {
     transform: skewX(-1deg);
     filter: brightness(0.9);
   }
+
   100% {
     transform: skewX(0deg);
     filter: brightness(1);
@@ -147,18 +154,23 @@
   0% {
     transform: translate(0);
   }
+
   1% {
     transform: translate(-2px, 2px);
   }
+
   2% {
     transform: translate(-2px, -2px);
   }
+
   3% {
     transform: translate(2px, 2px);
   }
+
   4% {
     transform: translate(0);
   }
+
   100% {
     transform: translate(0);
   }
@@ -169,22 +181,27 @@
     transform: translateX(0) scaleX(0);
     opacity: 0;
   }
+
   10% {
     transform: translateX(-20%) scaleX(0.5);
     opacity: 0.6;
   }
+
   20% {
     transform: translateX(30%) scaleX(0.8);
     opacity: 0.4;
   }
+
   30% {
     transform: translateX(-5%) scaleX(1);
     opacity: 0.2;
   }
+
   40% {
     transform: translateX(0) scaleX(1);
     opacity: 0;
   }
+
   100% {
     transform: translateX(0) scaleX(0);
     opacity: 0;
@@ -196,22 +213,27 @@
     transform: translateY(0) scaleY(0);
     opacity: 0;
   }
+
   10% {
     transform: translateY(-10%) scaleY(0.5);
     opacity: 0.6;
   }
+
   20% {
     transform: translateY(30%) scaleY(0.8);
     opacity: 0.4;
   }
+
   30% {
     transform: translateY(-5%) scaleY(1);
     opacity: 0.2;
   }
+
   40% {
     transform: translateY(0) scaleY(1);
     opacity: 0;
   }
+
   100% {
     transform: translateY(0) scaleY(0);
     opacity: 0;
@@ -224,19 +246,31 @@
   overflow: hidden;
   border-right: 0.15em solid #65ff63;
   white-space: nowrap;
-  animation: 
+  animation:
     typing 1s steps(40, end),
     blink-caret 0.75s step-end infinite;
 }
 
 @keyframes typing {
-  from { width: 0 }
-  to { width: 100% }
+  from {
+    width: 0
+  }
+
+  to {
+    width: 100%
+  }
 }
 
 @keyframes blink-caret {
-  from, to { border-color: transparent }
-  50% { border-color: #65ff63 }
+
+  from,
+  to {
+    border-color: transparent
+  }
+
+  50% {
+    border-color: #65ff63
+  }
 }
 
 /* Animation classes for Tailwind */
@@ -244,11 +278,11 @@
   .animate-textDistortion {
     animation: textDistortion 300ms linear;
   }
-  
+
   .animate-glitchLine {
     animation: glitchLine 600ms linear;
   }
-  
+
   .animate-glitchVertical {
     animation: glitchVertical 600ms linear;
   }
@@ -265,8 +299,16 @@
 
 /* Animation for terminal blinking cursor */
 @keyframes cursorBlink {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
+
+  0%,
+  49% {
+    opacity: 1;
+  }
+
+  50%,
+  100% {
+    opacity: 0;
+  }
 }
 
 .terminal-input-cursor {
@@ -280,8 +322,13 @@
 /* ── Animations for campaign-interface (LCD terminal layout) ── */
 
 @keyframes fadeIn {
-  0% { opacity: 0; }
-  100% { opacity: 1; }
+  0% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 1;
+  }
 }
 
 .animate-fadeIn {
@@ -302,8 +349,15 @@
 }
 
 @keyframes blinkCursor {
-  from, to { border-color: transparent }
-  50% { border-color: #65ff63 }
+
+  from,
+  to {
+    border-color: transparent
+  }
+
+  50% {
+    border-color: #65ff63
+  }
 }
 
 .typewriter-cursor {
@@ -316,8 +370,15 @@
 }
 
 @keyframes floatParticle {
-  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
-  100% { transform: translateY(-20px) rotate(45deg); opacity: 0; }
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(-20px) rotate(45deg);
+    opacity: 0;
+  }
 }
 
 .fire-particle {
@@ -330,80 +391,224 @@
 }
 
 @keyframes glitchEffect {
-  0% { filter: contrast(1.2) hue-rotate(0deg); }
-  10% { filter: contrast(1.1) hue-rotate(1deg); }
-  20% { filter: contrast(1) hue-rotate(0deg); }
-  30% { filter: contrast(1.1) hue-rotate(-1deg); }
-  40% { filter: contrast(1.2) hue-rotate(0deg); }
-  50% { filter: contrast(1.3) hue-rotate(2deg); }
-  60% { filter: contrast(1.2) hue-rotate(0deg); }
-  70% { filter: contrast(1.1) hue-rotate(-2deg); }
-  80% { filter: contrast(1) hue-rotate(0deg); }
-  90% { filter: contrast(1.2) hue-rotate(1deg); }
-  100% { filter: contrast(1.2) hue-rotate(0deg); }
+  0% {
+    filter: contrast(1.2) hue-rotate(0deg);
+  }
+
+  10% {
+    filter: contrast(1.1) hue-rotate(1deg);
+  }
+
+  20% {
+    filter: contrast(1) hue-rotate(0deg);
+  }
+
+  30% {
+    filter: contrast(1.1) hue-rotate(-1deg);
+  }
+
+  40% {
+    filter: contrast(1.2) hue-rotate(0deg);
+  }
+
+  50% {
+    filter: contrast(1.3) hue-rotate(2deg);
+  }
+
+  60% {
+    filter: contrast(1.2) hue-rotate(0deg);
+  }
+
+  70% {
+    filter: contrast(1.1) hue-rotate(-2deg);
+  }
+
+  80% {
+    filter: contrast(1) hue-rotate(0deg);
+  }
+
+  90% {
+    filter: contrast(1.2) hue-rotate(1deg);
+  }
+
+  100% {
+    filter: contrast(1.2) hue-rotate(0deg);
+  }
 }
 
 @keyframes glitchScreen {
-  0% { opacity: 1; }
-  7% { opacity: 0.75; }
-  10% { opacity: 1; }
-  27% { opacity: 1; }
-  30% { opacity: 0.25; }
-  35% { opacity: 1; }
-  52% { opacity: 1; }
-  55% { opacity: 0.35; }
-  60% { opacity: 1; }
-  85% { opacity: 1; }
-  90% { opacity: 0.5; }
-  100% { opacity: 1; }
+  0% {
+    opacity: 1;
+  }
+
+  7% {
+    opacity: 0.75;
+  }
+
+  10% {
+    opacity: 1;
+  }
+
+  27% {
+    opacity: 1;
+  }
+
+  30% {
+    opacity: 0.25;
+  }
+
+  35% {
+    opacity: 1;
+  }
+
+  52% {
+    opacity: 1;
+  }
+
+  55% {
+    opacity: 0.35;
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  85% {
+    opacity: 1;
+  }
+
+  90% {
+    opacity: 0.5;
+  }
+
+  100% {
+    opacity: 1;
+  }
 }
 
 @keyframes flickerLines {
-  0%, 100% { opacity: 0; }
-  50% { opacity: 0.3; }
+
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  50% {
+    opacity: 0.3;
+  }
 }
 
 @keyframes blinkDistortion {
-  0%, 100% { opacity: 0; }
-  5%, 10% { opacity: 0.4; left: -10px; }
-  15%, 20% { opacity: 0.3; left: 10px; }
-  25% { opacity: 0; }
-  30%, 70% { opacity: 0; }
-  75%, 80% { opacity: 0.5; top: 5px; }
-  85%, 90% { opacity: 0.3; top: -5px; }
-  95% { opacity: 0; }
+
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  5%,
+  10% {
+    opacity: 0.4;
+    left: -10px;
+  }
+
+  15%,
+  20% {
+    opacity: 0.3;
+    left: 10px;
+  }
+
+  25% {
+    opacity: 0;
+  }
+
+  30%,
+  70% {
+    opacity: 0;
+  }
+
+  75%,
+  80% {
+    opacity: 0.5;
+    top: 5px;
+  }
+
+  85%,
+  90% {
+    opacity: 0.3;
+    top: -5px;
+  }
+
+  95% {
+    opacity: 0;
+  }
 }
 
 @keyframes scanlineAnimation {
-  0% { transform: translateY(-100%); }
-  100% { transform: translateY(100%); }
+  0% {
+    transform: translateY(-100%);
+  }
+
+  100% {
+    transform: translateY(100%);
+  }
 }
 
 @keyframes rgbSplit {
-  0%, 100% {
-    text-shadow: -1px 0 0 rgba(255,0,0,0.7), 0 0 0 rgba(0,255,0,0.7), 1px 0 0 rgba(0,0,255,0.7);
+
+  0%,
+  100% {
+    text-shadow: -1px 0 0 rgba(255, 0, 0, 0.7), 0 0 0 rgba(0, 255, 0, 0.7), 1px 0 0 rgba(0, 0, 255, 0.7);
   }
+
   25% {
-    text-shadow: -3px 0 0 rgba(255,0,0,0.7), 0 0 0 rgba(0,255,0,0.7), 3px 0 0 rgba(0,0,255,0.7);
+    text-shadow: -3px 0 0 rgba(255, 0, 0, 0.7), 0 0 0 rgba(0, 255, 0, 0.7), 3px 0 0 rgba(0, 0, 255, 0.7);
   }
+
   50% {
-    text-shadow: -1px 0 0 rgba(255,0,0,0.7), 0 0 0 rgba(0,255,0,0.7), 1px 0 0 rgba(0,0,255,0.7);
+    text-shadow: -1px 0 0 rgba(255, 0, 0, 0.7), 0 0 0 rgba(0, 255, 0, 0.7), 1px 0 0 rgba(0, 0, 255, 0.7);
   }
+
   75% {
-    text-shadow: -2px 0 0 rgba(255,0,0,0.7), 0 0 0 rgba(0,255,0,0.7), 2px 0 0 rgba(0,0,255,0.7);
+    text-shadow: -2px 0 0 rgba(255, 0, 0, 0.7), 0 0 0 rgba(0, 255, 0, 0.7), 2px 0 0 rgba(0, 0, 255, 0.7);
   }
 }
 
 @keyframes fragmentOut {
-  0% { opacity: 1; transform: scale(1); filter: blur(0); }
-  40% { opacity: 1; transform: scale(1.05); filter: blur(1px); }
-  70% { opacity: 0.7; transform: scale(1.1); filter: blur(3px); }
-  100% { opacity: 0; transform: scale(1.3); filter: blur(8px); }
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+
+  40% {
+    opacity: 1;
+    transform: scale(1.05);
+    filter: blur(1px);
+  }
+
+  70% {
+    opacity: 0.7;
+    transform: scale(1.1);
+    filter: blur(3px);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.3);
+    filter: blur(8px);
+  }
 }
 
 @keyframes particleFly {
-  0% { opacity: 1; transform: translate(0, 0) scale(1); }
-  100% { opacity: 0; transform: translate(var(--px, 0), var(--py, 0)) scale(0); }
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--px, 0), var(--py, 0)) scale(0);
+  }
 }
 
 .animate-fragment-out {
@@ -477,26 +682,92 @@
 
 /* Overlay radial: irregular flicker like burning lamp */
 @keyframes overlayFlicker {
-  0%, 100% {
-    background: radial-gradient(ellipse 100% 80% at 50% 90%, transparent 0%, rgba(0,0,0,0.4) 60%, rgba(0,0,0,0.7) 100%);
+
+  0%,
+  100% {
+    background: radial-gradient(ellipse 100% 80% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.4) 60%, rgba(0, 0, 0, 0.7) 100%);
     filter: brightness(1);
   }
-  3% { background: radial-gradient(ellipse 60% 45% at 50% 90%, transparent 0%, rgba(0,0,0,0.5) 50%, rgba(0,0,0,0.8) 100%); filter: brightness(0.95); }
-  7% { background: radial-gradient(ellipse 95% 75% at 50% 90%, transparent 0%, rgba(0,0,0,0.38) 58%, rgba(0,0,0,0.68) 100%); filter: brightness(1.02); }
-  11% { background: radial-gradient(ellipse 40% 30% at 50% 90%, transparent 0%, rgba(0,0,0,0.55) 45%, rgba(0,0,0,0.88) 100%); filter: brightness(0.9); }
-  16% { background: radial-gradient(ellipse 70% 55% at 50% 90%, transparent 0%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0.75) 100%); filter: brightness(0.97); }
-  21% { background: radial-gradient(ellipse 85% 65% at 50% 90%, transparent 0%, rgba(0,0,0,0.42) 58%, rgba(0,0,0,0.72) 100%); filter: brightness(1.01); }
-  26% { background: radial-gradient(ellipse 35% 28% at 50% 90%, transparent 0%, rgba(0,0,0,0.6) 42%, rgba(0,0,0,0.9) 100%); filter: brightness(0.88); }
-  32% { background: radial-gradient(ellipse 90% 70% at 50% 90%, transparent 0%, rgba(0,0,0,0.4) 60%, rgba(0,0,0,0.7) 100%); filter: brightness(1); }
-  38% { background: radial-gradient(ellipse 50% 38% at 50% 90%, transparent 0%, rgba(0,0,0,0.48) 52%, rgba(0,0,0,0.82) 100%); filter: brightness(0.93); }
-  44% { background: radial-gradient(ellipse 75% 60% at 50% 90%, transparent 0%, rgba(0,0,0,0.43) 56%, rgba(0,0,0,0.73) 100%); filter: brightness(0.98); }
-  51% { background: radial-gradient(ellipse 45% 35% at 50% 90%, transparent 0%, rgba(0,0,0,0.52) 48%, rgba(0,0,0,0.85) 100%); filter: brightness(0.91); }
-  58% { background: radial-gradient(ellipse 98% 78% at 50% 90%, transparent 0%, rgba(0,0,0,0.39) 60%, rgba(0,0,0,0.69) 100%); filter: brightness(1.03); }
-  65% { background: radial-gradient(ellipse 55% 42% at 50% 90%, transparent 0%, rgba(0,0,0,0.46) 54%, rgba(0,0,0,0.78) 100%); filter: brightness(0.95); }
-  72% { background: radial-gradient(ellipse 30% 22% at 50% 90%, transparent 0%, rgba(0,0,0,0.62) 40%, rgba(0,0,0,0.92) 100%); filter: brightness(0.85); }
-  79% { background: radial-gradient(ellipse 80% 62% at 50% 90%, transparent 0%, rgba(0,0,0,0.41) 58%, rgba(0,0,0,0.71) 100%); filter: brightness(0.99); }
-  86% { background: radial-gradient(ellipse 65% 48% at 50% 90%, transparent 0%, rgba(0,0,0,0.44) 55%, rgba(0,0,0,0.76) 100%); filter: brightness(0.96); }
-  93% { background: radial-gradient(ellipse 38% 32% at 50% 90%, transparent 0%, rgba(0,0,0,0.58) 44%, rgba(0,0,0,0.87) 100%); filter: brightness(0.89); }
+
+  3% {
+    background: radial-gradient(ellipse 60% 45% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.5) 50%, rgba(0, 0, 0, 0.8) 100%);
+    filter: brightness(0.95);
+  }
+
+  7% {
+    background: radial-gradient(ellipse 95% 75% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.38) 58%, rgba(0, 0, 0, 0.68) 100%);
+    filter: brightness(1.02);
+  }
+
+  11% {
+    background: radial-gradient(ellipse 40% 30% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0.88) 100%);
+    filter: brightness(0.9);
+  }
+
+  16% {
+    background: radial-gradient(ellipse 70% 55% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.45) 55%, rgba(0, 0, 0, 0.75) 100%);
+    filter: brightness(0.97);
+  }
+
+  21% {
+    background: radial-gradient(ellipse 85% 65% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.42) 58%, rgba(0, 0, 0, 0.72) 100%);
+    filter: brightness(1.01);
+  }
+
+  26% {
+    background: radial-gradient(ellipse 35% 28% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.6) 42%, rgba(0, 0, 0, 0.9) 100%);
+    filter: brightness(0.88);
+  }
+
+  32% {
+    background: radial-gradient(ellipse 90% 70% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.4) 60%, rgba(0, 0, 0, 0.7) 100%);
+    filter: brightness(1);
+  }
+
+  38% {
+    background: radial-gradient(ellipse 50% 38% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.48) 52%, rgba(0, 0, 0, 0.82) 100%);
+    filter: brightness(0.93);
+  }
+
+  44% {
+    background: radial-gradient(ellipse 75% 60% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.43) 56%, rgba(0, 0, 0, 0.73) 100%);
+    filter: brightness(0.98);
+  }
+
+  51% {
+    background: radial-gradient(ellipse 45% 35% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.52) 48%, rgba(0, 0, 0, 0.85) 100%);
+    filter: brightness(0.91);
+  }
+
+  58% {
+    background: radial-gradient(ellipse 98% 78% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.39) 60%, rgba(0, 0, 0, 0.69) 100%);
+    filter: brightness(1.03);
+  }
+
+  65% {
+    background: radial-gradient(ellipse 55% 42% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.46) 54%, rgba(0, 0, 0, 0.78) 100%);
+    filter: brightness(0.95);
+  }
+
+  72% {
+    background: radial-gradient(ellipse 30% 22% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.62) 40%, rgba(0, 0, 0, 0.92) 100%);
+    filter: brightness(0.85);
+  }
+
+  79% {
+    background: radial-gradient(ellipse 80% 62% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.41) 58%, rgba(0, 0, 0, 0.71) 100%);
+    filter: brightness(0.99);
+  }
+
+  86% {
+    background: radial-gradient(ellipse 65% 48% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.44) 55%, rgba(0, 0, 0, 0.76) 100%);
+    filter: brightness(0.96);
+  }
+
+  93% {
+    background: radial-gradient(ellipse 38% 32% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.58) 44%, rgba(0, 0, 0, 0.87) 100%);
+    filter: brightness(0.89);
+  }
 }
 
 .animate-overlay-flicker {
@@ -506,31 +777,37 @@
 /* Crescendo/explosão ao final do burn: cresce, satura, explode e volta ao normal */
 @keyframes overlayCrescendo {
   0% {
-    background: radial-gradient(ellipse 100% 80% at 50% 90%, transparent 0%, rgba(0,0,0,0.4) 60%, rgba(0,0,0,0.7) 100%);
+    background: radial-gradient(ellipse 100% 80% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.4) 60%, rgba(0, 0, 0, 0.7) 100%);
     filter: brightness(1) saturate(1);
   }
+
   25% {
-    background: radial-gradient(ellipse 70% 55% at 50% 90%, transparent 0%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0.75) 100%);
+    background: radial-gradient(ellipse 70% 55% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.45) 55%, rgba(0, 0, 0, 0.75) 100%);
     filter: brightness(0.95) saturate(1.2);
   }
+
   50% {
-    background: radial-gradient(ellipse 45% 35% at 50% 90%, transparent 0%, rgba(0,0,0,0.55) 48%, rgba(0,0,0,0.82) 100%);
+    background: radial-gradient(ellipse 45% 35% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.55) 48%, rgba(0, 0, 0, 0.82) 100%);
     filter: brightness(0.9) saturate(1.5);
   }
+
   75% {
-    background: radial-gradient(ellipse 20% 15% at 50% 90%, transparent 0%, rgba(0,0,0,0.7) 30%, rgba(0,0,0,0.95) 100%);
+    background: radial-gradient(ellipse 20% 15% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.7) 30%, rgba(0, 0, 0, 0.95) 100%);
     filter: brightness(0.7) saturate(2);
   }
+
   90% {
-    background: radial-gradient(ellipse 15% 12% at 50% 90%, transparent 0%, rgba(0,0,0,0.8) 25%, rgba(0,0,0,0.98) 100%);
+    background: radial-gradient(ellipse 15% 12% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.8) 25%, rgba(0, 0, 0, 0.98) 100%);
     filter: brightness(0.5) saturate(2.5);
   }
+
   95% {
-    background: radial-gradient(ellipse 15% 12% at 50% 90%, transparent 0%, rgba(0,0,0,0.8) 25%, rgba(0,0,0,0.98) 100%);
+    background: radial-gradient(ellipse 15% 12% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.8) 25%, rgba(0, 0, 0, 0.98) 100%);
     filter: brightness(0.5) saturate(2.5);
   }
+
   100% {
-    background: radial-gradient(ellipse 80% 60% at 50% 90%, transparent 0%, rgba(0,0,0,0.4) 60%, rgba(0,0,0,0.7) 100%);
+    background: radial-gradient(ellipse 80% 60% at 50% 90%, transparent 0%, rgba(0, 0, 0, 0.4) 60%, rgba(0, 0, 0, 0.7) 100%);
     filter: brightness(1) saturate(1);
   }
 }
@@ -541,15 +818,51 @@
 
 /* Blackout total: luz do fundo desliga por completo algumas vezes durante Burn */
 @keyframes overlayBlackout {
-  0%, 18% { opacity: 0; }
-  19%, 21% { opacity: 1; }
-  22%, 38% { opacity: 0; }
-  39%, 41% { opacity: 1; }
-  42%, 58% { opacity: 0; }
-  59%, 61% { opacity: 1; }
-  62%, 78% { opacity: 0; }
-  79%, 81% { opacity: 1; }
-  82%, 100% { opacity: 0; }
+
+  0%,
+  18% {
+    opacity: 0;
+  }
+
+  19%,
+  21% {
+    opacity: 1;
+  }
+
+  22%,
+  38% {
+    opacity: 0;
+  }
+
+  39%,
+  41% {
+    opacity: 1;
+  }
+
+  42%,
+  58% {
+    opacity: 0;
+  }
+
+  59%,
+  61% {
+    opacity: 1;
+  }
+
+  62%,
+  78% {
+    opacity: 0;
+  }
+
+  79%,
+  81% {
+    opacity: 1;
+  }
+
+  82%,
+  100% {
+    opacity: 0;
+  }
 }
 
 .animate-overlay-blackout {
@@ -560,6 +873,7 @@
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
+
 .scrollbar-hidden::-webkit-scrollbar {
   display: none;
 }

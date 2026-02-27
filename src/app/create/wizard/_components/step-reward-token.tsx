@@ -12,7 +12,7 @@ interface StepRewardTokenProps {
   creditsPerRedeem: number;
   rewardDeposit: number;
   redeemFeeTez: number;
-  redeemFeeMinTez: number | null;
+  redeemFeeDefaultTez: number | null;
   redeemTokens: ObjktToken[];
   isLoadingRedeemTokens: boolean;
   disabledTokenIds?: string[];
@@ -31,7 +31,7 @@ export function StepRewardToken({
   creditsPerRedeem,
   rewardDeposit,
   redeemFeeTez,
-  redeemFeeMinTez,
+  redeemFeeDefaultTez,
   redeemTokens,
   isLoadingRedeemTokens,
   disabledTokenIds = [],
@@ -100,9 +100,9 @@ export function StepRewardToken({
             step={0.01}
             className="mt-1 bg-[#071507] border border-[#14532d] rounded px-3 py-2 text-[#65ff63] w-32"
           />
-          {redeemFeeMinTez != null && redeemFeeMinTez > 0 && (
+          {redeemFeeDefaultTez != null && redeemFeeDefaultTez > 0 && (
             <span className="text-xs text-[#3d9b3d] mt-1">
-              0 = platform min ({redeemFeeMinTez.toFixed(2)} tez); creator gets no split
+              0 = platform min ({redeemFeeDefaultTez.toFixed(2)} tez); creator gets no split
             </span>
           )}
         </label>

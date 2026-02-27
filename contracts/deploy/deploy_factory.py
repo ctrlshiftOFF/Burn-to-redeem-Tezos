@@ -31,11 +31,11 @@ from deploy.config import (
     PLATFORM_WALLET,
     PLATFORM_FEE,
     COMMUNITY_WALLET,
-    REDEEM_FEE_MIN,
+    REDEEM_FEE_DEFAULT,
     REDEEM_COMMUNITY_PER_THOUSAND,
     REDEEM_CREATOR_PER_THOUSAND,
     REDEEM_PLATFORM_PER_THOUSAND,
-    REDEEM_PLATFORM_ONLY_COMMUNITY_PER_THOUSAND,
+    DEFAULT_FEE_COMMUNITY_SHARE,
 )
 
 
@@ -48,12 +48,12 @@ def deploy_factory():
         platform_wallet=PLATFORM_WALLET,
         platform_fee=PLATFORM_FEE,
         community_wallet=COMMUNITY_WALLET,
-        redeem_fee_min=REDEEM_FEE_MIN,
+        redeem_fee_default=REDEEM_FEE_DEFAULT,
         redeem_community_per_thousand=sp.nat(REDEEM_COMMUNITY_PER_THOUSAND),
         redeem_creator_per_thousand=sp.nat(REDEEM_CREATOR_PER_THOUSAND),
         redeem_platform_per_thousand=sp.nat(REDEEM_PLATFORM_PER_THOUSAND),
-        redeem_platform_only_community_per_thousand=sp.nat(
-            REDEEM_PLATFORM_ONLY_COMMUNITY_PER_THOUSAND
+        default_fee_community_share=sp.nat(
+            DEFAULT_FEE_COMMUNITY_SHARE
         ),
     )
     scenario += factory

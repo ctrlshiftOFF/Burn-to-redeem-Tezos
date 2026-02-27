@@ -9,16 +9,16 @@ import {
   getContractBalance,
   getCampaigns,
   getRedeemFeeSplit,
-  getRedeemFeeMin,
-  getRedeemPlatformOnlySplit,
+  getRedeemFeeDefault,
+  getDefaultFeeSplit,
   setPlatformFee,
   setPlatformWallet,
   setCommunityWallet,
   setRedeemFeeSplit,
-  setRedeemFeeMin,
-  setRedeemPlatformOnlySplit,
-  withdrawExcessTez,
-  withdrawStuckTokens,
+  setRedeemFeeDefault,
+  setDefaultFeeSplit,
+  recoverTez,
+  recoverTokens,
   type CampaignData,
 } from '@/lib/factory'
 
@@ -323,7 +323,7 @@ interface SettingsTabProps {
   platformFee: number | null
   contractBalance: number | null
   redeemFeeSplit: { community: number; creator: number; platform: number } | null
-  redeemFeeMin: number | null
+  redeemFeeDefault: number | null
   redeemPlatformOnlyCommunity: number | null
   newFeeInput: string
   setNewFeeInput: (v: string) => void
@@ -331,8 +331,8 @@ interface SettingsTabProps {
   setNewPlatformWalletInput: (v: string) => void
   newCommunityWalletInput: string
   setNewCommunityWalletInput: (v: string) => void
-  redeemFeeMinInput: string
-  setRedeemFeeMinInput: (v: string) => void
+  redeemFeeDefaultInput: string
+  setRedeemFeeDefaultInput: (v: string) => void
   redeemSplitCommunityInput: string
   redeemSplitCreatorInput: string
   redeemSplitPlatformInput: string
@@ -369,7 +369,7 @@ function SettingsTab({
   platformFee,
   contractBalance,
   redeemFeeSplit,
-  redeemFeeMin,
+  redeemFeeDefault,
   redeemPlatformOnlyCommunity,
   newFeeInput,
   setNewFeeInput,
@@ -377,8 +377,8 @@ function SettingsTab({
   setNewPlatformWalletInput,
   newCommunityWalletInput,
   setNewCommunityWalletInput,
-  redeemFeeMinInput,
-  setRedeemFeeMinInput,
+  redeemFeeDefaultInput,
+  setRedeemFeeDefaultInput,
   redeemSplitCommunityInput,
   redeemSplitCreatorInput,
   redeemSplitPlatformInput,
@@ -591,23 +591,23 @@ function SettingsTab({
         <div className="p-4 rounded-lg border border-[#65ff63]/40 bg-[#0a290a]/50">
           <h3 className="font-semibold mb-2">Redeem fee min (when creator chooses 0)</h3>
           <p className="text-sm opacity-80 mb-3">
-            Fee charged when creator sets redeem fee to 0. Current: {redeemFeeMin != null ? `${mutezToTez(redeemFeeMin)} tez` : '—'}
+            Fee charged when creator sets redeem fee to 0. Current: {redeemFeeDefault != null ? `${mutezToTez(redeemFeeDefault)} tez` : '—'}
           </p>
           <div className="flex gap-2 flex-wrap">
             <input
               type="text"
-              value={redeemFeeMinInput}
-              onChange={(e) => setRedeemFeeMinInput(e.target.value)}
+              value={redeemFeeDefaultInput}
+              onChange={(e) => setRedeemFeeDefaultInput(e.target.value)}
               placeholder="e.g. 0.5 (tez)"
               className="flex-1 min-w-[120px] px-3 py-2 rounded bg-[#0a290a] border border-[#65ff63]/50 text-[#65ff63] font-mono text-sm"
             />
             <button
               type="button"
               onClick={onSetRedeemFeeMin}
-              disabled={pendingOp !== null || redeemFeeMinInput === ''}
+              disabled={pendingOp !== null || redeemFeeDefaultInput === ''}
               className="px-4 py-2 rounded border border-[#65ff63] text-[#65ff63] text-sm hover:bg-[#65ff63]/10 disabled:opacity-50"
             >
-              {pendingOp === 'set_redeem_fee_min' ? 'Setting...' : 'Set fee min'}
+              {pendingOp === 'set_redeem_fee_default' ? 'Setting...' : 'Set fee min'}
             </button>
           </div>
         </div>
@@ -631,7 +631,7 @@ function SettingsTab({
               disabled={pendingOp !== null || redeemPlatformOnlyCommunityInput === ''}
               className="px-4 py-2 rounded border border-[#65ff63] text-[#65ff63] text-sm hover:bg-[#65ff63]/10 disabled:opacity-50"
             >
-              {pendingOp === 'set_redeem_platform_only_split' ? 'Setting...' : 'Set'}
+              {pendingOp === 'set_default_fee_split' ? 'Setting...' : 'Set'}
             </button>
           </div>
         </div>
@@ -653,14 +653,14 @@ export default function AdminPage() {
   const [nextCampaignId, setNextCampaignIdState] = useState<number | null>(null)
   const [campaigns, setCampaigns] = useState<{ campaignId: number; data: CampaignData }[]>([])
   const [redeemFeeSplit, setRedeemFeeSplitState] = useState<{ community: number; creator: number; platform: number } | null>(null)
-  const [redeemFeeMin, setRedeemFeeMinState] = useState<number | null>(null)
+  const [redeemFeeDefault, setRedeemFeeDefaultState] = useState<number | null>(null)
   const [redeemPlatformOnlyCommunity, setRedeemPlatformOnlyCommunityState] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [newFeeInput, setNewFeeInput] = useState('')
   const [newPlatformWalletInput, setNewPlatformWalletInput] = useState('')
   const [newCommunityWalletInput, setNewCommunityWalletInput] = useState('')
-  const [redeemFeeMinInput, setRedeemFeeMinInput] = useState('')
+  const [redeemFeeDefaultInput, setRedeemFeeDefaultInput] = useState('')
   const [redeemSplitCommunityInput, setRedeemSplitCommunityInput] = useState('')
   const [redeemSplitCreatorInput, setRedeemSplitCreatorInput] = useState('')
   const [redeemSplitPlatformInput, setRedeemSplitPlatformInput] = useState('')
@@ -688,15 +688,15 @@ export default function AdminPage() {
         getNextCampaignId(tezos),
         getCampaigns(tezos),
         getRedeemFeeSplit(tezos).catch(() => null),
-        getRedeemFeeMin(tezos).catch(() => null),
-        getRedeemPlatformOnlySplit(tezos).catch(() => null),
+        getRedeemFeeDefault(tezos).catch(() => null),
+        getDefaultFeeSplit(tezos).catch(() => null),
       ])
       setPlatformFeeState(fee)
       setContractBalanceState(balance)
       setNextCampaignIdState(nextId)
       setCampaigns(campaignsList)
       setRedeemFeeSplitState(split)
-      setRedeemFeeMinState(min)
+      setRedeemFeeDefaultState(min)
       setRedeemPlatformOnlyCommunityState(platformOnly)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to load admin data')
@@ -765,7 +765,7 @@ export default function AdminPage() {
     setPendingOp('withdraw')
     setError(null)
     try {
-      await withdrawExcessTez(tezos)
+      await recoverTez(tezos)
       await load()
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to withdraw excess tez')
@@ -784,7 +784,7 @@ export default function AdminPage() {
     setPendingOp('withdraw_stuck_tokens')
     setError(null)
     try {
-      await withdrawStuckTokens(tezos, params)
+      await recoverTokens(tezos, params)
       setStuckTokensContractInput('')
       setStuckTokensTokenIdInput('')
       setStuckTokensAmountInput('')
@@ -798,19 +798,19 @@ export default function AdminPage() {
   }
 
   const handleSetRedeemFeeMin = async () => {
-    if (!tezos || redeemFeeMinInput === '') return
-    const tez = Number(redeemFeeMinInput)
+    if (!tezos || redeemFeeDefaultInput === '') return
+    const tez = Number(redeemFeeDefaultInput)
     if (Number.isNaN(tez) || tez < 0) {
       setError('Invalid fee (must be a non-negative number in tez)')
       return
     }
     const mutez = Math.round(tez * 1_000_000)
-    setPendingOp('set_redeem_fee_min')
+    setPendingOp('set_redeem_fee_default')
     setError(null)
     try {
-      await setRedeemFeeMin(tezos, mutez)
-      setRedeemFeeMinState(mutez)
-      setRedeemFeeMinInput('')
+      await setRedeemFeeDefault(tezos, mutez)
+      setRedeemFeeDefaultState(mutez)
+      setRedeemFeeDefaultInput('')
       await load()
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to set redeem fee min')
@@ -851,10 +851,10 @@ export default function AdminPage() {
       setError('Community % must be between 0 and 100')
       return
     }
-    setPendingOp('set_redeem_platform_only_split')
+    setPendingOp('set_default_fee_split')
     setError(null)
     try {
-      await setRedeemPlatformOnlySplit(tezos, val * 10)
+      await setDefaultFeeSplit(tezos, val * 10)
       setRedeemPlatformOnlyCommunityState(val * 10)
       setRedeemPlatformOnlyCommunityInput('')
       await load()
@@ -940,7 +940,7 @@ export default function AdminPage() {
           platformFee={platformFee}
           contractBalance={contractBalance}
           redeemFeeSplit={redeemFeeSplit}
-          redeemFeeMin={redeemFeeMin}
+          redeemFeeDefault={redeemFeeDefault}
           redeemPlatformOnlyCommunity={redeemPlatformOnlyCommunity}
           newFeeInput={newFeeInput}
           setNewFeeInput={setNewFeeInput}
@@ -948,8 +948,8 @@ export default function AdminPage() {
           setNewPlatformWalletInput={setNewPlatformWalletInput}
           newCommunityWalletInput={newCommunityWalletInput}
           setNewCommunityWalletInput={setNewCommunityWalletInput}
-          redeemFeeMinInput={redeemFeeMinInput}
-          setRedeemFeeMinInput={setRedeemFeeMinInput}
+          redeemFeeDefaultInput={redeemFeeDefaultInput}
+          setRedeemFeeDefaultInput={setRedeemFeeDefaultInput}
           redeemSplitCommunityInput={redeemSplitCommunityInput}
           redeemSplitCreatorInput={redeemSplitCreatorInput}
           redeemSplitPlatformInput={redeemSplitPlatformInput}
