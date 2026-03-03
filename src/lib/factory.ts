@@ -236,6 +236,23 @@ export async function getRedeemCredits(
   }
 }
 
+/** Read how many times an address has already redeemed in a campaign. */
+export async function getRedeemsForUser(
+  tezos: TezosToolkit,
+  campaignId: number,
+  address: string,
+): Promise<number> {
+  try {
+    const contract = await tezos.contract.at(FACTORY_ADDRESS)
+    const raw = await contract.contractViews
+      .get_redeems({ campaign_id: campaignId, address })
+      .executeView({ viewCaller: FACTORY_ADDRESS })
+    return num(raw)
+  } catch {
+    return 0
+  }
+}
+
 /**
  * Fetch all campaigns from the factory (all IDs from 0 to next_campaign_id - 1).
  * Newest first. Used by admin panel for stats, active list, and history.
@@ -394,16 +411,33 @@ export async function burnBatchForCampaign(
 /**
  * Redeem reward for a campaign. No approval needed (factory holds the tokens).
  * When campaign has redeem_fee > 0, pass amountMutez to pay the fee.
+ * When quantity > 1, uses Taquito batch to send N redeems in one signature.
  */
 export async function redeemForCampaign(
   tezos: TezosToolkit,
   campaignId: number,
   amountMutez: number = 0,
+  quantity: number = 1,
 ): Promise<string> {
   const factoryContract = await tezos.wallet.at(FACTORY_ADDRESS)
-  const op = await factoryContract.methodsObject
-    .redeem(campaignId)
-    .send({ amount: amountMutez, mutez: true })
+
+  if (quantity <= 1) {
+    const op = await factoryContract.methodsObject
+      .redeem(campaignId)
+      .send({ amount: amountMutez, mutez: true })
+    await op.confirmation(1)
+    return op.opHash
+  }
+
+  // Batch: N redeem calls in one transaction, fee paid per call
+  const batch = tezos.wallet.batch()
+  for (let i = 0; i < quantity; i++) {
+    const params = factoryContract.methodsObject
+      .redeem(campaignId)
+      .toTransferParams({ amount: amountMutez, mutez: true })
+    batch.withTransfer(params)
+  }
+  const op = await batch.send()
   await op.confirmation(1)
   return op.opHash
 }

@@ -48,6 +48,8 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const [overlayCrescendo, setOverlayCrescendo] = useState(false)
   const [textGlitchEffect, setTextGlitchEffect] = useState(false)
   const [redeemStatus, setRedeemStatus] = useState('')
+  const [burnSignatureAccepted, setBurnSignatureAccepted] = useState(false)
+  const [redeemCount, setRedeemCount] = useState(1)
 
   const {
     userAddress,
@@ -144,6 +146,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     setBurnSelectionPhase('select')
     setSelectedRedeemToken(null)
     setBurnedDisplayPhase('idle')
+    setBurnSignatureAccepted(false)
     setDisplayLog([])
     if (isConnected) disconnectWallet()
   }, [isConnected, disconnectWallet])
@@ -184,46 +187,46 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
 
   const addToDisplay = useCallback((message: string) => {
     if (!message || !controlDisplayBootedRef.current) return
-      setDisplayGlitch(false)
-      const messages = message.split('\n')
-      messages.forEach((line, index) => {
-        setTimeout(() => {
-          if (typeof window !== 'undefined' && systemPowered) {
-            try {
-              const beep = new Audio(
-                'data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU'
-              )
-              beep.volume = 0.05
-              beep.play().catch(() => {})
-            } catch {
-              // ignore
-            }
-          }
-          setDisplayLog(prev => {
-            const newLogs = [...prev, { text: line, isTyping: true, isComplete: false }]
-            return newLogs.length > 20 ? newLogs.slice(-20) : newLogs
-          })
-          const typingTime = Math.min(Math.max(line.length * 40, 500), 2500)
-          setTimeout(() => {
-            setDisplayLog(prev =>
-              prev.map(item =>
-                item.text === line && item.isTyping
-                  ? { ...item, isTyping: false, isComplete: true }
-                  : item
-              )
+    setDisplayGlitch(false)
+    const messages = message.split('\n')
+    messages.forEach((line, index) => {
+      setTimeout(() => {
+        if (typeof window !== 'undefined' && systemPowered) {
+          try {
+            const beep = new Audio(
+              'data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU'
             )
-            if (Math.random() < 0.2) {
-              setTimeout(() => {
-                setDisplayGlitch(true)
-                setTimeout(() => setDisplayGlitch(false), 100)
-              }, 200)
-            }
-          }, typingTime)
-          setTimeout(() => {
-            if (displayRef.current) displayRef.current.scrollTop = displayRef.current.scrollHeight
-          }, 50)
-        }, index * 800)
-      })
+            beep.volume = 0.05
+            beep.play().catch(() => { })
+          } catch {
+            // ignore
+          }
+        }
+        setDisplayLog(prev => {
+          const newLogs = [...prev, { text: line, isTyping: true, isComplete: false }]
+          return newLogs.length > 20 ? newLogs.slice(-20) : newLogs
+        })
+        const typingTime = Math.min(Math.max(line.length * 40, 500), 2500)
+        setTimeout(() => {
+          setDisplayLog(prev =>
+            prev.map(item =>
+              item.text === line && item.isTyping
+                ? { ...item, isTyping: false, isComplete: true }
+                : item
+            )
+          )
+          if (Math.random() < 0.2) {
+            setTimeout(() => {
+              setDisplayGlitch(true)
+              setTimeout(() => setDisplayGlitch(false), 100)
+            }, 200)
+          }
+        }, typingTime)
+        setTimeout(() => {
+          if (displayRef.current) displayRef.current.scrollTop = displayRef.current.scrollHeight
+        }, 50)
+      }, index * 800)
+    })
   }, [systemPowered])
 
   const toggleSystemPower = useCallback(() => {
@@ -337,6 +340,10 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       addToDisplay('ERROR: SYSTEM NOT READY')
       return
     }
+    if (burnedDisplayPhase !== 'idle') {
+      addToDisplay('ERROR: SELECT NEW TOKEN TO BURN')
+      return
+    }
     const isSimulation = !isCampaignMode && !!simulationScheme
     if (!isSimulation && !isConnected) {
       addToDisplay('ERROR: CONNECT WALLET')
@@ -401,6 +408,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
                     throw new Error('No burn handler available')
                   }
                   addToDisplay('SIGNATURE CONFIRMED!')
+                  setBurnSignatureAccepted(true)
                   scheduleBurn(() => {
                     addToDisplay('TRANSMITTING TRANSACTION...')
                     scheduleBurn(() => {
@@ -430,6 +438,11 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
                                 setSevereGlitchMode(false)
                                 setDisplayFlicker(false)
                                 setProcessStatus('')
+                                // Auto-reset selection so user must pick new tokens for next burn
+                                setBurnedDisplayPhase('idle')
+                                setSelectedBurnTokens([])
+                                setBurnSelectionPhase('select')
+                                setBurnSignatureAccepted(false)
                               }, 1000)
                             }, 1000)
                           }, 1000)
@@ -449,6 +462,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
                       setDisplayFlicker(false)
                       setDisplayShake(false)
                       setDisplayOffset(false)
+                      setBurnSignatureAccepted(false)
                       setProcessStatus('')
                     }, 1000)
                   }, 1000)
@@ -484,28 +498,45 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const hasRedeemCredits = isCampaignMode
     ? (campaign?.redeemCredits ?? 0) >= creditsPerRedeem
     : true
+  // How many more redeems this address is allowed (Infinity = no cap)
+  const redeemsRemaining = isCampaignMode && campaign
+    ? (campaign.campaignData.per_address_max > 0
+      ? Math.max(0, campaign.campaignData.per_address_max - (campaign.userRedeems ?? 0))
+      : Infinity)
+    : Infinity
+  const maxRedeemable = isCampaignMode
+    ? Math.min(
+      Math.max(1, Math.floor((campaign?.redeemCredits ?? 0) / creditsPerRedeem)),
+      redeemsRemaining === Infinity ? Infinity : redeemsRemaining,
+    )
+    : 1
   const canRedeem =
     systemPowered &&
     effectiveRedeemTokens.length > 0 &&
     (isCampaignMode
-      ? isConnected && hasRedeemCredits
+      ? isConnected && hasRedeemCredits && redeemsRemaining > 0
       : hasRedeemCredits && (!!simulationScheme || isConnected) && selectedBurnTokens.length > 0)
 
   const doRedeem = useCallback(async () => {
     if (!canRedeem) return
     const rewardToken = effectiveRedeemTokens[0]
+    const qty = Math.min(Math.max(1, redeemCount), maxRedeemable)
     setRedeemStatus('redeeming')
     const isSimulation = !isCampaignMode && !!simulationScheme
     const finishRedeem = () => {
-      addToDisplay('REDEEM COMPLETE')
+      addToDisplay(qty > 1 ? `${qty}x REDEEM COMPLETE` : 'REDEEM COMPLETE')
+      setRedeemCount(1)
       setRedeemStatus('')
-      // onRedeem (handleRedeem) already refreshes campaign data silently; no extra refresh needed
     }
     if (isCampaignMode && campaign?.onRedeem) {
       try {
-        addToDisplay('STARTING REDEEM...')
+        if (qty > 1) {
+          addToDisplay(`STARTING ${qty}x BATCH REDEEM...`)
+        } else {
+          addToDisplay('STARTING REDEEM...')
+        }
         addToDisplay(`TOKEN #${rewardToken.id}: ${rewardToken.name}`)
-        await campaign.onRedeem()
+        await campaign.onRedeem(qty)
         addToDisplay('REDEEM CONFIRMED!')
         finishRedeem()
       } catch (err) {
@@ -524,7 +555,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       addToDisplay('ERROR: MODE NOT SUPPORTED')
       setRedeemStatus('')
     }
-  }, [canRedeem, effectiveRedeemTokens, isCampaignMode, simulationScheme, campaign, addToDisplay])
+  }, [canRedeem, redeemCount, maxRedeemable, effectiveRedeemTokens, isCampaignMode, simulationScheme, campaign, addToDisplay])
 
   useEffect(() => {
     if (!systemPowered) return
@@ -611,6 +642,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     overlayCrescendo,
     textGlitchEffect,
     redeemStatus,
+    burnSignatureAccepted,
     isCampaignMode,
     burnAmount,
     burnAmountByTokenId,
@@ -620,6 +652,10 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     effectiveRedeemTokens,
     hasRedeemCredits,
     canRedeem,
+    redeemsRemaining,
+    redeemCount,
+    setRedeemCount,
+    maxRedeemable,
     userAddress,
     isConnected,
     applyTextGlitch,

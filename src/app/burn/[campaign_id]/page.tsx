@@ -9,6 +9,7 @@ import CampaignInterface, { type CampaignProps } from '@/components/campaign-int
 import {
   getCampaign,
   getRedeemCredits,
+  getRedeemsForUser,
   burnBatchForCampaign,
   redeemForCampaign,
   type CampaignData,
@@ -36,6 +37,7 @@ export default function CampaignPage() {
   const [userBurnTokens, setUserBurnTokens] = useState<NFTToken[]>([])
   const [rewardToken, setRewardToken] = useState<NFTToken | null>(null)
   const [redeemCredits, setRedeemCredits] = useState(0)
+  const [userRedeems, setUserRedeems] = useState(0)
 
   // Read-only TezosToolkit for views (no wallet needed)
   const readTezos = typeof window !== 'undefined' ? new TezosToolkit(RPC_URL) : null
@@ -137,6 +139,8 @@ export default function CampaignPage() {
         if (toolkit) {
           const credits = await getRedeemCredits(toolkit, campaignId, userAddress)
           setRedeemCredits(credits)
+          const redeems = await getRedeemsForUser(toolkit, campaignId, userAddress)
+          setUserRedeems(redeems)
         }
       } catch (err) {
         console.warn('Could not fetch redeem credits:', err)
@@ -168,12 +172,12 @@ export default function CampaignPage() {
     if (newData) await loadUserData(newData)
   }
 
-  const handleRedeem = async () => {
+  const handleRedeem = async (quantity: number = 1) => {
     if (!tezos || state.status !== 'ready') {
       throw new Error('Wallet not connected')
     }
     const redeemFeeMutez = state.campaignData.redeem_fee ?? 0
-    await redeemForCampaign(tezos, campaignId, redeemFeeMutez)
+    await redeemForCampaign(tezos, campaignId, redeemFeeMutez, quantity)
     const newData = await loadCampaign({ silent: true })
     if (newData) await loadUserData(newData)
   }
@@ -228,6 +232,7 @@ export default function CampaignPage() {
       image: 'https://placekitten.com/200/200',
     },
     redeemCredits,
+    userRedeems,
     onBurn: handleBurn,
     onRedeem: handleRedeem,
     onRefresh: handleRefresh,

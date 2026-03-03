@@ -5,6 +5,7 @@ import { useRef, useEffect } from "react"
 interface CablesCanvasProps {
   systemPowered: boolean
   severeGlitchMode: boolean
+  onImpact?: () => void
 }
 
 const CABLE_PATHS = [
@@ -33,12 +34,15 @@ interface FlowState {
   direction: "left" | "right"
 }
 
-export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasProps) {
+export function CablesCanvas({ systemPowered, severeGlitchMode, onImpact }: CablesCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const severeGlitchModeRef = useRef(severeGlitchMode)
   const systemPoweredRef = useRef(systemPowered)
+  const onImpactRef = useRef(onImpact)
+
   severeGlitchModeRef.current = severeGlitchMode
   systemPoweredRef.current = systemPowered
+  onImpactRef.current = onImpact
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -278,10 +282,18 @@ export function CablesCanvas({ systemPowered, severeGlitchMode }: CablesCanvasPr
           const speed = PULSE_SPEEDS[cableIdx] * speedMultiplier
           flows.forEach(flow => {
             if (flow.direction === "left") {
+              const oldPos = flow.pulsePosition
               flow.pulsePosition += speed
+              if (oldPos < 0.5 && flow.pulsePosition >= 0.5) {
+                onImpactRef.current?.()
+              }
               if (flow.pulsePosition >= 0.5) flow.pulsePosition = 0
             } else {
+              const oldPos = flow.pulsePosition
               flow.pulsePosition -= speed
+              if (oldPos > 0.5 && flow.pulsePosition <= 0.5) {
+                onImpactRef.current?.()
+              }
               if (flow.pulsePosition <= 0.5) flow.pulsePosition = 1
             }
           })

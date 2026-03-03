@@ -36,6 +36,7 @@ interface ControlPanelProps {
   doRedeem: () => void
   burnedDisplayPhase: BurnedDisplayPhase
   addToDisplay: (message: string) => void
+  isCollapsed?: boolean
 }
 
 export function ControlPanel({
@@ -46,6 +47,7 @@ export function ControlPanel({
   displayRef,
   displayGlitch,
   severeGlitchMode,
+  isCollapsed,
   displayFlicker,
   displayShake,
   displayOffset,
@@ -200,189 +202,195 @@ export function ControlPanel({
   )
 
   return (
-    <div className="h-[90%] aspect-[16/16] min-w-0 bg-zinc-800 rounded-lg border-2 border-zinc-600 p-2 sm:p-3 relative z-10 transform skew-x-2 shadow-xl flex flex-col">
-      <div className="absolute top-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500" />
-      <div className="absolute top-3 right-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500" />
-      <div className="absolute bottom-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500" />
-      <div className="absolute bottom-3 right-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500" />
+    <motion.div
+      animate={{
+        rotate: 0,
+      }}
+      className="h-[75vh] w-[52vh] flex-shrink-0 relative z-10"
+    >
+      <div className={`absolute inset-0 bg-zinc-800 rounded-lg border-2 border-zinc-600 p-2 sm:p-3 shadow-xl flex flex-col ${severeGlitchMode ? 'animate-intense-shake' : ''}`}>
+        <div className="absolute top-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500" />
+        <div className="absolute top-3 right-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500" />
+        <div className="absolute bottom-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500" />
+        <div className="absolute bottom-3 right-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500" />
 
-      <LcdDisplayPanel
-        title={title}
-        booted={controlDisplayBooted}
-        systemPowered={systemPowered}
-        severeGlitchMode={severeGlitchMode}
-        displayFlicker={displayFlicker}
-        displayShake={displayShake}
-        displayOffset={displayOffset}
-        className="mb-2 sm:mb-4 flex-shrink-0"
-      >
-        {systemPowered && controlDisplayBooted && (
-          <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href="/create"
-                className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
-              >
-                CREATE
-              </Link>
-              <Link
-                href="/minhas-campanhas"
-                className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
-              >
-                VIEW
-              </Link>
-              {isAdmin && (
-                <Link
-                  href="/admin"
-                  className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
-                >
-                  ADMIN
-                </Link>
-              )}
-              {!isCampaignMode && simulationScheme && (
+        <LcdDisplayPanel
+          title={title}
+          booted={controlDisplayBooted}
+          systemPowered={systemPowered}
+          severeGlitchMode={severeGlitchMode}
+          displayFlicker={displayFlicker}
+          displayShake={displayShake}
+          displayOffset={displayOffset}
+          className="mb-2 sm:mb-4 flex-shrink-0"
+        >
+          {systemPowered && controlDisplayBooted && (
+            <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href="/create"
-                  onClick={clearSimulation}
                   className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
                 >
-                  EXIT
+                  CREATE
                 </Link>
+                <Link
+                  href="/minhas-campanhas"
+                  className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
+                >
+                  VIEW
+                </Link>
+                {isAdmin && (
+                  <Link
+                    href="/admin"
+                    className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
+                  >
+                    ADMIN
+                  </Link>
+                )}
+                {!isCampaignMode && simulationScheme && (
+                  <Link
+                    href="/create"
+                    onClick={clearSimulation}
+                    className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
+                  >
+                    EXIT
+                  </Link>
+                )}
+              </div>
+              {campaign && (
+                <span className="font-mono text-xs text-[#65ff63]">
+                  CAMPAIGN #{campaign.campaignId} ·{' '}
+                  <span className={hasRewardAvailable ? 'text-[#65ff63]' : 'text-amber-400'}>
+                    {hasRewardAvailable ? 'ACTIVE' : 'ENDED'}
+                  </span>
+                </span>
               )}
             </div>
-            {campaign && (
-              <span className="font-mono text-xs text-[#65ff63]">
-                CAMPAIGN #{campaign.campaignId} ·{' '}
-                <span className={hasRewardAvailable ? 'text-[#65ff63]' : 'text-amber-400'}>
-                  {hasRewardAvailable ? 'ACTIVE' : 'ENDED'}
-                </span>
-              </span>
-            )}
-          </div>
-        )}
-        <div
-          className={`flex-1 min-h-0 p-2 px-3 text-[10px] sm:text-xs overflow-y-auto scrollbar-hidden relative z-10 ${
-            systemPowered && controlDisplayBooted ? 'text-[#65ff63] bg-[#126d12]' : 'text-[#0a290a] bg-[#0a290a]'
-          } ${displayGlitch ? 'animate-textDistortion' : ''} ${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''}`}
-          style={{
-            textShadow: systemPowered && controlDisplayBooted ? '0 0 6px rgba(101, 255, 99, 0.8)' : 'none',
-            fontFamily: 'monospace',
-            letterSpacing: '0.06em',
-            lineHeight: '1.5',
-            fontWeight: '500',
-            maxHeight: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-          }}
-        >
-          {displayGlitch && (
-            <>
-              <div className="absolute inset-0 bg-[#65ff63] bg-opacity-5 z-20" />
-              <div className="absolute left-0 top-[33%] h-[2px] w-full bg-[#65ff63] bg-opacity-10 z-20 animate-glitchLine" />
-              <div className="absolute left-[25%] top-0 h-full w-[2px] bg-[#65ff63] bg-opacity-10 z-20 animate-glitchVertical" />
-            </>
           )}
           <div
-            ref={displayRef}
-            className={`w-full flex-1 min-h-0 overflow-y-auto scrollbar-hidden ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
-          >
-            {displayLog.map((logItem, index) => (
-              <div key={`line-${index}-${logItem.text}`} className="mb-2 flex items-start">
-                <span className={`text-[#8eff8c] mr-2 inline-block animate-pulse ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}>
-                  {'>'}
-                </span>
-                <div
-                  className={`relative inline-block ${textGlitchEffect || severeGlitchMode ? 'animate-glitch' : ''} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}
-                >
-                  {logItem.isTyping ? (
-                    <TypewriterText
-                      text={logItem.text}
-                      glitched={textGlitchEffect || severeGlitchMode}
-                      applyGlitch={applyTextGlitch}
-                      speed="normal"
-                    />
-                  ) : (
-                    <span>{applyTextGlitch(logItem.text)}</span>
-                  )}
-                  {logItem.isTyping && (
-                    <span
-                      className={`inline-block h-[10px] w-[6px] bg-[#65ff63] ml-1 animate-pulse opacity-80 ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}
-                    />
-                  )}
-                </div>
-              </div>
-            ))}
-            {systemPowered && controlDisplayBooted && (isCampaignMode || !!simulationScheme || isConnected) && (
-              <form onSubmit={handleTerminalSubmit} className="mb-2 flex items-center flex-shrink-0">
-                <span className={`text-[#8eff8c] mr-2 inline-block flex-shrink-0 ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}>
-                  {'>'}
-                </span>
-                <div className="flex-1 min-w-0 flex items-center relative">
-                  <span
-                    className="font-mono text-[10px] sm:text-xs text-[#65ff63] whitespace-pre"
-                    style={{ fontFamily: 'monospace', letterSpacing: '0.06em', fontWeight: '500' }}
-                  >
-                    {terminalInput}
-                  </span>
-                  <span className="terminal-input-cursor ml-0.5 flex-shrink-0" aria-hidden />
-                  <input
-                    type="text"
-                    value={terminalInput}
-                    onChange={e => setTerminalInput(e.target.value)}
-                    className="absolute inset-0 w-full bg-transparent border-none outline-none text-transparent caret-transparent font-mono text-[10px] sm:text-xs cursor-text"
-                    style={{
-                      fontFamily: 'monospace',
-                      letterSpacing: '0.06em',
-                      fontWeight: '500',
-                    }}
-                    placeholder=""
-                    autoComplete="off"
-                    spellCheck={false}
-                    aria-label="Terminal command"
-                  />
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      </LcdDisplayPanel>
-
-      <div className="flex justify-center w-full mt-auto">
-        <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center flex-shrink-0">
-          <div className="absolute inset-0 rounded-full bg-gradient-to-b from-zinc-400 to-zinc-700 z-10" />
-          <motion.button
-            className={`absolute inset-2 rounded-full flex items-center justify-center focus:outline-none z-20
-              ${systemPowered ? 'bg-green-500' : 'bg-green-800'} 
-              ${isButtonPressed ? 'scale-95' : 'scale-100'}`}
-            onClick={toggleSystemPower}
-            whileTap={{ scale: 0.92 }}
-            transition={{ type: 'spring', stiffness: 500, damping: 15 }}
-            animate={{
-              boxShadow: systemPowered
-                ? ['0 0 15px 5px rgba(0,255,0,0.7)', '0 0 20px 10px rgba(0,255,0,0.5)', '0 0 15px 5px rgba(0,255,0,0.7)']
-                : '0 0 5px 2px rgba(0,255,0,0.3)',
-              transition: { duration: 2, repeat: systemPowered ? Infinity : 0, repeatType: 'reverse' },
+            className={`flex-1 min-h-0 p-2 px-3 text-[10px] sm:text-xs overflow-y-auto scrollbar-hidden relative z-10 ${systemPowered && controlDisplayBooted ? 'text-[#65ff63] bg-[#126d12]' : 'text-[#0a290a] bg-[#0a290a]'
+              } ${displayGlitch ? 'animate-textDistortion' : ''} ${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''}`}
+            style={{
+              textShadow: systemPowered && controlDisplayBooted ? '0 0 6px rgba(101, 255, 99, 0.8)' : 'none',
+              fontFamily: 'monospace',
+              letterSpacing: '0.06em',
+              lineHeight: '1.5',
+              fontWeight: '500',
+              maxHeight: '100%',
+              display: 'flex',
+              flexDirection: 'column',
             }}
           >
-            <div className="absolute top-1/4 left-1/4 w-1/4 h-1/4 bg-white opacity-20 rounded-full" />
-            <svg
-              className={`w-8 h-8 ${systemPowered ? 'text-white' : 'text-zinc-300'} opacity-70`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 3v10M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" />
-            </svg>
+            {displayGlitch && (
+              <>
+                <div className="absolute inset-0 bg-[#65ff63] bg-opacity-5 z-20" />
+                <div className="absolute left-0 top-[33%] h-[2px] w-full bg-[#65ff63] bg-opacity-10 z-20 animate-glitchLine" />
+                <div className="absolute left-[25%] top-0 h-full w-[2px] bg-[#65ff63] bg-opacity-10 z-20 animate-glitchVertical" />
+              </>
+            )}
             <div
-              className={`absolute inset-[-5px] rounded-full ${systemPowered ? 'bg-green-500 opacity-30 animate-pulse' : 'bg-transparent'}`}
-            />
-          </motion.button>
+              ref={displayRef}
+              className={`w-full flex-1 min-h-0 overflow-y-auto scrollbar-hidden ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
+            >
+              {displayLog.map((logItem, index) => (
+                <div key={`line-${index}-${logItem.text}`} className="mb-2 flex items-start">
+                  <span className={`text-[#8eff8c] mr-2 inline-block animate-pulse ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}>
+                    {'>'}
+                  </span>
+                  <div
+                    className={`relative inline-block ${textGlitchEffect || severeGlitchMode ? 'animate-glitch' : ''} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}
+                  >
+                    {logItem.isTyping ? (
+                      <TypewriterText
+                        text={logItem.text}
+                        glitched={textGlitchEffect || severeGlitchMode}
+                        applyGlitch={applyTextGlitch}
+                        speed="normal"
+                      />
+                    ) : (
+                      <span>{applyTextGlitch(logItem.text)}</span>
+                    )}
+                    {logItem.isTyping && (
+                      <span
+                        className={`inline-block h-[10px] w-[6px] bg-[#65ff63] ml-1 animate-pulse opacity-80 ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}
+                      />
+                    )}
+                  </div>
+                </div>
+              ))}
+              {systemPowered && controlDisplayBooted && (isCampaignMode || !!simulationScheme || isConnected) && (
+                <form onSubmit={handleTerminalSubmit} className="mb-2 flex items-center flex-shrink-0">
+                  <span className={`text-[#8eff8c] mr-2 inline-block flex-shrink-0 ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}>
+                    {'>'}
+                  </span>
+                  <div className="flex-1 min-w-0 flex items-center relative">
+                    <span
+                      className="font-mono text-[10px] sm:text-xs text-[#65ff63] whitespace-pre"
+                      style={{ fontFamily: 'monospace', letterSpacing: '0.06em', fontWeight: '500' }}
+                    >
+                      {terminalInput}
+                    </span>
+                    <span className="terminal-input-cursor ml-0.5 flex-shrink-0" aria-hidden />
+                    <input
+                      type="text"
+                      value={terminalInput}
+                      onChange={e => setTerminalInput(e.target.value)}
+                      className="absolute inset-0 w-full bg-transparent border-none outline-none text-transparent caret-transparent font-mono text-[10px] sm:text-xs cursor-text"
+                      style={{
+                        fontFamily: 'monospace',
+                        letterSpacing: '0.06em',
+                        fontWeight: '500',
+                      }}
+                      placeholder=""
+                      autoComplete="off"
+                      spellCheck={false}
+                      aria-label="Terminal command"
+                    />
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        </LcdDisplayPanel>
+
+        <div className="flex justify-center w-full mt-auto">
+          <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center flex-shrink-0">
+            <div className="absolute inset-0 rounded-full bg-gradient-to-b from-zinc-400 to-zinc-700 z-10" />
+            <motion.button
+              className={`absolute inset-2 rounded-full flex items-center justify-center focus:outline-none z-20
+              ${systemPowered ? 'bg-green-500' : 'bg-green-800'} 
+              ${isButtonPressed ? 'scale-95' : 'scale-100'}`}
+              onClick={toggleSystemPower}
+              whileTap={{ scale: 0.92 }}
+              transition={{ type: 'spring', stiffness: 500, damping: 15 }}
+              animate={{
+                boxShadow: systemPowered
+                  ? ['0 0 15px 5px rgba(0,255,0,0.7)', '0 0 20px 10px rgba(0,255,0,0.5)', '0 0 15px 5px rgba(0,255,0,0.7)']
+                  : '0 0 5px 2px rgba(0,255,0,0.3)',
+                transition: { duration: 2, repeat: systemPowered ? Infinity : 0, repeatType: 'reverse' },
+              }}
+            >
+              <div className="absolute top-1/4 left-1/4 w-1/4 h-1/4 bg-white opacity-20 rounded-full" />
+              <svg
+                className={`w-8 h-8 ${systemPowered ? 'text-white' : 'text-zinc-300'} opacity-70`}
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 3v10M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" />
+              </svg>
+              <div
+                className={`absolute inset-[-5px] rounded-full ${systemPowered ? 'bg-green-500 opacity-30 animate-pulse' : 'bg-transparent'}`}
+              />
+            </motion.button>
+          </div>
+        </div>
+        <div className="flex justify-center w-full mt-2 text-xs text-zinc-400">
+          <div className="flex flex-col items-center w-20">
+            <span className="mt-1">ON/OFF</span>
+          </div>
         </div>
       </div>
-      <div className="flex justify-center w-full mt-2 text-xs text-zinc-400">
-        <div className="flex flex-col items-center w-20">
-          <span className="mt-1">ON/OFF</span>
-        </div>
-      </div>
-    </div>
+    </motion.div>
   )
 }

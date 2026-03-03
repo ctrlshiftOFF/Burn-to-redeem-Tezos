@@ -17,16 +17,42 @@ export interface CampaignLayoutProps {
 }
 
 export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
+  const [isCollapsed, setIsCollapsed] = React.useState(false)
+  const [isImpacting, setIsImpacting] = React.useState(false)
+  const impactTimerRef = React.useRef<NodeJS.Timeout | null>(null)
+
+  const handleImpact = React.useCallback(() => {
+    if (!state.severeGlitchMode) return
+
+    setIsImpacting(true)
+    if (impactTimerRef.current) clearTimeout(impactTimerRef.current)
+    impactTimerRef.current = setTimeout(() => {
+      setIsImpacting(false)
+    }, 150)
+  }, [state.severeGlitchMode])
+
+  React.useEffect(() => {
+    if (state.burnSignatureAccepted) {
+      setIsCollapsed(true)
+    } else {
+      setIsImpacting(false)
+    }
+  }, [state.burnSignatureAccepted])
+
   return (
-    <div className="h-screen w-full bg-[#03622c] relative overflow-hidden flex flex-col">
+    <div className="h-screen w-full bg-[#03622c] relative overflow-hidden flex flex-col select-none">
       <Background
         systemPowered={state.systemPowered}
         overlayCrescendo={state.overlayCrescendo}
         severeGlitchMode={state.severeGlitchMode}
       />
-      <CablesCanvas systemPowered={state.systemPowered} severeGlitchMode={state.severeGlitchMode} />
-      <div className="relative z-20 flex flex-col flex-1 min-h-0 w-full max-w-7xl mx-auto px-3 py-2 sm:p-4 md:p-6 gap-2 sm:gap-4 overflow-hidden">
-        <div className="flex-1 min-h-0 flex flex-row items-center justify-center w-full gap-2 sm:gap-4 md:gap-6 py-[3vh] sm:py-[4vh]">
+      <CablesCanvas
+        systemPowered={state.systemPowered}
+        severeGlitchMode={state.severeGlitchMode}
+        onImpact={handleImpact}
+      />
+      <div className="relative z-20 flex flex-col flex-1 min-h-0 w-full mx-auto px-2 py-1 sm:p-3 overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-row items-center justify-center w-full gap-[8vh] py-[2vh]">
           <ControlPanel
             systemPowered={state.systemPowered}
             isButtonPressed={state.isButtonPressed}
@@ -34,7 +60,8 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             displayLog={state.displayLog}
             displayRef={state.displayRef}
             displayGlitch={state.displayGlitch}
-            severeGlitchMode={state.severeGlitchMode}
+            severeGlitchMode={isImpacting}
+            isCollapsed={isCollapsed}
             displayFlicker={state.displayFlicker}
             displayShake={state.displayShake}
             displayOffset={state.displayOffset}
@@ -59,7 +86,8 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           <BurnPanel
             systemPowered={state.systemPowered}
             burnDisplayBooted={state.burnDisplayBooted}
-            severeGlitchMode={state.severeGlitchMode}
+            severeGlitchMode={isImpacting}
+            isCollapsed={isCollapsed}
             displayFlicker={state.displayFlicker}
             displayShake={state.displayShake}
             displayOffset={state.displayOffset}
@@ -85,11 +113,13 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             clearSelectedBurnTokens={state.clearSelectedBurnTokens}
             resetToSelectMore={state.resetToSelectMore}
             startProcess={state.startProcess}
+            redeemsRemaining={state.redeemsRemaining}
           />
           <RedeemPanel
             systemPowered={state.systemPowered}
             redeemDisplayBooted={state.redeemDisplayBooted}
-            severeGlitchMode={state.severeGlitchMode}
+            severeGlitchMode={isImpacting}
+            isCollapsed={isCollapsed}
             displayFlicker={state.displayFlicker}
             displayShake={state.displayShake}
             displayOffset={state.displayOffset}
@@ -104,6 +134,10 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             hasRedeemCredits={state.hasRedeemCredits}
             canRedeem={state.canRedeem}
             redeemStatus={state.redeemStatus}
+            redeemCount={state.redeemCount}
+            setRedeemCount={state.setRedeemCount}
+            maxRedeemable={state.maxRedeemable}
+            redeemsRemaining={state.redeemsRemaining}
             applyTextGlitch={state.applyTextGlitch}
             doRedeem={state.doRedeem}
           />

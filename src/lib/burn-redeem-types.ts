@@ -7,7 +7,8 @@ export interface CampaignProps {
   burnTokens: NFTToken[]
   rewardToken: NFTToken
   redeemCredits: number
+  userRedeems: number
   onBurn: (burns: { tokenId: string; amount: number }[]) => Promise<void>
-  onRedeem: () => Promise<void>
+  onRedeem: (quantity: number) => Promise<void>
   onRefresh?: () => void
 }
