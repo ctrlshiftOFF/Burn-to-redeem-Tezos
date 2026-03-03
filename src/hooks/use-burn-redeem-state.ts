@@ -504,10 +504,15 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       ? Math.max(0, campaign.campaignData.per_address_max - (campaign.userRedeems ?? 0))
       : Infinity)
     : Infinity
+  // How many rewards are actually left in the contract
+  const rewardsRemaining = isCampaignMode && campaign
+    ? Math.floor(campaign.campaignData.reward_balance / (campaign.campaignData.reward_amount || 1))
+    : Infinity
   const maxRedeemable = isCampaignMode
     ? Math.min(
       Math.max(1, Math.floor((campaign?.redeemCredits ?? 0) / creditsPerRedeem)),
       redeemsRemaining === Infinity ? Infinity : redeemsRemaining,
+      rewardsRemaining, // Hard cap by global supply
     )
     : 1
   const canRedeem =
@@ -653,6 +658,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     hasRedeemCredits,
     canRedeem,
     redeemsRemaining,
+    rewardsRemaining,
     redeemCount,
     setRedeemCount,
     maxRedeemable,

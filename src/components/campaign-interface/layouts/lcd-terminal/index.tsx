@@ -114,6 +114,7 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             resetToSelectMore={state.resetToSelectMore}
             startProcess={state.startProcess}
             redeemsRemaining={state.redeemsRemaining}
+            rewardsRemaining={state.rewardsRemaining}
           />
           <RedeemPanel
             systemPowered={state.systemPowered}

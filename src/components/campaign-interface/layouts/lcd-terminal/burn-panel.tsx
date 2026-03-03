@@ -39,6 +39,7 @@ interface BurnPanelProps {
   startProcess: () => void
   isCollapsed?: boolean
   redeemsRemaining: number
+  rewardsRemaining: number
 }
 
 export function BurnPanel({
@@ -70,21 +71,23 @@ export function BurnPanel({
   resetToSelectMore,
   startProcess,
   redeemsRemaining,
+  rewardsRemaining,
 }: BurnPanelProps) {
   const [showOverBurnWarning, setShowOverBurnWarning] = React.useState(false)
 
   const handleBurnClick = React.useCallback(() => {
+    const limit = Math.min(redeemsRemaining, rewardsRemaining)
     // Warn if this burn will earn more credits than the user can ever redeem
     if (
-      redeemsRemaining !== Infinity &&
-      redeemsRemaining > 0 &&
-      totalCreditsFromSelection > redeemsRemaining
+      limit !== Infinity &&
+      limit > 0 &&
+      totalCreditsFromSelection > limit
     ) {
       setShowOverBurnWarning(true)
       return
     }
     startProcess()
-  }, [redeemsRemaining, totalCreditsFromSelection, startProcess])
+  }, [redeemsRemaining, rewardsRemaining, totalCreditsFromSelection, startProcess])
 
   const glitchClass = severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''
   const canBurn = systemPowered && (isCampaignMode || !!simulationScheme || isConnected) && totalCreditsFromSelection >= 1 && burnSelectionPhase === 'confirm' && hasRewardAvailable
@@ -442,7 +445,11 @@ export function BurnPanel({
               <p className="font-bold mb-2 border-b border-[#65ff63] pb-1">!! WARNING</p>
               <p className="mb-1">This burn earns {totalCreditsFromSelection} credit{totalCreditsFromSelection !== 1 ? 's' : ''},</p>
               <p className="mb-1">but you can only redeem</p>
-              <p className="mb-3 font-bold">{redeemsRemaining} more time{redeemsRemaining !== 1 ? 's' : ''} on this wallet.</p>
+              {redeemsRemaining <= rewardsRemaining ? (
+                <p className="mb-3 font-bold">{redeemsRemaining} more time{redeemsRemaining !== 1 ? 's' : ''} on this wallet.</p>
+              ) : (
+                <p className="mb-3 font-bold">{rewardsRemaining} more reward{rewardsRemaining !== 1 ? 's' : ''} (global limit).</p>
+              )}
               <p className="mb-4 opacity-70">Excess credits will be unusable.</p>
               <div className="flex gap-2">
                 <button
