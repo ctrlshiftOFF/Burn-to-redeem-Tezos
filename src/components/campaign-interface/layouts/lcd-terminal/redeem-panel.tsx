@@ -1,13 +1,16 @@
 "use client"
 
 import React from 'react'
-import Image from 'next/image'
 import { motion } from 'framer-motion'
 import { TypewriterText } from './typewriter-text'
 import { LcdDisplayPanel } from './lcd-display-panel'
 import type { NFTToken } from '@/context/tezos-context'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
 import type { SelectedBurnItem } from '@/hooks/use-burn-redeem-state'
+import {
+  normalizeRewardMediaUrl,
+  FALLBACK_REWARD_IMAGE,
+} from '@/lib/reward-media-url'
 
 interface RedeemPanelProps {
   systemPowered: boolean
@@ -45,7 +48,7 @@ export function RedeemPanel({
   displayShake,
   displayOffset,
   textGlitchEffect,
-  selectedBurnTokens,
+  selectedBurnTokens: _selectedBurnTokens,
   effectiveRedeemTokens,
   isCampaignMode,
   campaign,
@@ -64,13 +67,27 @@ export function RedeemPanel({
 }: RedeemPanelProps) {
   const glitchClass = severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''
   const isReady = isCampaignMode || !!simulationScheme || isConnected
-  const showRedeemContent = (selectedBurnTokens.length > 0 || (isCampaignMode && hasRedeemCredits)) && effectiveRedeemTokens.length > 0
   const limitReached = isCampaignMode && redeemsRemaining === 0
 
-  // Status bar: credits + per_address_max info
   const perAddressMax = campaign?.campaignData.per_address_max ?? 0
   const userRedeemsCount = campaign?.userRedeems ?? 0
   const rewardBalance = campaign?.campaignData.reward_balance ?? 0
+  const redeemFeeTez =
+    isCampaignMode && campaign
+      ? (campaign.campaignData.redeem_fee ?? 0) / 1_000_000
+      : null
+
+  const showRewardPreview = effectiveRedeemTokens.length > 0
+  /** Campaign mode: dim preview until user has enough credits or redeem is blocked (limit / sold out). */
+  const redeemPreviewLocked =
+    isCampaignMode &&
+    (!hasRedeemCredits ||
+      limitReached ||
+      rewardBalance <= 0)
+
+  const creditsNeeded = campaign ? Math.max(0, creditsPerRedeem - (campaign.redeemCredits ?? 0)) : 0
+
+  // Status bar: credits + per_address_max info
 
   const creditStatusText = isCampaignMode && campaign
     ? `CREDITS: ${campaign.redeemCredits}`
@@ -137,15 +154,27 @@ export function RedeemPanel({
               <div
                 className={`${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''} ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''}`}
               >
-                <p className={`font-mono text-xs ${systemPowered ? 'text-[#65ff63]' : 'text-[#2a5f2a]'} ${glitchClass} flex gap-3`}>
-                  {creditStatusText && <span>{creditStatusText}</span>}
-                  {creditStatusText && limitStatusText && <span className="opacity-40">│</span>}
-                  {limitStatusText && (
-                    <span className={limitReached ? 'text-red-400' : ''}>
-                      {limitReached ? 'LIMIT REACHED' : limitStatusText}
+                <div
+                  className={`font-mono text-xs ${systemPowered ? 'text-[#65ff63]' : 'text-[#2a5f2a]'} ${glitchClass} flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1`}
+                >
+                  <div className="flex flex-wrap items-center gap-3 min-w-0">
+                    {creditStatusText && <span>{creditStatusText}</span>}
+                    {creditStatusText && limitStatusText && <span className="opacity-40">│</span>}
+                    {limitStatusText && (
+                      <span className={limitReached ? 'text-red-400' : ''}>
+                        {limitReached ? 'LIMIT REACHED' : limitStatusText}
+                      </span>
+                    )}
+                  </div>
+                  {redeemFeeTez != null && (
+                    <span
+                      className="ml-auto shrink-0 tabular-nums text-amber-400"
+                      title="Tez sent with redeem (per redeem)"
+                    >
+                      FEE: {redeemFeeTez.toFixed(2)} tez
                     </span>
                   )}
-                </p>
+                </div>
               </div>
             </div>
           )}
@@ -178,72 +207,87 @@ export function RedeemPanel({
                   </span>
                   <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin mx-auto" />
                 </div>
-              ) : limitReached ? (
-                <div className="text-red-400 text-center p-4 font-mono text-xs">
-                  <TypewriterText
-                    text="REDEEM LIMIT REACHED"
-                    glitched={severeGlitchMode || textGlitchEffect}
-                    applyGlitch={applyTextGlitch}
-                  />
-                  <p className="mt-2 text-[10px] opacity-70">
-                    This wallet has reached the max redeems for this campaign.
-                  </p>
-                </div>
-              ) : selectedBurnTokens.length === 0 && !(isCampaignMode && hasRedeemCredits) ? (
+              ) : !showRewardPreview ? (
                 <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
-                  <TypewriterText
-                    text="SELECT A TOKEN IN THE BURN PANEL"
-                    glitched={severeGlitchMode || textGlitchEffect}
-                    applyGlitch={applyTextGlitch}
-                  />
-                </div>
-              ) : showRedeemContent ? (
-                /* ── Main redeem content: NFT dominant ── */
-                <div
-                  className={`w-full h-full flex flex-col items-center justify-between animate-fadeIn ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
-                >
-                  {/* NFT image — takes most of the space */}
-                  <div className={`relative w-full flex-1 min-h-0 mx-auto ${severeGlitchMode ? 'animate-glitch' : ''}`}>
-                    <Image
-                      src={effectiveRedeemTokens[0].image}
-                      alt={`NFT #${effectiveRedeemTokens[0].id}`}
-                      fill
-                      sizes="200px"
-                      className={`rounded object-contain mix-blend-screen ${severeGlitchMode ? 'animate-screen-glitch' : ''}`}
+                  <span className={glitchClass}>
+                    <TypewriterText
+                      text="NO TOKEN AVAILABLE FOR REDEEM"
+                      glitched={severeGlitchMode || textGlitchEffect}
+                      applyGlitch={applyTextGlitch}
                     />
-                    <div className="absolute inset-0 bg-[#65ff63] opacity-30 mix-blend-color" />
-                    <div className="absolute inset-0 bg-[linear-gradient(rgba(0,20,0,0.1)_1px,transparent_1px)] bg-[length:2px_2px]" />
-                    {severeGlitchMode && (
-                      <>
-                        <div className="absolute inset-0 bg-[#ff0000] opacity-5 mix-blend-overlay" />
-                        <div className="absolute inset-0 left-[2px] bg-[#00ff00] opacity-5 mix-blend-overlay" />
-                        <div className="absolute inset-0 left-[-2px] bg-[#0000ff] opacity-5 mix-blend-overlay" />
-                        <div className="absolute inset-0 left-0 top-[25%] h-[3px] w-full bg-[#65ff63] bg-opacity-20 animate-glitchLine" />
-                        <div className="absolute inset-0 left-0 top-[75%] h-[2px] w-full bg-[#ff2222] bg-opacity-20 animate-glitchLine" />
-                        <div className="absolute inset-0 top-0 left-[20%] h-full w-[1px] bg-[#ffffff] bg-opacity-30 animate-glitchVertical" />
-                      </>
+                  </span>
+                </div>
+              ) : (
+                /* Reward preview: full color when redeemable; grayscale overlay when locked */
+                <div
+                  className={`w-full h-full flex flex-col items-center justify-between animate-fadeIn transition-[filter,opacity] duration-300 ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
+                >
+                  <div
+                    className={`relative w-full flex-1 min-h-[min(42vh,280px)] mx-auto transition-[filter,opacity] duration-300 ${redeemPreviewLocked ? 'grayscale opacity-[0.72]' : ''}`}
+                  >
+                    {/* Avoid animate-screen-glitch / severe overlays here — they draw a full-height vertical line and distort artwork during burn */}
+                    <img
+                      key={`${effectiveRedeemTokens[0].id}-${effectiveRedeemTokens[0].image}`}
+                      src={normalizeRewardMediaUrl(effectiveRedeemTokens[0].image)}
+                      alt=""
+                      className="absolute inset-0 z-[1] m-auto h-full max-h-full w-full max-w-full rounded object-contain"
+                      loading="lazy"
+                      decoding="async"
+                      onError={(e) => {
+                        const el = e.currentTarget
+                        const src = el.currentSrc || el.src
+                        const match = src.match(/\/ipfs\/(.+)$/)
+                        // Single alternate-gateway attempt (avoid ping-pong if both fail)
+                        if (el.dataset.ipfsGatewayRetry !== '1' && match?.[1]) {
+                          const hash = decodeURIComponent(match[1])
+                          el.dataset.ipfsGatewayRetry = '1'
+                          if (src.includes('cloudflare-ipfs.com')) {
+                            el.src = `https://ipfs.io/ipfs/${hash}`
+                            return
+                          }
+                          if (src.includes('ipfs.io')) {
+                            el.src = `https://cloudflare-ipfs.com/ipfs/${hash}`
+                            return
+                          }
+                        }
+                        if (!src.includes('placekitten.com')) {
+                          el.src = FALLBACK_REWARD_IMAGE
+                        }
+                      }}
+                    />
+                    <div className="pointer-events-none absolute inset-0 z-[2] rounded bg-[#126d12]/15" />
+                    <div className="pointer-events-none absolute inset-0 z-[2] bg-[linear-gradient(rgba(0,20,0,0.1)_1px,transparent_1px)] bg-[length:2px_2px]" />
+                    {redeemPreviewLocked && (
+                      <div
+                        className="pointer-events-none absolute inset-0 z-[3] rounded bg-black/40"
+                        aria-hidden
+                      />
+                    )}
+                    {isCampaignMode && redeemPreviewLocked && limitReached && (
+                      <p className="absolute bottom-2 left-1 right-1 z-[4] text-center text-[10px] font-mono text-red-300 bg-black/55 rounded px-1 py-1 leading-tight">
+                        Redeem limit reached for this wallet
+                      </p>
                     )}
                   </div>
 
-                  {/* Bottom info row: name + fee */}
                   <div className="w-full flex-shrink-0 pt-1 flex flex-col items-center gap-1">
-                    <p className={`text-[#65ff63] text-[10px] font-mono truncate w-full text-center ${glitchClass}`}>
+                    {isCampaignMode && redeemPreviewLocked && !limitReached && rewardBalance > 0 && creditsNeeded > 0 && (
+                      <p className="text-zinc-400 text-[10px] font-mono text-center leading-snug px-1">
+                        Earn credits in Burn — {creditsNeeded} more needed
+                      </p>
+                    )}
+                    {isCampaignMode && redeemPreviewLocked && rewardBalance <= 0 && (
+                      <p className="text-red-400/95 text-[10px] font-mono text-center px-1">
+                        Rewards sold out
+                      </p>
+                    )}
+                    <p className={`${redeemPreviewLocked ? 'text-zinc-400' : 'text-[#65ff63]'} text-[10px] font-mono truncate w-full text-center ${glitchClass}`}>
                       {effectiveRedeemTokens[0].name}
-                      {creditsPerRedeem > 1 && <span className="opacity-60 ml-1">· {creditsPerRedeem} CR</span>}
+                      {creditsPerRedeem > 1 && (
+                        <span className="opacity-60 ml-1">· {creditsPerRedeem} CR</span>
+                      )}
                     </p>
-                    {isCampaignMode && campaign && (() => {
-                      const feePerRedeem = (campaign.campaignData.redeem_fee ?? 0) / 1_000_000
-                      const totalFee = feePerRedeem * redeemCount
-                      return (
-                        <p className="text-amber-400 text-[10px] font-mono">
-                          {redeemCount > 1
-                            ? `${redeemCount}x ${feePerRedeem.toFixed(2)} = ${totalFee.toFixed(2)} tez`
-                            : `${feePerRedeem.toFixed(2)} tez`}
-                        </p>
-                      )
-                    })()}
 
-                    {/* Quantity selector — only when multi-redeemable */}
                     {maxRedeemable > 1 && canRedeem && (
                       <div className="flex items-center gap-2 font-mono text-xs mt-1">
                         <button
@@ -266,16 +310,6 @@ export function RedeemPanel({
                       </div>
                     )}
                   </div>
-                </div>
-              ) : (
-                <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
-                  <span className={glitchClass}>
-                    <TypewriterText
-                      text="NO TOKEN AVAILABLE FOR REDEEM"
-                      glitched={severeGlitchMode || textGlitchEffect}
-                      applyGlitch={applyTextGlitch}
-                    />
-                  </span>
                 </div>
               )}
             </div>

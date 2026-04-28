@@ -48,4 +48,4 @@ To create real campaigns and burn/redeem on-chain:
 
 ---
 
-*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*
+*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-28*

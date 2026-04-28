@@ -9,7 +9,7 @@ This project implements an interface for **Burn to Redeem** on the Tezos blockch
 - **Create (wizard):** Form at `/create` with objkt.com collections/tokens; same FA2 contract for burn and reward; burn tokens not selectable as reward
 - Modern interface with animations and LCD-style panels
 - **Simulation:** Chain-free mode (localStorage) for scheme preview on the home page
-- **Shadownet:** Deploy and tests on Shadownet testnet; RPC fallback when TzKT does not return balances (e.g. Shadownet)
+- **Shadownet:** Deploy and tests on Shadownet (recommended Tezos testnet; Ghostnet is deprecated); RPC fallback when TzKT does not return balances on Shadownet
 
 ## Tech Stack
 

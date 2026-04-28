@@ -6,9 +6,10 @@ This document consolidates what is needed to **run the deploy** of the Burn-to-R
 
 ## 1. What is Shadownet
 
-- **Shadownet** is the **main Tezos testnet**: pre-production environment, as close as possible to Mainnet.
+- **Shadownet** is the **primary Tezos testnet** for application development: pre-production environment, as close as possible to Mainnet.
 - You can get **test tez** via faucet (no cost).
-- **Note:** As it is newer, some wallets and tools may not yet support Shadownet; for contract development with octez-client and public RPC, the flow is the same.
+- **Ghostnet is deprecated.** The legacy Ghostnet testnet is being retired; **do not** rely on it for new deployments or documentation — use **Shadownet** (RPC, explorer, faucet) instead. See [Testing on testnets](https://docs.tezos.com/developing/testnets) and [Teztnets](https://teztnets.com/) (deprecated networks listed separately).
+- **Note:** As Shadownet is newer than Ghostnet, some wallets and tools may lag support; for contract development with octez-client and public RPC, the flow matches mainnet patterns.
 
 Reference: [Tezos – Testing on testnets](https://docs.tezos.com/developing/testnets) and [Teztnets](https://teztnets.com/).
 

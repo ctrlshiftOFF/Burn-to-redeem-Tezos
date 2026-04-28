@@ -20,16 +20,22 @@ Useful links for development and testing in the Tezos ecosystem.
   https://docs.tezos.com/developing/testnets  
 
   Quick summary:
-  - **Shadownet:** main testnet, pre-production environment (used in this project).
+  - **Shadownet:** primary long-term testnet, pre-production environment (used in this project).
+  - **Ghostnet (legacy):** deprecated — infrastructure is being wound down. **Do not start new work on Ghostnet;** migrate to **Shadownet**. See [deprecated networks](https://teztnets.com/) on Teztnets and the official testnets doc above.
   - **Shadownet TzKT (explorer):** https://shadownet.tzkt.io/ — inspect contracts and operations.
   - **Teztnets** (current details, faucets, nodes): https://teztnets.com/
   - **Project deploy on Shadownet:** [docs/guides/deploy-shadownet.md](../guides/deploy-shadownet.md). Reference factory: [KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL](https://shadownet.tzkt.io/KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL). TzKT API Shadownet: https://api.shadownet.tzkt.io/
 
 ## APIs and indexers
 
-- **objkt.com API v3** (GraphQL) — Project data source for collections and tokens.  
+- **objkt.com API v3 — Mainnet** (GraphQL) — Collections and tokens indexed on mainnet.  
   https://data.objkt.com/docs/  
   Explorer: https://data.objkt.com/explore/
+
+- **objkt.com API v3 — Shadownet** (GraphQL) — Same schema family as mainnet, endpoint scoped to the Shadownet indexer (test NFT metadata and marketplace views).  
+  Endpoint: `https://data.shadownet.objkt.com/v3/graphql`  
+  Docs / explorer: https://data.shadownet.objkt.com/docs/ · https://data.shadownet.objkt.com/explore/  
+  **Note:** Some Objkt documentation pages still mention “ghostnet” in prose; Ghostnet is deprecated — use **Shadownet** RPC and this **shadownet.objkt.com** host for current testnet data.
 
 - **TzKT API** — Balances and operations; on Shadownet: https://api.shadownet.tzkt.io/ (sometimes returns empty balances → project uses RPC fallback).  
   https://api.tzkt.io/
@@ -42,4 +48,4 @@ Useful links for development and testing in the Tezos ecosystem.
 
 ---
 
-*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*
+*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-28*

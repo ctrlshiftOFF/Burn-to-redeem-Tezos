@@ -911,22 +911,6 @@ def factory_module():
                 address=params.address,
             )
             return self.data.redeem_credits.get(key, default=sp.nat(0))
- 
-        @sp.onchain_view
-        def get_redeems(self, params):
-            """
-            Returns the number of times an address has redeemed in a
-            given campaign.
-            """
-            sp.cast(
-                params,
-                sp.record(campaign_id=sp.nat, address=sp.address),
-            )
-            key = sp.record(
-                campaign_id=params.campaign_id,
-                address=params.address,
-            )
-            return self.data.redeems.get(key, default=sp.nat(0))
 
         @sp.onchain_view
         def get_next_campaign_id(self):

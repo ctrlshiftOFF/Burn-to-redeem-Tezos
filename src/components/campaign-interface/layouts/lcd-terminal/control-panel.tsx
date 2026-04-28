@@ -257,12 +257,14 @@ export function ControlPanel({
                   </Link>
                 )}
               </div>
-              <span className="font-mono text-[10px] text-[#65ff63]">
-                CAMPAIGN #{campaign.campaignId} ·{' '}
-                <span className={`px-1 border ${hasRewardAvailable ? 'text-amber-400 border-amber-700' : 'text-red-400 border-red-900'}`}>
-                  {hasRewardAvailable ? 'ACTIVE' : 'ENDED'}
+              {campaign && (
+                <span className="font-mono text-xs text-[#65ff63]">
+                  CAMPAIGN #{campaign.campaignId} ·{' '}
+                  <span className={hasRewardAvailable ? 'text-[#65ff63]' : 'text-amber-400'}>
+                    {hasRewardAvailable ? 'ACTIVE' : 'ENDED'}
+                  </span>
                 </span>
-              </span>
+              )}
             </div>
           )}
           <div

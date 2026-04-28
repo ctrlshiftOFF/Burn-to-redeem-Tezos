@@ -17,6 +17,7 @@ import {
 import { getObjktGraphqlUrl, isShadownet } from '@/lib/objkt-endpoint'
 import { fetchHeldTokens, pickImageUri } from '@/lib/objkt'
 import { fetchFa2TokensFromRpc } from '@/lib/fa2-rpc'
+import { normalizeRewardMediaUrl, FALLBACK_REWARD_IMAGE } from '@/lib/reward-media-url'
 
 const RPC_URL = process.env.NEXT_PUBLIC_TEZOS_RPC_URL ?? 'https://mainnet.api.tez.ie'
 
@@ -82,7 +83,7 @@ export default function CampaignPage() {
           setRewardToken({
             id: String(data.reward_token_id),
             name: `Reward #${data.reward_token_id}`,
-            image: 'https://placekitten.com/200/200',
+            image: FALLBACK_REWARD_IMAGE,
           })
         }
         return data
@@ -229,7 +230,7 @@ export default function CampaignPage() {
     rewardToken: rewardToken ?? {
       id: String(state.campaignData.reward_token_id),
       name: `Reward #${state.campaignData.reward_token_id}`,
-      image: 'https://placekitten.com/200/200',
+      image: FALLBACK_REWARD_IMAGE,
     },
     redeemCredits,
     userRedeems,
@@ -277,16 +278,12 @@ async function fetchRewardTokenInfo(
   const t = json.data?.token?.[0]
   if (!t) return null
 
-  const img = ipfsToHttpLocal(t.thumbnail_uri) ?? ipfsToHttpLocal(t.display_uri) ?? ipfsToHttpLocal(t.artifact_uri)
+  const rawUri =
+    [t.thumbnail_uri, t.display_uri, t.artifact_uri].find((u) => !!u?.trim()) ?? null
+  const image = rawUri ? normalizeRewardMediaUrl(rawUri) : FALLBACK_REWARD_IMAGE
   return {
     id: String(t.token_id),
     name: t.name ?? `#${t.token_id}`,
-    image: img ?? 'https://placekitten.com/200/200',
+    image,
   }
-}
-
-function ipfsToHttpLocal(uri: string | null | undefined): string | null {
-  if (!uri) return null
-  if (uri.startsWith('ipfs://')) return `https://ipfs.io/ipfs/${uri.slice(7)}`
-  return uri
 }
