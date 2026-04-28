@@ -69,7 +69,7 @@ export default function CampaignPage() {
 
         setState({ status: 'ready', campaignData: data })
 
-        // Fetch reward token info from objkt (mainnet)
+        // Reward metadata from Objkt (network matches NEXT_PUBLIC_TEZOS_RPC_URL)
         try {
           const objktUrl = getObjktGraphqlUrl(RPC_URL)
           const heldByFactory = await fetchRewardTokenInfo(
@@ -105,7 +105,7 @@ export default function CampaignPage() {
 
       try {
         let held = await fetchHeldTokens(userAddress)
-        // Shadownet: TzKT does not index balances; fetch tokens from contract via RPC
+        // Shadownet: RPC fallback if Objkt returns no holder rows for this wallet
         if (held.length === 0 && tezos && isShadownet(RPC_URL)) {
           try {
             const fromRpc = await fetchFa2TokensFromRpc(tezos, data.burn_token_contract, userAddress)

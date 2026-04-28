@@ -1,10 +1,10 @@
 # API routes (Route Handlers)
 
-All routes live under `src/app/api/`. They use the **public objkt.com API (v3, GraphQL)** for collection and token data.
+All routes live under `src/app/api/`. They use the **public Objkt GraphQL API (v3)**; the URL is chosen by `getObjktGraphqlUrl` from `NEXT_PUBLIC_TEZOS_RPC_URL` (mainnet vs Shadownet) or optional `NEXT_PUBLIC_OBJKT_GRAPHQL_URL`.
 
 ## Data source: objkt.com
 
-- **GraphQL endpoint:** `https://data.objkt.com/v3/graphql`
+- **GraphQL endpoints:** Mainnet `https://data.objkt.com/v3/graphql`; Shadownet `https://data.shadownet.objkt.com/v3/graphql` (see `src/lib/objkt-endpoint.ts`).
 - **Documentation:** [https://data.objkt.com/docs/](https://data.objkt.com/docs/)
 - **Explorer:** [https://data.objkt.com/explore/](https://data.objkt.com/explore/)
 - **Limits:** 120 req/min, max 500 results per query (paginate by pk/id)
@@ -17,7 +17,7 @@ All routes live under `src/app/api/`. They use the **public objkt.com API (v3, G
 | `token` | Tokens: token_id, name, thumbnail_uri, supply, creators (creator_address) |
 | `token_creator` | Collections where the address is token creator (collaborations) |
 | `token_holder` | Tokens held by address with quantity > 0 |
-| Burn address | `tz1burnburnburnburnburnburnburjAYjjX` — holders to compute editions in circulation |
+| Burn address | `tz1burnburnburnburnburnburjAYjjX` — holders to compute editions in circulation |
 
 ## Routes
 
@@ -26,7 +26,7 @@ All routes live under `src/app/api/`. They use the **public objkt.com API (v3, G
 | GET | `/api/created/contracts?creator=<address>` | Collections (FA2) created by the address (objkt). |
 | GET | `/api/created/tokens?contract=<addr>` | Tokens of a collection (objkt); excludes 100% burned tokens. |
 | POST | `/api/redeem` | Body: `{ redeemContract, userAddress, tokenId }`. FA2 transfer from creator to user (Taquito). |
-| GET | `/api/wallet/[address]/tokens` | Tokens (NFTs) held by the address. On networks where TzKT returns empty lists (e.g. Shadownet), the app uses **RPC fallback** (`src/lib/fa2-rpc.ts`, `src/lib/tzkt.ts`) to get FA2 contract balances. |
+| GET | `/api/wallet/[address]/tokens` | Tokens (NFTs) held by the address via Objkt GraphQL (`getObjktGraphqlUrl`). Client-side burn flows may still use **RPC fallback** (`src/lib/fa2-rpc.ts`) when Objkt returns no balances for the wallet. |
 
 ## Client-side: `src/lib/objkt.ts`
 

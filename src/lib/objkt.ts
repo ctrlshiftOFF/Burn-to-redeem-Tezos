@@ -1,15 +1,9 @@
 /**
- * objkt.com public API v3 – GraphQL client (mainnet).
- * Shadownet: listagem via TzKT (api.shadownet.tzkt.io); mainnet: Objkt (data.objkt.com).
+ * objkt.com public API v3 – GraphQL client (mainnet and Shadownet via getObjktGraphqlUrl).
  * Limits: 120 req/min (Objkt), max 500 results per query (paginate by last pk/id)
  */
 
-import { getObjktGraphqlUrl, getTzktApiBase } from './objkt-endpoint'
-import {
-  fetchAllUserCollectionsTzkt,
-  fetchCollectionTokensTzkt,
-  fetchHeldTokensTzkt,
-} from './tzkt'
+import { getObjktGraphqlUrl } from './objkt-endpoint'
 
 const RPC_URL = typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_TEZOS_RPC_URL : undefined
 
@@ -17,11 +11,7 @@ function objktGraphql(): string {
   return getObjktGraphqlUrl(RPC_URL)
 }
 
-function useTzkt(): boolean {
-  return !!getTzktApiBase(RPC_URL)
-}
-
-/** Tezos mainnet burn address */
+/** Burn wallet address used by Objkt to attribute burned editions (mainnet). If Shadownet totals look wrong, verify in Objkt explorer/docs. */
 const BURN_ADDRESS = 'tz1burnburnburnburnburnburjAYjjX'
 
 // ---------------------------------------------------------------------------
@@ -191,11 +181,8 @@ export async function fetchCreatorCollections(address: string): Promise<ObjktCol
 /**
  * Merge both sources – collections created AND collections where user is token creator.
  * Deduplicated by contract address.
- * On Shadownet uses TzKT instead of Objkt.
  */
 export async function fetchAllUserCollections(address: string): Promise<ObjktCollection[]> {
-  if (useTzkt()) return fetchAllUserCollectionsTzkt(address)
-
   const [created, creator] = await Promise.all([
     fetchCreatedCollections(address),
     fetchCreatorCollections(address),
@@ -212,15 +199,12 @@ export async function fetchAllUserCollections(address: string): Promise<ObjktCol
  * Tokens in a specific collection/contract.
  * Includes burn-address holders to compute available editions
  * and excludes tokens that are 100% burned.
- * On Shadownet uses TzKT instead of Objkt.
  */
 export async function fetchCollectionTokens(
   contract: string,
   limit = 500,
   userAddress?: string | null,
 ): Promise<ObjktToken[]> {
-  if (useTzkt()) return fetchCollectionTokensTzkt(contract, limit, userAddress)
-
   const query = `
     query CollectionTokens($contract: String!, $burnAddress: String!, $limit: Int!) {
       token(where: { fa_contract: { _eq: $contract } }, order_by: { token_id: asc }, limit: $limit) {
@@ -257,11 +241,8 @@ export async function fetchCollectionTokens(
 
 /**
  * Tokens held by an address (with quantity > 0).
- * On Shadownet uses TzKT instead of Objkt.
  */
 export async function fetchHeldTokens(address: string, limit = 500): Promise<ObjktHeldToken[]> {
-  if (useTzkt()) return fetchHeldTokensTzkt(address, limit)
-
   const query = `
     query HeldTokens($address: String!, $limit: Int!) {
       token_holder(where: { holder_address: { _eq: $address }, quantity: { _gt: "0" } }, order_by: { last_incremented_at: desc }, limit: $limit) {

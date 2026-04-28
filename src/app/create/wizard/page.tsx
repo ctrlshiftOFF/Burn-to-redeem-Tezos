@@ -216,7 +216,7 @@ export default function CreateWizardPage() {
     return h ? h.quantity : undefined;
   }
 
-  // On Shadownet heldTokens is empty (TzKT doesn't index balances); redeemTokens are loaded via RPC so show them all
+  // Filter reward tokens by Objkt-held balance when we have indexer rows; otherwise show full list (e.g. FA2 RPC fallback).
   const hasIndexedBalancesForReward = formData.redeemContract
     ? heldTokens.some(h => h.faContract === formData.redeemContract)
     : false;
@@ -246,7 +246,7 @@ export default function CreateWizardPage() {
     setLoading(true);
     try {
       let tokens = await fetchCollectionTokens(contract, 500, userAddress ?? undefined);
-      // Shadownet TzKT does not index token balances; read from contract via RPC when empty
+      // Shadownet: if Objkt returns no tokens for the contract, try FA2 balances via RPC
       if (tokens.length === 0 && tezos && userAddress && isShadownet(process.env.NEXT_PUBLIC_TEZOS_RPC_URL)) {
         try {
           tokens = await fetchFa2TokensFromRpc(tezos, contract, userAddress);

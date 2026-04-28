@@ -57,8 +57,7 @@ src/
     ├── objkt-endpoint.ts      # Objkt endpoint/config
     ├── simulation-scheme.ts   # SimulationScheme type, save/get/clear in localStorage
     ├── factory.ts             # Factory helpers (get_campaign, get_platform_fee, create_and_deposit, burn, redeem)
-    ├── tzkt.ts                # TzKT API (balances, etc.); fallback when empty
-    └── fa2-rpc.ts             # RPC fallback for FA2 balances (e.g. Shadownet when TzKT returns [])
+    └── fa2-rpc.ts             # RPC fallback for FA2 balances when Objkt returns no rows (e.g. gaps on testnet)
 ```
 
 ## Home page structure
