@@ -234,9 +234,11 @@ async function main() {
   op = await factory.methodsObject.burn({ campaign_id: 0, token_id: 0 }).send();
   await op.confirmation();
 
-  // redeem
+  // redeem (single call; quantity batching is on-chain)
   console.log('Redeeming...');
-  op = await factory.methodsObject.redeem(0).send();
+  op = await factory.methodsObject
+    .redeem({ campaign_id: 0, quantity: 1 })
+    .send();
   await op.confirmation();
 
   console.log('');

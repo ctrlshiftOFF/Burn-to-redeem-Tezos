@@ -8,8 +8,8 @@ Key design decisions:
 - The creator deposits reward tokens INTO the factory to activate a campaign.
 - Users send tokens to burn TO the factory; the factory forwards them to the
   burn address and grants redeem credits.
-- Redeem is 100% on-chain: user calls redeem(campaign_id), factory transfers
-  the reward token from its custody.
+- Redeem is 100% on-chain: user calls redeem(campaign_id, quantity), factory transfers
+  the reward token from its custody. Fee in tez is charged once per call regardless of quantity.
 
 Encerramento de campanhas:
 - Tempo acaba naturalmente: inicia o GRACE_PERIOD (3 dias). O criador pode
@@ -32,6 +32,8 @@ GRACE_PERIOD = 259200  # 3 days in seconds
 @sp.module
 def factory_module():
     GRACE_PERIOD = 259200  # 3 days in seconds
+    # Cap redeem batch size to bound gas per transaction (FA2 transfer amount + storage).
+    MAX_REDEEM_QUANTITY = 20
     BURN_ADDRESS = sp.address("tz1burnburnburnburnburnburnburjAYjjX")
 
     # ================================================================
@@ -119,6 +121,11 @@ def factory_module():
     t_locked_key: type = sp.record(
         contract_address=sp.address,
         token_id=sp.nat,
+    )
+
+    t_redeem_params: type = sp.record(
+        campaign_id=sp.nat,
+        quantity=sp.nat,
     )
 
     # ================================================================
@@ -438,33 +445,30 @@ def factory_module():
         # ----------------------------------------------------------------
 
         @sp.entrypoint
-        def redeem(self, campaign_id):
+        def redeem(self, params):
             """
-            The user calls this to redeem their reward after burning.
+            Redeem reward editions after burning. User passes quantity (batch size).
 
-            Checks (eligibility rules):
-            1. Campaign exists and is active
-            2. total_redeems < total_max (if set)
-            3. redeems(campaign_id, sender) < per_address_max (if set)
-            4. redeem_credits(campaign_id, sender) >= credits_per_redeem
-            5. reward_balance >= reward_amount
+            redeem_fee (mutez in sp.amount) is charged once per call regardless of quantity.
 
-            If reward_balance reaches 0 after this redeem, the campaign
-            is automatically closed (ended_at = sp.now).
-
-            Follows checks-effects-interactions pattern.
+            Checks:
+            - quantity in [1, MAX_REDEEM_QUANTITY]
+            - credits >= quantity * credits_per_redeem
+            - reward_balance >= quantity * reward_amount
+            - total_redeems + quantity <= total_max (if total_max > 0)
+            - user_redeems + quantity <= per_address_max (if per_address_max > 0)
             """
-            sp.cast(campaign_id, sp.nat)
+            sp.cast(params, t_redeem_params)
+            campaign_id = params.campaign_id
+            qty = params.quantity
+
+            assert qty > 0, "INVALID_REDEEM_QUANTITY"
+            assert qty <= MAX_REDEEM_QUANTITY, "REDEEM_QUANTITY_TOO_LARGE"
 
             campaign = self.data.campaigns.get(
                 campaign_id, error="CAMPAIGN_NOT_FOUND"
             )
 
-            # Reject if campaign is fully closed:
-            # - ended_at is set (creator withdrew or auto-close)
-            # - AND no credits are outstanding (no pending redemptions)
-            # If credits are still outstanding, allow redeem so users who already
-            # burned can still claim their reserved rewards.
             match campaign.ended_at:
                 case Some(_):
                     assert campaign.total_credits_outstanding > 0, "CAMPAIGN_CLOSED"
@@ -485,50 +489,47 @@ def factory_module():
 
             if campaign.total_max > 0:
                 assert (
-                    campaign.total_redeems < campaign.total_max
+                    campaign.total_redeems + qty <= campaign.total_max
                 ), "TOTAL_MAX_REACHED"
 
             key = sp.record(campaign_id=campaign_id, address=sp.sender)
             user_redeems = self.data.redeems.get(key, default=sp.nat(0))
             if campaign.per_address_max > 0:
                 assert (
-                    user_redeems < campaign.per_address_max
+                    user_redeems + qty <= campaign.per_address_max
                 ), "PER_ADDRESS_MAX_REACHED"
 
             credits = self.data.redeem_credits.get(key, default=sp.nat(0))
-            credits_needed = campaign.credits_per_redeem
-            assert credits >= credits_needed, "NO_REDEEM_CREDIT"
+            credits_needed_total = qty * campaign.credits_per_redeem
+            assert credits >= credits_needed_total, "NO_REDEEM_CREDIT"
 
-            assert (
-                campaign.reward_balance >= campaign.reward_amount
-            ), "REWARD_EXHAUSTED"
+            reward_out = qty * campaign.reward_amount
+            assert campaign.reward_balance >= reward_out, "REWARD_EXHAUSTED"
 
             assert sp.amount == campaign.redeem_fee, "INCORRECT_REDEEM_FEE"
 
             # --- Effects (before interactions) ---
-            self.data.redeem_credits[key] = sp.as_nat(credits - credits_needed)
+            self.data.redeem_credits[key] = sp.as_nat(credits - credits_needed_total)
             campaign.reward_balance = sp.as_nat(
-                campaign.reward_balance - campaign.reward_amount
+                campaign.reward_balance - reward_out
             )
-            campaign.total_redeems += sp.nat(1)
+            campaign.total_redeems += qty
             campaign.total_credits_outstanding = sp.as_nat(
-                campaign.total_credits_outstanding - credits_needed
+                campaign.total_credits_outstanding - credits_needed_total
             )
-            self.data.redeems[key] = user_redeems + sp.nat(1)
+            self.data.redeems[key] = user_redeems + qty
 
-            # Auto-close: if all rewards have been redeemed
             if campaign.reward_balance == sp.nat(0):
                 campaign.ended_at = sp.Some(sp.now)
 
             self.data.campaigns[campaign_id] = campaign
 
-            # Release lock for the reward amount just sent out
             locked_key = sp.record(
                 contract_address=campaign.reward_token_contract,
                 token_id=campaign.reward_token_id,
             )
             current_locked = self.data.locked_tokens.get(locked_key, default=sp.nat(0))
-            self.data.locked_tokens[locked_key] = sp.as_nat(current_locked - campaign.reward_amount)
+            self.data.locked_tokens[locked_key] = sp.as_nat(current_locked - reward_out)
 
             # --- Interactions ---
             self._fa2_transfer(
@@ -537,11 +538,10 @@ def factory_module():
                     from_=sp.self_address,
                     to_=sp.sender,
                     token_id=campaign.reward_token_id,
-                    amount=campaign.reward_amount,
+                    amount=reward_out,
                 )
             )
 
-            # --- Redeem fee split (only when redeem_fee > 0) ---
             if campaign.redeem_fee > sp.mutez(0):
                 fee = campaign.redeem_fee
                 if campaign.creator_gets_split:
@@ -566,7 +566,8 @@ def factory_module():
             sp.emit(sp.record(
                 campaign_id=campaign_id,
                 redeemer=sp.sender,
-                reward_amount=campaign.reward_amount,
+                quantity=qty,
+                reward_amount_total=reward_out,
             ), tag="Redeemed")
 
         # ----------------------------------------------------------------

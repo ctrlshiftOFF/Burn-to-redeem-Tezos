@@ -203,7 +203,7 @@ The script `scripts/deploy-factory.js` uses **Taquito** and **RPC forging**: the
 
 ## 11. After deploy (save address and configure app)
 
-- **Save the factory address (KT1...)** — use it in the app as `NEXT_PUBLIC_FACTORY_ADDRESS`.
+- **Save the factory address (KT1...)** — use it in the app as `NEXT_PUBLIC_FACTORY_ADDRESS`. If you deploy a **new** factory after a breaking storage or entrypoint change (for example a new `redeem` argument layout), update this variable to the new KT1; campaigns created on the previous factory remain on that contract.
 - **Configure the app** for Shadownet:
   - `NEXT_PUBLIC_FACTORY_ADDRESS=<KT1 factory address>`
   - `NEXT_PUBLIC_TEZOS_RPC_URL=https://rpc.shadownet.teztnets.com`

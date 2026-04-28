@@ -16,6 +16,9 @@ import type { BeaconWallet } from '@taquito/beacon-wallet'
 
 export const FACTORY_ADDRESS = process.env.NEXT_PUBLIC_FACTORY_ADDRESS ?? ''
 
+/** On-chain cap for redeem quantity per transaction (matches Factory.MAX_REDEEM_QUANTITY). */
+export const MAX_REDEEM_QUANTITY = 20
+
 // ---------------------------------------------------------------------------
 // Types (mirror the on-chain campaign record)
 // ---------------------------------------------------------------------------
@@ -410,8 +413,8 @@ export async function burnBatchForCampaign(
 
 /**
  * Redeem reward for a campaign. No approval needed (factory holds the tokens).
- * When campaign has redeem_fee > 0, pass amountMutez to pay the fee.
- * When quantity > 1, uses Taquito batch to send N redeems in one signature.
+ * When campaign has redeem_fee > 0, pass amountMutez once — the fee is charged
+ * once per transaction regardless of quantity.
  */
 export async function redeemForCampaign(
   tezos: TezosToolkit,
@@ -420,24 +423,10 @@ export async function redeemForCampaign(
   quantity: number = 1,
 ): Promise<string> {
   const factoryContract = await tezos.wallet.at(FACTORY_ADDRESS)
-
-  if (quantity <= 1) {
-    const op = await factoryContract.methodsObject
-      .redeem(campaignId)
-      .send({ amount: amountMutez, mutez: true })
-    await op.confirmation(1)
-    return op.opHash
-  }
-
-  // Batch: N redeem calls in one transaction, fee paid per call
-  const batch = tezos.wallet.batch()
-  for (let i = 0; i < quantity; i++) {
-    const params = factoryContract.methodsObject
-      .redeem(campaignId)
-      .toTransferParams({ amount: amountMutez, mutez: true })
-    batch.withTransfer(params)
-  }
-  const op = await batch.send()
+  const qty = Math.max(1, Math.min(Math.floor(quantity), MAX_REDEEM_QUANTITY))
+  const op = await factoryContract.methodsObject
+    .redeem({ campaign_id: campaignId, quantity: qty })
+    .send({ amount: amountMutez, mutez: true })
   await op.confirmation(1)
   return op.opHash
 }

@@ -239,7 +239,7 @@ export function BurnPanel({
                 </div>
               ) : showPreview ? (
                 <div
-                  className={`w-full max-w-[70%] aspect-square mx-auto relative flex-shrink-0 ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''} ${burnedDisplayPhase === 'fragmenting' ? 'animate-fragment-out' : ''}`}
+                  className={`w-full aspect-square max-w-[min(28vh,200px)] max-h-[min(28vh,200px)] mx-auto relative flex-shrink-0 ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''} ${burnedDisplayPhase === 'fragmenting' ? 'animate-fragment-out' : ''}`}
                 >
                   <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
                     <div className={`relative w-full h-full ${severeGlitchMode ? 'animate-glitch' : ''}`}>

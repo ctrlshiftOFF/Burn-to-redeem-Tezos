@@ -7,7 +7,7 @@ Summary of product features: Home, Simulation, Create, Wallet, and APIs.
 | Feature | Where | Description |
 |---------|--------|-------------|
 | **Burn-to-Redeem (Home)** | `/` | Main interface: banner, 3 panels; simulation mode (localStorage) or mock |
-| **Burn by campaign** | `/burn/[campaign_id]` | Campaign page: Factory data, burnable tokens (TzKT or RPC), factory.burn and factory.redeem |
+| **Burn by campaign** | `/burn/[campaign_id]` | Campaign page: Factory data, burnable tokens (TzKT or RPC), `burn_batch` and `redeem({ campaign_id, quantity })` (fee once per tx) |
 | **Simulation** | `/` (with Create data) | Scheme saved in localStorage; real tokens (objkt), mock burn process; wallet optional |
 | **Create campaign** | `/create` | Wizard: create_and_deposit on Factory (fee via get_platform_fee); same contract for burn/reward; or Simulate (saves scheme and redirects to home). “Simulate Burn-to-Redeem page” |
 | **Wallet** | Context + UI | Beacon Wallet; used on home, Create and /burn/[campaign_id] |

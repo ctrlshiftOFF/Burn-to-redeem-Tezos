@@ -85,12 +85,27 @@ export function RedeemPanel({
       limitReached ||
       rewardBalance <= 0)
 
-  const creditsNeeded = campaign ? Math.max(0, creditsPerRedeem - (campaign.redeemCredits ?? 0)) : 0
+  const creditsCost = redeemCount * creditsPerRedeem
+  const creditsNeeded = campaign
+    ? Math.max(0, creditsCost - (campaign.redeemCredits ?? 0))
+    : 0
+
+  const rewardToken = effectiveRedeemTokens[0]
+  const rewardMediaSrc = rewardToken
+    ? normalizeRewardMediaUrl(rewardToken.image)
+    : ''
+  const rewardMediaKey = rewardToken ? `${rewardToken.id}-${rewardMediaSrc}` : ''
+
+  const [rewardMediaLoaded, setRewardMediaLoaded] = React.useState(false)
+
+  React.useEffect(() => {
+    setRewardMediaLoaded(false)
+  }, [rewardMediaKey])
 
   // Status bar: credits + per_address_max info
 
   const creditStatusText = isCampaignMode && campaign
-    ? `CREDITS: ${campaign.redeemCredits}`
+    ? `CREDITS: ${campaign.redeemCredits ?? 0} │ USE: ${creditsCost}`
     : null
   const limitStatusText = isCampaignMode && campaign
     ? (perAddressMax > 0 ? `DONE: ${userRedeemsCount} / ${perAddressMax}` : 'NO LIMIT')
@@ -218,21 +233,26 @@ export function RedeemPanel({
                   </span>
                 </div>
               ) : (
-                /* Reward preview: full color when redeemable; grayscale overlay when locked */
+                /* Reward preview: intrinsic aspect ratio from asset; max bounds avoid overflow */
                 <div
-                  className={`w-full h-full flex flex-col items-center justify-between animate-fadeIn transition-[filter,opacity] duration-300 ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
+                  className={`w-full flex flex-col items-center gap-2 animate-fadeIn transition-[filter,opacity] duration-300 ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
                 >
                   <div
-                    className={`relative w-full flex-1 min-h-[min(42vh,280px)] mx-auto transition-[filter,opacity] duration-300 ${redeemPreviewLocked ? 'grayscale opacity-[0.72]' : ''}`}
+                    className={`relative inline-flex max-w-full mx-auto rounded overflow-hidden transition-[filter,opacity] duration-300 ${
+                      redeemPreviewLocked ? 'grayscale opacity-[0.72]' : ''
+                    } ${!rewardMediaLoaded ? 'min-h-[min(22vh,160px)] min-w-[96px] bg-[#0c3d0c]/80' : ''}`}
                   >
                     {/* Avoid animate-screen-glitch / severe overlays here — they draw a full-height vertical line and distort artwork during burn */}
                     <img
-                      key={`${effectiveRedeemTokens[0].id}-${effectiveRedeemTokens[0].image}`}
-                      src={normalizeRewardMediaUrl(effectiveRedeemTokens[0].image)}
+                      key={rewardMediaKey}
+                      src={rewardMediaSrc}
                       alt=""
-                      className="absolute inset-0 z-[1] m-auto h-full max-h-full w-full max-w-full rounded object-contain"
+                      className={`relative z-[1] block max-h-[min(28vh,200px)] max-w-[min(28vh,200px)] w-auto h-auto rounded object-contain ${
+                        rewardMediaLoaded ? 'opacity-100' : 'opacity-0'
+                      }`}
                       loading="lazy"
                       decoding="async"
+                      onLoad={() => setRewardMediaLoaded(true)}
                       onError={(e) => {
                         const el = e.currentTarget
                         const src = el.currentSrc || el.src
@@ -241,6 +261,7 @@ export function RedeemPanel({
                         if (el.dataset.ipfsGatewayRetry !== '1' && match?.[1]) {
                           const hash = decodeURIComponent(match[1])
                           el.dataset.ipfsGatewayRetry = '1'
+                          setRewardMediaLoaded(false)
                           if (src.includes('cloudflare-ipfs.com')) {
                             el.src = `https://ipfs.io/ipfs/${hash}`
                             return
@@ -251,8 +272,11 @@ export function RedeemPanel({
                           }
                         }
                         if (!src.includes('placekitten.com')) {
+                          setRewardMediaLoaded(false)
                           el.src = FALLBACK_REWARD_IMAGE
+                          return
                         }
+                        setRewardMediaLoaded(true)
                       }}
                     />
                     <div className="pointer-events-none absolute inset-0 z-[2] rounded bg-[#126d12]/15" />
@@ -282,9 +306,9 @@ export function RedeemPanel({
                       </p>
                     )}
                     <p className={`${redeemPreviewLocked ? 'text-zinc-400' : 'text-[#65ff63]'} text-[10px] font-mono truncate w-full text-center ${glitchClass}`}>
-                      {effectiveRedeemTokens[0].name}
-                      {creditsPerRedeem > 1 && (
-                        <span className="opacity-60 ml-1">· {creditsPerRedeem} CR</span>
+                      {rewardToken.name}
+                      {(creditsPerRedeem > 1 || redeemCount > 1) && (
+                        <span className="opacity-60 ml-1">· {creditsCost} CR</span>
                       )}
                     </p>
 

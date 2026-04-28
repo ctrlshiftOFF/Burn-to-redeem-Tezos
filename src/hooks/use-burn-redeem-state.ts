@@ -5,6 +5,7 @@ import { useTezos, type NFTToken } from '@/context/tezos-context'
 import { getSimulationScheme, clearSimulationScheme, type SimulationScheme } from '@/lib/simulation-scheme'
 import { applyTextGlitch as applyTextGlitchUtil } from '@/lib/glitch-utils'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
+import { MAX_REDEEM_QUANTITY } from '@/lib/factory'
 
 const EXAMPLE_NFTS: NFTToken[] = [
   { id: '1', name: 'Tezos Collectible #1', image: 'https://placekitten.com/400/400?image=1' },
@@ -495,13 +496,19 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     totalCreditsFromSelection,
   ])
 
+  const creditsCostForSelection = redeemCount * creditsPerRedeem
   const hasRedeemCredits = isCampaignMode
-    ? (campaign?.redeemCredits ?? 0) >= creditsPerRedeem
+    ? (campaign?.redeemCredits ?? 0) >= creditsCostForSelection
     : true
   // How many more redeems this address is allowed (Infinity = no cap)
   const redeemsRemaining = isCampaignMode && campaign
     ? (campaign.campaignData.per_address_max > 0
       ? Math.max(0, campaign.campaignData.per_address_max - (campaign.userRedeems ?? 0))
+      : Infinity)
+    : Infinity
+  const globalRedeemsRemaining = isCampaignMode && campaign
+    ? (campaign.campaignData.total_max > 0
+      ? Math.max(0, campaign.campaignData.total_max - campaign.campaignData.total_redeems)
       : Infinity)
     : Infinity
   // How many rewards are actually left in the contract
@@ -512,7 +519,9 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     ? Math.min(
       Math.max(1, Math.floor((campaign?.redeemCredits ?? 0) / creditsPerRedeem)),
       redeemsRemaining === Infinity ? Infinity : redeemsRemaining,
+      globalRedeemsRemaining === Infinity ? Infinity : globalRedeemsRemaining,
       rewardsRemaining, // Hard cap by global supply
+      MAX_REDEEM_QUANTITY,
     )
     : 1
   const canRedeem =
@@ -536,7 +545,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     if (isCampaignMode && campaign?.onRedeem) {
       try {
         if (qty > 1) {
-          addToDisplay(`STARTING ${qty}x BATCH REDEEM...`)
+          addToDisplay(`STARTING REDEEM ×${qty} (single tx)...`)
         } else {
           addToDisplay('STARTING REDEEM...')
         }
