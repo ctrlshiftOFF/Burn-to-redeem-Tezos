@@ -38,16 +38,18 @@ def factory_module():
     # FA2 Types (TZIP-12 transfer interface)
     # ================================================================
 
+    # TZIP-12 / Objkt: txs rows must be (pair %to_ (pair %token_id %amount)), not
+    # SmartPy's default alphabetical (amount, (to_, token_id)).
     t_transfer_tx: type = sp.record(
         to_=sp.address,
         token_id=sp.nat,
         amount=sp.nat,
-    )
+    ).layout(("to_", ("token_id", "amount")))
 
     t_transfer_param: type = sp.record(
         from_=sp.address,
         txs=sp.list[t_transfer_tx],
-    )
+    ).layout(("from_", "txs"))
 
     t_transfer_params: type = sp.list[t_transfer_param]
 
