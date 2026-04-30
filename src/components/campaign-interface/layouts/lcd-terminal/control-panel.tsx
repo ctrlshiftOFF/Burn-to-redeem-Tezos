@@ -10,6 +10,38 @@ import type { DisplayLogItem } from '@/hooks/use-burn-redeem-state'
 import type { BurnedDisplayPhase } from '@/hooks/use-burn-redeem-state'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
 
+/** Multi-line help (split into lines by addToDisplay). Same label style as status. */
+function buildTerminalHelpText(): string {
+  const line = (cmd: string, desc: string) => `${cmd}: ${desc}`
+  return [
+    'LCD TERMINAL: HELP',
+    line('CONNECT', 'Wallet pairing'),
+    line('CREATE', 'New campaign wizard (Y/N)'),
+    line('CAMPAIGNS', 'Your campaigns list (Y/N)'),
+    line('BURN', 'Burn flow (Y/N)'),
+    line('REDEEM', 'Redeem flow (Y/N)'),
+    line('STATUS', 'Campaign snapshot'),
+    line('QTY <n>', 'Redeem batch size'),
+    line('TUTORIAL', 'How it works'),
+    line('EXIT', 'Power off (Y/N)'),
+    line('TIP', 'Use QTY before redeem on campaigns.'),
+  ].join('\n')
+}
+
+function buildTerminalTutorialText(): string {
+  const line = (step: string, desc: string) => `${step}: ${desc}`
+  return [
+    'LCD TERMINAL: TUTORIAL',
+    line('1', 'Power on (switch below).'),
+    line('2', 'CONNECT links your wallet.'),
+    line('3', 'CREATE or CAMPAIGNS opens pages (Y/N).'),
+    line('4', 'Burn: pick tokens, CONTINUE, sign in wallet.'),
+    line('5', 'Credits show on redeem bar.'),
+    line('6', 'Optional QTY n here for batch redeem.'),
+    line('7', 'Redeem: tap REDEEM, sign in wallet.'),
+  ].join('\n')
+}
+
 interface ControlPanelProps {
   systemPowered: boolean
   isButtonPressed: boolean
@@ -37,6 +69,14 @@ interface ControlPanelProps {
   burnedDisplayPhase: BurnedDisplayPhase
   addToDisplay: (message: string) => void
   isCollapsed?: boolean
+  redeemCount?: number
+  setRedeemCount?: (n: number) => void
+  maxRedeemable?: number
+  redeemStatus?: string
+  creditsPerRedeem?: number
+  effectiveRedeemTokensCount?: number
+  connectWallet: () => Promise<unknown>
+  isConnecting: boolean
 }
 
 export function ControlPanel({
@@ -66,6 +106,14 @@ export function ControlPanel({
   doRedeem,
   burnedDisplayPhase,
   addToDisplay,
+  redeemCount = 1,
+  setRedeemCount,
+  maxRedeemable = 1,
+  redeemStatus = '',
+  creditsPerRedeem = 1,
+  effectiveRedeemTokensCount = 0,
+  connectWallet,
+  isConnecting,
 }: ControlPanelProps) {
   const router = useRouter()
   const [terminalInput, setTerminalInput] = useState('')
@@ -77,7 +125,7 @@ export function ControlPanel({
     (cmd: string) => {
       if (cmd === 'create') {
         router.push('/create')
-      } else if (cmd === 'view') {
+      } else if (cmd === 'campaigns') {
         router.push('/minhas-campanhas')
       } else if (cmd === 'burn') {
         startProcess()
@@ -111,9 +159,69 @@ export function ControlPanel({
 
       addToDisplay(`> ${raw}`)
 
+      if (raw === 'connect') {
+        if (isConnecting) {
+          addToDisplay('CONNECT ALREADY IN PROGRESS')
+          return
+        }
+        if (isConnected) {
+          addToDisplay('WALLET ALREADY CONNECTED')
+          return
+        }
+        addToDisplay('OPENING WALLET...')
+        void connectWallet().catch(() => addToDisplay('WALLET CONNECTION FAILED'))
+        return
+      }
+
       if (raw === 'help') {
-        addToDisplay('Commands: create, view, burn, redeem, status, exit')
-        addToDisplay('Type command then confirm with Y/N (except status)')
+        addToDisplay(buildTerminalHelpText())
+        return
+      }
+
+      if (raw === 'tutorial') {
+        addToDisplay(buildTerminalTutorialText())
+        return
+      }
+
+      const qtyMatch = /^qty\s+(\d+)$/.exec(raw)
+      if (qtyMatch) {
+        const n = parseInt(qtyMatch[1], 10)
+        if (!isCampaignMode || !campaign) {
+          addToDisplay('ERROR: QTY only works on a campaign')
+          return
+        }
+        if (effectiveRedeemTokensCount === 0) {
+          addToDisplay('ERROR: NO REWARD TOKEN FOR THIS CAMPAIGN')
+          return
+        }
+        if (!isConnected) {
+          addToDisplay('ERROR: CONNECT WALLET FIRST')
+          return
+        }
+        if (redeemStatus === 'redeeming') {
+          addToDisplay('ERROR: REDEEM ALREADY IN PROGRESS')
+          return
+        }
+        if (maxRedeemable < 1) {
+          addToDisplay('ERROR: NO REDEEMS AVAILABLE (LIMIT OR STOCK)')
+          return
+        }
+        if (n < 1 || n > maxRedeemable) {
+          addToDisplay(`ERROR: QTY MUST BE 1–${maxRedeemable} (YOUR CREDITS AND LIMITS)`)
+          return
+        }
+        setRedeemCount?.(n)
+        addToDisplay(`OK · REDEEM QTY = ${n} · CREDITS COST = ${n * creditsPerRedeem}`)
+        return
+      }
+
+      if (raw === 'qty') {
+        addToDisplay('USAGE: qty <number>   example: qty 3')
+        return
+      }
+
+      if (raw.startsWith('qty')) {
+        addToDisplay('ERROR: INVALID — use: qty <integer> (no decimals)')
         return
       }
 
@@ -132,7 +240,9 @@ export function ControlPanel({
           addToDisplay(`Burn amounts: ${burnMap.map(([k, v]) => `#${k}:${v}`).join(', ')}`)
         }
         addToDisplay(`Credits per redeem: ${d.credits_per_redeem}`)
-        addToDisplay(`Reward: #${d.reward_token_id} x${d.reward_amount}`)
+        const rewardDisplayName =
+          (campaign.rewardToken.name || '').trim() || `Token #${d.reward_token_id}`
+        addToDisplay(`Reward: ${rewardDisplayName} x${d.reward_amount}`)
         addToDisplay(`Balance: ${d.reward_balance} | Redeems: ${d.total_redeems}/${d.total_max || '∞'}`)
         addToDisplay(`Per address max: ${d.per_address_max || '∞'}`)
         if (isCampaignMode) {
@@ -144,7 +254,7 @@ export function ControlPanel({
         return
       }
 
-      if (['create', 'view', 'burn', 'redeem', 'exit'].includes(raw)) {
+      if (['create', 'campaigns', 'burn', 'redeem', 'exit'].includes(raw)) {
         if (raw === 'redeem' && burnedDisplayPhase !== 'gone') {
           addToDisplay('ERROR: BURN MUST OCCUR FIRST')
           return
@@ -155,7 +265,7 @@ export function ControlPanel({
         }
         const prompts: Record<string, string> = {
           create: 'Navigate to /create? (Y/N)',
-          view: 'Navigate to /minhas-campanhas? (Y/N)',
+          campaigns: 'Navigate to /minhas-campanhas? (Y/N)',
           burn: 'Execute burn? (Y/N)',
           redeem: 'Execute redeem? (Y/N)',
           exit: 'Shutdown system? (Y/N)',
@@ -176,6 +286,13 @@ export function ControlPanel({
       campaign,
       redeemCredits,
       isCampaignMode,
+      effectiveRedeemTokensCount,
+      maxRedeemable,
+      creditsPerRedeem,
+      redeemStatus,
+      setRedeemCount,
+      connectWallet,
+      isConnecting,
     ]
   )
   const hasPlatformWallet =
@@ -184,20 +301,31 @@ export function ControlPanel({
   const isAdmin = hasPlatformWallet && isConnected && userAddress === process.env.NEXT_PUBLIC_PLATFORM_WALLET
 
   const title = (
-    <div className="text-xs text-[#6bd865] flex justify-between items-center">
+    <div className="text-xs text-[#6bd865] flex justify-between items-center gap-2">
       <span className={`font-bold tracking-widest ${!systemPowered ? 'opacity-0' : ''} ${glitchClass}`}>
         {systemPowered ? (
-          <TypewriterText
-            text="LCD_TERMINAL"
-            glitched={severeGlitchMode || textGlitchEffect}
-            applyGlitch={applyTextGlitch}
-            speed="fast"
-          />
+          <TypewriterText text="LCD_TERMINAL" severeGlitch={severeGlitchMode} speed="fast" />
         ) : null}
       </span>
-      <span
-        className={`h-2 w-2 rounded-full ${systemPowered ? 'bg-green-400 animate-pulse' : 'bg-red-500'} ${severeGlitchMode ? 'animate-pulse' : ''}`}
-      />
+      <div className="flex items-center gap-2 ml-auto shrink-0">
+        {systemPowered && controlDisplayBooted && campaign && (
+          <span
+            className={`flex items-center gap-1.5 text-xs font-mono leading-tight uppercase border border-amber-700 px-1.5 py-0.5 ${
+              hasRewardAvailable ? 'text-amber-400' : 'text-amber-500/90'
+            }`}
+          >
+            <span>CAMPAIGN #{campaign.campaignId}</span>
+            <span>{hasRewardAvailable ? 'ACTIVE' : 'ENDED'}</span>
+          </span>
+        )}
+        <span
+          className={`h-2 w-2 rounded-full flex-shrink-0 ${
+            systemPowered
+              ? 'bg-[#39ff14] shadow-[0_0_6px_rgba(57,255,20,0.9)]'
+              : 'bg-red-500'
+          }`}
+        />
+      </div>
     </div>
   )
 
@@ -229,20 +357,20 @@ export function ControlPanel({
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href="/create"
-                  className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
+                  className="font-mono text-xs uppercase border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
                 >
                   CREATE
                 </Link>
                 <Link
                   href="/minhas-campanhas"
-                  className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
+                  className="font-mono text-xs uppercase border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
                 >
-                  VIEW
+                  CAMPAIGNS
                 </Link>
                 {isAdmin && (
                   <Link
                     href="/admin"
-                    className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
+                    className="font-mono text-xs uppercase border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
                   >
                     ADMIN
                   </Link>
@@ -251,20 +379,12 @@ export function ControlPanel({
                   <Link
                     href="/create"
                     onClick={clearSimulation}
-                    className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
+                    className="font-mono text-xs uppercase border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
                   >
                     EXIT
                   </Link>
                 )}
               </div>
-              {campaign && (
-                <span className="font-mono text-xs text-[#65ff63]">
-                  CAMPAIGN #{campaign.campaignId} ·{' '}
-                  <span className={hasRewardAvailable ? 'text-[#65ff63]' : 'text-amber-400'}>
-                    {hasRewardAvailable ? 'ACTIVE' : 'ENDED'}
-                  </span>
-                </span>
-              )}
             </div>
           )}
           <div
@@ -274,7 +394,7 @@ export function ControlPanel({
               textShadow: systemPowered && controlDisplayBooted ? '0 0 6px rgba(101, 255, 99, 0.8)' : 'none',
               fontFamily: 'monospace',
               letterSpacing: '0.06em',
-              lineHeight: '1.5',
+              lineHeight: '1.2',
               fontWeight: '500',
               maxHeight: '100%',
               display: 'flex',
@@ -293,7 +413,7 @@ export function ControlPanel({
               className={`w-full flex-1 min-h-0 overflow-y-auto scrollbar-hidden ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
             >
               {displayLog.map((logItem, index) => (
-                <div key={`line-${index}-${logItem.text}`} className="mb-2 flex items-start">
+                <div key={`line-${index}-${logItem.text}`} className="mb-0.5 flex items-start leading-[1.2]">
                   <span className={`text-[#8eff8c] mr-2 inline-block animate-pulse ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}>
                     {'>'}
                   </span>
@@ -303,8 +423,7 @@ export function ControlPanel({
                     {logItem.isTyping ? (
                       <TypewriterText
                         text={logItem.text}
-                        glitched={textGlitchEffect || severeGlitchMode}
-                        applyGlitch={applyTextGlitch}
+                        severeGlitch={severeGlitchMode}
                         speed="normal"
                       />
                     ) : (
@@ -319,7 +438,7 @@ export function ControlPanel({
                 </div>
               ))}
               {systemPowered && controlDisplayBooted && (isCampaignMode || !!simulationScheme || isConnected) && (
-                <form onSubmit={handleTerminalSubmit} className="mb-2 flex items-center flex-shrink-0">
+                <form onSubmit={handleTerminalSubmit} className="mb-0.5 mt-0.5 flex items-center flex-shrink-0">
                   <span className={`text-[#8eff8c] mr-2 inline-block flex-shrink-0 ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}>
                     {'>'}
                   </span>

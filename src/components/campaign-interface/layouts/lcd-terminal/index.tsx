@@ -82,6 +82,14 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             doRedeem={state.doRedeem}
             burnedDisplayPhase={state.burnedDisplayPhase}
             addToDisplay={state.addToDisplay}
+            redeemCount={state.redeemCount}
+            setRedeemCount={state.setRedeemCount}
+            maxRedeemable={state.maxRedeemable}
+            redeemStatus={state.redeemStatus}
+            creditsPerRedeem={state.creditsPerRedeem}
+            effectiveRedeemTokensCount={state.effectiveRedeemTokens.length}
+            connectWallet={state.connectWallet}
+            isConnecting={state.isConnecting}
           />
           <BurnPanel
             systemPowered={state.systemPowered}
@@ -106,7 +114,6 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             totalCreditsFromSelection={state.totalCreditsFromSelection}
             simulationScheme={state.simulationScheme}
             isConnected={state.isConnected}
-            applyTextGlitch={state.applyTextGlitch}
             addToDisplay={state.addToDisplay}
             toggleBurnToken={state.toggleBurnToken}
             updateBurnTokenAmount={state.updateBurnTokenAmount}
@@ -136,10 +143,7 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             canRedeem={state.canRedeem}
             redeemStatus={state.redeemStatus}
             redeemCount={state.redeemCount}
-            setRedeemCount={state.setRedeemCount}
-            maxRedeemable={state.maxRedeemable}
             redeemsRemaining={state.redeemsRemaining}
-            applyTextGlitch={state.applyTextGlitch}
             doRedeem={state.doRedeem}
           />
         </div>

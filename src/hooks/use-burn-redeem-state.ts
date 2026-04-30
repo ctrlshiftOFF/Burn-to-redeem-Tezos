@@ -32,6 +32,10 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const bootTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([])
   const burnTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([])
   const isBootingRef = useRef(false)
+  /** Serializes terminal lines so concurrent addToDisplay calls do not overlap typing. */
+  const displayAppendChainRef = useRef(Promise.resolve())
+  /** Progressive hints for burn flow (reset when selection cleared or shutdown). */
+  const progressiveBurnGuideRef = useRef({ selectionShown: false, previewShown: false })
 
   const [controlDisplayBooted, setControlDisplayBooted] = useState(false)
   const [burnDisplayBooted, setBurnDisplayBooted] = useState(false)
@@ -145,6 +149,8 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     setRedeemDisplayBooted(false)
     setSelectedBurnTokens([])
     setBurnSelectionPhase('select')
+    progressiveBurnGuideRef.current = { selectionShown: false, previewShown: false }
+    displayAppendChainRef.current = Promise.resolve()
     setSelectedRedeemToken(null)
     setBurnedDisplayPhase('idle')
     setBurnSignatureAccepted(false)
@@ -182,53 +188,97 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   /** Reset burn state after a completed burn so the user can select more tokens. */
   const resetToSelectMore = useCallback(() => {
     setBurnedDisplayPhase('idle')
+    progressiveBurnGuideRef.current = { selectionShown: false, previewShown: false }
     setSelectedBurnTokens([])
     setBurnSelectionPhase('select')
   }, [])
 
   const addToDisplay = useCallback((message: string) => {
     if (!message || !controlDisplayBootedRef.current) return
-    setDisplayGlitch(false)
-    const messages = message.split('\n')
-    messages.forEach((line, index) => {
-      setTimeout(() => {
-        if (typeof window !== 'undefined' && systemPowered) {
-          try {
-            const beep = new Audio(
-              'data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU'
-            )
-            beep.volume = 0.05
-            beep.play().catch(() => { })
-          } catch {
-            // ignore
-          }
-        }
-        setDisplayLog(prev => {
-          const newLogs = [...prev, { text: line, isTyping: true, isComplete: false }]
-          return newLogs.length > 20 ? newLogs.slice(-20) : newLogs
-        })
-        const typingTime = Math.min(Math.max(line.length * 40, 500), 2500)
-        setTimeout(() => {
-          setDisplayLog(prev =>
-            prev.map(item =>
-              item.text === line && item.isTyping
-                ? { ...item, isTyping: false, isComplete: true }
-                : item
-            )
-          )
-          if (Math.random() < 0.2) {
+    const lines = message.split('\n').filter(Boolean)
+    let lineIndex = 0
+    for (const line of lines) {
+      const gapMs = lineIndex === 0 ? 0 : 700
+      lineIndex += 1
+      displayAppendChainRef.current = displayAppendChainRef.current.then(
+        () =>
+          new Promise<void>(resolve => {
             setTimeout(() => {
-              setDisplayGlitch(true)
-              setTimeout(() => setDisplayGlitch(false), 100)
-            }, 200)
-          }
-        }, typingTime)
-        setTimeout(() => {
-          if (displayRef.current) displayRef.current.scrollTop = displayRef.current.scrollHeight
-        }, 50)
-      }, index * 800)
-    })
+              if (!controlDisplayBootedRef.current) {
+                resolve()
+                return
+              }
+              setDisplayGlitch(false)
+              if (typeof window !== 'undefined' && systemPowered) {
+                try {
+                  const beep = new Audio(
+                    'data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU',
+                  )
+                  beep.volume = 0.05
+                  beep.play().catch(() => {})
+                } catch {
+                  // ignore
+                }
+              }
+              setDisplayLog(prev => {
+                const newLogs = [...prev, { text: line, isTyping: true, isComplete: false }]
+                return newLogs.length > 36 ? newLogs.slice(-36) : newLogs
+              })
+              const typingTime = Math.min(Math.max(line.length * 42, 520), 2600)
+              setTimeout(() => {
+                setDisplayLog(prev =>
+                  prev.map(item =>
+                    item.text === line && item.isTyping
+                      ? { ...item, isTyping: false, isComplete: true }
+                      : item,
+                  ),
+                )
+                if (Math.random() < 0.2) {
+                  setTimeout(() => {
+                    setDisplayGlitch(true)
+                    setTimeout(() => setDisplayGlitch(false), 100)
+                  }, 200)
+                }
+              }, typingTime)
+              setTimeout(() => {
+                if (displayRef.current) displayRef.current.scrollTop = displayRef.current.scrollHeight
+              }, 50)
+              setTimeout(resolve, typingTime + 380)
+            }, gapMs)
+          }),
+      )
+    }
   }, [systemPowered])
+
+  useEffect(() => {
+    if (selectedBurnTokens.length === 0) {
+      progressiveBurnGuideRef.current = { selectionShown: false, previewShown: false }
+    }
+  }, [selectedBurnTokens.length])
+
+  useEffect(() => {
+    if (!systemPowered || !controlDisplayBootedRef.current || !isConnected) return
+    if (burnedDisplayPhase !== 'idle') return
+    if (selectedBurnTokens.length === 0 || burnSelectionPhase !== 'select') return
+    if (progressiveBurnGuideRef.current.selectionShown) return
+    progressiveBurnGuideRef.current.selectionShown = true
+    addToDisplay('Tokens selected — tap CONTINUE, then confirm with red BURN')
+  }, [
+    selectedBurnTokens.length,
+    burnSelectionPhase,
+    burnedDisplayPhase,
+    systemPowered,
+    isConnected,
+    addToDisplay,
+  ])
+
+  useEffect(() => {
+    if (!systemPowered || !controlDisplayBootedRef.current || !isConnected) return
+    if (burnSelectionPhase !== 'confirm' || selectedBurnTokens.length === 0) return
+    if (progressiveBurnGuideRef.current.previewShown) return
+    progressiveBurnGuideRef.current.previewShown = true
+    addToDisplay('Preview locked — red BURN or BACK')
+  }, [burnSelectionPhase, selectedBurnTokens.length, systemPowered, isConnected, addToDisplay])
 
   const toggleSystemPower = useCallback(() => {
     if (systemPowered || isBootingRef.current) {
@@ -243,6 +293,8 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     }
     isBootingRef.current = true
     setDisplayLog([])
+    displayAppendChainRef.current = Promise.resolve()
+    progressiveBurnGuideRef.current = { selectionShown: false, previewShown: false }
     setIsButtonPressed(true)
 
     const scheduleBoot = (cb: () => void, ms: number) => {
@@ -303,19 +355,6 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
                             }, 1000)
                           }, 1000)
                         }, 1000)
-                      } else {
-                        scheduleBoot(() => {
-                          if (!isBootingRef.current) return
-                          addToDisplay('WALLET ALREADY CONNECTED')
-                          scheduleBoot(() => {
-                            if (!isBootingRef.current) return
-                            addToDisplay('SYSTEM OPERATIONAL')
-                            scheduleBoot(() => {
-                              if (!isBootingRef.current) return
-                              addToDisplay('AWAITING TOKEN...')
-                            }, 800)
-                          }, 800)
-                        }, 800)
                       }
                     }, 800)
                   }, 800)
@@ -370,6 +409,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       addToDisplay('ERROR: SELECTION YIELDS 0 CREDITS')
       return
     }
+    const creditsEarned = totalCreditsFromSelection
     setProcessStatus('burning')
     setSevereGlitchMode(true)
     setDisplayFlicker(true)
@@ -396,7 +436,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
               addToDisplay('SIMULATION: MOCK TRANSACTION')
             } else {
               addToDisplay('REQUESTING WALLET SIGNATURE...')
-              addToDisplay('CONFIRM IN WALLET TO BURN')
+              scheduleBurn(() => addToDisplay('CONFIRM IN WALLET TO BURN'), 2600)
             }
             scheduleBurn(() => {
               if (!isSimulation) addToDisplay('AWAITING WALLET CONFIRMATION')
@@ -433,19 +473,23 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
                             addToDisplay('RECEIVING REWARD...')
                             setDisplayOffset(false)
                             scheduleBurn(() => {
-                              addToDisplay('PROCESS COMPLETE')
+                              addToDisplay(`BURN SUCCESS — +${creditsEarned} CREDIT(S)`)
                               scheduleBurn(() => {
-                                addToDisplay('AWAITING COMMAND')
-                                setSevereGlitchMode(false)
-                                setDisplayFlicker(false)
-                                setProcessStatus('')
-                                // Auto-reset selection so user must pick new tokens for next burn
-                                setBurnedDisplayPhase('idle')
-                                setSelectedBurnTokens([])
-                                setBurnSelectionPhase('select')
-                                setBurnSignatureAccepted(false)
-                              }, 1000)
-                            }, 1000)
+                                addToDisplay(
+                                  'Enter quantity on the left terminal for batch redeem.',
+                                )
+                                scheduleBurn(() => {
+                                  addToDisplay('AWAITING COMMAND')
+                                  setSevereGlitchMode(false)
+                                  setDisplayFlicker(false)
+                                  setProcessStatus('')
+                                  setBurnedDisplayPhase('idle')
+                                  setSelectedBurnTokens([])
+                                  setBurnSelectionPhase('select')
+                                  setBurnSignatureAccepted(false)
+                                }, 850)
+                              }, 850)
+                            }, 900)
                           }, 1000)
                         }, 1000)
                       }, 2000)
@@ -538,7 +582,11 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     setRedeemStatus('redeeming')
     const isSimulation = !isCampaignMode && !!simulationScheme
     const finishRedeem = () => {
-      addToDisplay(qty > 1 ? `${qty}x REDEEM COMPLETE` : 'REDEEM COMPLETE')
+      addToDisplay(
+        qty > 1
+          ? `REDEEM SUCCESS — ${qty} rewards · balances updating`
+          : 'REDEEM SUCCESS — balances updating',
+      )
       setRedeemCount(1)
       setRedeemStatus('')
     }
@@ -573,38 +621,71 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
 
   useEffect(() => {
     if (!systemPowered) return
+
     if (isConnecting) {
       addToDisplay('REQUESTING CONNECTION...')
-    } else if (isConnected && userAddress) {
-      addToDisplay('CONNECTION ESTABLISHED')
-      setTimeout(() => {
-        const addressShort = userAddress.substring(0, 6) + '...' + userAddress.substring(userAddress.length - 4)
-        addToDisplay('WALLET: ' + addressShort)
-        setTimeout(() => {
-          addToDisplay('VERIFYING TOKENS...')
-          setTimeout(() => {
-            if (effectiveBurnTokens.length > 0) {
-              addToDisplay(`${effectiveBurnTokens.length} TOKENS AVAILABLE`)
-            } else {
-              addToDisplay('NO TOKENS AVAILABLE')
-            }
-            if (isCampaignMode && campaign) {
-              addToDisplay(`CAMPAIGN #${campaign.campaignId}`)
-              if (campaign.redeemCredits > 0) {
-                addToDisplay(`REDEEM CREDITS: ${campaign.redeemCredits}`)
-              }
-            }
-            setTimeout(() => {
-              addToDisplay('SYSTEM OPERATIONAL')
-              setTimeout(() => addToDisplay('AWAITING COMMAND'), 800)
-            }, 800)
-          }, 1000)
-        }, 800)
-      }, 800)
-    } else if (error) {
-      addToDisplay(`ERROR: ${error}`)
+      return
     }
-  }, [isConnected, isConnecting, userAddress, error, systemPowered, effectiveBurnTokens, isCampaignMode, campaign, addToDisplay])
+
+    if (error) {
+      addToDisplay(`ERROR: ${error}`)
+      return
+    }
+
+    if (!isConnected || !userAddress) return
+
+    let cancelled = false
+    const timeouts: ReturnType<typeof setTimeout>[] = []
+
+    const queue = (delayMs: number, fn: () => void) => {
+      timeouts.push(
+        setTimeout(() => {
+          if (cancelled || !controlDisplayBootedRef.current) return
+          fn()
+        }, delayMs),
+      )
+    }
+
+    let acc = 200
+    queue(acc, () => addToDisplay('CONNECTION ESTABLISHED'))
+
+    acc += 1600
+    queue(acc, () => {
+      const short =
+        userAddress.substring(0, 6) + '...' + userAddress.substring(userAddress.length - 4)
+      addToDisplay(`WALLET: ${short}`)
+    })
+
+    acc += 1600
+    queue(acc, () => {
+      if (effectiveBurnTokens.length > 0) {
+        addToDisplay(`${effectiveBurnTokens.length} TOKEN(S) AVAILABLE TO BURN`)
+      } else {
+        addToDisplay('NO MATCHING TOKENS IN WALLET FOR THIS CAMPAIGN')
+      }
+    })
+
+    acc += 1600
+    queue(acc, () =>
+      addToDisplay('Select tokens on the burn panel.'),
+    )
+
+    acc += 1400
+    queue(acc, () => addToDisplay('READY — type help, tutorial, or status'))
+
+    return () => {
+      cancelled = true
+      timeouts.forEach(clearTimeout)
+    }
+  }, [
+    isConnected,
+    isConnecting,
+    userAddress,
+    error,
+    systemPowered,
+    effectiveBurnTokens,
+    addToDisplay,
+  ])
 
   useEffect(() => {
     if (!systemPowered) return
@@ -679,5 +760,8 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     startProcess,
     doRedeem,
     clearSimulation,
+    connectWallet,
+    isConnecting,
+    error,
   }
 }
