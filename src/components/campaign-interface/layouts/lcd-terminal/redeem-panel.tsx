@@ -35,6 +35,7 @@ interface RedeemPanelProps {
   redeemCount: number
   redeemsRemaining: number
   doRedeem: () => void
+  requestBatchPrompt: () => void
   isCollapsed?: boolean
 }
 
@@ -60,6 +61,7 @@ export function RedeemPanel({
   redeemCount,
   redeemsRemaining,
   doRedeem,
+  requestBatchPrompt,
 }: RedeemPanelProps) {
   const glitchClass = severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''
   const isReady = isCampaignMode || !!simulationScheme || isConnected
@@ -185,6 +187,13 @@ export function RedeemPanel({
                       ? `FEE ${redeemFeeTez.toFixed(2)} TEZ`
                       : 'NO FEE'}
                   </span>
+                  <button
+                    type="button"
+                    onClick={requestBatchPrompt}
+                    className="ml-2 font-mono text-xs uppercase border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
+                  >
+                    BATCH
+                  </button>
                 </>
               ) : (
                 <p className="font-mono text-xs text-[#65ff63] leading-snug w-full min-w-0 uppercase">

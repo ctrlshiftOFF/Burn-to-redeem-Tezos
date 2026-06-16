@@ -1,11 +1,12 @@
 "use client"
 
-import React, { useState, useCallback } from 'react'
+import React, { useState, useCallback, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { TypewriterText } from './typewriter-text'
 import { LcdDisplayPanel } from './lcd-display-panel'
+import { FACTORY_ADDRESS } from '@/lib/factory'
 import type { DisplayLogItem } from '@/hooks/use-burn-redeem-state'
 import type { BurnedDisplayPhase } from '@/hooks/use-burn-redeem-state'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
@@ -14,32 +15,72 @@ import type { CampaignProps } from '@/lib/burn-redeem-types'
 function buildTerminalHelpText(): string {
   const line = (cmd: string, desc: string) => `${cmd}: ${desc}`
   return [
-    'LCD TERMINAL: HELP',
+    'HELP',
     line('CONNECT', 'Wallet pairing'),
-    line('CREATE', 'New campaign wizard (Y/N)'),
+    line('CREATE', 'Create a new campaign (Y/N)'),
     line('CAMPAIGNS', 'Your campaigns list (Y/N)'),
     line('BURN', 'Burn flow (Y/N)'),
     line('REDEEM', 'Redeem flow (Y/N)'),
     line('STATUS', 'Campaign snapshot'),
-    line('QTY <n>', 'Redeem batch size'),
+    line('BATCH', 'Set redeem batch size'),
     line('TUTORIAL', 'How it works'),
     line('EXIT', 'Power off (Y/N)'),
-    line('TIP', 'Use QTY before redeem on campaigns.'),
   ].join('\n')
 }
 
 function buildTerminalTutorialText(): string {
   const line = (step: string, desc: string) => `${step}: ${desc}`
   return [
-    'LCD TERMINAL: TUTORIAL',
+    'TUTORIAL',
     line('1', 'Power on (switch below).'),
     line('2', 'CONNECT links your wallet.'),
     line('3', 'CREATE or CAMPAIGNS opens pages (Y/N).'),
     line('4', 'Burn: pick tokens, CONTINUE, sign in wallet.'),
     line('5', 'Credits show on redeem bar.'),
-    line('6', 'Optional QTY n here for batch redeem.'),
+    line('6', 'Optional BATCH for batch redeem.'),
     line('7', 'Redeem: tap REDEEM, sign in wallet.'),
   ].join('\n')
+}
+
+function formatWalletRedeemsLeft(redeemsRemaining: number): string {
+  return Number.isFinite(redeemsRemaining)
+    ? `WALLET REDEEMS LEFT: ${redeemsRemaining}`
+    : 'WALLET REDEEMS LEFT: NO CAP'
+}
+
+function displayInsufficientCreditsBatch(
+  addToDisplay: (message: string) => void,
+  redeemCredits: number,
+  redeemsRemaining: number,
+  maxRedeemable: number,
+) {
+  addToDisplay(
+    [
+      'ERROR: INSUFFICIENT CREDITS',
+      'ACTION REQUIRED: BURN TOKENS TO EARN CREDITS',
+      `YOUR CREDITS: ${redeemCredits}`,
+      formatWalletRedeemsLeft(redeemsRemaining),
+      `MAX REDEEMS NOW: ${maxRedeemable}`,
+    ].join('\n'),
+  )
+}
+
+function displayRedeemLimitExceeded(
+  addToDisplay: (message: string) => void,
+  requested: number,
+  redeemCredits: number,
+  redeemsRemaining: number,
+  maxRedeemable: number,
+) {
+  addToDisplay(
+    [
+      'ERROR: REDEEM LIMIT EXCEEDED',
+      `REQUESTED: ${requested}`,
+      `YOUR CREDITS: ${redeemCredits}`,
+      formatWalletRedeemsLeft(redeemsRemaining),
+      `MAX REDEEMS NOW: ${maxRedeemable}`,
+    ].join('\n'),
+  )
 }
 
 interface ControlPanelProps {
@@ -69,14 +110,15 @@ interface ControlPanelProps {
   burnedDisplayPhase: BurnedDisplayPhase
   addToDisplay: (message: string) => void
   isCollapsed?: boolean
-  redeemCount?: number
   setRedeemCount?: (n: number) => void
   maxRedeemable?: number
+  redeemsRemaining?: number
   redeemStatus?: string
   creditsPerRedeem?: number
   effectiveRedeemTokensCount?: number
   connectWallet: () => Promise<unknown>
   isConnecting: boolean
+  batchPromptSignal: number
 }
 
 export function ControlPanel({
@@ -106,20 +148,52 @@ export function ControlPanel({
   doRedeem,
   burnedDisplayPhase,
   addToDisplay,
-  redeemCount = 1,
   setRedeemCount,
   maxRedeemable = 1,
+  redeemsRemaining = Infinity,
   redeemStatus = '',
   creditsPerRedeem = 1,
   effectiveRedeemTokensCount = 0,
   connectWallet,
   isConnecting,
+  batchPromptSignal,
 }: ControlPanelProps) {
   const router = useRouter()
   const [terminalInput, setTerminalInput] = useState('')
   const [pendingConfirm, setPendingConfirm] = useState<string | null>(null)
+  const [isAwaitingBatchValue, setIsAwaitingBatchValue] = useState(false)
+  const terminalInputRef = useRef<HTMLInputElement | null>(null)
 
   const glitchClass = severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''
+
+  /** After React commits `terminalInput`, move focus here (e.g. after BATCH button on redeem panel). */
+  const scheduleFocusTerminalInput = useCallback(() => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const el = terminalInputRef.current
+        if (!el) return
+        el.focus()
+        const len = el.value.length
+        try {
+          el.setSelectionRange(len, len)
+        } catch {
+          /* selection unsupported on exotic inputs */
+        }
+      })
+    })
+  }, [])
+
+  const openBatchPrompt = useCallback(() => {
+    addToDisplay('Enter how many credits to use below.')
+    setTerminalInput('batch ')
+    setIsAwaitingBatchValue(true)
+    scheduleFocusTerminalInput()
+  }, [addToDisplay, scheduleFocusTerminalInput])
+
+  useEffect(() => {
+    if (batchPromptSignal < 1) return
+    openBatchPrompt()
+  }, [batchPromptSignal, openBatchPrompt])
 
   const executeCommand = useCallback(
     (cmd: string) => {
@@ -159,6 +233,67 @@ export function ControlPanel({
 
       addToDisplay(`> ${raw}`)
 
+      if (isAwaitingBatchValue) {
+        const batchMatch = /^batch\s+(\d+)$/.exec(raw)
+        if (raw === 'batch') {
+          addToDisplay(
+            'Add a number of credits to use after batch. Example: batch 3.',
+          )
+          setTerminalInput('batch ')
+          scheduleFocusTerminalInput()
+          return
+        }
+        if (batchMatch) {
+          const n = parseInt(batchMatch[1], 10)
+          if (!isCampaignMode || !campaign) {
+            addToDisplay('ERROR: BATCH only works on a campaign')
+            return
+          }
+          if (effectiveRedeemTokensCount === 0) {
+            addToDisplay('ERROR: NO REWARD TOKEN FOR THIS CAMPAIGN')
+            return
+          }
+          if (!isConnected) {
+            addToDisplay('ERROR: CONNECT WALLET FIRST')
+            return
+          }
+          if (redeemStatus === 'redeeming') {
+            addToDisplay('ERROR: REDEEM ALREADY IN PROGRESS')
+            return
+          }
+          if (maxRedeemable < 1) {
+            const hasInsufficientCredits = redeemCredits < creditsPerRedeem
+            if (hasInsufficientCredits) {
+              displayInsufficientCreditsBatch(
+                addToDisplay,
+                redeemCredits,
+                redeemsRemaining,
+                maxRedeemable,
+              )
+              return
+            }
+            addToDisplay('ERROR: NO REDEEMS AVAILABLE (LIMIT OR STOCK)')
+            return
+          }
+          if (n > maxRedeemable) {
+            displayRedeemLimitExceeded(
+              addToDisplay,
+              n,
+              redeemCredits,
+              redeemsRemaining,
+              maxRedeemable,
+            )
+            return
+          }
+          setRedeemCount?.(n)
+          setIsAwaitingBatchValue(false)
+          addToDisplay(`OK · REDEEM BATCH = ${n} · CREDITS COST = ${n * creditsPerRedeem}`)
+          return
+        }
+        setIsAwaitingBatchValue(false)
+        addToDisplay('EXITING BATCH ENTRY MODE')
+      }
+
       if (raw === 'connect') {
         if (isConnecting) {
           addToDisplay('CONNECT ALREADY IN PROGRESS')
@@ -183,45 +318,13 @@ export function ControlPanel({
         return
       }
 
-      const qtyMatch = /^qty\s+(\d+)$/.exec(raw)
-      if (qtyMatch) {
-        const n = parseInt(qtyMatch[1], 10)
-        if (!isCampaignMode || !campaign) {
-          addToDisplay('ERROR: QTY only works on a campaign')
-          return
-        }
-        if (effectiveRedeemTokensCount === 0) {
-          addToDisplay('ERROR: NO REWARD TOKEN FOR THIS CAMPAIGN')
-          return
-        }
-        if (!isConnected) {
-          addToDisplay('ERROR: CONNECT WALLET FIRST')
-          return
-        }
-        if (redeemStatus === 'redeeming') {
-          addToDisplay('ERROR: REDEEM ALREADY IN PROGRESS')
-          return
-        }
-        if (maxRedeemable < 1) {
-          addToDisplay('ERROR: NO REDEEMS AVAILABLE (LIMIT OR STOCK)')
-          return
-        }
-        if (n < 1 || n > maxRedeemable) {
-          addToDisplay(`ERROR: QTY MUST BE 1–${maxRedeemable} (YOUR CREDITS AND LIMITS)`)
-          return
-        }
-        setRedeemCount?.(n)
-        addToDisplay(`OK · REDEEM QTY = ${n} · CREDITS COST = ${n * creditsPerRedeem}`)
+      if (raw === 'batch') {
+        openBatchPrompt()
         return
       }
 
-      if (raw === 'qty') {
-        addToDisplay('USAGE: qty <number>   example: qty 3')
-        return
-      }
-
-      if (raw.startsWith('qty')) {
-        addToDisplay('ERROR: INVALID — use: qty <integer> (no decimals)')
+      if (raw.startsWith('batch')) {
+        addToDisplay("Use 'batch' to open guided input.")
         return
       }
 
@@ -231,13 +334,23 @@ export function ControlPanel({
           return
         }
         const d = campaign.campaignData
+        const burnTokenNameById = new Map(
+          (campaign.burnTokens ?? []).map(token => [String(token.id), (token.name || '').trim()]),
+        )
+        const getBurnTokenLabel = (tokenId: string) => {
+          const tokenName = burnTokenNameById.get(String(tokenId))
+          return tokenName || 'Unknown token'
+        }
         addToDisplay(`CAMPAIGN #${campaign.campaignId}`)
         addToDisplay(`Status: ${hasRewardAvailable ? 'ACTIVE' : 'ENDED'}`)
-        addToDisplay(`Creator: ${d.creator}`)
-        addToDisplay(`Burn tokens: ${d.burn_token_ids.length ? d.burn_token_ids.join(', ') : 'all'}`)
+        addToDisplay(`Factory contract: ${FACTORY_ADDRESS || 'not configured'}`)
+        addToDisplay(`Campaign creator: ${d.creator}`)
+        addToDisplay(
+          `Burn tokens: ${d.burn_token_ids.length ? d.burn_token_ids.map(id => getBurnTokenLabel(String(id))).join(', ') : 'all'}`,
+        )
         const burnMap = Object.entries(d.burn_amount_by_token_id ?? {})
         if (burnMap.length) {
-          addToDisplay(`Burn amounts: ${burnMap.map(([k, v]) => `#${k}:${v}`).join(', ')}`)
+          addToDisplay(`Burn amounts: ${burnMap.map(([k, v]) => `${getBurnTokenLabel(k)}: ${v}`).join(', ')}`)
         }
         addToDisplay(`Credits per redeem: ${d.credits_per_redeem}`)
         const rewardDisplayName =
@@ -288,11 +401,15 @@ export function ControlPanel({
       isCampaignMode,
       effectiveRedeemTokensCount,
       maxRedeemable,
+      redeemsRemaining,
       creditsPerRedeem,
       redeemStatus,
       setRedeemCount,
       connectWallet,
       isConnecting,
+      openBatchPrompt,
+      isAwaitingBatchValue,
+      scheduleFocusTerminalInput,
     ]
   )
   const hasPlatformWallet =
@@ -410,7 +527,7 @@ export function ControlPanel({
             )}
             <div
               ref={displayRef}
-              className={`w-full flex-1 min-h-0 overflow-y-auto scrollbar-hidden ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
+              className={`w-full flex-1 min-h-0 overflow-y-auto scrollbar-hidden select-text ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
             >
               {displayLog.map((logItem, index) => (
                 <div key={`line-${index}-${logItem.text}`} className="mb-0.5 flex items-start leading-[1.2]">
@@ -418,7 +535,7 @@ export function ControlPanel({
                     {'>'}
                   </span>
                   <div
-                    className={`relative inline-block ${textGlitchEffect || severeGlitchMode ? 'animate-glitch' : ''} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}
+                    className={`relative inline-block select-text ${textGlitchEffect || severeGlitchMode ? 'animate-glitch' : ''} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}
                   >
                     {logItem.isTyping ? (
                       <TypewriterText
@@ -451,6 +568,7 @@ export function ControlPanel({
                     </span>
                     <span className="terminal-input-cursor ml-0.5 flex-shrink-0" aria-hidden />
                     <input
+                      ref={terminalInputRef}
                       type="text"
                       value={terminalInput}
                       onChange={e => setTerminalInput(e.target.value)}

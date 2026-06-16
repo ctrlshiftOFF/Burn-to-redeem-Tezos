@@ -12,7 +12,7 @@ import smartpy as sp
 PLATFORM_WALLET = sp.address("tz1KpgSb8Pe7AcD3NjWddibzmNS6RhS6w8AU")
 
 # Platform fee: cost to create a campaign (0 for testnet/MVP)
-PLATFORM_FEE = sp.mutez(5)
+PLATFORM_FEE = sp.mutez(500_000)
 
 # Community wallet: receives unclaimed rewards after 3-day grace period
 # Replace with your actual wallet address (configurable on-chain via set_community_wallet)

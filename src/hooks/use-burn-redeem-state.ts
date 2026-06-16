@@ -55,6 +55,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const [redeemStatus, setRedeemStatus] = useState('')
   const [burnSignatureAccepted, setBurnSignatureAccepted] = useState(false)
   const [redeemCount, setRedeemCount] = useState(1)
+  const [batchPromptSignal, setBatchPromptSignal] = useState(0)
 
   const {
     userAddress,
@@ -86,6 +87,10 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const clearSimulation = useCallback(() => {
     clearSimulationScheme()
     setSimulationSchemeState(null)
+  }, [])
+
+  const requestBatchPrompt = useCallback(() => {
+    setBatchPromptSignal(prev => prev + 1)
   }, [])
 
   const isCampaignMode = !!campaign
@@ -328,7 +333,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
                   if (!isBootingRef.current) return
                   setControlDisplayBooted(true)
                   controlDisplayBootedRef.current = true
-                  addToDisplay('CONTROL SYSTEM READY')
+                  addToDisplay('BURN TO REDEEM SYSTEM READY')
                   scheduleBoot(() => {
                     if (!isBootingRef.current) return
                     setBurnDisplayBooted(true)
@@ -476,7 +481,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
                               addToDisplay(`BURN SUCCESS — +${creditsEarned} CREDIT(S)`)
                               scheduleBurn(() => {
                                 addToDisplay(
-                                  'Enter quantity on the left terminal for batch redeem.',
+                                  'For batch redeem: tap BATCH on redeem panel or type batch here.',
                                 )
                                 scheduleBurn(() => {
                                   addToDisplay('AWAITING COMMAND')
@@ -561,7 +566,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     : Infinity
   const maxRedeemable = isCampaignMode
     ? Math.min(
-      Math.max(1, Math.floor((campaign?.redeemCredits ?? 0) / creditsPerRedeem)),
+      Math.max(0, Math.floor((campaign?.redeemCredits ?? 0) / creditsPerRedeem)),
       redeemsRemaining === Infinity ? Infinity : redeemsRemaining,
       globalRedeemsRemaining === Infinity ? Infinity : globalRedeemsRemaining,
       rewardsRemaining, // Hard cap by global supply
@@ -671,7 +676,17 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     )
 
     acc += 1400
-    queue(acc, () => addToDisplay('READY — type help, tutorial, or status'))
+    queue(acc, () =>
+      addToDisplay(
+        [
+          'READY...',
+          'For guidance, type one option at the command prompt:',
+          '- HELP - View all commands',
+          '- TUTORIAL - Learn the basics quickly',
+          '- STATUS - Check current session details',
+        ].join('\n'),
+      ),
+    )
 
     return () => {
       cancelled = true
@@ -751,6 +766,8 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     rewardsRemaining,
     redeemCount,
     setRedeemCount,
+    batchPromptSignal,
+    requestBatchPrompt,
     maxRedeemable,
     userAddress,
     isConnected,

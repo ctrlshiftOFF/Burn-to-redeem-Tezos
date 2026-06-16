@@ -82,14 +82,15 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             doRedeem={state.doRedeem}
             burnedDisplayPhase={state.burnedDisplayPhase}
             addToDisplay={state.addToDisplay}
-            redeemCount={state.redeemCount}
             setRedeemCount={state.setRedeemCount}
             maxRedeemable={state.maxRedeemable}
+            redeemsRemaining={state.redeemsRemaining}
             redeemStatus={state.redeemStatus}
             creditsPerRedeem={state.creditsPerRedeem}
             effectiveRedeemTokensCount={state.effectiveRedeemTokens.length}
             connectWallet={state.connectWallet}
             isConnecting={state.isConnecting}
+            batchPromptSignal={state.batchPromptSignal}
           />
           <BurnPanel
             systemPowered={state.systemPowered}
@@ -145,6 +146,7 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             redeemCount={state.redeemCount}
             redeemsRemaining={state.redeemsRemaining}
             doRedeem={state.doRedeem}
+            requestBatchPrompt={state.requestBatchPrompt}
           />
         </div>
       </div>
