@@ -53,6 +53,18 @@ export const BATCH_HELP = 'Add a number of credits to use after batch. Example: 
 export const BATCH_GUARD_HINT = "Use 'batch' to open guided input."
 export const BATCH_EXIT = 'EXITING BATCH ENTRY MODE'
 
+/** Batch only makes sense for 2+ redeems; below that, a single REDEEM is enough. */
+export const BATCH_NEEDS_CREDITS_LINES = [
+  'ERROR: BATCH NEEDS AT LEAST 2 CREDITS',
+  'ACTION: BURN TOKENS TO EARN MORE CREDITS',
+]
+
+/** Batch blocked by per-address/global limit or reward stock (credits are fine). */
+export const BATCH_LIMITED_LINES = [
+  'ERROR: BATCH UNAVAILABLE (LIMIT OR STOCK)',
+  'ACTION: ONLY 1 REDEEM POSSIBLE NOW — USE REDEEM',
+]
+
 export function formatWalletRedeemsLeft(redeemsRemaining: number): string {
   return Number.isFinite(redeemsRemaining)
     ? `WALLET REDEEMS LEFT: ${redeemsRemaining}`

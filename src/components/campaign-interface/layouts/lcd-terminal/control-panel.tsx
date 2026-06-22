@@ -8,7 +8,7 @@ import { TypewriterText } from './typewriter-text'
 import { LcdDisplayPanel } from './lcd-display-panel'
 import {
   runTerminalCommand,
-  openBatchPrompt,
+  tryOpenBatchPrompt,
   type TerminalSession,
   type TerminalActions,
 } from './terminal-commands'
@@ -163,10 +163,40 @@ export function ControlPanel({
     ],
   )
 
+  // Plain builder (not memoized): captures fresh props/state on every call, so
+  // the interpreter never sees stale values from a captured closure.
+  const buildSession = (): TerminalSession => ({
+    isCampaignMode,
+    campaign,
+    simulationScheme,
+    isConnected,
+    isConnecting,
+    userAddress,
+    redeemCredits,
+    creditsPerRedeem,
+    maxRedeemable,
+    redeemsRemaining,
+    redeemStatus,
+    redeemCount,
+    effectiveRedeemTokensCount,
+    effectiveBurnTokensCount,
+    hasRewardAvailable,
+    canRedeem,
+    burnedDisplayPhase,
+    selectedBurnCount,
+    burnSelectionPhase,
+  })
+
+  // The BATCH button (redeem panel) increments `batchPromptSignal`. React only
+  // to a genuine increment — depending on `buildActions`/`buildSession` would
+  // re-fire on unrelated re-renders and loop the "Enter how many credits" line.
+  const lastBatchSignalRef = useRef(0)
   useEffect(() => {
-    if (batchPromptSignal < 1) return
-    openBatchPrompt(buildActions())
-  }, [batchPromptSignal, buildActions])
+    if (batchPromptSignal <= lastBatchSignalRef.current) return
+    lastBatchSignalRef.current = batchPromptSignal
+    tryOpenBatchPrompt(buildSession(), buildActions())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [batchPromptSignal])
 
   // Plain function (not memoized): reads fresh props/state on every submit, so
   // there are no stale-closure or dependency-array hazards in the interpreter.
@@ -175,31 +205,9 @@ export function ControlPanel({
     const raw = terminalInput
     setTerminalInput('')
 
-    const session: TerminalSession = {
-      isCampaignMode,
-      campaign,
-      simulationScheme,
-      isConnected,
-      isConnecting,
-      userAddress,
-      redeemCredits,
-      creditsPerRedeem,
-      maxRedeemable,
-      redeemsRemaining,
-      redeemStatus,
-      redeemCount,
-      effectiveRedeemTokensCount,
-      effectiveBurnTokensCount,
-      hasRewardAvailable,
-      canRedeem,
-      burnedDisplayPhase,
-      selectedBurnCount,
-      burnSelectionPhase,
-    }
-
     runTerminalCommand(
       raw,
-      session,
+      buildSession(),
       { pendingConfirm, isAwaitingBatchValue },
       buildActions(),
     )

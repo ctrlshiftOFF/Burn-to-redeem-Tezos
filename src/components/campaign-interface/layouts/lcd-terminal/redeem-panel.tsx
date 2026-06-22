@@ -35,6 +35,7 @@ interface RedeemPanelProps {
   redeemStatus: string
   redeemCount: number
   redeemsRemaining: number
+  maxRedeemable: number
   doRedeem: () => void
   requestBatchPrompt: () => void
   isCollapsed?: boolean
@@ -61,11 +62,14 @@ export function RedeemPanel({
   redeemStatus,
   redeemCount,
   redeemsRemaining,
+  maxRedeemable,
   doRedeem,
   requestBatchPrompt,
 }: RedeemPanelProps) {
   const glitchClass = severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''
   const isReady = isCampaignMode || !!simulationScheme || isConnected
+  // Batch only helps for 2+ redeems; mirrors canUseBatch in terminal-commands.
+  const canBatch = maxRedeemable >= 2
   const showRedeemMainContent =
     systemPowered &&
     redeemDisplayBooted &&
@@ -191,7 +195,9 @@ export function RedeemPanel({
                   <button
                     type="button"
                     onClick={requestBatchPrompt}
-                    className="ml-2 font-mono text-xs uppercase border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
+                    disabled={!canBatch}
+                    title={canBatch ? 'Set redeem batch size' : 'Need at least 2 credits to batch'}
+                    className="ml-2 font-mono text-xs uppercase border border-[#65ff63] text-[#65ff63] px-2 py-1 transition-colors enabled:hover:bg-[#1a5f1a] disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     BATCH
                   </button>

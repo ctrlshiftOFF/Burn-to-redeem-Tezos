@@ -25,6 +25,8 @@ import {
   BATCH_HELP,
   BATCH_GUARD_HINT,
   BATCH_EXIT,
+  BATCH_NEEDS_CREDITS_LINES,
+  BATCH_LIMITED_LINES,
   insufficientCreditsBatchLines,
   redeemLimitExceededLines,
 } from './terminal-messages'
@@ -126,6 +128,36 @@ export function validateBatchValue(n: number, s: TerminalSession): BatchValidati
   }
 }
 
+/** Batch is only meaningful for 2+ redeems; a single redeem just uses REDEEM. */
+export const MIN_BATCH_REDEEMS = 2
+
+/**
+ * Whether the BATCH flow may be opened right now. `maxRedeemable` already folds
+ * in credits, per-address/global caps and reward stock, so requiring it to be
+ * >= 2 is the single source of truth for "can the user batch at all".
+ */
+export function canUseBatch(s: TerminalSession): boolean {
+  return (
+    s.isCampaignMode &&
+    !!s.campaign &&
+    s.effectiveRedeemTokensCount > 0 &&
+    s.isConnected &&
+    s.redeemStatus !== 'redeeming' &&
+    s.maxRedeemable >= MIN_BATCH_REDEEMS
+  )
+}
+
+/** Lines explaining why BATCH is unavailable (same precedence as validateBatchValue). */
+export function batchUnavailableLines(s: TerminalSession): string[] {
+  if (!s.isCampaignMode || !s.campaign) return ['ERROR: BATCH only works on a campaign']
+  if (s.effectiveRedeemTokensCount === 0) return ['ERROR: NO REWARD TOKEN FOR THIS CAMPAIGN']
+  if (!s.isConnected) return ['ERROR: CONNECT WALLET FIRST']
+  if (s.redeemStatus === 'redeeming') return ['ERROR: REDEEM ALREADY IN PROGRESS']
+  // Below the 2-credit threshold the user must burn more; otherwise it is a cap/stock limit.
+  if (s.redeemCredits < MIN_BATCH_REDEEMS * s.creditsPerRedeem) return [...BATCH_NEEDS_CREDITS_LINES]
+  return [...BATCH_LIMITED_LINES]
+}
+
 /** Reason the `redeem` command is unavailable, aligned with the REDEEM button. */
 export function redeemUnavailableReason(s: TerminalSession): string {
   if (!s.isConnected) return 'ERROR: CONNECT WALLET FIRST'
@@ -179,12 +211,26 @@ function executeConfirmedCommand(cmd: string, actions: TerminalActions) {
   else if (cmd === 'exit') actions.toggleSystemPower()
 }
 
-/** Open the guided batch prompt (also reused by the BATCH button on redeem). */
+/** Low-level: open the guided batch prompt and enter batch-entry mode. */
 export function openBatchPrompt(actions: TerminalActions) {
   actions.print(BATCH_PROMPT_INTRO)
   actions.setTerminalInput('batch ')
   actions.setAwaitingBatch(true)
   actions.focusInput()
+}
+
+/**
+ * Gate, then open the batch prompt. Single entry point for both the `batch`
+ * command and the BATCH button (via the redeem panel). When blocked, prints the
+ * reason and does NOT enter batch mode. Returns whether the prompt was opened.
+ */
+export function tryOpenBatchPrompt(session: TerminalSession, actions: TerminalActions): boolean {
+  if (!canUseBatch(session)) {
+    batchUnavailableLines(session).forEach(line => actions.print(line))
+    return false
+  }
+  openBatchPrompt(actions)
+  return true
 }
 
 /**
@@ -280,7 +326,7 @@ export function runTerminalCommand(
   }
 
   if (raw === 'batch') {
-    openBatchPrompt(actions)
+    tryOpenBatchPrompt(session, actions)
     return
   }
 

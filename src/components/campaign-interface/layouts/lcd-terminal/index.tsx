@@ -150,6 +150,7 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             redeemStatus={state.redeemStatus}
             redeemCount={state.redeemCount}
             redeemsRemaining={state.redeemsRemaining}
+            maxRedeemable={state.maxRedeemable}
             doRedeem={state.doRedeem}
             requestBatchPrompt={state.requestBatchPrompt}
           />
