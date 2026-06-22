@@ -3,7 +3,7 @@
  * Limits: 120 req/min (Objkt), max 500 results per query (paginate by last pk/id)
  */
 
-import { getObjktGraphqlUrl } from './objkt-endpoint'
+import { getObjktGraphqlUrl, isShadownet } from './objkt-endpoint'
 
 const RPC_URL = typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_TEZOS_RPC_URL : undefined
 
@@ -66,10 +66,30 @@ export function ipfsToHttp(uri: string | null | undefined): string | null {
   return uri
 }
 
+/**
+ * objkt media CDN for Shadownet. The original IPFS CIDs of testnet tokens are
+ * NOT pinned on public IPFS gateways (ipfs.io/dweb.link time out), but objkt
+ * serves them from its own CDN at this host.
+ */
+const OBJKT_SHADOWNET_CDN = 'https://assets.shadownet.objkt.media/file/assets-shadownet'
+
+/** Extract the IPFS CID from an `ipfs://` URI or an `https://.../ipfs/<cid>` gateway URL. */
+function ipfsCid(uri: string | null | undefined): string | null {
+  if (!uri) return null
+  if (uri.startsWith('ipfs://')) return uri.slice(7).replace(/^ipfs\//, '').split('/')[0]
+  const match = uri.match(/\/ipfs\/([^/?#]+)/)
+  return match ? match[1] : null
+}
+
+/** Build an objkt Shadownet CDN URL for a CID + variant (e.g. display, artifact, thumb288). */
+function objktShadownetUrl(cid: string, variant: 'display' | 'artifact' | 'thumb288'): string {
+  return `${OBJKT_SHADOWNET_CDN}/${cid}/${variant}`
+}
+
 /** Placeholder when token has no image (e.g. Shadownet FA2 without metadata). */
-export const PLACEHOLDER_TOKEN_IMAGE = '/placeholder-token.png'
+export const PLACEHOLDER_TOKEN_IMAGE = '/flame-svgrepo-com.svg'
 /** Second placeholder for alternate token (e.g. token #1). */
-export const PLACEHOLDER_TOKEN_IMAGE_2 = '/placeholder-token-2.png'
+export const PLACEHOLDER_TOKEN_IMAGE_2 = '/flame-svgrepo-com.svg'
 
 /** Placeholder by token index (0 = first image, 1 = second, 2+ = alternate). */
 export function getPlaceholderForTokenId(tokenId: string | number): string {
@@ -77,9 +97,44 @@ export function getPlaceholderForTokenId(tokenId: string | number): string {
   return Number.isNaN(id) || id % 2 === 0 ? PLACEHOLDER_TOKEN_IMAGE : PLACEHOLDER_TOKEN_IMAGE_2
 }
 
+/**
+ * Ordered list of candidate image URLs for a token, best first.
+ * On Shadownet, objkt's CDN is tried first (public IPFS gateways don't have
+ * testnet content); on mainnet, public IPFS gateways are used. The last
+ * candidate is always a local placeholder so something always renders.
+ */
+export function tokenImageCandidates(token: {
+  tokenId?: string | number
+  thumbnailUri?: string | null
+  displayUri?: string | null
+  artifactUri?: string | null
+}): string[] {
+  const out: string[] = []
+  const push = (url: string | null | undefined) => {
+    if (url && !out.includes(url)) out.push(url)
+  }
+
+  if (isShadownet(RPC_URL)) {
+    const displayCid = ipfsCid(token.displayUri)
+    const artifactCid = ipfsCid(token.artifactUri)
+    const thumbCid = ipfsCid(token.thumbnailUri)
+    if (displayCid) push(objktShadownetUrl(displayCid, 'display'))
+    if (artifactCid) push(objktShadownetUrl(artifactCid, 'artifact'))
+    if (thumbCid) push(objktShadownetUrl(thumbCid, 'thumb288'))
+  }
+
+  // Public IPFS gateways (primary on mainnet, last-resort on Shadownet).
+  push(ipfsToHttp(token.thumbnailUri))
+  push(ipfsToHttp(token.displayUri))
+  push(ipfsToHttp(token.artifactUri))
+
+  push(getPlaceholderForTokenId(token.tokenId ?? 0))
+  return out
+}
+
 /** Pick the best image URI for display; falls back to placeholder if none. */
-export function pickImageUri(token: { thumbnailUri?: string | null; displayUri?: string | null; artifactUri?: string | null }): string {
-  return ipfsToHttp(token.thumbnailUri) ?? ipfsToHttp(token.displayUri) ?? ipfsToHttp(token.artifactUri) ?? PLACEHOLDER_TOKEN_IMAGE
+export function pickImageUri(token: { thumbnailUri?: string | null; displayUri?: string | null; artifactUri?: string | null; tokenId?: string | number }): string {
+  return tokenImageCandidates(token)[0] ?? PLACEHOLDER_TOKEN_IMAGE
 }
 
 async function gql<T = any>(query: string, variables: Record<string, any> = {}): Promise<T> {
@@ -279,6 +334,12 @@ export async function fetchHeldTokens(address: string, limit = 500): Promise<Obj
 
 function mapCollection(fa: any): ObjktCollection {
   const firstToken = fa.tokens?.[0]
+  const preview = firstToken
+    ? pickImageUri({
+        thumbnailUri: firstToken.thumbnail_uri ?? null,
+        displayUri: firstToken.display_uri ?? null,
+      })
+    : null
   return {
     contract: fa.contract,
     name: fa.name ?? null,
@@ -290,9 +351,7 @@ function mapCollection(fa: any): ObjktCollection {
     floorPrice: fa.floor_price ?? null,
     creatorAddress: fa.creator_address ?? null,
     timestamp: fa.timestamp ?? null,
-    previewUri: firstToken
-      ? (ipfsToHttp(firstToken.thumbnail_uri) ?? ipfsToHttp(firstToken.display_uri))
-      : null,
+    previewUri: preview,
   }
 }
 

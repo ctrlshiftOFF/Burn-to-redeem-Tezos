@@ -1,8 +1,8 @@
 "use client";
 
-import Image from 'next/image';
+import { MediaImage } from '@/components/ui/media-image';
 import {
-  pickImageUri,
+  tokenImageCandidates,
   type ObjktCollection,
   type ObjktToken,
 } from '@/lib/objkt';
@@ -16,7 +16,9 @@ export function CollectionCard({
   isSelected: boolean;
   onSelect: () => void;
 }) {
-  const img = collection.logo ?? collection.previewUri;
+  const imgCandidates = [collection.logo, collection.previewUri].filter(
+    (u): u is string => !!u,
+  );
   return (
     <button
       type="button"
@@ -28,8 +30,8 @@ export function CollectionCard({
       }`}
     >
       <div className="shrink-0 w-12 h-12 rounded overflow-hidden bg-[#0a290a] flex items-center justify-center">
-        {img ? (
-          <Image src={img} alt={collection.name ?? ''} width={48} height={48} className="object-cover w-full h-full" unoptimized />
+        {imgCandidates.length > 0 ? (
+          <MediaImage candidates={imgCandidates} alt={collection.name ?? ''} className="object-cover w-full h-full" />
         ) : (
           <span className="text-xs text-[#2d7a2d]">FA2</span>
         )}
@@ -73,7 +75,7 @@ export function TokenCard({
   /** Short label when disabled (e.g. "Burn token"). */
   disabledReason?: string;
 }) {
-  const img = pickImageUri(token);
+  const imgCandidates = tokenImageCandidates(token);
   const showAmountInput = burnAmount != null && onBurnAmountChange != null && !disabled;
   const showRewardDeposit = rewardDeposit != null && onRewardDepositChange != null && !disabled && isSelected;
   const Wrapper = disabled ? 'div' : 'button';
@@ -90,8 +92,8 @@ export function TokenCard({
       }`}
     >
       <div className="w-20 h-20 rounded overflow-hidden bg-[#0a290a] flex items-center justify-center mb-1">
-        {img ? (
-          <Image src={img} alt={token.name ?? `#${token.tokenId}`} width={80} height={80} className="object-cover w-full h-full" unoptimized />
+        {imgCandidates.length > 0 ? (
+          <MediaImage candidates={imgCandidates} alt={token.name ?? `#${token.tokenId}`} className="object-cover w-full h-full" />
         ) : (
           <span className="text-[10px] text-[#2d7a2d]">#{token.tokenId}</span>
         )}

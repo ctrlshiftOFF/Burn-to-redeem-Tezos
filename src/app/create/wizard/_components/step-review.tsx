@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from 'react';
-import Image from 'next/image';
+import { MediaImage } from '@/components/ui/media-image';
 import { SectionLoader } from '@/components/forms/shared-cards';
 import { StepHeader, DetailsHelp } from './step-layout';
-import { pickImageUri, type ObjktToken } from '@/lib/objkt';
+import { tokenImageCandidates, type ObjktToken } from '@/lib/objkt';
 import { FACTORY_ADDRESS } from '@/lib/factory';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
 
@@ -99,7 +99,7 @@ export function StepReview({
   createdCampaignId,
   onSubmit,
 }: StepReviewProps) {
-  const rewardImg = rewardToken ? pickImageUri(rewardToken) : null;
+  const rewardImgCandidates = rewardToken ? tokenImageCandidates(rewardToken) : [];
   const selectedBurnTokens = burnTokens.filter(t => burnTokenIds.includes(t.tokenId));
   const maxRedeems = redeemAmount > 0 ? Math.floor(rewardDeposit / redeemAmount) : 0;
   const effectiveRedeemFeeTez =
@@ -129,11 +129,11 @@ export function StepReview({
         {selectedBurnTokens.length > 0 && (
           <div className="flex flex-wrap gap-1 mt-1">
             {selectedBurnTokens.slice(0, 20).map(t => {
-              const img = pickImageUri(t);
+              const candidates = tokenImageCandidates(t);
               return (
                 <div key={t.pk} className="w-10 h-10 rounded overflow-hidden bg-[#0a290a]" title={t.name ?? `#${t.tokenId}`}>
-                  {img ? (
-                    <Image src={img} alt={t.name ?? ''} width={40} height={40} className="object-cover w-full h-full" unoptimized />
+                  {candidates.length > 0 ? (
+                    <MediaImage candidates={candidates} alt={t.name ?? ''} className="object-cover w-full h-full" />
                   ) : (
                     <span className="text-[8px] text-[#2d7a2d]">#{t.tokenId}</span>
                   )}
@@ -151,9 +151,9 @@ export function StepReview({
           Collection: <span className="text-[#65ff63]">{rewardCollectionName ?? redeemContract}</span>
         </p>
         <div className="flex items-center gap-2">
-          {rewardImg && (
+          {rewardImgCandidates.length > 0 && (
             <div className="w-10 h-10 rounded overflow-hidden bg-[#0a290a]">
-              <Image src={rewardImg} alt="" width={40} height={40} className="object-cover w-full h-full" unoptimized />
+              <MediaImage candidates={rewardImgCandidates} alt="" className="object-cover w-full h-full" />
             </div>
           )}
           <div>

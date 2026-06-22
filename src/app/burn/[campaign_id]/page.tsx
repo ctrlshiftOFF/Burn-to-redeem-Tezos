@@ -15,9 +15,9 @@ import {
   type CampaignData,
 } from '@/lib/factory'
 import { getObjktGraphqlUrl, isShadownet } from '@/lib/objkt-endpoint'
-import { fetchHeldTokens, pickImageUri } from '@/lib/objkt'
+import { fetchHeldTokens, pickImageUri, tokenImageCandidates } from '@/lib/objkt'
 import { fetchFa2TokensFromRpc } from '@/lib/fa2-rpc'
-import { normalizeRewardMediaUrl, FALLBACK_REWARD_IMAGE } from '@/lib/reward-media-url'
+import { FALLBACK_REWARD_IMAGE } from '@/lib/reward-media-url'
 
 const RPC_URL = process.env.NEXT_PUBLIC_TEZOS_RPC_URL ?? 'https://mainnet.api.tez.ie'
 
@@ -278,9 +278,13 @@ async function fetchRewardTokenInfo(
   const t = json.data?.token?.[0]
   if (!t) return null
 
-  const rawUri =
-    [t.thumbnail_uri, t.display_uri, t.artifact_uri].find((u) => !!u?.trim()) ?? null
-  const image = rawUri ? normalizeRewardMediaUrl(rawUri) : FALLBACK_REWARD_IMAGE
+  const candidates = tokenImageCandidates({
+    tokenId: t.token_id,
+    thumbnailUri: t.thumbnail_uri ?? null,
+    displayUri: t.display_uri ?? null,
+    artifactUri: t.artifact_uri ?? null,
+  })
+  const image = candidates[0] ?? FALLBACK_REWARD_IMAGE
   return {
     id: String(t.token_id),
     name: t.name ?? `#${t.token_id}`,
