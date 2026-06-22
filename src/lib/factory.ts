@@ -9,6 +9,7 @@
 
 import { TezosToolkit, OpKind } from '@taquito/taquito'
 import type { BeaconWallet } from '@taquito/beacon-wallet'
+import { MAX_REDEEM_QUANTITY } from './redeem-math'
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -16,8 +17,8 @@ import type { BeaconWallet } from '@taquito/beacon-wallet'
 
 export const FACTORY_ADDRESS = process.env.NEXT_PUBLIC_FACTORY_ADDRESS ?? ''
 
-/** On-chain cap for redeem quantity per transaction (matches Factory.MAX_REDEEM_QUANTITY). */
-export const MAX_REDEEM_QUANTITY = 20
+/** Re-exported for callers that import the cap from the factory module. */
+export { MAX_REDEEM_QUANTITY }
 
 // ---------------------------------------------------------------------------
 // Types (mirror the on-chain campaign record)

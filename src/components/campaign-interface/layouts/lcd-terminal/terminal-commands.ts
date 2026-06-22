@@ -1,0 +1,308 @@
+/**
+ * Terminal command interpreter — a tiny MS-DOS-style shell.
+ *
+ * FICTION vs REALITY boundary (important for contributors):
+ * - The boot sequence in `use-burn-redeem-state.ts` is the only theatre
+ *   (e.g. "VERIFYING HARDWARE"). Do not align it to "truth".
+ * - Every command here is REAL and must stay consistent with the physical
+ *   buttons on the burn/redeem panels. `redeem` uses the same `canRedeem` gate
+ *   as the REDEEM button; `status`/`batch` reflect real on-chain state.
+ *
+ * The interpreter is intentionally free of React: it reads an immutable
+ * `TerminalSession` snapshot + `TerminalMode`, and performs effects through the
+ * injected `TerminalActions`. This keeps it unit-testable and reusable by the
+ * future single-panel mobile layout.
+ */
+
+import type { CampaignProps } from '@/lib/burn-redeem-types'
+import type { SimulationScheme } from '@/lib/simulation-scheme'
+import type { BurnedDisplayPhase, BurnSelectionPhase } from '@/hooks/use-burn-redeem-state'
+import {
+  buildHelpText,
+  buildTutorialText,
+  PROMPT_CONFIRM,
+  BATCH_PROMPT_INTRO,
+  BATCH_HELP,
+  BATCH_GUARD_HINT,
+  BATCH_EXIT,
+  insufficientCreditsBatchLines,
+  redeemLimitExceededLines,
+} from './terminal-messages'
+import { buildStatusLines } from './terminal-status'
+import { getNextStepHint, type GuideState } from './terminal-guide'
+
+/** Immutable snapshot of everything a command needs to decide what to do. */
+export interface TerminalSession {
+  isCampaignMode: boolean
+  campaign: CampaignProps | null
+  simulationScheme: SimulationScheme | null
+  isConnected: boolean
+  isConnecting: boolean
+  userAddress: string | null
+  redeemCredits: number
+  creditsPerRedeem: number
+  maxRedeemable: number
+  redeemsRemaining: number
+  redeemStatus: string
+  redeemCount: number
+  effectiveRedeemTokensCount: number
+  effectiveBurnTokensCount: number
+  hasRewardAvailable: boolean
+  canRedeem: boolean
+  burnedDisplayPhase: BurnedDisplayPhase
+  selectedBurnCount: number
+  burnSelectionPhase: BurnSelectionPhase
+}
+
+/** UI-owned transient mode (lives in React state, passed in each call). */
+export interface TerminalMode {
+  pendingConfirm: string | null
+  isAwaitingBatchValue: boolean
+}
+
+/** Side effects the interpreter is allowed to trigger. */
+export interface TerminalActions {
+  print: (message: string) => void
+  setPendingConfirm: (cmd: string | null) => void
+  setAwaitingBatch: (awaiting: boolean) => void
+  setTerminalInput: (value: string) => void
+  focusInput: () => void
+  setRedeemCount: (n: number) => void
+  navigate: (path: string) => void
+  startProcess: () => void
+  doRedeem: () => void
+  toggleSystemPower: () => void
+  connectWallet: () => Promise<unknown>
+  refreshOnChain?: () => void
+}
+
+const ACTION_COMMANDS = ['create', 'campaigns', 'burn', 'redeem', 'exit'] as const
+
+export interface BatchValidation {
+  ok: boolean
+  count?: number
+  lines: string[]
+}
+
+/**
+ * Pure validation of a requested batch quantity against the session.
+ * Returns the lines to print and whether the value is accepted.
+ */
+export function validateBatchValue(n: number, s: TerminalSession): BatchValidation {
+  if (!s.isCampaignMode || !s.campaign) {
+    return { ok: false, lines: ['ERROR: BATCH only works on a campaign'] }
+  }
+  if (s.effectiveRedeemTokensCount === 0) {
+    return { ok: false, lines: ['ERROR: NO REWARD TOKEN FOR THIS CAMPAIGN'] }
+  }
+  if (!s.isConnected) {
+    return { ok: false, lines: ['ERROR: CONNECT WALLET FIRST'] }
+  }
+  if (s.redeemStatus === 'redeeming') {
+    return { ok: false, lines: ['ERROR: REDEEM ALREADY IN PROGRESS'] }
+  }
+  if (s.maxRedeemable < 1) {
+    if (s.redeemCredits < s.creditsPerRedeem) {
+      return {
+        ok: false,
+        lines: [insufficientCreditsBatchLines(s.redeemCredits, s.redeemsRemaining, s.maxRedeemable)],
+      }
+    }
+    return { ok: false, lines: ['ERROR: NO REDEEMS AVAILABLE (LIMIT OR STOCK)'] }
+  }
+  if (n < 1) {
+    return { ok: false, lines: ['ERROR: BATCH MUST BE AT LEAST 1'] }
+  }
+  if (n > s.maxRedeemable) {
+    return {
+      ok: false,
+      lines: [redeemLimitExceededLines(n, s.redeemCredits, s.redeemsRemaining, s.maxRedeemable)],
+    }
+  }
+  return {
+    ok: true,
+    count: n,
+    lines: [`OK · REDEEM BATCH = ${n} · CREDITS COST = ${n * s.creditsPerRedeem}`],
+  }
+}
+
+/** Reason the `redeem` command is unavailable, aligned with the REDEEM button. */
+export function redeemUnavailableReason(s: TerminalSession): string {
+  if (!s.isConnected) return 'ERROR: CONNECT WALLET FIRST'
+  if (s.effectiveRedeemTokensCount === 0) return 'ERROR: NO REWARD TOKEN FOR THIS CAMPAIGN'
+  if (!s.hasRewardAvailable) return 'ERROR: NO REWARD AVAILABLE'
+  if (s.redeemCredits < s.creditsPerRedeem) return 'ERROR: INSUFFICIENT CREDITS — BURN TOKENS FIRST'
+  if (Number.isFinite(s.redeemsRemaining) && s.redeemsRemaining <= 0) {
+    return 'ERROR: REDEEM LIMIT REACHED FOR THIS WALLET'
+  }
+  return 'ERROR: REDEEM NOT AVAILABLE RIGHT NOW'
+}
+
+function toGuideState(s: TerminalSession): GuideState {
+  return {
+    systemPowered: true,
+    isConnected: s.isConnected,
+    isConnecting: s.isConnecting,
+    isCampaignMode: s.isCampaignMode,
+    hasSimulation: !!s.simulationScheme,
+    selectedBurnCount: s.selectedBurnCount,
+    burnSelectionPhase: s.burnSelectionPhase,
+    burnedDisplayPhase: s.burnedDisplayPhase,
+    redeemCount: s.redeemCount,
+    maxRedeemable: s.maxRedeemable,
+    effectiveBurnTokensCount: s.effectiveBurnTokensCount,
+    hasRewardAvailable: s.hasRewardAvailable,
+  }
+}
+
+function printStatus(session: TerminalSession, actions: TerminalActions) {
+  const lines = buildStatusLines({
+    campaign: session.campaign,
+    isCampaignMode: session.isCampaignMode,
+    userAddress: session.userAddress,
+    isConnected: session.isConnected,
+    redeemCredits: session.redeemCredits,
+    maxRedeemable: session.maxRedeemable,
+    redeemCount: session.redeemCount,
+    redeemsRemaining: session.redeemsRemaining,
+    effectiveBurnTokensCount: session.effectiveBurnTokensCount,
+    hasRewardAvailable: session.hasRewardAvailable,
+  })
+  lines.forEach(line => actions.print(line))
+}
+
+function executeConfirmedCommand(cmd: string, actions: TerminalActions) {
+  if (cmd === 'create') actions.navigate('/create')
+  else if (cmd === 'campaigns') actions.navigate('/my-campaigns')
+  else if (cmd === 'burn') actions.startProcess()
+  else if (cmd === 'redeem') actions.doRedeem()
+  else if (cmd === 'exit') actions.toggleSystemPower()
+}
+
+/** Open the guided batch prompt (also reused by the BATCH button on redeem). */
+export function openBatchPrompt(actions: TerminalActions) {
+  actions.print(BATCH_PROMPT_INTRO)
+  actions.setTerminalInput('batch ')
+  actions.setAwaitingBatch(true)
+  actions.focusInput()
+}
+
+/**
+ * Interpret one submitted line. Reads `session` + `mode`, performs effects via
+ * `actions`. Mirrors the previous inline `handleTerminalSubmit` behaviour.
+ */
+export function runTerminalCommand(
+  rawInput: string,
+  session: TerminalSession,
+  mode: TerminalMode,
+  actions: TerminalActions,
+): void {
+  const raw = rawInput.trim().toLowerCase()
+
+  // 1) Pending Y/N confirmation takes priority.
+  if (mode.pendingConfirm) {
+    const isYes = raw === 'y' || raw === 'yes'
+    const isNo = raw === 'n' || raw === 'no'
+    if (isYes || isNo) {
+      if (isYes) executeConfirmedCommand(mode.pendingConfirm, actions)
+      else actions.print('Cancelled')
+      actions.setPendingConfirm(null)
+    }
+    return
+  }
+
+  if (!raw) return
+
+  actions.print(`> ${raw}`)
+
+  // 2) Batch entry mode (after BATCH / the BATCH button).
+  if (mode.isAwaitingBatchValue) {
+    if (raw === 'batch') {
+      actions.print(BATCH_HELP)
+      actions.setTerminalInput('batch ')
+      actions.focusInput()
+      return
+    }
+    const batchMatch = /^batch\s+(\d+)$/.exec(raw)
+    if (batchMatch) {
+      const n = parseInt(batchMatch[1], 10)
+      const result = validateBatchValue(n, session)
+      result.lines.forEach(line => actions.print(line))
+      if (result.ok && result.count != null) {
+        actions.setRedeemCount(result.count)
+        actions.setAwaitingBatch(false)
+      }
+      return
+    }
+    // Anything else exits batch mode and is handled as a normal command below.
+    actions.setAwaitingBatch(false)
+    actions.print(BATCH_EXIT)
+  }
+
+  // 3) Real commands.
+  if (raw === 'connect') {
+    if (session.isConnecting) {
+      actions.print('CONNECT ALREADY IN PROGRESS')
+      return
+    }
+    if (session.isConnected) {
+      actions.print('WALLET ALREADY CONNECTED')
+      return
+    }
+    actions.print('OPENING WALLET...')
+    // Errors surface through the wallet error effect (mapped to ERROR: lines).
+    void actions.connectWallet()
+    return
+  }
+
+  if (raw === 'help') {
+    actions.print(buildHelpText())
+    return
+  }
+
+  if (raw === 'tutorial') {
+    actions.print(buildTutorialText())
+    return
+  }
+
+  if (raw === 'guide' || raw === 'next') {
+    actions.print(getNextStepHint(toGuideState(session)))
+    return
+  }
+
+  if (raw === 'status' || raw === 'status refresh') {
+    if (raw === 'status refresh' && actions.refreshOnChain) {
+      actions.print('REFRESHING...')
+      actions.refreshOnChain()
+    }
+    printStatus(session, actions)
+    return
+  }
+
+  if (raw === 'batch') {
+    openBatchPrompt(actions)
+    return
+  }
+
+  if (raw.startsWith('batch')) {
+    actions.print(BATCH_GUARD_HINT)
+    return
+  }
+
+  if ((ACTION_COMMANDS as readonly string[]).includes(raw)) {
+    // E1: terminal `redeem` shares the REDEEM button's gate (canRedeem).
+    if (raw === 'redeem' && !session.canRedeem) {
+      actions.print(redeemUnavailableReason(session))
+      return
+    }
+    if (raw === 'burn' && !session.hasRewardAvailable) {
+      actions.print('ERROR: NO REWARD AVAILABLE')
+      return
+    }
+    actions.print(PROMPT_CONFIRM[raw])
+    actions.setPendingConfirm(raw)
+    return
+  }
+
+  actions.print(`Unknown command: ${raw}. Type 'help' for commands.`)
+}

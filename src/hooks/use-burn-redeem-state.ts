@@ -5,7 +5,13 @@ import { useTezos, type NFTToken } from '@/context/tezos-context'
 import { getSimulationScheme, clearSimulationScheme, type SimulationScheme } from '@/lib/simulation-scheme'
 import { applyTextGlitch as applyTextGlitchUtil } from '@/lib/glitch-utils'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
-import { MAX_REDEEM_QUANTITY } from '@/lib/factory'
+import {
+  computeMaxRedeemable,
+  computePerAddressRemaining,
+  computeGlobalRemaining,
+  computeRewardsRemaining,
+} from '@/lib/redeem-math'
+import { mapTxError } from '@/components/campaign-interface/layouts/lcd-terminal/terminal-errors'
 
 const EXAMPLE_NFTS: NFTToken[] = [
   { id: '1', name: 'Tezos Collectible #1', image: 'https://placekitten.com/400/400?image=1' },
@@ -13,7 +19,8 @@ const EXAMPLE_NFTS: NFTToken[] = [
   { id: '3', name: 'Tezos Burn Special #3', image: 'https://placekitten.com/400/400?image=3' },
 ]
 
-export type DisplayLogItem = { text: string; isTyping: boolean; isComplete: boolean }
+/** A single terminal line. `id` is monotonic so typing completion never matches the wrong line. */
+export type DisplayLogItem = { id: number; text: string; isTyping: boolean }
 export type BurnedDisplayPhase = 'idle' | 'fragmenting' | 'gone'
 export type BurnSelectionPhase = 'select' | 'confirm'
 
@@ -22,12 +29,43 @@ export interface SelectedBurnItem {
   amount: number
 }
 
+/** One step of a scripted sequence: wait `delay` ms, then `run`. */
+type TimelineStep = { delay: number; run: () => void }
+
+/**
+ * Run timeline steps sequentially, each after its own delay. Every scheduled
+ * timeout is registered for cancellation and re-checked against `shouldContinue`
+ * so a power-off aborts the whole sequence. Replaces deep setTimeout pyramids
+ * while preserving the exact cumulative delays.
+ */
+function runTimeline(
+  steps: TimelineStep[],
+  opts: {
+    register: (id: ReturnType<typeof setTimeout>) => void
+    shouldContinue: () => boolean
+  },
+): void {
+  let index = 0
+  const next = () => {
+    if (index >= steps.length) return
+    const step = steps[index]
+    index += 1
+    const id = setTimeout(() => {
+      if (!opts.shouldContinue()) return
+      step.run()
+      next()
+    }, step.delay)
+    opts.register(id)
+  }
+  next()
+}
+
 export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const [systemPowered, setSystemPowered] = useState(false)
   const [isButtonPressed, setIsButtonPressed] = useState(false)
-  const [processStatus, setProcessStatus] = useState('')
   const [displayLog, setDisplayLog] = useState<DisplayLogItem[]>([])
   const displayRef = useRef<HTMLDivElement>(null)
+  const logIdCounterRef = useRef(0)
   const controlDisplayBootedRef = useRef(false)
   const bootTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([])
   const burnTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([])
@@ -43,7 +81,6 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const [displayGlitch, setDisplayGlitch] = useState(false)
   const [selectedBurnTokens, setSelectedBurnTokens] = useState<SelectedBurnItem[]>([])
   const [burnSelectionPhase, setBurnSelectionPhase] = useState<BurnSelectionPhase>('select')
-  const [selectedRedeemToken, setSelectedRedeemToken] = useState<NFTToken | null>(null)
   const [burnedDisplayPhase, setBurnedDisplayPhase] = useState<BurnedDisplayPhase>('idle')
   const [simulationScheme, setSimulationSchemeState] = useState<SimulationScheme | null>(null)
   const [severeGlitchMode, setSevereGlitchMode] = useState(false)
@@ -66,7 +103,15 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     error,
   } = useTezos()
 
-  controlDisplayBootedRef.current = controlDisplayBooted
+  /**
+   * Keep state and ref in lockstep. The ref is read inside timeouts/promises
+   * where the latest state would otherwise be stale; always update both here so
+   * there is no render-time mutation of the ref.
+   */
+  const setControlDisplayBootedSynced = useCallback((value: boolean) => {
+    controlDisplayBootedRef.current = value
+    setControlDisplayBooted(value)
+  }, [])
 
   useEffect(() => {
     setSimulationSchemeState(getSimulationScheme())
@@ -140,7 +185,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   }, [])
 
   const performShutdown = useCallback(() => {
-    controlDisplayBootedRef.current = false
+    setControlDisplayBootedSynced(false)
     setSystemPowered(false)
     setSevereGlitchMode(false)
     setOverlayCrescendo(false)
@@ -148,20 +193,17 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     setDisplayShake(false)
     setDisplayOffset(false)
     setDisplayGlitch(false)
-    setProcessStatus('')
-    setControlDisplayBooted(false)
     setBurnDisplayBooted(false)
     setRedeemDisplayBooted(false)
     setSelectedBurnTokens([])
     setBurnSelectionPhase('select')
     progressiveBurnGuideRef.current = { selectionShown: false, previewShown: false }
     displayAppendChainRef.current = Promise.resolve()
-    setSelectedRedeemToken(null)
     setBurnedDisplayPhase('idle')
     setBurnSignatureAccepted(false)
     setDisplayLog([])
     if (isConnected) disconnectWallet()
-  }, [isConnected, disconnectWallet])
+  }, [isConnected, disconnectWallet, setControlDisplayBootedSynced])
 
   const toggleBurnToken = useCallback((token: NFTToken) => {
     setSelectedBurnTokens(prev => {
@@ -225,16 +267,17 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
                   // ignore
                 }
               }
+              const lineId = logIdCounterRef.current++
               setDisplayLog(prev => {
-                const newLogs = [...prev, { text: line, isTyping: true, isComplete: false }]
+                const newLogs = [...prev, { id: lineId, text: line, isTyping: true }]
                 return newLogs.length > 36 ? newLogs.slice(-36) : newLogs
               })
               const typingTime = Math.min(Math.max(line.length * 42, 520), 2600)
               setTimeout(() => {
                 setDisplayLog(prev =>
                   prev.map(item =>
-                    item.text === line && item.isTyping
-                      ? { ...item, isTyping: false, isComplete: true }
+                    item.id === lineId && item.isTyping
+                      ? { ...item, isTyping: false }
                       : item,
                   ),
                 )
@@ -302,74 +345,53 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     progressiveBurnGuideRef.current = { selectionShown: false, previewShown: false }
     setIsButtonPressed(true)
 
-    const scheduleBoot = (cb: () => void, ms: number) => {
-      const id = setTimeout(() => {
-        if (!isBootingRef.current) return
-        cb()
-      }, ms)
-      bootTimeoutsRef.current.push(id)
+    // Boot is the ONE place with pure theatre (e.g. "VERIFYING HARDWARE"): a
+    // scripted, fictional power-on. Each step's delay is the wait BEFORE it runs.
+    const bootScript: TimelineStep[] = [
+      { delay: 1000, run: () => { setIsButtonPressed(false); setSystemPowered(true) } },
+      { delay: 1000, run: () => addToDisplay('STARTING SYSTEM...') },
+      { delay: 1000, run: () => addToDisplay('VERIFYING HARDWARE...') },
+      { delay: 500, run: () => addToDisplay('OK') },
+      { delay: 800, run: () => addToDisplay('LOADING MODULES...') },
+      { delay: 800, run: () => addToDisplay('CONTROL MODULE: OK') },
+      {
+        delay: 800,
+        run: () => {
+          setControlDisplayBootedSynced(true)
+          addToDisplay('BURN TO REDEEM SYSTEM READY')
+        },
+      },
+      { delay: 800, run: () => setBurnDisplayBooted(true) },
+      {
+        delay: 800,
+        run: () => {
+          setRedeemDisplayBooted(true)
+          if (!isConnected) addToDisplay('INITIALIZING CONNECTION...')
+        },
+      },
+    ]
+
+    // The wallet hand-off only runs when no wallet is connected yet.
+    if (!isConnected) {
+      bootScript.push(
+        { delay: 1000, run: () => addToDisplay('DETECTING WALLETS...') },
+        { delay: 1000, run: () => addToDisplay('REQUESTING AUTHORIZATION...') },
+        { delay: 1000, run: () => addToDisplay('WARNING: IRREVERSIBLE BURN PROCESS') },
+        {
+          delay: 1500,
+          run: () => {
+            connectWallet().catch(() => {
+              if (isBootingRef.current) addToDisplay('WALLET CONNECTION FAILED')
+            })
+          },
+        },
+      )
     }
 
-    scheduleBoot(() => {
-      if (!isBootingRef.current) return
-      setIsButtonPressed(false)
-      setSystemPowered(true)
-      scheduleBoot(() => {
-        if (!isBootingRef.current) return
-        addToDisplay('STARTING SYSTEM...')
-        scheduleBoot(() => {
-          if (!isBootingRef.current) return
-          addToDisplay('VERIFYING HARDWARE...')
-          scheduleBoot(() => {
-            if (!isBootingRef.current) return
-            addToDisplay('OK')
-            scheduleBoot(() => {
-              if (!isBootingRef.current) return
-              addToDisplay('LOADING MODULES...')
-              scheduleBoot(() => {
-                if (!isBootingRef.current) return
-                addToDisplay('CONTROL MODULE: OK')
-                scheduleBoot(() => {
-                  if (!isBootingRef.current) return
-                  setControlDisplayBooted(true)
-                  controlDisplayBootedRef.current = true
-                  addToDisplay('BURN TO REDEEM SYSTEM READY')
-                  scheduleBoot(() => {
-                    if (!isBootingRef.current) return
-                    setBurnDisplayBooted(true)
-                    scheduleBoot(() => {
-                      if (!isBootingRef.current) return
-                      setRedeemDisplayBooted(true)
-                      if (!isConnected) {
-                        addToDisplay('INITIALIZING CONNECTION...')
-                        scheduleBoot(() => {
-                          if (!isBootingRef.current) return
-                          addToDisplay('DETECTING WALLETS...')
-                          scheduleBoot(() => {
-                            if (!isBootingRef.current) return
-                            addToDisplay('REQUESTING AUTHORIZATION...')
-                            scheduleBoot(() => {
-                              if (!isBootingRef.current) return
-                              addToDisplay('WARNING: IRREVERSIBLE BURN PROCESS')
-                              scheduleBoot(() => {
-                                if (!isBootingRef.current) return
-                                connectWallet().catch(() => {
-                                  if (isBootingRef.current) addToDisplay('WALLET CONNECTION FAILED')
-                                })
-                              }, 1500)
-                            }, 1000)
-                          }, 1000)
-                        }, 1000)
-                      }
-                    }, 800)
-                  }, 800)
-                }, 800)
-              }, 800)
-            }, 800)
-          }, 500)
-        }, 1000)
-      }, 1000)
-    }, 1000)
+    runTimeline(bootScript, {
+      register: id => bootTimeoutsRef.current.push(id),
+      shouldContinue: () => isBootingRef.current,
+    })
   }, [
     systemPowered,
     isConnected,
@@ -378,6 +400,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     clearAllBurnTimeouts,
     performShutdown,
     connectWallet,
+    setControlDisplayBootedSynced,
   ])
 
   const startProcess = useCallback(() => {
@@ -415,7 +438,6 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       return
     }
     const creditsEarned = totalCreditsFromSelection
-    setProcessStatus('burning')
     setSevereGlitchMode(true)
     setDisplayFlicker(true)
     setDisplayShake(true)
@@ -423,115 +445,105 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     if (isSimulation) addToDisplay('[SIMULATION] STARTING BURN PROCESS...')
     else addToDisplay('STARTING BURN PROCESS...')
 
-    const scheduleBurn = (cb: () => void, ms: number) => {
-      const id = setTimeout(cb, ms)
-      burnTimeoutsRef.current.push(id)
+    // Burn timeline. Offsets are cumulative ms from now; the async wallet call
+    // fires at +5000, and the post-confirmation reveal is scheduled relative to
+    // when the signature actually resolves (i.e. real wallet time).
+    const burnAt = (offset: number, fn: () => void) => {
+      burnTimeoutsRef.current.push(setTimeout(fn, offset))
     }
 
     const burns = selectedBurnTokens.map(s => ({ tokenId: s.token.id, amount: s.amount }))
-    scheduleBurn(() => {
-      addToDisplay(burns.length === 1
-        ? `TOKEN: #${burns[0].tokenId} x${burns[0].amount}`
-        : `${burns.length} TOKENS (${totalCreditsFromSelection} CREDITS)`)
-      scheduleBurn(() => {
-        addToDisplay('PREPARING TRANSACTION...')
-        try {
-          scheduleBurn(() => {
-            if (isSimulation) {
-              addToDisplay('SIMULATION: MOCK TRANSACTION')
-            } else {
-              addToDisplay('REQUESTING WALLET SIGNATURE...')
-              scheduleBurn(() => addToDisplay('CONFIRM IN WALLET TO BURN'), 2600)
-            }
-            scheduleBurn(() => {
-              if (!isSimulation) addToDisplay('AWAITING WALLET CONFIRMATION')
-              scheduleBurn(async () => {
-                try {
-                  if (isCampaignMode && campaign?.onBurn) {
-                    await campaign.onBurn(burns)
-                  } else if (!isSimulation) {
-                    addToDisplay('ERROR: MODE NOT SUPPORTED')
-                    throw new Error('No burn handler available')
-                  }
-                  addToDisplay('SIGNATURE CONFIRMED!')
-                  setBurnSignatureAccepted(true)
-                  scheduleBurn(() => {
-                    addToDisplay('TRANSMITTING TRANSACTION...')
-                    scheduleBurn(() => {
-                      addToDisplay('AWAITING CONFIRMATION...')
-                      setDisplayGlitch(true)
-                      scheduleBurn(() => {
-                        addToDisplay('TRANSACTION CONFIRMED!')
-                        setDisplayGlitch(false)
-                        scheduleBurn(() => {
-                          addToDisplay('BURN COMPLETE!')
-                          setBurnedDisplayPhase('fragmenting')
-                          setOverlayCrescendo(true)
-                          setDisplayShake(false)
-                          scheduleBurn(() => {
-                            setOverlayCrescendo(false)
-                            setSevereGlitchMode(false)
-                            setDisplayFlicker(false)
-                          }, 2500)
-                          scheduleBurn(() => setBurnedDisplayPhase('gone'), 2500)
-                          scheduleBurn(() => {
-                            addToDisplay('RECEIVING REWARD...')
-                            setDisplayOffset(false)
-                            scheduleBurn(() => {
-                              addToDisplay(`BURN SUCCESS — +${creditsEarned} CREDIT(S)`)
-                              scheduleBurn(() => {
-                                addToDisplay(
-                                  'For batch redeem: tap BATCH on redeem panel or type batch here.',
-                                )
-                                scheduleBurn(() => {
-                                  addToDisplay('AWAITING COMMAND')
-                                  setSevereGlitchMode(false)
-                                  setDisplayFlicker(false)
-                                  setProcessStatus('')
-                                  setBurnedDisplayPhase('idle')
-                                  setSelectedBurnTokens([])
-                                  setBurnSelectionPhase('select')
-                                  setBurnSignatureAccepted(false)
-                                }, 850)
-                              }, 850)
-                            }, 900)
-                          }, 1000)
-                        }, 1000)
-                      }, 2000)
-                    }, 1000)
-                  }, 1000)
-                } catch (err) {
-                  console.error('Transaction error:', err)
-                  addToDisplay('ERROR: PROCESS FAILED')
-                  scheduleBurn(() => {
-                    addToDisplay('TRANSACTION CANCELLED')
-                    scheduleBurn(() => {
-                      addToDisplay('AWAITING COMMAND')
-                      setOverlayCrescendo(false)
-                      setSevereGlitchMode(false)
-                      setDisplayFlicker(false)
-                      setDisplayShake(false)
-                      setDisplayOffset(false)
-                      setBurnSignatureAccepted(false)
-                      setProcessStatus('')
-                    }, 1000)
-                  }, 1000)
-                }
-              }, 1000)
-            }, 1000)
-          }, 1000)
-        } catch (err) {
-          console.error('Preparation error:', err)
-          addToDisplay('ERROR: PREPARATION FAILED')
-          setOverlayCrescendo(false)
-          setSevereGlitchMode(false)
-          setDisplayFlicker(false)
-          setDisplayShake(false)
-          setDisplayOffset(false)
-          setProcessStatus('')
+
+    const revealAfterConfirmation = () => {
+      addToDisplay('SIGNATURE CONFIRMED!')
+      setBurnSignatureAccepted(true)
+      burnAt(1000, () => addToDisplay('TRANSMITTING TRANSACTION...'))
+      burnAt(2000, () => {
+        addToDisplay('AWAITING CONFIRMATION...')
+        setDisplayGlitch(true)
+      })
+      burnAt(4000, () => {
+        addToDisplay('TRANSACTION CONFIRMED!')
+        setDisplayGlitch(false)
+      })
+      burnAt(5000, () => {
+        addToDisplay('BURN COMPLETE!')
+        setBurnedDisplayPhase('fragmenting')
+        setOverlayCrescendo(true)
+        setDisplayShake(false)
+      })
+      burnAt(6000, () => {
+        addToDisplay('RECEIVING REWARD...')
+        setDisplayOffset(false)
+      })
+      burnAt(6900, () => addToDisplay(`BURN SUCCESS — +${creditsEarned} CREDIT(S)`))
+      burnAt(7500, () => {
+        setOverlayCrescendo(false)
+        setSevereGlitchMode(false)
+        setDisplayFlicker(false)
+        setBurnedDisplayPhase('gone')
+      })
+      burnAt(7750, () =>
+        addToDisplay('For batch redeem: tap BATCH on redeem panel or type batch here.'),
+      )
+      burnAt(8600, () => {
+        addToDisplay('AWAITING COMMAND')
+        setSevereGlitchMode(false)
+        setDisplayFlicker(false)
+        setBurnedDisplayPhase('idle')
+        setSelectedBurnTokens([])
+        setBurnSelectionPhase('select')
+        setBurnSignatureAccepted(false)
+      })
+    }
+
+    // A failed burn is REAL, not theatre: show a specific, actionable error and
+    // fully recover the UI so buttons and commands work again.
+    const recoverFromFailure = (err: unknown) => {
+      console.error('Transaction error:', err)
+      mapTxError(err, 'burn').forEach(addToDisplay)
+      burnAt(1000, () => addToDisplay('TRANSACTION CANCELLED'))
+      burnAt(2000, () => {
+        addToDisplay('AWAITING COMMAND')
+        setOverlayCrescendo(false)
+        setSevereGlitchMode(false)
+        setDisplayFlicker(false)
+        setDisplayShake(false)
+        setDisplayOffset(false)
+        setBurnSignatureAccepted(false)
+        setBurnedDisplayPhase('idle')
+      })
+    }
+
+    burnAt(1000, () =>
+      addToDisplay(
+        burns.length === 1
+          ? `TOKEN: #${burns[0].tokenId} x${burns[0].amount}`
+          : `${burns.length} TOKENS (${totalCreditsFromSelection} CREDITS)`,
+      ),
+    )
+    burnAt(2000, () => addToDisplay('PREPARING TRANSACTION...'))
+    burnAt(3000, () => {
+      if (isSimulation) addToDisplay('SIMULATION: MOCK TRANSACTION')
+      else addToDisplay('REQUESTING WALLET SIGNATURE...')
+    })
+    if (!isSimulation) {
+      burnAt(4000, () => addToDisplay('AWAITING WALLET CONFIRMATION'))
+      burnAt(5600, () => addToDisplay('CONFIRM IN WALLET TO BURN'))
+    }
+    burnAt(5000, async () => {
+      try {
+        if (isCampaignMode && campaign?.onBurn) {
+          await campaign.onBurn(burns)
+        } else if (!isSimulation) {
+          addToDisplay('ERROR: MODE NOT SUPPORTED')
+          throw new Error('No burn handler available')
         }
-      }, 1000)
-    }, 1000)
+        revealAfterConfirmation()
+      } catch (err) {
+        recoverFromFailure(err)
+      }
+    })
   }, [
     systemPowered,
     selectedBurnTokens,
@@ -549,29 +561,24 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const hasRedeemCredits = isCampaignMode
     ? (campaign?.redeemCredits ?? 0) >= creditsCostForSelection
     : true
-  // How many more redeems this address is allowed (Infinity = no cap)
+  // Redeem limits (pure helpers, unit-tested in redeem-math). Infinity = no cap.
   const redeemsRemaining = isCampaignMode && campaign
-    ? (campaign.campaignData.per_address_max > 0
-      ? Math.max(0, campaign.campaignData.per_address_max - (campaign.userRedeems ?? 0))
-      : Infinity)
+    ? computePerAddressRemaining(campaign.campaignData.per_address_max, campaign.userRedeems ?? 0)
     : Infinity
   const globalRedeemsRemaining = isCampaignMode && campaign
-    ? (campaign.campaignData.total_max > 0
-      ? Math.max(0, campaign.campaignData.total_max - campaign.campaignData.total_redeems)
-      : Infinity)
+    ? computeGlobalRemaining(campaign.campaignData.total_max, campaign.campaignData.total_redeems)
     : Infinity
-  // How many rewards are actually left in the contract
   const rewardsRemaining = isCampaignMode && campaign
-    ? Math.floor(campaign.campaignData.reward_balance / (campaign.campaignData.reward_amount || 1))
+    ? computeRewardsRemaining(campaign.campaignData.reward_balance, campaign.campaignData.reward_amount)
     : Infinity
   const maxRedeemable = isCampaignMode
-    ? Math.min(
-      Math.max(0, Math.floor((campaign?.redeemCredits ?? 0) / creditsPerRedeem)),
-      redeemsRemaining === Infinity ? Infinity : redeemsRemaining,
-      globalRedeemsRemaining === Infinity ? Infinity : globalRedeemsRemaining,
-      rewardsRemaining, // Hard cap by global supply
-      MAX_REDEEM_QUANTITY,
-    )
+    ? computeMaxRedeemable({
+      redeemCredits: campaign?.redeemCredits ?? 0,
+      creditsPerRedeem,
+      perAddressRemaining: redeemsRemaining,
+      globalRemaining: globalRedeemsRemaining,
+      rewardsRemaining,
+    })
     : 1
   const canRedeem =
     systemPowered &&
@@ -608,7 +615,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
         finishRedeem()
       } catch (err) {
         console.error(err)
-        addToDisplay('REDEEM ERROR')
+        mapTxError(err, 'redeem').forEach(addToDisplay)
         setRedeemStatus('')
       }
     } else if (isSimulation) {
@@ -727,7 +734,6 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   return {
     systemPowered,
     isButtonPressed,
-    processStatus,
     displayLog,
     displayRef,
     controlDisplayBooted,
@@ -741,10 +747,8 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     updateBurnTokenAmount,
     clearSelectedBurnTokens,
     resetToSelectMore,
-    selectedRedeemToken,
     burnedDisplayPhase,
     simulationScheme,
-    setSimulationScheme: setSimulationSchemeState,
     severeGlitchMode,
     displayFlicker,
     displayShake,

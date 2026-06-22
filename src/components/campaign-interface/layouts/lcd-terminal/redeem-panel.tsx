@@ -7,6 +7,7 @@ import { LcdDisplayPanel } from './lcd-display-panel'
 import type { NFTToken } from '@/context/tezos-context'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
 import type { SelectedBurnItem } from '@/hooks/use-burn-redeem-state'
+import type { SimulationScheme } from '@/lib/simulation-scheme'
 import {
   normalizeRewardMediaUrl,
   FALLBACK_REWARD_IMAGE,
@@ -27,7 +28,7 @@ interface RedeemPanelProps {
   isCampaignMode: boolean
   campaign: CampaignProps | null
   creditsPerRedeem: number
-  simulationScheme: unknown
+  simulationScheme: SimulationScheme | null
   isConnected: boolean
   hasRedeemCredits: boolean
   canRedeem: boolean

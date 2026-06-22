@@ -11,7 +11,7 @@ import {
 
 type CampaignRow = { campaignId: number; data: CampaignData }
 
-export default function MinhasCampanhasPage() {
+export default function MyCampaignsPage() {
   const { tezos, userAddress, isConnected, connectWallet } = useTezos()
   const [campaigns, setCampaigns] = useState<CampaignRow[]>([])
   const [loading, setLoading] = useState(true)

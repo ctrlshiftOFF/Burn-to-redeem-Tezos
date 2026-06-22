@@ -43,6 +43,16 @@ const securityHeaders = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async redirects() {
+    // Legacy route kept alive after the rename to the English /my-campaigns.
+    return [
+      {
+        source: '/minhas-campanhas',
+        destination: '/my-campaigns',
+        permanent: true,
+      },
+    ]
+  },
   async headers() {
     return isProduction
       ? [

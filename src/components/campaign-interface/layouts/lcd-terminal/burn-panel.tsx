@@ -9,6 +9,7 @@ import { applyTextGlitch as applyLetterGlitch } from '@/lib/glitch-utils'
 import { useIdleGlitchPulse } from '@/hooks/use-idle-glitch-pulse'
 import type { NFTToken } from '@/context/tezos-context'
 import type { SelectedBurnItem } from '@/hooks/use-burn-redeem-state'
+import type { SimulationScheme } from '@/lib/simulation-scheme'
 
 type BurnSelectionPhase = 'select' | 'confirm'
 
@@ -30,7 +31,7 @@ interface BurnPanelProps {
   burnAmount: number
   burnAmountByTokenId: Record<string, number>
   totalCreditsFromSelection: number
-  simulationScheme: unknown
+  simulationScheme: SimulationScheme | null
   isConnected: boolean
   addToDisplay: (msg: string) => void
   toggleBurnToken: (token: NFTToken) => void
