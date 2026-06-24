@@ -6,6 +6,7 @@ import { SectionLoader } from '@/components/forms/shared-cards';
 import { StepHeader, DetailsHelp } from './step-layout';
 import { tokenImageCandidates, type ObjktToken } from '@/lib/objkt';
 import { FACTORY_ADDRESS } from '@/lib/factory';
+import { formatTez, formatTezLabelFromMutez } from '@/lib/format-tez';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
 
 function CampaignCreatedLink({ campaignId }: { campaignId: number }) {
@@ -167,7 +168,7 @@ export function StepReview({
         </p>
         {effectiveRedeemFeeTez > 0 && (
           <p className="text-xs text-[#3d9b3d]">
-            Redeem fee: <span className="text-[#65ff63]">{effectiveRedeemFeeTez.toFixed(2)} tez</span> per redeem
+            Redeem fee: <span className="text-[#65ff63]">{formatTez(effectiveRedeemFeeTez)} TEZ</span> per redeem
           </p>
         )}
       </div>
@@ -190,7 +191,10 @@ export function StepReview({
           <SectionLoader text="Loading platform fee..." />
         ) : platformFee !== null ? (
           <p className="text-xs text-[#3d9b3d]">
-            Fee: <span className="text-[#65ff63] font-bold">{(platformFee / 1_000_000).toFixed(6)} tez</span>
+            Platform fee:{' '}
+            <span className="text-[#65ff63] font-bold">
+              {formatTezLabelFromMutez(platformFee)}
+            </span>
           </p>
         ) : (
           <p className="text-xs text-amber-400">Could not load fee. Connect wallet and try again.</p>

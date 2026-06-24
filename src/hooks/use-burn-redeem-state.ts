@@ -12,6 +12,7 @@ import {
   computeRewardsRemaining,
 } from '@/lib/redeem-math'
 import { mapTxError } from '@/components/campaign-interface/layouts/lcd-terminal/terminal-errors'
+import { usePlatformAdmin } from '@/hooks/use-platform-admin'
 
 const EXAMPLE_NFTS: NFTToken[] = [
   { id: '1', name: 'Tezos Collectible #1', image: 'https://placekitten.com/400/400?image=1' },
@@ -76,6 +77,8 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const progressiveBurnGuideRef = useRef({ selectionShown: false, previewShown: false })
   /** Initial HELP prompt at the command line — once per power-on session. */
   const initialHelpShownRef = useRef(false)
+  /** Pending admin welcome — once per power-on session. */
+  const pendingAdminWelcomeShownRef = useRef(false)
 
   const [controlDisplayBooted, setControlDisplayBooted] = useState(false)
   const [burnDisplayBooted, setBurnDisplayBooted] = useState(false)
@@ -107,6 +110,8 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     disconnectWallet,
     error,
   } = useTezos()
+
+  const { isAdmin, isPendingAdmin, loading: adminLoading } = usePlatformAdmin()
 
   /**
    * Keep state and ref in lockstep. The ref is read inside timeouts/promises
@@ -204,6 +209,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     setBurnSelectionPhase('select')
     progressiveBurnGuideRef.current = { selectionShown: false, previewShown: false }
     initialHelpShownRef.current = false
+    pendingAdminWelcomeShownRef.current = false
     displayAppendChainRef.current = Promise.resolve()
     setBurnedDisplayPhase('idle')
     setBurnSignatureAccepted(false)
@@ -338,6 +344,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     displayAppendChainRef.current = Promise.resolve()
     progressiveBurnGuideRef.current = { selectionShown: false, previewShown: false }
     initialHelpShownRef.current = false
+    pendingAdminWelcomeShownRef.current = false
     setIsButtonPressed(true)
 
     // Boot is the ONE place with pure theatre (e.g. "VERIFYING HARDWARE"): a
@@ -669,6 +676,8 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     }
 
     if (!isConnected || !userAddress) return
+    if (adminLoading) return
+    if (isPendingAdmin && !isAdmin) return
 
     let cancelled = false
     const timeouts: ReturnType<typeof setTimeout>[] = []
@@ -726,6 +735,64 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     error,
     systemPowered,
     effectiveBurnTokens,
+    addToDisplay,
+    adminLoading,
+    isPendingAdmin,
+    isAdmin,
+  ])
+
+  useEffect(() => {
+    if (adminLoading || !isPendingAdmin || isAdmin) return
+    if (!systemPowered || !controlDisplayBooted || !isConnected || !userAddress) return
+    if (pendingAdminWelcomeShownRef.current) return
+    pendingAdminWelcomeShownRef.current = true
+
+    let cancelled = false
+    const timeouts: ReturnType<typeof setTimeout>[] = []
+
+    const queue = (delayMs: number, fn: () => void) => {
+      timeouts.push(
+        setTimeout(() => {
+          if (cancelled || !controlDisplayBootedRef.current) return
+          fn()
+        }, delayMs),
+      )
+    }
+
+    let acc = 200
+    queue(acc, () => addToDisplay('CONNECTION ESTABLISHED'))
+
+    acc += 1600
+    queue(acc, () => addToDisplay('ADMIN TRANSFER PENDING'))
+
+    acc += 1600
+    queue(acc, () => addToDisplay('WELCOME, NOMINATED OPERATOR'))
+
+    acc += 1600
+    queue(acc, () => {
+      const short =
+        userAddress.substring(0, 6) + '...' + userAddress.substring(userAddress.length - 4)
+      addToDisplay(`WALLET: ${short}`)
+    })
+
+    acc += 1800
+    queue(acc, () => addToDisplay('TAP "ACCEPT ADMIN" ABOVE TO COMPLETE HANDOFF'))
+
+    acc += 2000
+    queue(acc, () => addToDisplay('With great power comes great responsibility.'))
+
+    return () => {
+      cancelled = true
+      timeouts.forEach(clearTimeout)
+    }
+  }, [
+    adminLoading,
+    isPendingAdmin,
+    isAdmin,
+    systemPowered,
+    controlDisplayBooted,
+    isConnected,
+    userAddress,
     addToDisplay,
   ])
 

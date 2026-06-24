@@ -2,6 +2,7 @@
 
 import { TokenCard, SectionLoader } from '@/components/forms/shared-cards';
 import { StepHeader, DetailsHelp } from './step-layout';
+import { formatTez } from '@/lib/format-tez';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
 import type { ObjktToken } from '@/lib/objkt';
 
@@ -91,7 +92,7 @@ export function StepRewardToken({
 
       <div className="flex flex-wrap gap-4">
         <label className="flex flex-col text-sm" title="Fee users pay per redeem (tez)">
-          <span className="font-medium">Redeem fee (tez)</span>
+          <span className="font-medium">Redeem fee (TEZ)</span>
           <input
             type="number"
             value={redeemFeeTez}
@@ -102,7 +103,7 @@ export function StepRewardToken({
           />
           {redeemFeeDefaultTez != null && redeemFeeDefaultTez > 0 && (
             <span className="text-xs text-[#3d9b3d] mt-1">
-              0 = platform min ({redeemFeeDefaultTez.toFixed(2)} tez); creator gets no split
+              0 = platform min ({formatTez(redeemFeeDefaultTez)} TEZ); creator gets no split
             </span>
           )}
         </label>

@@ -11,6 +11,10 @@
  */
 
 import type { CampaignProps } from '@/lib/burn-redeem-types'
+import {
+  campaignLifecycleLabel,
+  getCampaignLifecycleStatus,
+} from '@/lib/campaign-lifecycle'
 
 const FACTORY_ADDRESS = process.env.NEXT_PUBLIC_FACTORY_ADDRESS ?? ''
 
@@ -57,9 +61,10 @@ export function buildStatusLines(input: StatusInput): string[] {
   )
   const label = (tokenId: string) => burnTokenNameById.get(String(tokenId)) || 'Unknown token'
 
+  const lifecycleStatus = getCampaignLifecycleStatus(d)
   const lines: string[] = [
     `CAMPAIGN #${campaign.campaignId}`,
-    `Status: ${input.hasRewardAvailable ? 'ACTIVE' : 'ENDED'}`,
+    `Status: ${campaignLifecycleLabel(lifecycleStatus)}`,
     `Network: ${networkLabel()}`,
     `Factory contract: ${FACTORY_ADDRESS || 'not configured'}`,
     `Campaign creator: ${d.creator}`,

@@ -1,6 +1,7 @@
 "use client";
 
 import { MediaImage } from '@/components/ui/media-image';
+import { formatTez } from '@/lib/format-tez';
 
 export interface TxConfirmReceiveItem {
   /** e.g. "1 × Crash" */
@@ -26,11 +27,6 @@ interface TxConfirmDialogProps {
   busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
-}
-
-function formatTez(n: number): string {
-  if (!Number.isFinite(n) || n <= 0) return '0';
-  return n.toFixed(6).replace(/\.?0+$/, '');
 }
 
 /**

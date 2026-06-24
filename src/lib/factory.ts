@@ -450,8 +450,42 @@ export async function withdrawForCampaign(
 }
 
 // ---------------------------------------------------------------------------
-// Admin entrypoints (platform_wallet only)
+// Admin reads (platform_wallet only)
 // ---------------------------------------------------------------------------
+
+export interface FactoryWallets {
+  platformWallet: string
+  communityWallet: string
+  pendingAdmin: string | null
+}
+
+function parseOptionalAddress(val: unknown): string | null {
+  if (val == null) return null
+  if (typeof val === 'string') return val
+  if (typeof val === 'object' && val !== null) {
+    const record = val as Record<string, unknown>
+    if ('Some' in record && record.Some != null) return String(record.Some)
+    if ('None' in record) return null
+  }
+  return String(val)
+}
+
+/**
+ * Read platform/community wallets and pending admin from Factory storage.
+ * Phase B: replace with on-chain views (get_platform_wallet, etc.) after redeploy.
+ */
+export async function getFactoryWallets(tezos: TezosToolkit): Promise<FactoryWallets> {
+  if (!FACTORY_ADDRESS) {
+    throw new Error('Factory address not configured (NEXT_PUBLIC_FACTORY_ADDRESS)')
+  }
+  const contract = await tezos.contract.at(FACTORY_ADDRESS)
+  const storage = (await contract.storage()) as Record<string, unknown>
+  return {
+    platformWallet: String(storage.platform_wallet),
+    communityWallet: String(storage.community_wallet),
+    pendingAdmin: parseOptionalAddress(storage.pending_admin),
+  }
+}
 
 /** Get Factory contract balance in mutez (for admin panel). */
 export async function getContractBalance(
@@ -475,13 +509,21 @@ export async function setPlatformFee(
   return op.opHash
 }
 
-/** Admin: set platform wallet (transfer admin role). Caller must be current platform_wallet. */
-export async function setPlatformWallet(
+/** Admin: propose a new platform wallet. New address must call acceptAdmin(). */
+export async function proposeAdmin(
   tezos: TezosToolkit,
   newWallet: string,
 ): Promise<string> {
   const contract = await tezos.wallet.at(FACTORY_ADDRESS)
-  const op = await contract.methodsObject.set_platform_wallet(newWallet).send()
+  const op = await contract.methodsObject.propose_admin(newWallet).send()
+  await op.confirmation(1)
+  return op.opHash
+}
+
+/** Pending admin: accept the proposed platform wallet transfer. */
+export async function acceptAdmin(tezos: TezosToolkit): Promise<string> {
+  const contract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const op = await contract.methodsObject.accept_admin().send()
   await op.confirmation(1)
   return op.opHash
 }

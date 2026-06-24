@@ -17,6 +17,11 @@ import type {
   BurnSelectionPhase,
 } from '@/hooks/use-burn-redeem-state'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
+import { usePlatformAdmin } from '@/hooks/use-platform-admin'
+import {
+  campaignLifecycleLabel,
+  getCampaignLifecycleStatus,
+} from '@/lib/campaign-lifecycle'
 import type { SimulationScheme } from '@/lib/simulation-scheme'
 
 interface ControlPanelProps {
@@ -315,10 +320,12 @@ export function ControlPanel({
     }, 0)
   }
 
-  const hasPlatformWallet =
-    typeof process.env.NEXT_PUBLIC_PLATFORM_WALLET === 'string' &&
-    process.env.NEXT_PUBLIC_PLATFORM_WALLET.length > 0
-  const isAdmin = hasPlatformWallet && isConnected && userAddress === process.env.NEXT_PUBLIC_PLATFORM_WALLET
+  const { isAdmin, isPendingAdmin } = usePlatformAdmin()
+
+  const campaignStatusLabel =
+    campaign?.campaignData != null
+      ? campaignLifecycleLabel(getCampaignLifecycleStatus(campaign.campaignData))
+      : null
 
   const title = (
     <div className="text-xs text-[#6bd865] flex justify-between items-center gap-2">
@@ -333,7 +340,7 @@ export function ControlPanel({
             }`}
           >
             <span>CAMPAIGN #{campaign.campaignId}</span>
-            <span>{hasRewardAvailable ? 'ACTIVE' : 'ENDED'}</span>
+            <span>{campaignStatusLabel ?? (hasRewardAvailable ? 'ACTIVE' : 'ENDED')}</span>
           </span>
         )}
         <span
@@ -391,6 +398,14 @@ export function ControlPanel({
                     className="font-mono text-xs uppercase border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
                   >
                     ADMIN
+                  </Link>
+                )}
+                {isPendingAdmin && !isAdmin && (
+                  <Link
+                    href="/admin"
+                    className="font-mono text-xs uppercase border border-amber-400 text-amber-300 px-2 py-1 hover:bg-amber-900/40 transition-colors shadow-[0_0_8px_rgba(251,191,36,0.25)]"
+                  >
+                    ACCEPT ADMIN
                   </Link>
                 )}
                 {!isCampaignMode && simulationScheme && (

@@ -4,6 +4,7 @@ import React from 'react'
 import { motion } from 'framer-motion'
 import { TypewriterText } from './typewriter-text'
 import { LcdDisplayPanel } from './lcd-display-panel'
+import { formatTezFromMutez } from '@/lib/format-tez'
 import type { NFTToken } from '@/context/tezos-context'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
 import type { SelectedBurnItem } from '@/hooks/use-burn-redeem-state'
@@ -92,9 +93,9 @@ export function RedeemPanel({
     ? Math.max(0, creditsCost - (campaign.redeemCredits ?? 0))
     : 0
 
-  const redeemFeeTez =
+  const redeemFeeMutez =
     isCampaignMode && campaign?.campaignData
-      ? (campaign.campaignData.redeem_fee ?? 0) / 1_000_000
+      ? (campaign.campaignData.redeem_fee ?? 0)
       : 0
 
   const idleGlitchRedeemTitle = useIdleGlitchPulse(
@@ -188,8 +189,8 @@ export function RedeemPanel({
                   </span>
                   <span className="flex-1 min-w-[8px]" aria-hidden />
                   <span className="font-mono text-xs text-[#65ff63] shrink-0 uppercase tabular-nums">
-                    {redeemFeeTez > 0
-                      ? `FEE ${redeemFeeTez.toFixed(2)} TEZ`
+                    {redeemFeeMutez > 0
+                      ? `FEE ${formatTezFromMutez(redeemFeeMutez)} TEZ`
                       : 'NO FEE'}
                   </span>
                   <button

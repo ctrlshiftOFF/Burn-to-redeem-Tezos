@@ -8,6 +8,11 @@ import {
   withdrawForCampaign,
   type CampaignData,
 } from '@/lib/factory'
+import {
+  campaignLifecycleLabel,
+  getCampaignLifecycleStatus,
+  isCampaignClosed,
+} from '@/lib/campaign-lifecycle'
 
 type CampaignRow = { campaignId: number; data: CampaignData }
 
@@ -126,7 +131,8 @@ export default function MyCampaignsPage() {
         ) : (
           <ul className="space-y-3">
             {campaigns.map(({ campaignId, data }) => {
-              const isClosed = data.ended_at != null
+              const status = getCampaignLifecycleStatus(data)
+              const isClosed = isCampaignClosed(data)
               const canWithdraw =
                 !isClosed && data.reward_balance > 0 && data.creator === userAddress
               const isWithdrawing = withdrawingId === campaignId
@@ -145,7 +151,7 @@ export default function MyCampaignsPage() {
                         : 'bg-[#65ff63]/20 text-[#65ff63]'
                     }`}
                   >
-                    {isClosed ? 'Closed' : 'Active'}
+                    {campaignLifecycleLabel(status)}
                   </span>
                   <span className="opacity-80 text-sm">
                     Balance: {data.reward_balance} · Redeems: {data.total_redeems}

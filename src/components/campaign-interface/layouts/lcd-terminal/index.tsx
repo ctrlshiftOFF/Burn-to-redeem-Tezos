@@ -8,6 +8,7 @@ import { BurnPanel } from './burn-panel'
 import { RedeemPanel } from './redeem-panel'
 import { TxConfirmDialog } from '@/components/ui/tx-confirm-dialog'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
+import { canRedeemInCampaign } from '@/lib/campaign-lifecycle'
 import type { useBurnRedeemState } from '@/hooks/use-burn-redeem-state'
 
 type BurnRedeemState = ReturnType<typeof useBurnRedeemState>
@@ -73,7 +74,7 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             campaign={campaign}
             redeemCredits={state.isCampaignMode ? (campaign?.redeemCredits ?? 0) : 0}
             hasRewardAvailable={
-              !campaign?.campaignData || campaign.campaignData.reward_balance >= campaign.campaignData.reward_amount
+              !campaign?.campaignData || canRedeemInCampaign(campaign.campaignData)
             }
             simulationScheme={state.simulationScheme}
             applyTextGlitch={state.applyTextGlitch}
@@ -114,7 +115,7 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             effectiveBurnTokens={state.effectiveBurnTokens}
             isCampaignMode={state.isCampaignMode}
             hasRewardAvailable={
-              !campaign?.campaignData || campaign.campaignData.reward_balance >= campaign.campaignData.reward_amount
+              !campaign?.campaignData || canRedeemInCampaign(campaign.campaignData)
             }
             burnAmount={state.burnAmount}
             burnAmountByTokenId={state.burnAmountByTokenId}
