@@ -6,6 +6,7 @@ import { CablesCanvas } from './cables-canvas'
 import { ControlPanel } from './control-panel'
 import { BurnPanel } from './burn-panel'
 import { RedeemPanel } from './redeem-panel'
+import { TxConfirmDialog } from '@/components/ui/tx-confirm-dialog'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
 import type { useBurnRedeemState } from '@/hooks/use-burn-redeem-state'
 
@@ -156,6 +157,34 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           />
         </div>
       </div>
+
+      {state.redeemConfirm && campaign && (() => {
+        const reward = state.effectiveRedeemTokens[0]
+        const qty = state.redeemConfirm.qty
+        const editions = qty * (campaign.campaignData.reward_amount || 1)
+        return (
+          <TxConfirmDialog
+            open
+            theme="lcd"
+            title="Confirm redeem"
+            receive={
+              reward
+                ? {
+                    label: `${editions} × ${reward.name}`,
+                    imageCandidates: reward.image ? [reward.image] : undefined,
+                    sub: `Token #${reward.id}`,
+                  }
+                : undefined
+            }
+            payTez={(campaign.campaignData.redeem_fee || 0) / 1_000_000}
+            payLabel="Redeem fee"
+            confirmLabel="Redeem"
+            busy={state.redeemStatus === 'redeeming'}
+            onConfirm={state.confirmRedeem}
+            onCancel={state.cancelRedeem}
+          />
+        )
+      })()}
     </div>
   )
 }

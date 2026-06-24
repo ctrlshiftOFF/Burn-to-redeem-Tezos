@@ -4,7 +4,6 @@ import React, { useState, useCallback, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
-import { TypewriterText } from './typewriter-text'
 import { LcdDisplayPanel } from './lcd-display-panel'
 import {
   runTerminalCommand,
@@ -110,16 +109,44 @@ export function ControlPanel({
   const [pendingConfirm, setPendingConfirm] = useState<string | null>(null)
   const [isAwaitingBatchValue, setIsAwaitingBatchValue] = useState(false)
   const terminalInputRef = useRef<HTMLInputElement | null>(null)
+  const terminalInputValueRef = useRef('')
+
+  const terminalReady =
+    systemPowered &&
+    controlDisplayBooted &&
+    (isCampaignMode || !!simulationScheme || isConnected)
+
+  useEffect(() => {
+    terminalInputValueRef.current = terminalInput
+  }, [terminalInput])
 
   const glitchClass = severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''
 
+  /** True when focus should stay on a field other than the terminal prompt. */
+  function isExternalTextInput(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) return false
+    if (target.closest('[role="dialog"]')) return true
+    if (target === terminalInputRef.current) return false
+    const tag = target.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
+    if (target.isContentEditable) return true
+    return false
+  }
+
+  function isModalOpen(): boolean {
+    return Boolean(document.querySelector('[role="dialog"][aria-modal="true"]'))
+  }
+
   /** After React commits `terminalInput`, move focus here (e.g. after BATCH button on redeem panel). */
   const scheduleFocusTerminalInput = useCallback(() => {
+    if (!terminalReady) return
+    if (isModalOpen()) return
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         const el = terminalInputRef.current
         if (!el) return
-        el.focus()
+        if (isExternalTextInput(document.activeElement)) return
+        el.focus({ preventScroll: true })
         const len = el.value.length
         try {
           el.setSelectionRange(len, len)
@@ -128,7 +155,7 @@ export function ControlPanel({
         }
       })
     })
-  }, [])
+  }, [terminalReady])
 
   /**
    * Effects bridge React state/props to the dependency-free command interpreter.
@@ -200,17 +227,92 @@ export function ControlPanel({
 
   // Plain function (not memoized): reads fresh props/state on every submit, so
   // there are no stale-closure or dependency-array hazards in the interpreter.
-  const handleTerminalSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    const raw = terminalInput
-    setTerminalInput('')
-
+  const submitTerminalInput = (raw: string) => {
     runTerminalCommand(
       raw,
       buildSession(),
       { pendingConfirm, isAwaitingBatchValue },
       buildActions(),
     )
+  }
+
+  const handleTerminalSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const raw = terminalInput
+    setTerminalInput('')
+    submitTerminalInput(raw)
+    scheduleFocusTerminalInput()
+  }
+
+  // Keep the command prompt focused so typing works without clicking the LCD first.
+  useEffect(() => {
+    if (!terminalReady) return
+    scheduleFocusTerminalInput()
+  }, [terminalReady, controlDisplayBooted, scheduleFocusTerminalInput])
+
+  useEffect(() => {
+    if (!terminalReady) return
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.altKey || e.metaKey) return
+      if (isModalOpen()) return
+
+      const active = document.activeElement
+      if (active === terminalInputRef.current) return
+      if (isExternalTextInput(active)) return
+
+      const isEnter = e.key === 'Enter'
+      const isBackspace = e.key === 'Backspace'
+      const isPrintable = e.key.length === 1
+
+      if (!isEnter && !isBackspace && !isPrintable) return
+
+      e.preventDefault()
+      e.stopPropagation()
+      terminalInputRef.current?.focus({ preventScroll: true })
+
+      if (isEnter) {
+        const raw = terminalInputValueRef.current
+        setTerminalInput('')
+        submitTerminalInput(raw)
+        scheduleFocusTerminalInput()
+        return
+      }
+
+      if (isBackspace) {
+        setTerminalInput(prev => prev.slice(0, -1))
+        return
+      }
+
+      setTerminalInput(prev => prev + e.key)
+    }
+
+    // Capture phase so keys reach the terminal before focused buttons handle them.
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+    // buildSession / buildActions / submitTerminalInput intentionally omitted — read fresh each keypress
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [terminalReady, scheduleFocusTerminalInput])
+
+  // Return focus to the prompt after panel clicks (burn/redeem buttons, etc.).
+  useEffect(() => {
+    if (!terminalReady) return
+
+    const onPointerUp = () => {
+      scheduleFocusTerminalInput()
+    }
+
+    window.addEventListener('pointerup', onPointerUp)
+    return () => window.removeEventListener('pointerup', onPointerUp)
+  }, [terminalReady, scheduleFocusTerminalInput])
+
+  const handleTerminalBlur = () => {
+    setTimeout(() => {
+      if (!terminalReady) return
+      if (isModalOpen()) return
+      if (isExternalTextInput(document.activeElement)) return
+      terminalInputRef.current?.focus({ preventScroll: true })
+    }, 0)
   }
 
   const hasPlatformWallet =
@@ -221,9 +323,7 @@ export function ControlPanel({
   const title = (
     <div className="text-xs text-[#6bd865] flex justify-between items-center gap-2">
       <span className={`font-bold tracking-widest ${!systemPowered ? 'opacity-0' : ''} ${glitchClass}`}>
-        {systemPowered ? (
-          <TypewriterText text="LCD_TERMINAL" severeGlitch={severeGlitchMode} speed="fast" />
-        ) : null}
+        {systemPowered ? 'LCD_TERMINAL' : null}
       </span>
       <div className="flex items-center gap-2 ml-auto shrink-0">
         {systemPowered && controlDisplayBooted && campaign && (
@@ -338,20 +438,7 @@ export function ControlPanel({
                   <div
                     className={`relative inline-block select-text ${textGlitchEffect || severeGlitchMode ? 'animate-glitch' : ''} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}
                   >
-                    {logItem.isTyping ? (
-                      <TypewriterText
-                        text={logItem.text}
-                        severeGlitch={severeGlitchMode}
-                        speed="normal"
-                      />
-                    ) : (
-                      <span>{applyTextGlitch(logItem.text)}</span>
-                    )}
-                    {logItem.isTyping && (
-                      <span
-                        className={`inline-block h-[10px] w-[6px] bg-[#65ff63] ml-1 animate-pulse opacity-80 ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}
-                      />
-                    )}
+                    <span className="whitespace-pre-line">{applyTextGlitch(logItem.text)}</span>
                   </div>
                 </div>
               ))}
@@ -373,6 +460,7 @@ export function ControlPanel({
                       type="text"
                       value={terminalInput}
                       onChange={e => setTerminalInput(e.target.value)}
+                      onBlur={handleTerminalBlur}
                       className="absolute inset-0 w-full bg-transparent border-none outline-none text-transparent caret-transparent font-mono text-[10px] sm:text-xs cursor-text"
                       style={{
                         fontFamily: 'monospace',

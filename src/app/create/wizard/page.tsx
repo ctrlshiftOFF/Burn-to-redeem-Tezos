@@ -24,6 +24,7 @@ import { StepRewardCollection } from './_components/step-reward-collection';
 import { StepRewardToken } from './_components/step-reward-token';
 import { StepLimits } from './_components/step-limits';
 import { StepReview } from './_components/step-review';
+import { TxConfirmDialog } from '@/components/ui/tx-confirm-dialog';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -125,6 +126,9 @@ export default function CreateWizardPage() {
   // Platform fee
   const [platformFee, setPlatformFee] = useState<number | null>(null);
   const [isLoadingFee, setIsLoadingFee] = useState(false);
+
+  // Pre-signature cost-preview dialog for campaign creation.
+  const [createConfirmOpen, setCreateConfirmOpen] = useState(false);
 
   // Redeem fee min (when creator chooses 0)
   const [redeemFeeDefaultMutez, setRedeemFeeDefaultMutez] = useState<number | null>(null);
@@ -381,6 +385,8 @@ export default function CreateWizardPage() {
   // -----------------------------------------------------------------------
   // Submit
   // -----------------------------------------------------------------------
+  // Validate inputs, then open the cost-preview dialog. The wallet only opens
+  // after the user confirms in executeCreate().
   async function handleSubmit() {
     if (!isConnected) {
       await connectWallet();
@@ -402,6 +408,17 @@ export default function CreateWizardPage() {
       alert('Platform fee not loaded yet. Please wait.');
       return;
     }
+    if (formData.burnTokenIds.length === 0) {
+      alert('Select at least one burn token.');
+      return;
+    }
+
+    setCreateConfirmOpen(true);
+  }
+
+  async function executeCreate() {
+    setCreateConfirmOpen(false);
+    if (!tezos || !userAddress || platformFee === null) return;
 
     setIsSubmitting(true);
     setCreatedCampaignId(null);
@@ -623,6 +640,18 @@ export default function CreateWizardPage() {
           )}
         </div>
       </div>
+
+      <TxConfirmDialog
+        open={createConfirmOpen}
+        theme="modern"
+        title="Confirm campaign creation"
+        payTez={(platformFee ?? 0) / 1_000_000}
+        payLabel="Platform fee"
+        confirmLabel="Create campaign"
+        busy={isSubmitting}
+        onConfirm={executeCreate}
+        onCancel={() => setCreateConfirmOpen(false)}
+      />
     </div>
   );
 }

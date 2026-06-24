@@ -20,7 +20,7 @@ const EXAMPLE_NFTS: NFTToken[] = [
 ]
 
 /** A single terminal line. `id` is monotonic so typing completion never matches the wrong line. */
-export type DisplayLogItem = { id: number; text: string; isTyping: boolean }
+export type DisplayLogItem = { id: number; text: string }
 export type BurnedDisplayPhase = 'idle' | 'fragmenting' | 'gone'
 export type BurnSelectionPhase = 'select' | 'confirm'
 
@@ -74,6 +74,8 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const displayAppendChainRef = useRef(Promise.resolve())
   /** Progressive hints for burn flow (reset when selection cleared or shutdown). */
   const progressiveBurnGuideRef = useRef({ selectionShown: false, previewShown: false })
+  /** Initial HELP prompt at the command line — once per power-on session. */
+  const initialHelpShownRef = useRef(false)
 
   const [controlDisplayBooted, setControlDisplayBooted] = useState(false)
   const [burnDisplayBooted, setBurnDisplayBooted] = useState(false)
@@ -92,6 +94,9 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const [redeemStatus, setRedeemStatus] = useState('')
   const [burnSignatureAccepted, setBurnSignatureAccepted] = useState(false)
   const [redeemCount, setRedeemCount] = useState(1)
+  // Pre-signature confirmation preview for redeem (objkt-style). When set, the
+  // UI shows the cost breakdown; the wallet only opens after the user confirms.
+  const [redeemConfirm, setRedeemConfirm] = useState<{ qty: number } | null>(null)
   const [batchPromptSignal, setBatchPromptSignal] = useState(0)
 
   const {
@@ -198,6 +203,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     setSelectedBurnTokens([])
     setBurnSelectionPhase('select')
     progressiveBurnGuideRef.current = { selectionShown: false, previewShown: false }
+    initialHelpShownRef.current = false
     displayAppendChainRef.current = Promise.resolve()
     setBurnedDisplayPhase('idle')
     setBurnSignatureAccepted(false)
@@ -243,59 +249,47 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const addToDisplay = useCallback((message: string) => {
     if (!message || !controlDisplayBootedRef.current) return
     const lines = message.split('\n').filter(Boolean)
-    let lineIndex = 0
-    for (const line of lines) {
-      const gapMs = lineIndex === 0 ? 0 : 700
-      lineIndex += 1
-      displayAppendChainRef.current = displayAppendChainRef.current.then(
-        () =>
-          new Promise<void>(resolve => {
-            setTimeout(() => {
-              if (!controlDisplayBootedRef.current) {
-                resolve()
-                return
-              }
-              setDisplayGlitch(false)
-              if (typeof window !== 'undefined' && systemPowered) {
-                try {
-                  const beep = new Audio(
-                    'data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU',
-                  )
-                  beep.volume = 0.05
-                  beep.play().catch(() => {})
-                } catch {
-                  // ignore
-                }
-              }
+    if (lines.length === 0) return
+
+    displayAppendChainRef.current = displayAppendChainRef.current.then(
+      () =>
+        new Promise<void>(resolve => {
+          if (!controlDisplayBootedRef.current) {
+            resolve()
+            return
+          }
+          setDisplayGlitch(false)
+          if (typeof window !== 'undefined' && systemPowered) {
+            try {
+              const beep = new Audio(
+                'data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU',
+              )
+              beep.volume = 0.05
+              beep.play().catch(() => {})
+            } catch {
+              // ignore
+            }
+          }
+          setDisplayLog(prev => {
+            const newLogs = [...prev]
+            for (const line of lines) {
               const lineId = logIdCounterRef.current++
-              setDisplayLog(prev => {
-                const newLogs = [...prev, { id: lineId, text: line, isTyping: true }]
-                return newLogs.length > 36 ? newLogs.slice(-36) : newLogs
-              })
-              const typingTime = Math.min(Math.max(line.length * 42, 520), 2600)
-              setTimeout(() => {
-                setDisplayLog(prev =>
-                  prev.map(item =>
-                    item.id === lineId && item.isTyping
-                      ? { ...item, isTyping: false }
-                      : item,
-                  ),
-                )
-                if (Math.random() < 0.2) {
-                  setTimeout(() => {
-                    setDisplayGlitch(true)
-                    setTimeout(() => setDisplayGlitch(false), 100)
-                  }, 200)
-                }
-              }, typingTime)
-              setTimeout(() => {
-                if (displayRef.current) displayRef.current.scrollTop = displayRef.current.scrollHeight
-              }, 50)
-              setTimeout(resolve, typingTime + 380)
-            }, gapMs)
-          }),
-      )
-    }
+              newLogs.push({ id: lineId, text: line })
+            }
+            return newLogs.length > 36 ? newLogs.slice(-36) : newLogs
+          })
+          if (Math.random() < 0.2) {
+            setTimeout(() => {
+              setDisplayGlitch(true)
+              setTimeout(() => setDisplayGlitch(false), 100)
+            }, 50)
+          }
+          setTimeout(() => {
+            if (displayRef.current) displayRef.current.scrollTop = displayRef.current.scrollHeight
+          }, 50)
+          resolve()
+        }),
+    )
   }, [systemPowered])
 
   useEffect(() => {
@@ -343,6 +337,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     setDisplayLog([])
     displayAppendChainRef.current = Promise.resolve()
     progressiveBurnGuideRef.current = { selectionShown: false, previewShown: false }
+    initialHelpShownRef.current = false
     setIsButtonPressed(true)
 
     // Boot is the ONE place with pure theatre (e.g. "VERIFYING HARDWARE"): a
@@ -406,6 +401,10 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const startProcess = useCallback(() => {
     if (!systemPowered || selectedBurnTokens.length === 0) {
       addToDisplay('ERROR: SYSTEM NOT READY')
+      return
+    }
+    if (burnSelectionPhase !== 'confirm') {
+      addToDisplay('CONFIRM YOUR SELECTION FIRST')
       return
     }
     if (burnedDisplayPhase !== 'idle') {
@@ -547,6 +546,8 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   }, [
     systemPowered,
     selectedBurnTokens,
+    burnSelectionPhase,
+    burnedDisplayPhase,
     isCampaignMode,
     campaign,
     simulationScheme,
@@ -587,7 +588,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       ? isConnected && hasRedeemCredits && redeemsRemaining > 0
       : hasRedeemCredits && (!!simulationScheme || isConnected) && selectedBurnTokens.length > 0)
 
-  const doRedeem = useCallback(async () => {
+  const executeRedeem = useCallback(async () => {
     if (!canRedeem) return
     const rewardToken = effectiveRedeemTokens[0]
     const qty = Math.min(Math.max(1, redeemCount), maxRedeemable)
@@ -630,6 +631,29 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       setRedeemStatus('')
     }
   }, [canRedeem, redeemCount, maxRedeemable, effectiveRedeemTokens, isCampaignMode, simulationScheme, campaign, addToDisplay])
+
+  // Gate the wallet behind a cost-preview dialog. Real campaign redeems charge a
+  // tez fee that wallets hide in their summary, so we show it first. Simulation
+  // mode has no real fee, so it runs straight through.
+  const doRedeem = useCallback(() => {
+    if (!canRedeem) return
+    if (!isCampaignMode) {
+      void executeRedeem()
+      return
+    }
+    const qty = Math.min(Math.max(1, redeemCount), maxRedeemable)
+    setRedeemConfirm({ qty })
+  }, [canRedeem, isCampaignMode, redeemCount, maxRedeemable, executeRedeem])
+
+  const confirmRedeem = useCallback(() => {
+    setRedeemConfirm(null)
+    void executeRedeem()
+  }, [executeRedeem])
+
+  const cancelRedeem = useCallback(() => {
+    setRedeemConfirm(null)
+    addToDisplay('REDEEM CANCELLED')
+  }, [addToDisplay])
 
   useEffect(() => {
     if (!systemPowered) return
@@ -683,17 +707,13 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     )
 
     acc += 1400
-    queue(acc, () =>
-      addToDisplay(
-        [
-          'READY...',
-          'For guidance, type one option at the command prompt:',
-          '- HELP - View all commands',
-          '- TUTORIAL - Learn the basics quickly',
-          '- STATUS - Check current session details',
-        ].join('\n'),
-      ),
-    )
+    if (!initialHelpShownRef.current) {
+      queue(acc, () => addToDisplay('READY...'))
+      queue(acc + 500, () => {
+        addToDisplay('Type at the prompt:\n  HELP — all commands')
+        initialHelpShownRef.current = true
+      })
+    }
 
     return () => {
       cancelled = true
@@ -780,6 +800,9 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     toggleSystemPower,
     startProcess,
     doRedeem,
+    redeemConfirm,
+    confirmRedeem,
+    cancelRedeem,
     clearSimulation,
     connectWallet,
     isConnecting,

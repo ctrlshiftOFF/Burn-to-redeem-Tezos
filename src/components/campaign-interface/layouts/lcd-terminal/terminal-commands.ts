@@ -345,6 +345,16 @@ export function runTerminalCommand(
       actions.print('ERROR: NO REWARD AVAILABLE')
       return
     }
+    if (raw === 'burn' && session.burnSelectionPhase === 'select' && session.selectedBurnCount > 0) {
+      actions.print('CONFIRM YOUR SELECTION FIRST')
+      return
+    }
+    // Redeem shows a visual cost-preview dialog (its own confirmation), so skip
+    // the inline Y/N prompt and open the dialog directly.
+    if (raw === 'redeem') {
+      actions.doRedeem()
+      return
+    }
     actions.print(PROMPT_CONFIRM[raw])
     actions.setPendingConfirm(raw)
     return
