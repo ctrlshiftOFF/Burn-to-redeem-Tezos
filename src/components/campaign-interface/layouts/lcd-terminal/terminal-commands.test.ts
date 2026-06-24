@@ -5,6 +5,7 @@ import {
   canUseBatch,
   batchUnavailableLines,
   tryOpenBatchPrompt,
+  redeemGuideAfterBatch,
   type TerminalSession,
   type TerminalActions,
 } from './terminal-commands'
@@ -138,6 +139,13 @@ describe('batchUnavailableLines', () => {
       makeSession({ maxRedeemable: 1, redeemCredits: 10, creditsPerRedeem: 1 }),
     )
     expect(lines[0]).toContain('LIMIT OR STOCK')
+  })
+})
+
+describe('redeemGuideAfterBatch', () => {
+  it('points at REDEEM with the batch size', () => {
+    const hint = redeemGuideAfterBatch(makeSession({ redeemCount: 1, maxRedeemable: 5 }), 5)
+    expect(hint).toBe('NEXT: Tap REDEEM to claim 5 rewards.')
   })
 })
 

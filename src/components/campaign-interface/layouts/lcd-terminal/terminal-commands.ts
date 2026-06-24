@@ -187,6 +187,11 @@ function toGuideState(s: TerminalSession): GuideState {
   }
 }
 
+/** Guide line after a successful batch entry (uses the new redeem count, not stale session state). */
+export function redeemGuideAfterBatch(session: TerminalSession, batchCount: number): string {
+  return getNextStepHint({ ...toGuideState(session), redeemCount: batchCount })
+}
+
 function printStatus(session: TerminalSession, actions: TerminalActions) {
   const lines = buildStatusLines({
     campaign: session.campaign,
@@ -277,6 +282,7 @@ export function runTerminalCommand(
       if (result.ok && result.count != null) {
         actions.setRedeemCount(result.count)
         actions.setAwaitingBatch(false)
+        actions.print(redeemGuideAfterBatch(session, result.count))
       }
       return
     }
