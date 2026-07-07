@@ -11,6 +11,8 @@ interface StepBurnTokensProps {
   burnAmountByTokenId: Record<string, number>;
   burnTokens: ObjktToken[];
   isLoadingBurnTokens: boolean;
+  errorMessage?: string | null;
+  selectionWarning?: string | null;
   onSelectBurnToken: (token: ObjktToken) => void;
   onSelectAllBurnTokens: (deselect: boolean) => void;
   onSetBurnAmountForToken: (tokenId: string, amount: number) => void;
@@ -23,6 +25,8 @@ export function StepBurnTokens({
   burnAmountByTokenId,
   burnTokens,
   isLoadingBurnTokens,
+  errorMessage,
+  selectionWarning,
   onSelectBurnToken,
   onSelectAllBurnTokens,
   onSetBurnAmountForToken,
@@ -48,6 +52,12 @@ export function StepBurnTokens({
       />
 
       {isLoadingBurnTokens && <SectionLoader text="Loading tokens..." />}
+      {errorMessage && (
+        <p className="text-sm text-amber-400 py-1">{errorMessage}</p>
+      )}
+      {selectionWarning && (
+        <p className="text-sm text-amber-300 py-1">{selectionWarning}</p>
+      )}
       {!isLoadingBurnTokens && burnContract && (
         <>
           {burnTokens.length === 0 ? (

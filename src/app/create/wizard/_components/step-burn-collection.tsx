@@ -10,6 +10,7 @@ interface StepBurnCollectionProps {
   isLoading: boolean;
   isConnected: boolean;
   selectedContract: string;
+  errorMessage?: string | null;
   onSelectCollection: (col: ObjktCollection) => void;
 }
 
@@ -18,6 +19,7 @@ export function StepBurnCollection({
   isLoading,
   isConnected,
   selectedContract,
+  errorMessage,
   onSelectCollection,
 }: StepBurnCollectionProps) {
   return (
@@ -28,6 +30,10 @@ export function StepBurnCollection({
       />
 
       {isLoading && <SectionLoader text="Loading your collections..." />}
+
+      {errorMessage && (
+        <p className="text-sm text-amber-400 py-1">{errorMessage}</p>
+      )}
 
       {!isConnected && (
         <p className="text-sm text-[#3d9b3d] py-2">Connect your wallet above to load collections.</p>

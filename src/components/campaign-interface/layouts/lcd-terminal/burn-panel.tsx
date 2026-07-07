@@ -9,7 +9,6 @@ import { applyTextGlitch as applyLetterGlitch } from '@/lib/glitch-utils'
 import { useIdleGlitchPulse } from '@/hooks/use-idle-glitch-pulse'
 import type { NFTToken } from '@/context/tezos-context'
 import type { SelectedBurnItem } from '@/hooks/use-burn-redeem-state'
-import type { SimulationScheme } from '@/lib/simulation-scheme'
 
 type BurnSelectionPhase = 'select' | 'confirm'
 
@@ -31,7 +30,6 @@ interface BurnPanelProps {
   burnAmount: number
   burnAmountByTokenId: Record<string, number>
   totalCreditsFromSelection: number
-  simulationScheme: SimulationScheme | null
   isConnected: boolean
   addToDisplay: (msg: string) => void
   toggleBurnToken: (token: NFTToken) => void
@@ -63,7 +61,6 @@ export function BurnPanel({
   burnAmount,
   burnAmountByTokenId,
   totalCreditsFromSelection,
-  simulationScheme,
   isConnected,
   addToDisplay,
   toggleBurnToken,
@@ -91,8 +88,8 @@ export function BurnPanel({
   }, [redeemsRemaining, rewardsRemaining, totalCreditsFromSelection, startProcess])
 
   const glitchClass = severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''
-  const canBurn = systemPowered && (isCampaignMode || !!simulationScheme || isConnected) && totalCreditsFromSelection >= 1 && burnSelectionPhase === 'confirm' && hasRewardAvailable
-  const isReady = isCampaignMode || !!simulationScheme || isConnected
+  const canBurn = systemPowered && isCampaignMode && isConnected && totalCreditsFromSelection >= 1 && burnSelectionPhase === 'confirm' && hasRewardAvailable
+  const isReady = isCampaignMode && isConnected
   const showBar = systemPowered && burnDisplayBooted
   const showPreview = burnSelectionPhase === 'confirm' && selectedBurnTokens.length > 0
 
@@ -111,7 +108,7 @@ export function BurnPanel({
     </div>
   )
 
-  const showTokenSelect = systemPowered && burnDisplayBooted && (isCampaignMode || !!simulationScheme) && isConnected
+  const showTokenSelect = systemPowered && burnDisplayBooted && isCampaignMode && isConnected
 
   const totalEditions = selectedBurnTokens.reduce((sum, item) => sum + item.amount, 0)
   const hasMultipleEditions = totalEditions > selectedBurnTokens.length
@@ -400,7 +397,8 @@ export function BurnPanel({
               transition={{ type: 'spring', stiffness: 500, damping: 15 }}
               disabled={
                 !systemPowered ||
-                (!isCampaignMode && !simulationScheme && !isConnected) ||
+                !isCampaignMode ||
+                !isConnected ||
                 selectedBurnTokens.length === 0 ||
                 totalCreditsFromSelection < 1 ||
                 !hasRewardAvailable

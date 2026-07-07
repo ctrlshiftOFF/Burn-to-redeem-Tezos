@@ -6,6 +6,7 @@ interface StepLimitsProps {
   startTime: string;
   endTime: string;
   perAddressMax: number;
+  timeWindowError?: string | null;
   onSetStartTime: (val: string) => void;
   onSetEndTime: (val: string) => void;
   onSetPerAddressMax: (val: number) => void;
@@ -15,6 +16,7 @@ export function StepLimits({
   startTime,
   endTime,
   perAddressMax,
+  timeWindowError,
   onSetStartTime,
   onSetEndTime,
   onSetPerAddressMax,
@@ -62,6 +64,10 @@ export function StepLimits({
           />
         </label>
       </div>
+
+      {timeWindowError && (
+        <p className="text-sm text-amber-400">{timeWindowError}</p>
+      )}
 
       <DetailsHelp>
         <p><strong>Time window:</strong> Start and end times are optional. Empty means no time limit — the campaign stays open until closed manually or rewards run out. Times use your browser timezone. After the end time passes, a 3‑day grace period begins: you can withdraw any remaining reward tokens. If you do nothing, anyone can send them to the community wallet after the grace period.</p>

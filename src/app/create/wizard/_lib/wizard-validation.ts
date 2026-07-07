@@ -1,0 +1,67 @@
+export const MAX_BURN_TOKENS = 20;
+
+interface NormalizeNatOptions {
+  min: number;
+  fallback: number;
+}
+
+export function normalizeNat(value: number, options: NormalizeNatOptions): number {
+  if (!Number.isFinite(value)) return options.fallback;
+  const normalized = Math.floor(value);
+  return Math.max(options.min, normalized);
+}
+
+export function getTimeWindowError(startTime: string, endTime: string): string | null {
+  if (!startTime || !endTime) return null;
+  const start = new Date(startTime);
+  const end = new Date(endTime);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return 'Invalid start/end time format.';
+  }
+  if (start >= end) {
+    return 'Start time must be earlier than end time.';
+  }
+  return null;
+}
+
+interface SubmitValidationInput {
+  burnContract: string;
+  redeemContract: string;
+  redeemTokenId: string;
+  burnTokenCount: number;
+  rewardAmount: number;
+  rewardDeposit: number;
+  startTime: string;
+  endTime: string;
+  platformFee: number | null;
+}
+
+export function getSubmitValidationError(input: SubmitValidationInput): string | null {
+  if (!input.burnContract || !input.redeemContract || !input.redeemTokenId) {
+    return 'Fill in all required fields.';
+  }
+  if (input.burnTokenCount === 0) {
+    return 'Select at least one burn token.';
+  }
+  if (input.burnTokenCount > MAX_BURN_TOKENS) {
+    return `You can select up to ${MAX_BURN_TOKENS} burn tokens.`;
+  }
+  if (input.rewardAmount < 1) {
+    return 'Editions per redeem must be at least 1.';
+  }
+  if (input.rewardDeposit < 1) {
+    return 'Reward deposit must be at least 1 edition.';
+  }
+  if (input.rewardDeposit < input.rewardAmount) {
+    return `Reward deposit (${input.rewardDeposit}) must be >= reward amount (${input.rewardAmount}).`;
+  }
+  if (input.rewardDeposit % input.rewardAmount !== 0) {
+    return `Reward deposit (${input.rewardDeposit}) must be a multiple of reward amount (${input.rewardAmount}).`;
+  }
+  const timeWindowError = getTimeWindowError(input.startTime, input.endTime);
+  if (timeWindowError) return timeWindowError;
+  if (input.platformFee === null) {
+    return 'Platform fee not loaded yet. Please wait.';
+  }
+  return null;
+}

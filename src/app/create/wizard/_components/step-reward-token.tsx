@@ -16,6 +16,7 @@ interface StepRewardTokenProps {
   redeemFeeDefaultTez: number | null;
   redeemTokens: ObjktToken[];
   isLoadingRedeemTokens: boolean;
+  errorMessage?: string | null;
   disabledTokenIds?: string[];
   onSelectRedeemToken: (token: ObjktToken) => void;
   onSetRedeemAmount: (amount: number) => void;
@@ -35,6 +36,7 @@ export function StepRewardToken({
   redeemFeeDefaultTez,
   redeemTokens,
   isLoadingRedeemTokens,
+  errorMessage,
   disabledTokenIds = [],
   onSelectRedeemToken,
   onSetRedeemAmount,
@@ -53,6 +55,9 @@ export function StepRewardToken({
       />
 
       {isLoadingRedeemTokens && <SectionLoader text="Loading tokens..." />}
+      {errorMessage && (
+        <p className="text-sm text-amber-400 py-1">{errorMessage}</p>
+      )}
       {!isLoadingRedeemTokens && redeemContract && (
         <>
           {redeemTokens.length === 0 ? (

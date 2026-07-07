@@ -8,7 +8,6 @@ import { formatTezFromMutez } from '@/lib/format-tez'
 import type { NFTToken } from '@/context/tezos-context'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
 import type { SelectedBurnItem } from '@/hooks/use-burn-redeem-state'
-import type { SimulationScheme } from '@/lib/simulation-scheme'
 import {
   normalizeRewardMediaUrl,
   FALLBACK_REWARD_IMAGE,
@@ -29,7 +28,6 @@ interface RedeemPanelProps {
   isCampaignMode: boolean
   campaign: CampaignProps | null
   creditsPerRedeem: number
-  simulationScheme: SimulationScheme | null
   isConnected: boolean
   hasRedeemCredits: boolean
   canRedeem: boolean
@@ -56,7 +54,6 @@ export function RedeemPanel({
   isCampaignMode,
   campaign,
   creditsPerRedeem,
-  simulationScheme,
   isConnected,
   hasRedeemCredits,
   canRedeem,
@@ -68,14 +65,14 @@ export function RedeemPanel({
   requestBatchPrompt,
 }: RedeemPanelProps) {
   const glitchClass = severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''
-  const isReady = isCampaignMode || !!simulationScheme || isConnected
+  const isReady = isCampaignMode && isConnected
   // Batch only helps for 2+ redeems; mirrors canUseBatch in terminal-commands.
   const canBatch = maxRedeemable >= 2
   const showRedeemMainContent =
     systemPowered &&
     redeemDisplayBooted &&
-    (isCampaignMode || !!simulationScheme) &&
-    (!!simulationScheme || isConnected)
+    isCampaignMode &&
+    isConnected
   const limitReached = isCampaignMode && redeemsRemaining === 0
 
   const rewardBalance = campaign?.campaignData.reward_balance ?? 0
@@ -203,11 +200,7 @@ export function RedeemPanel({
                     BATCH
                   </button>
                 </>
-              ) : (
-                <p className="font-mono text-xs text-[#65ff63] leading-snug w-full min-w-0 uppercase">
-                  SIMULATION REDEEM AFTER EARNING CREDITS
-                </p>
-              )}
+              ) : null}
             </div>
           )}
           <div

@@ -1,13 +1,13 @@
 # Production readiness review
 
-Structured audit plan for Burn-to-Redeem Tezos before production deployment. Work in **small sessions** with human validation between each pass — do not run the full review in a single agent conversation.
+Structured audit plan for Burn-to-Redeem Tezos before production deployment. Work in **small sessions** with stakeholder validation between each pass — do not run the full review in a single agent conversation.
 
 ## How to use
 
 1. Pick the next session from the **execution order** below (not necessarily 1 → 6).
 2. Open the session file and run **Pass 1 (audit only)** — no code changes.
 3. Review the generated report in [`findings/`](findings/).
-4. Approve specific items, then run **Pass 2 (fixes)** for those items only.
+4. Approve specific items at stakeholder level (decision/risk), then run **Pass 2 (fixes)** for those items only.
 5. Run validation commands from the session file.
 6. Update the status table in this file before moving on.
 
@@ -55,12 +55,12 @@ Run the session validation commands and update the report with results.
 
 Update after each session. Severity: `blocker` | `major` | `minor` | `nit`.
 
-| Session | Pass 1 (audit) | Pass 2 (fixes) | Validated by human | Open blockers |
+| Session | Pass 1 (audit) | Pass 2 (fixes) | Stakeholder approval | Open blockers |
 |---------|----------------|----------------|--------------------|---------------|
-| 01 Contracts | `done` | `done` | — | — |
-| 02 API & security | `done` | `done` | — | — |
-| 03 Wizard | `pending` | — | — | — |
-| 04 Burn / redeem | `pending` | — | — | — |
+| 01 Contracts | `done` | `done` | `done` | — |
+| 02 API & security | `done` | `done` | `done` | — |
+| 03 Wizard | `done` | `done` | `done` | — |
+| 04 Burn / redeem | `done` | `done` | `done` | — |
 | 05 Admin | `pending` | — | — | — |
 | 06 Release gate | `pending` | — | — | — |
 
@@ -80,6 +80,10 @@ Findings that must be resolved or explicitly accepted before production. Add row
 | S01-001 | 01 | major | Burn-address mismatch between contract and Objkt helper constant | fixed |
 | S01-002 | 01 | major | `factory.ts` expects missing `get_redeems` view; UI falls back to 0 | fixed |
 | S01-003 | 01 | major | `createAndDeposit` pre-reads campaign id (race under concurrent creates) | fixed |
+| S04-001 | 04 | major | Redeem gate misses lifecycle/stock/global constraints; UI can trigger avoidable failing redeems | fixed |
+| S03-001 | 03 | major | Wizard silently truncates burn token list to 20 on submit | fixed |
+| S03-002 | 03 | major | Missing pre-submit divisibility guard (`reward_deposit % reward_amount`) | fixed |
+| S03-003 | 03 | major | Missing pre-submit time-window guard (`start_time < end_time`) | fixed |
 
 ## Production exit criteria
 
@@ -92,7 +96,16 @@ All must be true before deploy:
 - [ ] Contract tests pass in WSL (`npm run contracts:test`)
 - [ ] E2E checklist in [session 06](session-06-release-gate.md) completed on target network
 - [ ] Environment variables documented and set for production (no accidental mainnet defaults)
-- [ ] Human sign-off on each session report
+- [ ] Stakeholder approval on each session report (decision + risk acceptance; optional smoke test)
+
+## Stakeholder approval model
+
+Stakeholder approval in this review is intentionally **non-technical**. It does not require code review.
+
+- Confirm product decisions (for example: remove legacy route, accept/defer minor findings).
+- Accept technical evidence in reports (`test`, `build`, and session validation results).
+- Optionally run smoke tests on target network (wallet connect, create, burn, redeem happy path).
+- Explicitly accept any remaining `open` findings before production.
 
 ## Findings reports
 

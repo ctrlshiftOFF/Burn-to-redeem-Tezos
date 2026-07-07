@@ -17,12 +17,10 @@ import type {
   BurnSelectionPhase,
 } from '@/hooks/use-burn-redeem-state'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
-import { usePlatformAdmin } from '@/hooks/use-platform-admin'
 import {
   campaignLifecycleLabel,
   getCampaignLifecycleStatus,
 } from '@/lib/campaign-lifecycle'
-import type { SimulationScheme } from '@/lib/simulation-scheme'
 
 interface ControlPanelProps {
   systemPowered: boolean
@@ -42,10 +40,10 @@ interface ControlPanelProps {
   campaign: CampaignProps | null
   redeemCredits?: number
   hasRewardAvailable?: boolean
-  simulationScheme: SimulationScheme | null
+  isAdmin: boolean
+  isPendingAdmin: boolean
   applyTextGlitch: (text: string) => string
   toggleSystemPower: () => void
-  clearSimulation: () => void
   startProcess: () => void
   doRedeem: () => void
   burnedDisplayPhase: BurnedDisplayPhase
@@ -86,10 +84,10 @@ export function ControlPanel({
   campaign,
   redeemCredits = 0,
   hasRewardAvailable = true,
-  simulationScheme,
+  isAdmin,
+  isPendingAdmin,
   applyTextGlitch,
   toggleSystemPower,
-  clearSimulation,
   startProcess,
   doRedeem,
   burnedDisplayPhase,
@@ -119,7 +117,7 @@ export function ControlPanel({
   const terminalReady =
     systemPowered &&
     controlDisplayBooted &&
-    (isCampaignMode || !!simulationScheme || isConnected)
+    (isCampaignMode || isConnected)
 
   useEffect(() => {
     terminalInputValueRef.current = terminalInput
@@ -200,7 +198,6 @@ export function ControlPanel({
   const buildSession = (): TerminalSession => ({
     isCampaignMode,
     campaign,
-    simulationScheme,
     isConnected,
     isConnecting,
     userAddress,
@@ -320,8 +317,6 @@ export function ControlPanel({
     }, 0)
   }
 
-  const { isAdmin, isPendingAdmin } = usePlatformAdmin()
-
   const campaignStatusLabel =
     campaign?.campaignData != null
       ? campaignLifecycleLabel(getCampaignLifecycleStatus(campaign.campaignData))
@@ -408,15 +403,6 @@ export function ControlPanel({
                     ACCEPT ADMIN
                   </Link>
                 )}
-                {!isCampaignMode && simulationScheme && (
-                  <Link
-                    href="/create"
-                    onClick={clearSimulation}
-                    className="font-mono text-xs uppercase border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
-                  >
-                    EXIT
-                  </Link>
-                )}
               </div>
             </div>
           )}
@@ -457,7 +443,7 @@ export function ControlPanel({
                   </div>
                 </div>
               ))}
-              {systemPowered && controlDisplayBooted && (isCampaignMode || !!simulationScheme || isConnected) && (
+              {systemPowered && controlDisplayBooted && (isCampaignMode || isConnected) && (
                 <form onSubmit={handleTerminalSubmit} className="mb-0.5 mt-0.5 flex items-center flex-shrink-0">
                   <span className={`text-[#8eff8c] mr-2 inline-block flex-shrink-0 ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}>
                     {'>'}

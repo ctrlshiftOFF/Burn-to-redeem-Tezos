@@ -15,7 +15,6 @@
  */
 
 import type { CampaignProps } from '@/lib/burn-redeem-types'
-import type { SimulationScheme } from '@/lib/simulation-scheme'
 import type { BurnedDisplayPhase, BurnSelectionPhase } from '@/hooks/use-burn-redeem-state'
 import {
   buildHelpText,
@@ -37,7 +36,6 @@ import { getNextStepHint, type GuideState } from './terminal-guide'
 export interface TerminalSession {
   isCampaignMode: boolean
   campaign: CampaignProps | null
-  simulationScheme: SimulationScheme | null
   isConnected: boolean
   isConnecting: boolean
   userAddress: string | null
@@ -176,7 +174,6 @@ function toGuideState(s: TerminalSession): GuideState {
     isConnected: s.isConnected,
     isConnecting: s.isConnecting,
     isCampaignMode: s.isCampaignMode,
-    hasSimulation: !!s.simulationScheme,
     selectedBurnCount: s.selectedBurnCount,
     burnSelectionPhase: s.burnSelectionPhase,
     burnedDisplayPhase: s.burnedDisplayPhase,

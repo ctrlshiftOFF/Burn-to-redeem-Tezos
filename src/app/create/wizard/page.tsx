@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTezos } from '@/context/tezos-context';
 import {
   fetchAllUserCollections,
@@ -25,6 +25,12 @@ import { StepRewardToken } from './_components/step-reward-token';
 import { StepLimits } from './_components/step-limits';
 import { StepReview } from './_components/step-review';
 import { TxConfirmDialog } from '@/components/ui/tx-confirm-dialog';
+import {
+  getSubmitValidationError,
+  getTimeWindowError,
+  MAX_BURN_TOKENS,
+  normalizeNat,
+} from './_lib/wizard-validation';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -140,14 +146,18 @@ export default function CreateWizardPage() {
   const [heldTokens, setHeldTokens] = useState<ObjktHeldToken[]>([]);
   const [ownedContractAddresses, setOwnedContractAddresses] = useState<Set<string>>(new Set());
   const [isLoadingCollections, setIsLoadingCollections] = useState(false);
+  const [collectionsError, setCollectionsError] = useState<string | null>(null);
 
   // Burn tokens
   const [burnTokens, setBurnTokens] = useState<ObjktToken[]>([]);
   const [isLoadingBurnTokens, setIsLoadingBurnTokens] = useState(false);
+  const [burnTokensError, setBurnTokensError] = useState<string | null>(null);
+  const [burnSelectionWarning, setBurnSelectionWarning] = useState<string | null>(null);
 
   // Redeem tokens
   const [redeemTokens, setRedeemTokens] = useState<ObjktToken[]>([]);
   const [isLoadingRedeemTokens, setIsLoadingRedeemTokens] = useState(false);
+  const [redeemTokensError, setRedeemTokensError] = useState<string | null>(null);
 
   // Submit state
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -156,29 +166,49 @@ export default function CreateWizardPage() {
   // Track selected collection objects for name display
   const [selectedBurnCollection, setSelectedBurnCollection] = useState<ObjktCollection | null>(null);
   const [selectedRewardCollection, setSelectedRewardCollection] = useState<ObjktCollection | null>(null);
+  const collectionsRequestIdRef = useRef(0);
+  const burnTokensRequestIdRef = useRef(0);
+  const redeemTokensRequestIdRef = useRef(0);
 
   // -----------------------------------------------------------------------
   // Load collections when wallet connects
   // -----------------------------------------------------------------------
   const loadCollections = useCallback(async (address: string) => {
+    const requestId = collectionsRequestIdRef.current + 1;
+    collectionsRequestIdRef.current = requestId;
     setIsLoadingCollections(true);
+    setCollectionsError(null);
     try {
       const [cols, held] = await Promise.all([
         fetchAllUserCollections(address),
         fetchHeldTokens(address),
       ]);
+      if (requestId !== collectionsRequestIdRef.current) return;
       setCollections(cols);
       setHeldTokens(held);
       setOwnedContractAddresses(new Set(held.map(h => h.faContract)));
     } catch (err) {
+      if (requestId !== collectionsRequestIdRef.current) return;
       console.error('Error loading collections from objkt:', err);
+      setCollections([]);
+      setHeldTokens([]);
+      setOwnedContractAddresses(new Set());
+      setCollectionsError('Could not load collections from Objkt. Please retry.');
     } finally {
+      if (requestId !== collectionsRequestIdRef.current) return;
       setIsLoadingCollections(false);
     }
   }, []);
 
   useEffect(() => {
-    if (userAddress) loadCollections(userAddress);
+    if (!userAddress) {
+      setCollections([]);
+      setHeldTokens([]);
+      setOwnedContractAddresses(new Set());
+      setCollectionsError(null);
+      return;
+    }
+    loadCollections(userAddress);
   }, [userAddress, loadCollections]);
 
   // Load platform fee and redeem fee min
@@ -238,6 +268,7 @@ export default function CreateWizardPage() {
     formData.burnContract && formData.redeemContract && formData.burnContract === formData.redeemContract
       ? formData.burnTokenIds.map(id => String(id))
       : [];
+  const timeWindowError = getTimeWindowError(formData.startTime, formData.endTime);
 
   // -----------------------------------------------------------------------
   // Token loading helpers
@@ -249,7 +280,12 @@ export default function CreateWizardPage() {
   ) {
     const setTokens = target === 'burn' ? setBurnTokens : setRedeemTokens;
     const setLoading = target === 'burn' ? setIsLoadingBurnTokens : setIsLoadingRedeemTokens;
+    const setError = target === 'burn' ? setBurnTokensError : setRedeemTokensError;
+    const requestRef = target === 'burn' ? burnTokensRequestIdRef : redeemTokensRequestIdRef;
+    const requestId = requestRef.current + 1;
+    requestRef.current = requestId;
     setLoading(true);
+    setError(null);
     try {
       let tokens = await fetchCollectionTokens(contract, 500, userAddress ?? undefined);
       // Shadownet: if Objkt returns no tokens for the contract, try FA2 balances via RPC
@@ -267,11 +303,15 @@ export default function CreateWizardPage() {
           tokens = tokens.filter(t => t.creatorAddresses?.includes(userAddress) ?? false);
         }
       }
+      if (requestId !== requestRef.current) return;
       setTokens(tokens);
     } catch (err) {
+      if (requestId !== requestRef.current) return;
       console.error(`Error loading ${target} tokens:`, err);
       setTokens([]);
+      setError(`Could not load ${target} tokens. Please retry.`);
     } finally {
+      if (requestId !== requestRef.current) return;
       setLoading(false);
     }
   }
@@ -283,10 +323,13 @@ export default function CreateWizardPage() {
     if (formData.burnContract === col.contract) {
       setFormData(prev => ({ ...prev, burnContract: '', burnTokenIds: [], burnAmountByTokenId: {} }));
       setBurnTokens([]);
+      setBurnTokensError(null);
+      setBurnSelectionWarning(null);
       setSelectedBurnCollection(null);
       return;
     }
     setFormData(prev => ({ ...prev, burnContract: col.contract, burnTokenIds: [], burnAmountByTokenId: {} }));
+    setBurnSelectionWarning(null);
     setSelectedBurnCollection(col);
     loadTokensForContract(col.contract, 'burn', { burnCollection: col });
   }
@@ -295,6 +338,7 @@ export default function CreateWizardPage() {
     if (formData.redeemContract === col.contract) {
       setFormData(prev => ({ ...prev, redeemContract: '', redeemTokenId: '' }));
       setRedeemTokens([]);
+      setRedeemTokensError(null);
       setSelectedRewardCollection(null);
       return;
     }
@@ -304,8 +348,13 @@ export default function CreateWizardPage() {
   }
 
   function selectBurnToken(token: ObjktToken) {
+    const isSelected = formData.burnTokenIds.includes(token.tokenId);
+    if (!isSelected && formData.burnTokenIds.length >= MAX_BURN_TOKENS) {
+      setBurnSelectionWarning(`You can select up to ${MAX_BURN_TOKENS} burn tokens.`);
+      return;
+    }
     setFormData(prev => {
-      const ids = prev.burnTokenIds.includes(token.tokenId)
+      const ids = isSelected
         ? prev.burnTokenIds.filter(id => id !== token.tokenId)
         : [...prev.burnTokenIds, token.tokenId];
       const nextByToken = { ...prev.burnAmountByTokenId };
@@ -315,23 +364,33 @@ export default function CreateWizardPage() {
       if (!ids.includes(token.tokenId)) delete nextByToken[token.tokenId];
       return { ...prev, burnTokenIds: ids, burnAmountByTokenId: nextByToken };
     });
+    setBurnSelectionWarning(null);
   }
 
   function setBurnAmountForToken(tokenId: string, amount: number) {
     setFormData(prev => ({
       ...prev,
-      burnAmountByTokenId: { ...prev.burnAmountByTokenId, [tokenId]: Math.max(1, amount) },
+      burnAmountByTokenId: {
+        ...prev.burnAmountByTokenId,
+        [tokenId]: normalizeNat(amount, { min: 1, fallback: 1 }),
+      },
     }));
   }
 
   function selectAllBurnTokens(deselect: boolean) {
     if (deselect) {
       setFormData(prev => ({ ...prev, burnTokenIds: [], burnAmountByTokenId: {} }));
+      setBurnSelectionWarning(null);
       return;
     }
-    const allIds = burnTokens.map(t => t.tokenId);
+    const allIds = burnTokens.slice(0, MAX_BURN_TOKENS).map(t => t.tokenId);
     const byToken: Record<string, number> = {};
     allIds.forEach(id => { byToken[id] = 1; });
+    if (burnTokens.length > MAX_BURN_TOKENS) {
+      setBurnSelectionWarning(`Selected first ${MAX_BURN_TOKENS} tokens (contract limit).`);
+    } else {
+      setBurnSelectionWarning(null);
+    }
     setFormData(prev => ({ ...prev, burnTokenIds: allIds, burnAmountByTokenId: byToken }));
   }
 
@@ -343,7 +402,7 @@ export default function CreateWizardPage() {
       }
       const qty = getUserQuantity(prev.redeemContract, token.tokenId);
       const maxDeposit = qty ?? Infinity;
-      const minDeposit = prev.redeemAmount || 1;
+      const minDeposit = normalizeNat(prev.redeemAmount, { min: 1, fallback: 1 });
       const clampedDeposit = Math.min(Math.max(prev.rewardDeposit, minDeposit), maxDeposit);
       return {
         ...prev,
@@ -361,7 +420,7 @@ export default function CreateWizardPage() {
       case 1:
         return !!formData.burnContract;
       case 2:
-        return formData.burnTokenIds.length > 0;
+        return formData.burnTokenIds.length > 0 && formData.burnTokenIds.length <= MAX_BURN_TOKENS;
       case 3:
         return !!formData.redeemContract;
       case 4:
@@ -371,12 +430,14 @@ export default function CreateWizardPage() {
         const depositWithinLimit = rewardQty == null || formData.rewardDeposit <= rewardQty;
         return (
           !!formData.redeemTokenId &&
+          formData.redeemAmount >= 1 &&
           formData.rewardDeposit >= formData.redeemAmount &&
+          formData.rewardDeposit % formData.redeemAmount === 0 &&
           depositWithinLimit &&
           !rewardStepDisabledTokenIds.includes(formData.redeemTokenId)
         );
       case 5:
-        return true;
+        return !timeWindowError;
       case 6:
         return true;
       default:
@@ -398,20 +459,19 @@ export default function CreateWizardPage() {
       alert('Wallet not connected.');
       return;
     }
-    if (!formData.burnContract || !formData.redeemContract || !formData.redeemTokenId) {
-      alert('Fill in all required fields.');
-      return;
-    }
-    if (formData.rewardDeposit < formData.redeemAmount) {
-      alert(`Reward deposit (${formData.rewardDeposit}) must be >= reward amount (${formData.redeemAmount}).`);
-      return;
-    }
-    if (platformFee === null) {
-      alert('Platform fee not loaded yet. Please wait.');
-      return;
-    }
-    if (formData.burnTokenIds.length === 0) {
-      alert('Select at least one burn token.');
+    const validationError = getSubmitValidationError({
+      burnContract: formData.burnContract,
+      redeemContract: formData.redeemContract,
+      redeemTokenId: formData.redeemTokenId,
+      burnTokenCount: formData.burnTokenIds.length,
+      rewardAmount: formData.redeemAmount,
+      rewardDeposit: formData.rewardDeposit,
+      startTime: formData.startTime,
+      endTime: formData.endTime,
+      platformFee,
+    });
+    if (validationError) {
+      alert(validationError);
       return;
     }
 
@@ -426,13 +486,18 @@ export default function CreateWizardPage() {
     setCreatedCampaignId(null);
 
     try {
-      const burn_tokens: [number, number][] = formData.burnTokenIds.slice(0, 20).map((tid) => [
+      const burn_tokens: [number, number][] = formData.burnTokenIds.map((tid) => [
         Number(tid),
         formData.burnAmountByTokenId[tid] ?? 1,
       ]);
 
       if (burn_tokens.length === 0) {
         alert('Select at least one burn token.');
+        setIsSubmitting(false);
+        return;
+      }
+      if (burn_tokens.length > MAX_BURN_TOKENS) {
+        alert(`You can select up to ${MAX_BURN_TOKENS} burn tokens.`);
         setIsSubmitting(false);
         return;
       }
@@ -460,9 +525,10 @@ export default function CreateWizardPage() {
       );
 
       setCreatedCampaignId(campaignId);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Create campaign error:', err);
-      alert(`Failed to create campaign: ${err?.message ?? err}`);
+      const message = err instanceof Error ? err.message : String(err);
+      alert(`Failed to create campaign: ${message}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -480,6 +546,7 @@ export default function CreateWizardPage() {
             isLoading={isLoadingCollections}
             isConnected={isConnected}
             selectedContract={formData.burnContract}
+            errorMessage={collectionsError}
             onSelectCollection={selectBurnCollection}
           />
         );
@@ -491,6 +558,8 @@ export default function CreateWizardPage() {
             burnAmountByTokenId={formData.burnAmountByTokenId}
             burnTokens={burnTokens}
             isLoadingBurnTokens={isLoadingBurnTokens}
+            errorMessage={burnTokensError}
+            selectionWarning={burnSelectionWarning}
             onSelectBurnToken={selectBurnToken}
             onSelectAllBurnTokens={selectAllBurnTokens}
             onSetBurnAmountForToken={setBurnAmountForToken}
@@ -504,6 +573,7 @@ export default function CreateWizardPage() {
             isLoading={isLoadingCollections}
             isConnected={isConnected}
             selectedContract={formData.redeemContract}
+            errorMessage={collectionsError}
             onSelectCollection={selectRedeemCollection}
           />
         );
@@ -519,11 +589,43 @@ export default function CreateWizardPage() {
             redeemFeeDefaultTez={redeemFeeDefaultMutez != null ? redeemFeeDefaultMutez / 1_000_000 : null}
             redeemTokens={displayedRedeemTokens}
             isLoadingRedeemTokens={isLoadingRedeemTokens}
+            errorMessage={redeemTokensError}
             disabledTokenIds={rewardStepDisabledTokenIds}
             onSelectRedeemToken={selectRedeemToken}
-            onSetRedeemAmount={val => setFormData(prev => ({ ...prev, redeemAmount: val }))}
-            onSetCreditsPerRedeem={val => setFormData(prev => ({ ...prev, creditsPerRedeem: val }))}
-            onSetRewardDeposit={val => setFormData(prev => ({ ...prev, rewardDeposit: val }))}
+            onSetRedeemAmount={val => setFormData(prev => {
+              const nextRedeemAmount = normalizeNat(val, { min: 1, fallback: 1 });
+              const qty = prev.redeemTokenId
+                ? getUserQuantity(prev.redeemContract, prev.redeemTokenId)
+                : undefined;
+              const maxDeposit = qty ?? Infinity;
+              const nextRewardDeposit = Math.min(
+                Math.max(prev.rewardDeposit, nextRedeemAmount),
+                maxDeposit,
+              );
+              return {
+                ...prev,
+                redeemAmount: nextRedeemAmount,
+                rewardDeposit: nextRewardDeposit,
+              };
+            })}
+            onSetCreditsPerRedeem={val => setFormData(prev => ({
+              ...prev,
+              creditsPerRedeem: normalizeNat(val, { min: 1, fallback: 1 }),
+            }))}
+            onSetRewardDeposit={val => setFormData(prev => {
+              const qty = prev.redeemTokenId
+                ? getUserQuantity(prev.redeemContract, prev.redeemTokenId)
+                : undefined;
+              const maxDeposit = qty ?? Infinity;
+              const nextRewardDeposit = Math.min(
+                Math.max(
+                  normalizeNat(val, { min: 1, fallback: 1 }),
+                  prev.redeemAmount,
+                ),
+                maxDeposit,
+              );
+              return { ...prev, rewardDeposit: nextRewardDeposit };
+            })}
             onSetRedeemFeeTez={val => setFormData(prev => ({ ...prev, redeemFeeTez: Math.max(0, val) }))}
             getUserQuantity={getUserQuantity}
           />
@@ -534,9 +636,13 @@ export default function CreateWizardPage() {
             startTime={formData.startTime}
             endTime={formData.endTime}
             perAddressMax={formData.perAddressMax}
+            timeWindowError={timeWindowError}
             onSetStartTime={val => setFormData(prev => ({ ...prev, startTime: val }))}
             onSetEndTime={val => setFormData(prev => ({ ...prev, endTime: val }))}
-            onSetPerAddressMax={val => setFormData(prev => ({ ...prev, perAddressMax: val }))}
+            onSetPerAddressMax={val => setFormData(prev => ({
+              ...prev,
+              perAddressMax: normalizeNat(val, { min: 0, fallback: 0 }),
+            }))}
           />
         );
       case 6:

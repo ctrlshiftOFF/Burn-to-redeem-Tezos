@@ -8,7 +8,6 @@ import { BurnPanel } from './burn-panel'
 import { RedeemPanel } from './redeem-panel'
 import { TxConfirmDialog } from '@/components/ui/tx-confirm-dialog'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
-import { canRedeemInCampaign } from '@/lib/campaign-lifecycle'
 import type { useBurnRedeemState } from '@/hooks/use-burn-redeem-state'
 
 type BurnRedeemState = ReturnType<typeof useBurnRedeemState>
@@ -73,13 +72,11 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             isCampaignMode={state.isCampaignMode}
             campaign={campaign}
             redeemCredits={state.isCampaignMode ? (campaign?.redeemCredits ?? 0) : 0}
-            hasRewardAvailable={
-              !campaign?.campaignData || canRedeemInCampaign(campaign.campaignData)
-            }
-            simulationScheme={state.simulationScheme}
+            hasRewardAvailable={state.hasRewardAvailable}
+            isAdmin={state.isAdmin}
+            isPendingAdmin={state.isPendingAdmin}
             applyTextGlitch={state.applyTextGlitch}
             toggleSystemPower={state.toggleSystemPower}
-            clearSimulation={state.clearSimulation}
             startProcess={state.startProcess}
             doRedeem={state.doRedeem}
             burnedDisplayPhase={state.burnedDisplayPhase}
@@ -114,13 +111,10 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             burnedDisplayPhase={state.burnedDisplayPhase}
             effectiveBurnTokens={state.effectiveBurnTokens}
             isCampaignMode={state.isCampaignMode}
-            hasRewardAvailable={
-              !campaign?.campaignData || canRedeemInCampaign(campaign.campaignData)
-            }
+            hasRewardAvailable={state.hasRewardAvailable}
             burnAmount={state.burnAmount}
             burnAmountByTokenId={state.burnAmountByTokenId}
             totalCreditsFromSelection={state.totalCreditsFromSelection}
-            simulationScheme={state.simulationScheme}
             isConnected={state.isConnected}
             addToDisplay={state.addToDisplay}
             toggleBurnToken={state.toggleBurnToken}
@@ -145,7 +139,6 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             isCampaignMode={state.isCampaignMode}
             campaign={campaign}
             creditsPerRedeem={state.creditsPerRedeem}
-            simulationScheme={state.simulationScheme}
             isConnected={state.isConnected}
             hasRedeemCredits={state.hasRedeemCredits}
             canRedeem={state.canRedeem}

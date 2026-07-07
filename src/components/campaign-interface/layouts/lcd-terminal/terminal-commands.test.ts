@@ -6,6 +6,7 @@ import {
   batchUnavailableLines,
   tryOpenBatchPrompt,
   redeemGuideAfterBatch,
+  runTerminalCommand,
   type TerminalSession,
   type TerminalActions,
 } from './terminal-commands'
@@ -18,7 +19,6 @@ function makeSession(overrides: Partial<TerminalSession> = {}): TerminalSession 
   return {
     isCampaignMode: true,
     campaign: fakeCampaign,
-    simulationScheme: null,
     isConnected: true,
     isConnecting: false,
     userAddress: 'tz1example',
@@ -36,6 +36,23 @@ function makeSession(overrides: Partial<TerminalSession> = {}): TerminalSession 
     selectedBurnCount: 0,
     burnSelectionPhase: 'select',
     ...overrides,
+  }
+}
+
+function makeActions(): TerminalActions {
+  return {
+    print: vi.fn(),
+    setPendingConfirm: vi.fn(),
+    setAwaitingBatch: vi.fn(),
+    setTerminalInput: vi.fn(),
+    focusInput: vi.fn(),
+    setRedeemCount: vi.fn(),
+    navigate: vi.fn(),
+    startProcess: vi.fn(),
+    doRedeem: vi.fn(),
+    toggleSystemPower: vi.fn(),
+    connectWallet: vi.fn().mockResolvedValue(undefined),
+    refreshOnChain: vi.fn(),
   }
 }
 
@@ -150,23 +167,6 @@ describe('redeemGuideAfterBatch', () => {
 })
 
 describe('tryOpenBatchPrompt', () => {
-  function makeActions(): TerminalActions {
-    return {
-      print: vi.fn(),
-      setPendingConfirm: vi.fn(),
-      setAwaitingBatch: vi.fn(),
-      setTerminalInput: vi.fn(),
-      focusInput: vi.fn(),
-      setRedeemCount: vi.fn(),
-      navigate: vi.fn(),
-      startProcess: vi.fn(),
-      doRedeem: vi.fn(),
-      toggleSystemPower: vi.fn(),
-      connectWallet: vi.fn().mockResolvedValue(undefined),
-      refreshOnChain: vi.fn(),
-    }
-  }
-
   it('opens batch mode when allowed', () => {
     const actions = makeActions()
     const opened = tryOpenBatchPrompt(makeSession({ maxRedeemable: 3 }), actions)
@@ -180,5 +180,89 @@ describe('tryOpenBatchPrompt', () => {
     expect(opened).toBe(false)
     expect(actions.setAwaitingBatch).not.toHaveBeenCalled()
     expect(actions.print).toHaveBeenCalled()
+  })
+})
+
+describe('runTerminalCommand', () => {
+  it('runs connect command and opens wallet flow', () => {
+    const actions = makeActions()
+    runTerminalCommand(
+      'connect',
+      makeSession({ isConnected: false }),
+      { pendingConfirm: null, isAwaitingBatchValue: false },
+      actions,
+    )
+    expect(actions.connectWallet).toHaveBeenCalledTimes(1)
+    expect(actions.print).toHaveBeenCalledWith('OPENING WALLET...')
+  })
+
+  it('prints help text for HELP command', () => {
+    const actions = makeActions()
+    runTerminalCommand(
+      'help',
+      makeSession(),
+      { pendingConfirm: null, isAwaitingBatchValue: false },
+      actions,
+    )
+    expect(actions.print).toHaveBeenCalledWith(expect.stringContaining('TUTORIAL'))
+  })
+
+  it('prints next-step hint for GUIDE command', () => {
+    const actions = makeActions()
+    runTerminalCommand(
+      'guide',
+      makeSession(),
+      { pendingConfirm: null, isAwaitingBatchValue: false },
+      actions,
+    )
+    expect(actions.print).toHaveBeenCalledWith(expect.stringContaining('NEXT:'))
+  })
+
+  it('refreshes on-chain data for STATUS REFRESH command', () => {
+    const actions = makeActions()
+    runTerminalCommand(
+      'status refresh',
+      makeSession(),
+      { pendingConfirm: null, isAwaitingBatchValue: false },
+      actions,
+    )
+    expect(actions.refreshOnChain).toHaveBeenCalledTimes(1)
+    expect(actions.print).toHaveBeenCalledWith('REFRESHING...')
+  })
+
+  it('executes pending Y/N confirmation flow', () => {
+    const actions = makeActions()
+    runTerminalCommand(
+      'yes',
+      makeSession(),
+      { pendingConfirm: 'create', isAwaitingBatchValue: false },
+      actions,
+    )
+    expect(actions.navigate).toHaveBeenCalledWith('/create')
+    expect(actions.setPendingConfirm).toHaveBeenCalledWith(null)
+  })
+
+  it('cancels pending action on "no"', () => {
+    const actions = makeActions()
+    runTerminalCommand(
+      'no',
+      makeSession(),
+      { pendingConfirm: 'burn', isAwaitingBatchValue: false },
+      actions,
+    )
+    expect(actions.startProcess).not.toHaveBeenCalled()
+    expect(actions.print).toHaveBeenCalledWith('Cancelled')
+    expect(actions.setPendingConfirm).toHaveBeenCalledWith(null)
+  })
+
+  it('prints unknown command hint for invalid command', () => {
+    const actions = makeActions()
+    runTerminalCommand(
+      'wat',
+      makeSession(),
+      { pendingConfirm: null, isAwaitingBatchValue: false },
+      actions,
+    )
+    expect(actions.print).toHaveBeenCalledWith("Unknown command: wat. Type 'help' for commands.")
   })
 })

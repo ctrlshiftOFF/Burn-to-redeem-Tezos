@@ -14,7 +14,6 @@ export interface GuideState {
   isConnected: boolean
   isConnecting: boolean
   isCampaignMode: boolean
-  hasSimulation: boolean
   selectedBurnCount: number
   burnSelectionPhase: BurnSelectionPhase
   burnedDisplayPhase: BurnedDisplayPhase
@@ -28,7 +27,11 @@ export interface GuideState {
 export function getNextStepHint(s: GuideState): string {
   if (!s.systemPowered) return 'NEXT: Power on with the switch below.'
 
-  const needsWallet = (s.isCampaignMode || !s.hasSimulation) && !s.isConnected
+  if (!s.isCampaignMode) {
+    return 'NEXT: Open a campaign page (/burn/[campaign_id]) to burn and redeem.'
+  }
+
+  const needsWallet = !s.isConnected
   if (needsWallet) {
     return s.isConnecting
       ? 'NEXT: Approve the connection request in your wallet.'

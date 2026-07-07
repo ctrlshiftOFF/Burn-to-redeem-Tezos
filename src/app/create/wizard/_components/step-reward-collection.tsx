@@ -10,6 +10,7 @@ interface StepRewardCollectionProps {
   isLoading: boolean;
   isConnected: boolean;
   selectedContract: string;
+  errorMessage?: string | null;
   onSelectCollection: (col: ObjktCollection) => void;
 }
 
@@ -18,6 +19,7 @@ export function StepRewardCollection({
   isLoading,
   isConnected,
   selectedContract,
+  errorMessage,
   onSelectCollection,
 }: StepRewardCollectionProps) {
   return (
@@ -28,6 +30,10 @@ export function StepRewardCollection({
       />
 
       {isLoading && <SectionLoader text="Loading collections..." />}
+
+      {errorMessage && (
+        <p className="text-sm text-amber-400 py-1">{errorMessage}</p>
+      )}
 
       {!isConnected && (
         <p className="text-sm text-[#3d9b3d] py-2">Connect your wallet above to load collections.</p>
