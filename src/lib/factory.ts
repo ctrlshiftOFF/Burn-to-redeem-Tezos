@@ -20,6 +20,13 @@ export const FACTORY_ADDRESS = process.env.NEXT_PUBLIC_FACTORY_ADDRESS ?? ''
 /** Re-exported for callers that import the cap from the factory module. */
 export { MAX_REDEEM_QUANTITY }
 
+function getFactoryAddress(): string {
+  if (!FACTORY_ADDRESS) {
+    throw new Error('Factory address not configured (NEXT_PUBLIC_FACTORY_ADDRESS)')
+  }
+  return FACTORY_ADDRESS
+}
+
 // ---------------------------------------------------------------------------
 // Types (mirror the on-chain campaign record)
 // ---------------------------------------------------------------------------
@@ -145,6 +152,56 @@ function parseCampaign(raw: any): CampaignData {
   }
 }
 
+function toTimestampMs(value: string | null): number | null {
+  if (!value) return null
+  const millis = new Date(value).getTime()
+  if (Number.isNaN(millis)) return null
+  return millis
+}
+
+function sameTimestamp(a: string | null, b: string | null): boolean {
+  return toTimestampMs(a) === toTimestampMs(b)
+}
+
+function sameBurnConfig(
+  campaignMap: Record<number, number>,
+  burnTokens: [number, number][],
+): boolean {
+  if (Object.keys(campaignMap).length !== burnTokens.length) return false
+  for (const [tokenId, amount] of burnTokens) {
+    if ((campaignMap[tokenId] ?? -1) !== amount) return false
+  }
+  return true
+}
+
+function matchesCreateParams(
+  campaign: CampaignData,
+  userAddress: string,
+  params: CreateAndDepositParams,
+): boolean {
+  const sameCreator = campaign.creator.toLowerCase() === userAddress.toLowerCase()
+  const sameBurnContract =
+    campaign.burn_token_contract.toLowerCase() === params.burn_token_contract.toLowerCase()
+  const sameRewardContract =
+    campaign.reward_token_contract.toLowerCase() === params.reward_token_contract.toLowerCase()
+
+  return (
+    sameCreator &&
+    sameBurnContract &&
+    sameRewardContract &&
+    campaign.reward_token_id === params.reward_token_id &&
+    campaign.reward_amount === params.reward_amount &&
+    campaign.reward_balance === params.reward_deposit &&
+    campaign.credits_per_redeem === params.credits_per_redeem &&
+    campaign.total_max === params.total_max &&
+    campaign.per_address_max === params.per_address_max &&
+    campaign.redeem_fee === params.redeem_fee &&
+    sameTimestamp(campaign.start_time, params.start_time) &&
+    sameTimestamp(campaign.end_time, params.end_time) &&
+    sameBurnConfig(campaign.burn_amount_by_token_id, params.burn_tokens)
+  )
+}
+
 /**
  * Read a campaign from the factory via on-chain view.
  * Returns null if the campaign does not exist.
@@ -153,11 +210,12 @@ export async function getCampaign(
   tezos: TezosToolkit,
   campaignId: number,
 ): Promise<CampaignData | null> {
+  const factoryAddress = getFactoryAddress()
   try {
-    const contract = await tezos.contract.at(FACTORY_ADDRESS)
+    const contract = await tezos.contract.at(factoryAddress)
     const raw = await contract.contractViews
       .get_campaign(campaignId)
-      .executeView({ viewCaller: FACTORY_ADDRESS })
+      .executeView({ viewCaller: factoryAddress })
     return parseCampaign(raw)
   } catch (err: any) {
     if (
@@ -172,19 +230,21 @@ export async function getCampaign(
 
 /** Read the current platform fee (in mutez). */
 export async function getPlatformFee(tezos: TezosToolkit): Promise<number> {
-  const contract = await tezos.contract.at(FACTORY_ADDRESS)
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.contract.at(factoryAddress)
   const raw = await contract.contractViews
     .get_platform_fee()
-    .executeView({ viewCaller: FACTORY_ADDRESS })
+    .executeView({ viewCaller: factoryAddress })
   return num(raw)
 }
 
 /** Read the next campaign id that will be assigned. */
 export async function getNextCampaignId(tezos: TezosToolkit): Promise<number> {
-  const contract = await tezos.contract.at(FACTORY_ADDRESS)
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.contract.at(factoryAddress)
   const raw = await contract.contractViews
     .get_next_campaign_id()
-    .executeView({ viewCaller: FACTORY_ADDRESS })
+    .executeView({ viewCaller: factoryAddress })
   return num(raw)
 }
 
@@ -192,10 +252,11 @@ export async function getNextCampaignId(tezos: TezosToolkit): Promise<number> {
 export async function getRedeemFeeSplit(
   tezos: TezosToolkit,
 ): Promise<{ community: number; creator: number; platform: number }> {
-  const contract = await tezos.contract.at(FACTORY_ADDRESS)
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.contract.at(factoryAddress)
   const raw = await contract.contractViews
     .get_redeem_fee_split()
-    .executeView({ viewCaller: FACTORY_ADDRESS })
+    .executeView({ viewCaller: factoryAddress })
   return {
     community: num(raw.community),
     creator: num(raw.creator),
@@ -205,10 +266,11 @@ export async function getRedeemFeeSplit(
 
 /** Read minimum redeem fee (mutez) when creator chooses 0. */
 export async function getRedeemFeeDefault(tezos: TezosToolkit): Promise<number> {
-  const contract = await tezos.contract.at(FACTORY_ADDRESS)
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.contract.at(factoryAddress)
   const raw = await contract.contractViews
     .get_redeem_fee_default()
-    .executeView({ viewCaller: FACTORY_ADDRESS })
+    .executeView({ viewCaller: factoryAddress })
   return num(raw)
 }
 
@@ -216,10 +278,11 @@ export async function getRedeemFeeDefault(tezos: TezosToolkit): Promise<number> 
 export async function getDefaultFeeSplit(
   tezos: TezosToolkit,
 ): Promise<number> {
-  const contract = await tezos.contract.at(FACTORY_ADDRESS)
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.contract.at(factoryAddress)
   const raw = await contract.contractViews
     .get_default_fee_split()
-    .executeView({ viewCaller: FACTORY_ADDRESS })
+    .executeView({ viewCaller: factoryAddress })
   return num(raw)
 }
 
@@ -229,11 +292,12 @@ export async function getRedeemCredits(
   campaignId: number,
   address: string,
 ): Promise<number> {
+  const factoryAddress = getFactoryAddress()
   try {
-    const contract = await tezos.contract.at(FACTORY_ADDRESS)
+    const contract = await tezos.contract.at(factoryAddress)
     const raw = await contract.contractViews
       .get_redeem_credits({ campaign_id: campaignId, address })
-      .executeView({ viewCaller: FACTORY_ADDRESS })
+      .executeView({ viewCaller: factoryAddress })
     return num(raw)
   } catch {
     return 0
@@ -246,12 +310,18 @@ export async function getRedeemsForUser(
   campaignId: number,
   address: string,
 ): Promise<number> {
+  const factoryAddress = getFactoryAddress()
   try {
-    const contract = await tezos.contract.at(FACTORY_ADDRESS)
-    const raw = await contract.contractViews
-      .get_redeems({ campaign_id: campaignId, address })
-      .executeView({ viewCaller: FACTORY_ADDRESS })
-    return num(raw)
+    const contract = await tezos.contract.at(factoryAddress)
+    const storage = (await contract.storage()) as any
+    const redeemsMap = storage?.redeems
+    if (!redeemsMap || typeof redeemsMap.get !== 'function') return 0
+
+    const raw = await redeemsMap
+      .get({ campaign_id: campaignId, address })
+      .catch(() => undefined)
+
+    return num(raw ?? 0)
   } catch {
     return 0
   }
@@ -297,7 +367,7 @@ export async function getCampaignsByCreator(
  * 1. FA2 operator approval (0 tez)
  * 2. create_and_deposit (platform fee)
  *
- * Returns the operation hash and the campaign id (read before tx).
+ * Returns the operation hash and resolves the created campaign id after confirmation.
  */
 export async function createAndDeposit(
   tezos: TezosToolkit,
@@ -305,9 +375,10 @@ export async function createAndDeposit(
   params: CreateAndDepositParams,
   platformFeeMutez: number,
 ): Promise<{ opHash: string; campaignId: number }> {
-  const nextId = await getNextCampaignId(tezos)
+  const factoryAddress = getFactoryAddress()
+  const nextIdBefore = await getNextCampaignId(tezos)
 
-  const factoryContract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const factoryContract = await tezos.wallet.at(factoryAddress)
   const fa2Contract = await tezos.wallet.at(params.reward_token_contract)
 
   // 1. Approval (0 tez) — Temple shows "0 tez"
@@ -315,7 +386,7 @@ export async function createAndDeposit(
     {
       add_operator: {
         owner: userAddress,
-        operator: FACTORY_ADDRESS,
+        operator: factoryAddress,
         token_id: params.reward_token_id,
       },
     },
@@ -353,7 +424,20 @@ export async function createAndDeposit(
   const batchOp = await batch.send()
   await batchOp.confirmation(1)
 
-  return { opHash: batchOp.opHash, campaignId: nextId }
+  const nextIdAfter = await getNextCampaignId(tezos)
+  const searchFrom = Math.max(nextIdBefore, nextIdAfter - 50)
+  let resolvedCampaignId = nextIdAfter > 0 ? nextIdAfter - 1 : nextIdBefore
+
+  for (let id = nextIdAfter - 1; id >= searchFrom; id -= 1) {
+    const campaign = await getCampaign(tezos, id)
+    if (!campaign) continue
+    if (matchesCreateParams(campaign, userAddress, params)) {
+      resolvedCampaignId = id
+      break
+    }
+  }
+
+  return { opHash: batchOp.opHash, campaignId: resolvedCampaignId }
 }
 
 /**
@@ -369,11 +453,12 @@ export async function burnBatchForCampaign(
   burns: BurnItem[],
   burnTokenContract: string,
 ): Promise<string> {
+  const factoryAddress = getFactoryAddress()
   if (burns.length === 0) {
     throw new Error('At least one burn item must be specified')
   }
 
-  const factoryContract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const factoryContract = await tezos.wallet.at(factoryAddress)
   const fa2Contract = await tezos.wallet.at(burnTokenContract)
 
   let batch = tezos.wallet.batch()
@@ -384,7 +469,7 @@ export async function burnBatchForCampaign(
       {
         add_operator: {
           owner: userAddress,
-          operator: FACTORY_ADDRESS,
+          operator: factoryAddress,
           token_id: tokenId,
         },
       },
@@ -423,7 +508,8 @@ export async function redeemForCampaign(
   amountMutez: number = 0,
   quantity: number = 1,
 ): Promise<string> {
-  const factoryContract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const factoryAddress = getFactoryAddress()
+  const factoryContract = await tezos.wallet.at(factoryAddress)
   const qty = Math.max(1, Math.min(Math.floor(quantity), MAX_REDEEM_QUANTITY))
   const op = await factoryContract.methodsObject
     .redeem({ campaign_id: campaignId, quantity: qty })
@@ -441,7 +527,8 @@ export async function withdrawForCampaign(
   campaignId: number,
   mode: 0 | 1 | 2,
 ): Promise<string> {
-  const factoryContract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const factoryAddress = getFactoryAddress()
+  const factoryContract = await tezos.wallet.at(factoryAddress)
   const op = await factoryContract.methodsObject
     .withdraw({ campaign_id: campaignId, mode })
     .send()
@@ -475,10 +562,8 @@ function parseOptionalAddress(val: unknown): string | null {
  * Phase B: replace with on-chain views (get_platform_wallet, etc.) after redeploy.
  */
 export async function getFactoryWallets(tezos: TezosToolkit): Promise<FactoryWallets> {
-  if (!FACTORY_ADDRESS) {
-    throw new Error('Factory address not configured (NEXT_PUBLIC_FACTORY_ADDRESS)')
-  }
-  const contract = await tezos.contract.at(FACTORY_ADDRESS)
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.contract.at(factoryAddress)
   const storage = (await contract.storage()) as Record<string, unknown>
   return {
     platformWallet: String(storage.platform_wallet),
@@ -491,7 +576,8 @@ export async function getFactoryWallets(tezos: TezosToolkit): Promise<FactoryWal
 export async function getContractBalance(
   tezos: TezosToolkit,
 ): Promise<number> {
-  const balance = await tezos.rpc.getBalance(FACTORY_ADDRESS)
+  const factoryAddress = getFactoryAddress()
+  const balance = await tezos.rpc.getBalance(factoryAddress)
   if (balance == null) return 0
   if (typeof balance === 'number') return balance
   if (typeof (balance as any).toNumber === 'function') return (balance as any).toNumber()
@@ -503,7 +589,8 @@ export async function setPlatformFee(
   tezos: TezosToolkit,
   newFeeMutez: number,
 ): Promise<string> {
-  const contract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.wallet.at(factoryAddress)
   const op = await contract.methodsObject.set_platform_fee(newFeeMutez).send()
   await op.confirmation(1)
   return op.opHash
@@ -514,7 +601,8 @@ export async function proposeAdmin(
   tezos: TezosToolkit,
   newWallet: string,
 ): Promise<string> {
-  const contract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.wallet.at(factoryAddress)
   const op = await contract.methodsObject.propose_admin(newWallet).send()
   await op.confirmation(1)
   return op.opHash
@@ -522,7 +610,8 @@ export async function proposeAdmin(
 
 /** Pending admin: accept the proposed platform wallet transfer. */
 export async function acceptAdmin(tezos: TezosToolkit): Promise<string> {
-  const contract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.wallet.at(factoryAddress)
   const op = await contract.methodsObject.accept_admin().send()
   await op.confirmation(1)
   return op.opHash
@@ -533,7 +622,8 @@ export async function setCommunityWallet(
   tezos: TezosToolkit,
   newWallet: string,
 ): Promise<string> {
-  const contract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.wallet.at(factoryAddress)
   const op = await contract.methodsObject.set_community_wallet(newWallet).send()
   await op.confirmation(1)
   return op.opHash
@@ -546,7 +636,8 @@ export async function setRedeemFeeSplit(
   creatorPerThousand: number,
   platformPerThousand: number,
 ): Promise<string> {
-  const contract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.wallet.at(factoryAddress)
   const op = await contract.methodsObject
     .set_redeem_fee_split({
       community_per_thousand: communityPerThousand,
@@ -563,7 +654,8 @@ export async function setRedeemFeeDefault(
   tezos: TezosToolkit,
   newMinMutez: number,
 ): Promise<string> {
-  const contract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.wallet.at(factoryAddress)
   const op = await contract.methodsObject
     .set_redeem_fee_default(newMinMutez)
     .send()
@@ -576,7 +668,8 @@ export async function setDefaultFeeSplit(
   tezos: TezosToolkit,
   communityPerThousand: number,
 ): Promise<string> {
-  const contract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.wallet.at(factoryAddress)
   const op = await contract.methodsObject
     .set_default_fee_split(communityPerThousand)
     .send()
@@ -586,7 +679,8 @@ export async function setDefaultFeeSplit(
 
 /** Admin: withdraw all tez from the Factory to platform_wallet. */
 export async function recoverTez(tezos: TezosToolkit): Promise<string> {
-  const contract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.wallet.at(factoryAddress)
   const op = await contract.methodsObject.recover_tez().send()
   await op.confirmation(1)
   return op.opHash
@@ -604,7 +698,8 @@ export async function recoverTokens(
   tezos: TezosToolkit,
   params: WithdrawStuckTokensParams
 ): Promise<string> {
-  const contract = await tezos.wallet.at(FACTORY_ADDRESS)
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.wallet.at(factoryAddress)
   const op = await contract.methodsObject
     .recover_tokens(params)
     .send()

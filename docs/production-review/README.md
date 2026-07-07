@@ -57,7 +57,7 @@ Update after each session. Severity: `blocker` | `major` | `minor` | `nit`.
 
 | Session | Pass 1 (audit) | Pass 2 (fixes) | Validated by human | Open blockers |
 |---------|----------------|----------------|--------------------|---------------|
-| 01 Contracts | `pending` | — | — | — |
+| 01 Contracts | `done` | `done` | — | — |
 | 02 API & security | `done` | `done` | — | — |
 | 03 Wizard | `pending` | — | — | — |
 | 04 Burn / redeem | `pending` | — | — | — |
@@ -77,6 +77,9 @@ Findings that must be resolved or explicitly accepted before production. Add row
 | S02-003 | 02 | major | Mainnet RPC silent defaults when env unset | fixed |
 | S02-004 | 02 | major | Objkt proxy routes have no rate limiting/caching | fixed |
 | S02-005 | 02 | major | `/api/created/tokens` burn-filter mismatch with docs | fixed |
+| S01-001 | 01 | major | Burn-address mismatch between contract and Objkt helper constant | fixed |
+| S01-002 | 01 | major | `factory.ts` expects missing `get_redeems` view; UI falls back to 0 | fixed |
+| S01-003 | 01 | major | `createAndDeposit` pre-reads campaign id (race under concurrent creates) | fixed |
 
 ## Production exit criteria
 

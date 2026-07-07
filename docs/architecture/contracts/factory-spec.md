@@ -45,8 +45,8 @@ Creation is **atomic**: if any step fails (validation, FA2 transfer), the transa
 
 ### 3.3 Redeem
 
-1. User calls **`redeem(campaign_id)`**, sending `sp.amount >= campaign.redeem_fee` (tez).
-2. The factory checks eligibility (see §4), debits `credits_per_redeem` credits and `reward_amount` from the campaign balance, transfers the reward token to the user, and distributes the redeem fee (community / creator / platform when `creator_gets_split`; else community / platform).
+1. User calls **`redeem({ campaign_id, quantity })`**, sending `sp.amount == campaign.redeem_fee` (exact tez fee per call).
+2. The factory checks eligibility (see §4), debits `quantity × credits_per_redeem` credits and `quantity × reward_amount` from campaign balance, transfers reward tokens to the user, and distributes the redeem fee (community / creator / platform when `creator_gets_split`; else community / platform).
 
 ### 3.4 Campaign closure
 
@@ -62,14 +62,15 @@ Three ways a campaign can end:
 
 ## 4. Redeem eligibility
 
-The user can call `redeem(campaign_id)` successfully if and only if:
+The user can call `redeem({ campaign_id, quantity })` successfully if and only if:
 
-1. The campaign **exists** and is **active** (within `start_time`–`end_time` if set).
-2. `total_redeems < total_max` (if `total_max > 0`).
-3. `redeems[campaign_id, sender] < per_address_max` (if `per_address_max > 0`).
-4. `redeem_credits[campaign_id, sender] >= credits_per_redeem` (has enough credits from burning).
-5. `sp.amount >= campaign.redeem_fee` (user sends the required tez fee).
-6. `reward_balance >= reward_amount` (reward available).
+1. `quantity` is in `[1, MAX_REDEEM_QUANTITY]` (`MAX_REDEEM_QUANTITY = 20`).
+2. The campaign **exists** and is in redeemable state (time window checks, plus closed-campaign guard).
+3. `total_redeems + quantity <= total_max` (if `total_max > 0`).
+4. `redeems[campaign_id, sender] + quantity <= per_address_max` (if `per_address_max > 0`).
+5. `redeem_credits[campaign_id, sender] >= quantity × credits_per_redeem`.
+6. `reward_balance >= quantity × reward_amount`.
+7. `sp.amount == campaign.redeem_fee` (exact fee, no under/overpayment).
 
 All checked on-chain. No indexer required.
 
@@ -77,9 +78,9 @@ All checked on-chain. No indexer required.
 
 ## 5. Storage (summary)
 
-**Global:** `campaigns` (big_map), `next_campaign_id`, `redeem_credits`, `redeems`, `platform_fee`, `platform_wallet`, `community_wallet`, `redeem_fee_min`, `redeem_community_per_thousand`, `redeem_creator_per_thousand`, `redeem_platform_per_thousand`, `redeem_platform_only_community_per_thousand`.
+**Global:** `campaigns` (big_map), `next_campaign_id`, `redeem_credits`, `redeems`, `platform_fee`, `platform_wallet`, `community_wallet`, `redeem_fee_default`, `redeem_community_per_thousand`, `redeem_creator_per_thousand`, `redeem_platform_per_thousand`, `default_fee_community_share`, `locked_tokens`, `pending_admin`.
 
-**Campaign:** `creator`, `burn_token_contract`, `burn_token_ids` (max 20), `burn_amount_by_token_id` (map nat → nat), `credits_per_redeem`, `reward_token_contract`, `reward_token_id`, `reward_amount`, `reward_balance`, `start_time`, `end_time`, `total_max`, `per_address_max`, `total_redeems`, `ended_at`, `redeem_fee`, `creator_gets_split`.
+**Campaign:** `creator`, `burn_token_contract`, `burn_token_ids` (max 20), `burn_amount_by_token_id` (map nat → nat), `credits_per_redeem`, `reward_token_contract`, `reward_token_id`, `reward_amount`, `reward_balance`, `start_time`, `end_time`, `total_max`, `per_address_max`, `total_redeems`, `ended_at`, `redeem_fee`, `creator_gets_split`, `total_credits_outstanding`.
 
 ---
 
@@ -89,15 +90,15 @@ All checked on-chain. No indexer required.
 |------------|-----|-------------|
 | `create_and_deposit(params)` | Creator | Atomic create + fee + reward deposit. `sp.amount == platform_fee`. |
 | `burn_batch(params)` | User | Burn tokens; params: `{ campaign_id, burns: [(token_id, amount), ...] }`. Credits = `sum(amount_i / burn_amount_i)`. |
-| `redeem(campaign_id)` | User | Spend `credits_per_redeem` credits; receive reward. Must send `sp.amount >= campaign.redeem_fee`. |
+| `redeem({ campaign_id, quantity })` | User | Redeem rewards in batch (`quantity` up to 20). Must send exact `sp.amount == campaign.redeem_fee`. |
 | `withdraw(campaign_id, mode)` | Creator | Close campaign; send remaining tokens (creator / community / burn). |
 | `claim_expired(campaign_id)` | Anyone | After grace period, send remaining tokens to community_wallet. |
-| `set_platform_fee`, `set_platform_wallet`, `set_community_wallet` | Admin | Configure fee and wallets. |
-| `set_redeem_fee_split`, `set_redeem_fee_min`, `set_redeem_platform_only_split` | Admin | Configure redeem fee splits. |
-| `withdraw_excess_tez` | Admin | Withdraw any tez stuck in the contract. |
-| `withdraw_stuck_tokens(params)` | Admin | Withdraw FA2 tokens stuck in the contract (e.g. sent by mistake). Params: `contract_address`, `token_id`, `amount`, `destination`. Requires target FA2 to implement `get_balance(owner, token_id)` view. Errors: `BALANCE_VIEW_NOT_SUPPORTED`, `INSUFFICIENT_CONTRACT_BALANCE`. Use with care: do not withdraw tokens that belong to active campaigns. |
+| `set_platform_fee`, `propose_admin`, `accept_admin`, `set_community_wallet` | Admin / pending admin | Configure fee and admin/community wallets (two-step admin transfer). |
+| `set_redeem_fee_split`, `set_redeem_fee_default`, `set_default_fee_split` | Admin | Configure redeem fee defaults and fee split policies. |
+| `recover_tez` | Admin | Withdraw any tez stuck in the contract. |
+| `recover_tokens(params)` | Admin | Recover FA2 tokens not locked by active campaigns. Params: `contract_address`, `token_id`, `amount`, `destination`. Requires target FA2 `get_balance` view. Errors include `BALANCE_VIEW_NOT_SUPPORTED`, `AMOUNT_EXCEEDS_UNLOCKED_BALANCE`. |
 
-**Views:** `get_platform_fee()`, `get_campaign(campaign_id)`, `get_redeem_credits(params)` (params: `{ campaign_id, address }`), `get_next_campaign_id()`, `get_redeem_fee_split()`, `get_redeem_fee_min()`, `get_redeem_platform_only_split()`.
+**Views:** `get_platform_fee()`, `get_campaign(campaign_id)`, `get_redeem_credits(params)` (params: `{ campaign_id, address }`), `get_next_campaign_id()`, `get_redeem_fee_split()`, `get_redeem_fee_default()`, `get_default_fee_split()`.
 
 For full parameter shapes and error codes, see `contracts/src/factory.py`.
 

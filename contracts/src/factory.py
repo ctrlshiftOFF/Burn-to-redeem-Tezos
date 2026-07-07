@@ -2,7 +2,7 @@
 Burn-to-Redeem Factory Contract — SmartPy Implementation
 
 This contract implements the Factory pattern for Burn-to-Redeem campaigns
-on Tezos, as specified in docs/arquitetura/contrato-factory.md.
+on Tezos, as specified in docs/architecture/contracts/factory-spec.md.
 
 Key design decisions:
 - The creator deposits reward tokens INTO the factory to activate a campaign.
@@ -11,17 +11,18 @@ Key design decisions:
 - Redeem is 100% on-chain: user calls redeem(campaign_id, quantity), factory transfers
   the reward token from its custody. Fee in tez is charged once per call regardless of quantity.
 
-Encerramento de campanhas:
-- Tempo acaba naturalmente: inicia o GRACE_PERIOD (3 dias). O criador pode
-  chamar withdraw e escolher destino (si, community, queimar). Se nao agir,
-  qualquer pessoa pode chamar claim_expired e os tokens vao para community_wallet.
-- Criador encerra a campanha: chama withdraw com um dos 3 modos.
-- Tokens de reward acabam: campanha encerra automaticamente no ultimo redeem.
+Campaign closure:
+- Campaign reaches end_time naturally: GRACE_PERIOD (3 days) starts. The creator
+  may call withdraw and choose the destination (creator, community, burn). If the
+  creator does not act, anyone may call claim_expired and remaining rewards go to
+  community_wallet.
+- Creator closes early: creator calls withdraw with one of the 3 modes.
+- Reward tokens are exhausted: campaign closes automatically on the last redeem.
 
 References:
 - Tezos Docs: https://gitlab.com/tezos/docs/-/tree/main/docs
 - FA2 (TZIP-12): https://docs.tezos.com/architecture/tokens/FA2
-- Factory Spec: docs/arquitetura/contrato-factory.md
+- Factory Spec: docs/architecture/contracts/factory-spec.md
 """
 
 import smartpy as sp
@@ -580,8 +581,8 @@ def factory_module():
             Creator withdraws remaining reward_balance from a campaign.
 
             Two situations allow withdraw:
-            1. Early close: creator encerra a campanha antes do end_time.
-            2. Grace period: end_time ja passou, criador tem 3 dias para agir.
+            1. Early close: creator closes the campaign before end_time.
+            2. Grace period: end_time already passed, creator still has 3 days to act.
 
             Three modes (destination):
               0 = to_creator     : tokens go to the creator

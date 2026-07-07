@@ -14,7 +14,7 @@
     "compare-fa2-transfer": "node scripts/compare-fa2-transfer-entrypoints.js",
     "contracts:test:fa2": "cd contracts && SMARTPY_OUTPUT_DIR=./test_output python src/fa2_test_token.py",
     "contracts:compile": "cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy/deploy_factory.py",
-    "contracts:compile:win": "cd contracts && set SMARTPY_OUTPUT_DIR=./output && python deploy/deploy_factory.py",
+    "contracts:compile:win": "echo SmartPy compilation is not supported on native Windows. Use WSL and run: npm run contracts:compile && exit 1",
     "deploy:factory": "node scripts/deploy-factory.js",
     "deploy:fa2": "node scripts/deploy-fa2-shadownet.js",
     "mint:fa2": "node scripts/mint-one-token-shadownet.js",

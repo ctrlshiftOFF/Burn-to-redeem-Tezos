@@ -14,7 +14,7 @@ function objktGraphql(): string {
 }
 
 /** Burn wallet address used by Objkt to attribute burned editions (mainnet). If Shadownet totals look wrong, verify in Objkt explorer/docs. */
-const BURN_ADDRESS = 'tz1burnburnburnburnburnburjAYjjX'
+const BURN_ADDRESS = 'tz1burnburnburnburnburnburnburjAYjjX'
 
 // ---------------------------------------------------------------------------
 // Types

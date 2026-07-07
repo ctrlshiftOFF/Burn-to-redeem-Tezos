@@ -17,7 +17,7 @@ All routes live under `src/app/api/`. They use the **public Objkt GraphQL API (v
 | `token` | Tokens: token_id, name, thumbnail_uri, supply, creators (creator_address) |
 | `token_creator` | Collections where the address is token creator (collaborations) |
 | `token_holder` | Tokens held by address with quantity > 0 |
-| Burn address | `tz1burnburnburnburnburnburjAYjjX` — holders to compute editions in circulation |
+| Burn address | `tz1burnburnburnburnburnburnburjAYjjX` — holders to compute editions in circulation |
 
 ## Routes
 

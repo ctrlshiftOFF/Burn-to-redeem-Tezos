@@ -9,7 +9,7 @@ import {
 } from '@/lib/api-protection';
 
 export const dynamic = 'force-dynamic';
-const BURN_ADDRESS = 'tz1burnburnburnburnburnburjAYjjX';
+const BURN_ADDRESS = 'tz1burnburnburnburnburnburnburjAYjjX';
 const CACHE_TTL_MS = 15_000;
 const CACHE_TTL_SEC = 15;
 
