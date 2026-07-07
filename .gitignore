@@ -43,6 +43,8 @@ contracts/factory_deploy/
 contracts/smartpy-env/
 contracts/.venv/
 .venv/
-contracts/__pycache__/
+**/__pycache__/
+*.py[cod]
 contracts/**/log.txt
+contracts/error.txt
 contracts/**/step_*
