@@ -1,0 +1,103 @@
+# Production readiness review
+
+Structured audit plan for Burn-to-Redeem Tezos before production deployment. Work in **small sessions** with human validation between each pass — do not run the full review in a single agent conversation.
+
+## How to use
+
+1. Pick the next session from the **execution order** below (not necessarily 1 → 6).
+2. Open the session file and run **Pass 1 (audit only)** — no code changes.
+3. Review the generated report in [`findings/`](findings/).
+4. Approve specific items, then run **Pass 2 (fixes)** for those items only.
+5. Run validation commands from the session file.
+6. Update the status table in this file before moving on.
+
+### Agent prompts (copy-paste)
+
+**Pass 1 — audit:**
+
+```text
+Read docs/production-review/session-NN-<name>.md and execute Pass 1 only (read-only audit).
+Write the report to docs/production-review/findings/session-NN-report.md.
+Do not edit source code.
+```
+
+**Pass 2 — fixes:**
+
+```text
+Read docs/production-review/findings/session-NN-report.md.
+Apply only findings [IDs you approve] from that report.
+Run the session validation commands and update the report with results.
+```
+
+## Execution order (recommended)
+
+| Order | Session | Why first |
+|-------|---------|-----------|
+| 1 | [02 — API & security](session-02-api-security.md) | `/api/redeem` and env defaults are the highest immediate risk |
+| 2 | [01 — Contracts & factory.ts](session-01-contracts.md) | On-chain ↔ UI alignment is the foundation |
+| 3 | [04 — Burn / redeem & terminal](session-04-burn-redeem.md) | Core end-user flow |
+| 4 | [03 — Create wizard](session-03-wizard.md) | Creator flow, complex validations |
+| 5 | [05 — Admin & my-campaigns](session-05-admin.md) | Platform operations |
+| 6 | [06 — Release gate](session-06-release-gate.md) | Docs, build, E2E, deploy checklist |
+
+## Session index
+
+| # | Session | Scope |
+|---|---------|-------|
+| 01 | [Contracts & factory.ts](session-01-contracts.md) | `contracts/`, `src/lib/factory.ts` |
+| 02 | [API & security](session-02-api-security.md) | `src/app/api/`, env, `next.config.js` |
+| 03 | [Create wizard](session-03-wizard.md) | `src/app/create/wizard/` |
+| 04 | [Burn / redeem & terminal](session-04-burn-redeem.md) | `/burn`, campaign interface, hooks |
+| 05 | [Admin & my-campaigns](session-05-admin.md) | `/admin`, `/my-campaigns` |
+| 06 | [Release gate](session-06-release-gate.md) | Docs, scripts, build, E2E, deploy |
+
+## Status tracker
+
+Update after each session. Severity: `blocker` | `major` | `minor` | `nit`.
+
+| Session | Pass 1 (audit) | Pass 2 (fixes) | Validated by human | Open blockers |
+|---------|----------------|----------------|--------------------|---------------|
+| 01 Contracts | `pending` | — | — | — |
+| 02 API & security | `pending` | — | — | — |
+| 03 Wizard | `pending` | — | — | — |
+| 04 Burn / redeem | `pending` | — | — | — |
+| 05 Admin | `pending` | — | — | — |
+| 06 Release gate | `pending` | — | — | — |
+
+**Status values:** `pending` · `in progress` · `done` · `blocked` · `skipped`
+
+## Global blockers (rollup)
+
+Findings that must be resolved or explicitly accepted before production. Add rows as sessions complete.
+
+| ID | Session | Severity | Summary | Status |
+|----|---------|----------|---------|--------|
+| — | — | — | *(none yet)* | — |
+
+## Production exit criteria
+
+All must be true before deploy:
+
+- [ ] No open **blocker** in the rollup table above
+- [ ] `npm run lint` passes
+- [ ] `npm run test` passes
+- [ ] `npm run build` passes
+- [ ] Contract tests pass in WSL (`npm run contracts:test`)
+- [ ] E2E checklist in [session 06](session-06-release-gate.md) completed on target network
+- [ ] Environment variables documented and set for production (no accidental mainnet defaults)
+- [ ] Human sign-off on each session report
+
+## Findings reports
+
+Generated reports live in [`findings/`](findings/). One report per session after Pass 1; update after Pass 2 with fix status.
+
+## Related docs
+
+- [Factory security](../architecture/contracts/factory-security.md)
+- [Contract audit v2](../../contracts/audit/audit_reportv2.md)
+- [Environment variables](../reference/environment-variables.md)
+- [API routes](../reference/api-routes.md)
+
+---
+
+*Burn-to-Redeem Tezos · production review plan · 2026-07-07*

@@ -15,6 +15,7 @@ Project documentation: overview, architecture, features, code structure, APIs, a
 | [**reference**](reference/README.md) | [API routes](reference/api-routes.md), [Code structure](reference/code-structure.md), [Home page structure](reference/home-page.md), [Repository layout](reference/repository.md), [Environment variables](reference/environment-variables.md) |
 | [**product**](product/README.md) | Features: Home, Simulation, Create (collections/tokens, limits, metadata), Wallet |
 | [**updates**](updates/README.md) | Future plans and deferred work (e.g. [Burn recipes](updates/burn-recipes-future-plan.md)) |
+| [**production-review**](production-review/README.md) | Pre-production audit plan (6 sessions, incremental validation) |
 | [**resources**](resources/references.md) | External links — Tezos testnets (Shadownet; Ghostnet deprecated), Objkt mainnet and Shadownet GraphQL, official docs |
 
 ## Quick links
