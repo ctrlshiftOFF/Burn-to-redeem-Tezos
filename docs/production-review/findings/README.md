@@ -21,7 +21,7 @@ Each report should follow this structure:
 
 **Date:** YYYY-MM-DD
 **Pass:** 1 (audit) | 2 (fixes)
-**Reviewer:** agent | human
+**Reviewer:** agent | stakeholder
 
 ## Summary
 (2–3 sentences)
@@ -38,10 +38,11 @@ Each report should follow this structure:
 |---------|--------|
 | npm run lint | pass / fail |
 
-## Human sign-off
+## Stakeholder approval (non-technical)
 
-- [ ] Report reviewed
-- [ ] Approved fixes applied (list IDs)
+- [ ] Decision/risk reviewed (no code review required)
+- [ ] Approved fix IDs for this pass (list IDs)
+- [ ] Validation evidence accepted (`test`/`build`/session checks)
 - [ ] Ready for next session
 ```
 

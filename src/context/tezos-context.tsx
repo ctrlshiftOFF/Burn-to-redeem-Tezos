@@ -29,7 +29,7 @@ function walletAppName(rpcUrl: string): string {
   return base
 }
 
-/** Config de rede para o Beacon: deve ser passada no construtor e no requestPermissions. */
+/** Beacon network config; pass it in constructor and requestPermissions. */
 function beaconNetwork(rpcUrl: string) {
   return isCustomNetwork(rpcUrl)
     ? { type: NetworkType.CUSTOM as const, name: networkName(rpcUrl), rpcUrl }
@@ -40,11 +40,11 @@ export interface NFTToken {
   id: string
   name: string
   image: string
-  /** Edições que o usuário possui (campaign mode) */
+  /** Editions owned by the user (campaign mode). */
   quantity?: number
-  /** Total de edições do token */
+  /** Total token editions. */
   supply?: number
-  /** Nome da coleção */
+  /** Collection name. */
   collectionName?: string | null
 }
 

@@ -44,7 +44,7 @@ Also grep the codebase for:
 4. Review CSP and headers for production.
 5. Write report to `findings/session-02-report.md`.
 
-### Pass 2 — Fixes (approved only)
+### Pass 2 — Fixes (stakeholder-approved only)
 
 Examples: remove or gate `/api/redeem`, add address validation, align `.env.example`, fail fast when required env missing, tighten types, update docs.
 
@@ -142,7 +142,7 @@ Decide: acceptable dev default vs production must-fail.
 
 ## Exit criteria
 
-- [ ] Human reviewed report and approved `/api/redeem` decision
+- [ ] Stakeholder approved report and `/api/redeem` decision
 - [ ] No open **blocker** on secrets or unauthenticated transfers
 - [ ] `npm run build` passes
 - [ ] Master README status + global blockers table updated

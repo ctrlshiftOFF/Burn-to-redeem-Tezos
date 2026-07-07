@@ -35,7 +35,7 @@ Audit the campaign creation wizard at `/create`: objkt data loading, client-side
 4. Identify simulation path vs on-chain path.
 5. Report to `findings/session-03-report.md`.
 
-### Pass 2 — Fixes (approved only)
+### Pass 2 — Fixes (stakeholder-approved only)
 
 ### Pass 3 — Validation
 
@@ -113,7 +113,7 @@ Manual test checklist (Shadownet, wallet connected):
 
 ## Exit criteria
 
-- [ ] Human reviewed report
+- [ ] Stakeholder reviewed report (decision/risk level)
 - [ ] Blockers on wrong `create_and_deposit` params resolved
 - [ ] Manual happy-path create tested on target network
 - [ ] Master README updated

@@ -43,7 +43,7 @@ Audit the end-user burn-to-redeem experience: campaign page, LCD terminal interf
 3. Exercise terminal commands mentally / via existing tests; list untested commands.
 4. Report to `findings/session-04-report.md`.
 
-### Pass 2 — Fixes (approved only)
+### Pass 2 — Fixes (stakeholder-approved only)
 
 ### Pass 3 — Validation
 
@@ -131,7 +131,7 @@ Manual E2E (Shadownet, existing campaign):
 
 ## Exit criteria
 
-- [ ] Human reviewed report
+- [ ] Stakeholder reviewed report (decision/risk level)
 - [ ] Burn + redeem happy path verified on target network
 - [ ] No open blocker on wrong fee amount or credit accounting in UI
 - [ ] `npm run test` passes

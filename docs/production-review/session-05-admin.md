@@ -31,7 +31,7 @@ Audit platform admin dashboard (`/admin`) and creator campaign list (`/my-campai
 3. Review my-campaigns data source and links.
 4. Report to `findings/session-05-report.md`.
 
-### Pass 2 — Fixes (approved only)
+### Pass 2 — Fixes (stakeholder-approved only)
 
 ### Pass 3 — Validation
 
@@ -110,7 +110,7 @@ Manual tests (platform admin wallet on Shadownet):
 
 ## Exit criteria
 
-- [ ] Human reviewed report
+- [ ] Stakeholder reviewed report (decision/risk level)
 - [ ] Admin flows verified on testnet with real platform wallet
 - [ ] No open blocker on missing confirmation for recover operations
 - [ ] Master README updated

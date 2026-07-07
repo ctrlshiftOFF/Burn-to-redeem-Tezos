@@ -39,7 +39,7 @@ Roll up open findings from `findings/session-*.md`.
 4. Compile production exit checklist status.
 5. Report to `findings/session-06-report.md`.
 
-### Pass 2 — Fixes (approved only)
+### Pass 2 — Fixes (stakeholder-approved only)
 
 Typical: doc updates, `.env.example`, remove dead scripts, add CI workflow, fix `code-structure.md`.
 
@@ -144,7 +144,7 @@ Run on **target production network** (or Shadownet dress rehearsal):
 
 - [ ] All session reports exist in `findings/`
 - [ ] Global blockers table in master README is empty or accepted
-- [ ] Every `wontfix` has human rationale
+- [ ] Every `wontfix` has stakeholder rationale
 
 ## Deliverables
 
@@ -158,7 +158,7 @@ Run on **target production network** (or Shadownet dress rehearsal):
 
 - [ ] `npm run lint`, `test`, `build` all pass
 - [ ] Contract tests pass in WSL
-- [ ] Human sign-off on production readiness verdict
+- [ ] Stakeholder sign-off on production readiness verdict
 - [ ] Master README exit criteria section fully checked
 - [ ] Team agrees on deploy window and network
 

@@ -37,9 +37,9 @@ Verify that the on-chain Factory contract, its tests, deploy config, and `src/li
 4. Run contract tests in WSL and record result.
 5. Write report to `findings/session-01-report.md`.
 
-### Pass 2 — Fixes (human-approved items only)
+### Pass 2 — Fixes (stakeholder-approved items only)
 
-Apply only findings approved by the human. Typical fixes: parser bugs, wrong fee amount, missing validation, doc updates in `factory-spec.md`.
+Apply only findings approved at stakeholder level. Typical fixes: parser bugs, wrong fee amount, missing validation, doc updates in `factory-spec.md`.
 
 ### Pass 3 — Validation
 
@@ -121,7 +121,7 @@ cd contracts && SMARTPY_OUTPUT_DIR=./output python3 deploy/deploy_factory.py
 
 ## Exit criteria (do not advance without)
 
-- [ ] Human reviewed Pass 1 report
+- [ ] Stakeholder approved Pass 1 report (decision/risk level)
 - [ ] All **blocker** findings resolved or explicitly `wontfix` with rationale
 - [ ] Contract tests pass in WSL (if contract or tests were touched)
 - [ ] `npm run test` passes
