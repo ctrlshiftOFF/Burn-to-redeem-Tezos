@@ -14,6 +14,9 @@ import {
 } from '@/lib/reward-media-url'
 import { applyTextGlitch as applyLetterGlitch } from '@/lib/glitch-utils'
 import { useIdleGlitchPulse } from '@/hooks/use-idle-glitch-pulse'
+import { useAttractPhrase } from '@/hooks/use-attract-phrase'
+import { REDEEM_ATTRACT_PHRASES } from './landing-attract'
+import { LandingAttractDisplay } from './landing-attract-display'
 
 interface RedeemPanelProps {
   systemPowered: boolean
@@ -65,7 +68,9 @@ export function RedeemPanel({
   requestBatchPrompt,
 }: RedeemPanelProps) {
   const glitchClass = severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''
-  const isReady = isCampaignMode && isConnected
+  const showLandingAttract = systemPowered && redeemDisplayBooted && isConnected && !isCampaignMode
+  const showAwaitingWallet = systemPowered && redeemDisplayBooted && !isConnected
+  const attractPhrase = useAttractPhrase(REDEEM_ATTRACT_PHRASES, showLandingAttract, 1)
   // Batch only helps for 2+ redeems; mirrors canUseBatch in terminal-commands.
   const canBatch = maxRedeemable >= 2
   const showRedeemMainContent =
@@ -175,9 +180,13 @@ export function RedeemPanel({
         >
           {showRedeemBar && (
             <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0 flex items-center min-h-[2.25rem]">
-              {!showRedeemMainContent ? (
+              {showAwaitingWallet ? (
                 <p className="font-mono text-xs text-[#65ff63] leading-snug w-full min-w-0 uppercase">
                   AWAITING WALLET
+                </p>
+              ) : showLandingAttract ? (
+                <p className="font-mono text-xs text-[#65ff63] leading-snug w-full min-w-0 uppercase">
+                  DISPENSER: STANDBY
                 </p>
               ) : isCampaignMode && campaign ? (
                 <>
@@ -217,13 +226,20 @@ export function RedeemPanel({
                   </div>
                   <div className="w-16 h-16 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin" />
                 </div>
-              ) : !isReady ? (
+              ) : showAwaitingWallet ? (
                 <div className="text-[#65ff63] text-center font-mono text-xs">
                   <span className={glitchClass}>
                     <TypewriterText text="AWAITING WALLET CONNECTION" severeGlitch={severeGlitchMode} />
                   </span>
                   <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin mx-auto" />
                 </div>
+              ) : showLandingAttract ? (
+                <LandingAttractDisplay
+                  variant="redeem"
+                  phrase={attractPhrase}
+                  severeGlitchMode={severeGlitchMode}
+                  glitchClass={glitchClass}
+                />
               ) : redeemStatus === 'redeeming' ? (
                 <div className="text-[#65ff63] text-center p-4 font-mono text-xs flex flex-col items-center justify-center">
                   <span className={`${glitchClass} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}>
@@ -353,6 +369,7 @@ export function RedeemPanel({
               whileTap={canRedeem ? { scale: 0.92 } : {}}
               transition={{ type: 'spring', stiffness: 500, damping: 15 }}
               disabled={!canRedeem || redeemStatus === 'redeeming'}
+              title={showLandingAttract ? 'No campaign loaded' : undefined}
             >
               <div className="absolute top-1/4 left-1/4 w-1/4 h-1/4 bg-white opacity-20 rounded-full" />
               <svg className="w-8 h-8 text-white opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">

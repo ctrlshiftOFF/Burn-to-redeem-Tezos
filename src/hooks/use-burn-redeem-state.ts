@@ -73,6 +73,8 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const initialHelpShownRef = useRef(false)
   /** Pending admin welcome — once per power-on session. */
   const pendingAdminWelcomeShownRef = useRef(false)
+  /** Post-connect welcome — once per power-on session (landing vs campaign copy). */
+  const connectionWelcomeShownRef = useRef(false)
 
   const [controlDisplayBooted, setControlDisplayBooted] = useState(false)
   const [burnDisplayBooted, setBurnDisplayBooted] = useState(false)
@@ -182,6 +184,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     progressiveBurnGuideRef.current = { selectionShown: false, previewShown: false }
     initialHelpShownRef.current = false
     pendingAdminWelcomeShownRef.current = false
+    connectionWelcomeShownRef.current = false
     displayAppendChainRef.current = Promise.resolve()
     setBurnedDisplayPhase('idle')
     setBurnSignatureAccepted(false)
@@ -317,6 +320,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     progressiveBurnGuideRef.current = { selectionShown: false, previewShown: false }
     initialHelpShownRef.current = false
     pendingAdminWelcomeShownRef.current = false
+    connectionWelcomeShownRef.current = false
     setIsButtonPressed(true)
 
     // Boot is the ONE place with pure theatre (e.g. "VERIFYING HARDWARE"): a
@@ -634,6 +638,9 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     if (!isConnected || !userAddress) return
     if (adminLoading) return
     if (isPendingAdmin && !isAdmin) return
+    if (connectionWelcomeShownRef.current) return
+
+    connectionWelcomeShownRef.current = true
 
     let cancelled = false
     const timeouts: ReturnType<typeof setTimeout>[] = []
@@ -647,37 +654,51 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       )
     }
 
+    const short =
+      userAddress.substring(0, 6) + '...' + userAddress.substring(userAddress.length - 4)
+    const burnTokensCount = effectiveBurnTokens.length
+
     let acc = 200
     queue(acc, () => addToDisplay('CONNECTION ESTABLISHED'))
 
     acc += 1600
-    queue(acc, () => {
-      const short =
-        userAddress.substring(0, 6) + '...' + userAddress.substring(userAddress.length - 4)
-      addToDisplay(`WALLET: ${short}`)
-    })
+    queue(acc, () => addToDisplay(`WALLET: ${short}`))
 
-    acc += 1600
-    queue(acc, () => {
-      if (effectiveBurnTokens.length > 0) {
-        addToDisplay(`${effectiveBurnTokens.length} TOKEN(S) AVAILABLE TO BURN`)
-      } else {
-        addToDisplay('NO MATCHING TOKENS IN WALLET FOR THIS CAMPAIGN')
-      }
-    })
-
-    acc += 1600
-    queue(acc, () =>
-      addToDisplay('Select tokens on the burn panel.'),
-    )
-
-    acc += 1400
-    if (!initialHelpShownRef.current) {
-      queue(acc, () => addToDisplay('READY...'))
-      queue(acc + 500, () => {
-        addToDisplay('Type at the prompt:\n  HELP — all commands')
-        initialHelpShownRef.current = true
+    if (isCampaignMode) {
+      acc += 1600
+      queue(acc, () => {
+        if (burnTokensCount > 0) {
+          addToDisplay(`${burnTokensCount} TOKEN(S) AVAILABLE TO BURN`)
+        } else {
+          addToDisplay('NO MATCHING TOKENS IN WALLET FOR THIS CAMPAIGN')
+        }
       })
+
+      acc += 1600
+      queue(acc, () => addToDisplay('Select tokens on the burn panel.'))
+
+      acc += 1400
+      if (!initialHelpShownRef.current) {
+        queue(acc, () => addToDisplay('READY...'))
+        queue(acc + 500, () => {
+          addToDisplay('Type at the prompt:\n  HELP — all commands')
+          initialHelpShownRef.current = true
+        })
+      }
+    } else {
+      acc += 1600
+      queue(acc, () => addToDisplay('WELCOME TO BURN-TO-REDEEM'))
+
+      acc += 1600
+      queue(acc, () =>
+        addToDisplay('Type CREATE or CAMPAIGNS — or HELP for all commands'),
+      )
+
+      acc += 1400
+      if (!initialHelpShownRef.current) {
+        queue(acc, () => addToDisplay('READY...'))
+        initialHelpShownRef.current = true
+      }
     }
 
     return () => {
@@ -690,7 +711,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     userAddress,
     error,
     systemPowered,
-    effectiveBurnTokens,
+    isCampaignMode,
     addToDisplay,
     adminLoading,
     isPendingAdmin,

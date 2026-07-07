@@ -7,6 +7,9 @@ import { TypewriterText } from './typewriter-text'
 import { LcdDisplayPanel } from './lcd-display-panel'
 import { applyTextGlitch as applyLetterGlitch } from '@/lib/glitch-utils'
 import { useIdleGlitchPulse } from '@/hooks/use-idle-glitch-pulse'
+import { useAttractPhrase } from '@/hooks/use-attract-phrase'
+import { BURN_ATTRACT_PHRASES } from './landing-attract'
+import { LandingAttractDisplay } from './landing-attract-display'
 import type { NFTToken } from '@/context/tezos-context'
 import type { SelectedBurnItem } from '@/hooks/use-burn-redeem-state'
 
@@ -89,7 +92,9 @@ export function BurnPanel({
 
   const glitchClass = severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''
   const canBurn = systemPowered && isCampaignMode && isConnected && totalCreditsFromSelection >= 1 && burnSelectionPhase === 'confirm' && hasRewardAvailable
-  const isReady = isCampaignMode && isConnected
+  const showLandingAttract = systemPowered && burnDisplayBooted && isConnected && !isCampaignMode
+  const showAwaitingWallet = systemPowered && burnDisplayBooted && !isConnected
+  const attractPhrase = useAttractPhrase(BURN_ATTRACT_PHRASES, showLandingAttract)
   const showBar = systemPowered && burnDisplayBooted
   const showPreview = burnSelectionPhase === 'confirm' && selectedBurnTokens.length > 0
 
@@ -112,8 +117,9 @@ export function BurnPanel({
 
   const totalEditions = selectedBurnTokens.reduce((sum, item) => sum + item.amount, 0)
   const hasMultipleEditions = totalEditions > selectedBurnTokens.length
-  const barStatusText =
-    selectedBurnTokens.length === 0
+  const barStatusText = showLandingAttract
+    ? 'MODULE: STANDBY'
+    : selectedBurnTokens.length === 0
       ? 'SELECT TOKENS'
       : selectedBurnTokens.length === 1 && selectedBurnTokens[0].amount === 1
         ? `TOKEN #${selectedBurnTokens[0].token.id} ${totalCreditsFromSelection} CREDITS`
@@ -172,7 +178,7 @@ export function BurnPanel({
           {showBar && (
             <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0 flex items-center justify-between gap-2">
               <p className="font-mono text-xs text-[#65ff63] uppercase">{barStatusText}</p>
-              {burnSelectionPhase === 'select' ? (
+              {!showLandingAttract && burnSelectionPhase === 'select' ? (
                 <button
                   type="button"
                   onClick={() => setBurnSelectionPhase('confirm')}
@@ -181,7 +187,7 @@ export function BurnPanel({
                 >
                   CONTINUE
                 </button>
-              ) : (
+              ) : !showLandingAttract ? (
                 <button
                   type="button"
                   onClick={() => {
@@ -195,7 +201,7 @@ export function BurnPanel({
                 >
                   &lt; BACK
                 </button>
-              )}
+              ) : null}
             </div>
           )}
           <div
@@ -214,13 +220,20 @@ export function BurnPanel({
                   </div>
                   <div className="w-16 h-16 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin" />
                 </div>
-              ) : !isReady ? (
+              ) : showAwaitingWallet ? (
                 <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
                   <span className={`${glitchClass} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}>
                     <TypewriterText text="AWAITING WALLET CONNECTION" severeGlitch={severeGlitchMode} />
                   </span>
                   <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin mx-auto" />
                 </div>
+              ) : showLandingAttract ? (
+                <LandingAttractDisplay
+                  variant="burn"
+                  phrase={attractPhrase}
+                  severeGlitchMode={severeGlitchMode}
+                  glitchClass={glitchClass}
+                />
               ) : !showTokenSelect ? (
                 <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
                   <span className={`${glitchClass} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}>
@@ -403,7 +416,13 @@ export function BurnPanel({
                 totalCreditsFromSelection < 1 ||
                 !hasRewardAvailable
               }
-              title={!hasRewardAvailable ? 'No reward available' : undefined}
+              title={
+                showLandingAttract
+                  ? 'No campaign loaded'
+                  : !hasRewardAvailable
+                    ? 'No reward available'
+                    : undefined
+              }
             >
               <div className="absolute top-1/4 left-1/4 w-1/4 h-1/4 bg-white opacity-20 rounded-full" />
               <svg className="w-8 h-8 text-white opacity-90" viewBox="0 0 612 612" fill="none">

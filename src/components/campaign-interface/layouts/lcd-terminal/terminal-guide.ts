@@ -28,7 +28,12 @@ export function getNextStepHint(s: GuideState): string {
   if (!s.systemPowered) return 'NEXT: Power on with the switch below.'
 
   if (!s.isCampaignMode) {
-    return 'NEXT: Open a campaign page (/burn/[campaign_id]) to burn and redeem.'
+    if (!s.isConnected) {
+      return s.isConnecting
+        ? 'NEXT: Approve the connection request in your wallet.'
+        : 'NEXT: Type CONNECT to link your wallet.'
+    }
+    return 'NEXT: Type CREATE to start a campaign or CAMPAIGNS to view yours.'
   }
 
   const needsWallet = !s.isConnected
