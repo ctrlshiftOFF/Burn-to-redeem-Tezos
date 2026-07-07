@@ -58,7 +58,7 @@ Update after each session. Severity: `blocker` | `major` | `minor` | `nit`.
 | Session | Pass 1 (audit) | Pass 2 (fixes) | Validated by human | Open blockers |
 |---------|----------------|----------------|--------------------|---------------|
 | 01 Contracts | `pending` | — | — | — |
-| 02 API & security | `done` | `pending` | — | S02-001 |
+| 02 API & security | `done` | `done` | — | — |
 | 03 Wizard | `pending` | — | — | — |
 | 04 Burn / redeem | `pending` | — | — | — |
 | 05 Admin | `pending` | — | — | — |
@@ -72,9 +72,11 @@ Findings that must be resolved or explicitly accepted before production. Add row
 
 | ID | Session | Severity | Summary | Status |
 |----|---------|----------|---------|--------|
-| S02-001 | 02 | blocker | Unauthenticated `/api/redeem` can transfer FA2 from creator wallet | open |
-| S02-002 | 02 | major | `/api/redeem` unused dead code — remove | open |
-| S02-003 | 02 | major | Mainnet RPC silent defaults when env unset | open |
+| S02-001 | 02 | blocker | Unauthenticated `/api/redeem` can transfer FA2 from creator wallet | fixed |
+| S02-002 | 02 | major | `/api/redeem` unused dead code — remove | fixed |
+| S02-003 | 02 | major | Mainnet RPC silent defaults when env unset | fixed |
+| S02-004 | 02 | major | Objkt proxy routes have no rate limiting/caching | fixed |
+| S02-005 | 02 | major | `/api/created/tokens` burn-filter mismatch with docs | fixed |
 
 ## Production exit criteria
 

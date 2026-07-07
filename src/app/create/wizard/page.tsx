@@ -10,7 +10,7 @@ import {
   type ObjktToken,
   type ObjktHeldToken,
 } from '@/lib/objkt';
-import { isShadownet } from '@/lib/objkt-endpoint';
+import { getRpcUrl, isShadownet } from '@/lib/objkt-endpoint';
 import { fetchFa2TokensFromRpc } from '@/lib/fa2-rpc';
 import {
   getPlatformFee,
@@ -55,6 +55,8 @@ const STEP_LABELS = [
   'Limits',
   'Review',
 ];
+
+const APP_RPC_URL = getRpcUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL);
 
 // ---------------------------------------------------------------------------
 // Progress bar
@@ -251,7 +253,7 @@ export default function CreateWizardPage() {
     try {
       let tokens = await fetchCollectionTokens(contract, 500, userAddress ?? undefined);
       // Shadownet: if Objkt returns no tokens for the contract, try FA2 balances via RPC
-      if (tokens.length === 0 && tezos && userAddress && isShadownet(process.env.NEXT_PUBLIC_TEZOS_RPC_URL)) {
+      if (tokens.length === 0 && tezos && userAddress && isShadownet(APP_RPC_URL)) {
         try {
           tokens = await fetchFa2TokensFromRpc(tezos, contract, userAddress);
         } catch (rpcErr) {

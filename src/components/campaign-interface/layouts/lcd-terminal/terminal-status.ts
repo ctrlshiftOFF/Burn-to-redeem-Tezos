@@ -15,6 +15,7 @@ import {
   campaignLifecycleLabel,
   getCampaignLifecycleStatus,
 } from '@/lib/campaign-lifecycle'
+import { getRpcUrl } from '@/lib/objkt-endpoint'
 
 const FACTORY_ADDRESS = process.env.NEXT_PUBLIC_FACTORY_ADDRESS ?? ''
 
@@ -42,9 +43,9 @@ function formatCap(n: number): string {
 
 /** Human label for the active network, derived from the configured RPC URL. */
 export function networkLabel(): string {
-  const rpc = (process.env.NEXT_PUBLIC_TEZOS_RPC_URL ?? '').toLowerCase()
-  if (!rpc || rpc.includes('mainnet')) return 'mainnet'
+  const rpc = getRpcUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL).toLowerCase()
   if (rpc.includes('shadownet')) return 'shadownet'
+  if (rpc.includes('mainnet')) return 'mainnet'
   if (rpc.includes('ghostnet')) return 'ghostnet'
   if (rpc.includes('teztnets')) return 'testnet'
   return 'custom'

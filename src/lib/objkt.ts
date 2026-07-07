@@ -3,9 +3,11 @@
  * Limits: 120 req/min (Objkt), max 500 results per query (paginate by last pk/id)
  */
 
-import { getObjktGraphqlUrl, isShadownet } from './objkt-endpoint'
+import { getObjktGraphqlUrl, getRpcUrl, isShadownet } from './objkt-endpoint'
 
-const RPC_URL = typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_TEZOS_RPC_URL : undefined
+const RPC_URL = getRpcUrl(
+  typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_TEZOS_RPC_URL : undefined,
+)
 
 function objktGraphql(): string {
   return getObjktGraphqlUrl(RPC_URL)

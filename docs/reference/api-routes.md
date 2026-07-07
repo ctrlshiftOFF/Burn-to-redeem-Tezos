@@ -24,8 +24,7 @@ All routes live under `src/app/api/`. They use the **public Objkt GraphQL API (v
 | Method | Route | Description |
 |--------|-------|-------------|
 | GET | `/api/created/contracts?creator=<address>` | Collections (FA2) created by the address (objkt). |
-| GET | `/api/created/tokens?contract=<addr>` | Tokens of a collection (objkt); excludes 100% burned tokens. |
-| POST | `/api/redeem` | Body: `{ redeemContract, userAddress, tokenId }`. FA2 transfer from creator to user (Taquito). |
+| GET | `/api/created/tokens?contract=<addr>` | Tokens of a collection (objkt); excludes 100% burned tokens and returns `availableEditions`. |
 | GET | `/api/wallet/[address]/tokens` | Tokens (NFTs) held by the address via Objkt GraphQL (`getObjktGraphqlUrl`). Client-side burn flows may still use **RPC fallback** (`src/lib/fa2-rpc.ts`) when Objkt returns no balances for the wallet. |
 
 ## Client-side: `src/lib/objkt.ts`
@@ -47,18 +46,19 @@ Exported types: `ObjktCollection`, `ObjktToken` (with `creatorAddresses`, `avail
 
 The **simulation** flow (Create → Home) does not use these APIs for the scheme: `SimulationScheme` is built on the client and stored in **localStorage** (`src/lib/simulation-scheme.ts`). The home reads the scheme on load and displays the tokens (real images already in the scheme).
 
-## Environment variables (backend)
+## Environment variables
 
 | Variable | Use |
 |----------|-----|
-| `CREATOR_PRIVATE_KEY` | Signer (InMemorySigner) for the redeem API. |
-| `CREATOR_ADDRESS` | “From” address in redeem transfers. |
-| `TEZOS_RPC_URL` | (Optional) Tezos RPC; default used for redeem. |
+| `NEXT_PUBLIC_TEZOS_RPC_URL` | Selects mainnet vs Shadownet Objkt endpoint via `getObjktGraphqlUrl`. |
+| `NEXT_PUBLIC_OBJKT_GRAPHQL_URL` | Optional explicit override for Objkt GraphQL endpoint. |
 
 ## Dynamic behaviour
 
 - API routes that depend on params/request export `dynamic = 'force-dynamic'`.
-- Redeem uses Taquito + InMemorySigner on the server; without `CREATOR_PRIVATE_KEY` redeem fails.
+- API params are validated as Tezos addresses (`tz1`/`tz2`/`tz3`/`tz4`/`KT1`) before calling Objkt.
+- Lightweight per-IP rate limit is applied on Objkt proxy routes (30 req/min per route).
+- Successful responses use short in-memory cache (15s) with `Cache-Control` and `X-Cache` headers.
 
 ---
 

@@ -40,16 +40,15 @@ npm start
 - `NEXT_PUBLIC_FACTORY_ADDRESS` — Factory contract address (KT1...) deployed on the testnet. See [Deploy on Shadownet](deploy-shadownet.md).
 - `NEXT_PUBLIC_TEZOS_RPC_URL` — Network RPC (e.g. `https://rpc.shadownet.teztnets.com`). Used by Taquito/Beacon in the browser.
 
-**Backend (redeem and APIs that depend on creator):**
+**Scripts / deploy (optional for frontend-only usage):**
 
-- `.env.local` (or `.env`): `CREATOR_PRIVATE_KEY`, `CREATOR_ADDRESS`; optional: `TEZOS_RPC_URL`.  
-  See [API routes — Environment variables](../reference/api-routes.md#environment-variables-backend).
+- `.env.local` (or `.env`): `DEPLOYER_PRIVATE_KEY`; optional: `TEZOS_RPC_URL`, `FACTORY_ADDRESS`, `FA2_TOKEN_ADDRESS`.  
+  See [Environment variables](../reference/environment-variables.md).
 
 For **front + simulation only** (Create and Home in simulation mode) you do not need to set keys; Beacon wallet is used only in the browser. To use the factory on-chain, set `NEXT_PUBLIC_FACTORY_ADDRESS` and `NEXT_PUBLIC_TEZOS_RPC_URL`.
 
 ## Notes
 
-- Without `CREATOR_PRIVATE_KEY`, the `/api/redeem` API cannot sign; the build may show a warning.
 - The front uses Beacon (wallet in browser); no key configuration is needed on the front to connect the wallet.
 - External images: `next.config.js` includes `remotePatterns` for `placekitten.com` and `ipfs.io` (token images).
 

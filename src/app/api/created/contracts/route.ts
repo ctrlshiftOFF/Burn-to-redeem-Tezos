@@ -1,15 +1,43 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getObjktGraphqlUrl } from '@/lib/objkt-endpoint';
+import { getObjktGraphqlUrl, getRpcUrl } from '@/lib/objkt-endpoint';
+import { isValidTezosAddress } from '@/lib/tezos-address';
+import {
+  cacheControlHeader,
+  checkRateLimit,
+  getCachedJson,
+  setCachedJson,
+} from '@/lib/api-protection';
 
 export const dynamic = 'force-dynamic';
+const CACHE_TTL_MS = 15_000;
+const CACHE_TTL_SEC = 15;
 
 export async function GET(request: NextRequest) {
-  const OBJKT_GRAPHQL = getObjktGraphqlUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL);
+  const OBJKT_GRAPHQL = getObjktGraphqlUrl(getRpcUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL));
+  const rate = checkRateLimit(request, 'api-created-contracts', { limit: 30 });
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: 'Rate limit exceeded' },
+      { status: 429, headers: { 'Retry-After': String(rate.retryAfterSec) } },
+    );
+  }
+
   try {
     const url = new URL(request.url);
     const creator = url.searchParams.get('creator');
     if (!creator) {
       return NextResponse.json({ error: 'Missing creator param' }, { status: 400 });
+    }
+    if (!isValidTezosAddress(creator)) {
+      return NextResponse.json({ error: 'Invalid creator address' }, { status: 400 });
+    }
+
+    const cacheKey = `created-contracts:${creator.toLowerCase()}`;
+    const cached = getCachedJson<unknown[]>(cacheKey);
+    if (cached) {
+      return NextResponse.json(cached, {
+        headers: { 'Cache-Control': cacheControlHeader(CACHE_TTL_SEC), 'X-Cache': 'HIT' },
+      });
     }
 
     // Query collections created by address + collections where address is token creator
@@ -77,7 +105,11 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    return NextResponse.json(Array.from(map.values()));
+    const payload = Array.from(map.values());
+    setCachedJson(cacheKey, payload, CACHE_TTL_MS);
+    return NextResponse.json(payload, {
+      headers: { 'Cache-Control': cacheControlHeader(CACHE_TTL_SEC), 'X-Cache': 'MISS' },
+    });
   } catch (err: any) {
     console.error('Error fetching created contracts:', err);
     return NextResponse.json({ error: err.message || 'Failed' }, { status: 500 });

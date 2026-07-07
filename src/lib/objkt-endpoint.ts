@@ -8,13 +8,21 @@
 
 const MAINNET_OBJKT = 'https://data.objkt.com/v3/graphql'
 const SHADOWNET_OBJKT = 'https://data.shadownet.objkt.com/v3/graphql'
+export const DEFAULT_TEZOS_RPC_URL = 'https://rpc.shadownet.teztnets.com'
+
+/**
+ * Normalized RPC URL with a safe default for this project (Shadownet).
+ */
+export function getRpcUrl(rpcUrl: string | undefined): string {
+  const trimmed = rpcUrl?.trim()
+  return trimmed && trimmed.length > 0 ? trimmed : DEFAULT_TEZOS_RPC_URL
+}
 
 /**
  * True when RPC URL points to Shadownet / Tezos testnets (not mainnet).
  */
 export function isShadownet(rpcUrl: string | undefined): boolean {
-  if (!rpcUrl || !rpcUrl.trim()) return false
-  const u = rpcUrl.toLowerCase()
+  const u = getRpcUrl(rpcUrl).toLowerCase()
   if (u.includes('mainnet')) return false
   return u.includes('shadownet') || u.includes('teztnets')
 }

@@ -4,12 +4,13 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { TezosToolkit } from '@taquito/taquito'
 import { BeaconWallet } from '@taquito/beacon-wallet'
 import { NetworkType, BeaconEvent } from '@airgap/beacon-sdk'
+import { getRpcUrl } from '@/lib/objkt-endpoint'
 
 let sharedTezos: TezosToolkit | null = null
 let sharedWallet: BeaconWallet | null = null
 let sharedRpcUrl: string | null = null
 
-const DEFAULT_RPC = process.env.NEXT_PUBLIC_TEZOS_RPC_URL ?? 'https://mainnet.api.tez.ie'
+const DEFAULT_RPC = getRpcUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL)
 
 function isCustomNetwork(rpcUrl: string): boolean {
   return rpcUrl.includes('shadownet') || rpcUrl.includes('teztnets')

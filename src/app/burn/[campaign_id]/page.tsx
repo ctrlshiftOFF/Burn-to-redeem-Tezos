@@ -14,12 +14,12 @@ import {
   redeemForCampaign,
   type CampaignData,
 } from '@/lib/factory'
-import { getObjktGraphqlUrl, isShadownet } from '@/lib/objkt-endpoint'
+import { getObjktGraphqlUrl, getRpcUrl, isShadownet } from '@/lib/objkt-endpoint'
 import { fetchHeldTokens, pickImageUri, tokenImageCandidates } from '@/lib/objkt'
 import { fetchFa2TokensFromRpc } from '@/lib/fa2-rpc'
 import { FALLBACK_REWARD_IMAGE } from '@/lib/reward-media-url'
 
-const RPC_URL = process.env.NEXT_PUBLIC_TEZOS_RPC_URL ?? 'https://mainnet.api.tez.ie'
+const RPC_URL = getRpcUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL)
 
 type PageState =
   | { status: 'loading' }

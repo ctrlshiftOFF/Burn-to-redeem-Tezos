@@ -1,13 +1,13 @@
 # Session 02 — Report
 
 **Date:** 2026-07-07  
-**Pass:** 1 (audit)  
+**Pass:** 1 (audit), 2 (fixes subset)  
 **Reviewer:** agent  
 **Branch:** `chore/production-review`
 
 ## Summary
 
-Session 02 audited API routes, environment variables, security headers, and dependency hygiene. The highest-risk finding is **`POST /api/redeem`**: a server-side FA2 transfer endpoint that is **not used by the app** but remains deployed and can drain the creator wallet if `CREATOR_PRIVATE_KEY` is set in production. Objkt proxy routes are also **unused by the frontend** (the app calls `src/lib/objkt.ts` directly from the browser); they remain public with no address validation or rate limiting. Mainnet RPC defaults appear in several client files when `NEXT_PUBLIC_TEZOS_RPC_URL` is unset. Build passes; ESLint is not configured (interactive setup never completed).
+Session 02 audited API routes, environment variables, security headers, and dependency hygiene. Pass 2 removed legacy `POST /api/redeem`, standardized Shadownet-safe RPC defaults, added Tezos address validation on Objkt API routes, aligned the collection tokens API with burn filtering (`availableEditions`), and added lightweight rate limiting + short cache on public Objkt proxy routes. Build and unit tests pass; ESLint is still not configured (interactive setup not completed).
 
 ## Decision record: `/api/redeem`
 
@@ -24,12 +24,12 @@ Session 02 audited API routes, environment variables, security headers, and depe
 | `NEXT_PUBLIC_FACTORY_ADDRESS` | Yes | Yes | `factory.ts`, pages | Yes (on-chain) |
 | `NEXT_PUBLIC_TEZOS_RPC_URL` | Yes | Yes | layout, context, APIs | Yes |
 | `NEXT_PUBLIC_OBJKT_GRAPHQL_URL` | No | No | `objkt-endpoint.ts` | Optional |
-| `NEXT_PUBLIC_PLATFORM_WALLET` | Yes | **No** | **Unused** | No — admin from chain |
-| `TEZOS_RPC_URL` | Yes | Yes (backend) | scripts, `/api/redeem` | Scripts / redeem API only |
+| `NEXT_PUBLIC_PLATFORM_WALLET` | **No** | **No** | **Unused** | No — admin from chain |
+| `TEZOS_RPC_URL` | Yes | Yes (scripts) | scripts | Scripts only |
 | `DEPLOYER_PRIVATE_KEY` | Yes | Yes | scripts | Deploy only |
 | `COMMUNITY_WALLET` | Yes | **No** | deploy docs / on-chain | Deploy-time note |
-| `CREATOR_PRIVATE_KEY` | **No** | Yes | `/api/redeem` only | Only if redeem API kept |
-| `CREATOR_ADDRESS` | **No** | Yes | `/api/redeem` only | Only if redeem API kept |
+| `CREATOR_PRIVATE_KEY` | **No** | **No** | removed with `/api/redeem` | No |
+| `CREATOR_ADDRESS` | **No** | **No** | removed with `/api/redeem` | No |
 | `FACTORY_ADDRESS` | No | Yes | scripts alias | Scripts |
 | `FA2_TOKEN_ADDRESS` | No | Yes | test script | Test only |
 
@@ -37,18 +37,18 @@ Session 02 audited API routes, environment variables, security headers, and depe
 
 | ID | Severity | File | Summary | Status |
 |----|----------|------|---------|--------|
-| S02-001 | **blocker** | `src/app/api/redeem/route.ts` | Unauthenticated POST transfers 1 FA2 edition from `CREATOR_ADDRESS` to arbitrary `userAddress` when `CREATOR_PRIVATE_KEY` is set. No campaign/credit verification. | open |
-| S02-002 | major | `src/app/api/redeem/route.ts` | Route is **dead code** — zero references in `src/`; redeem flow uses Factory on-chain. Still built and listed in route manifest. | open |
-| S02-003 | major | `src/app/layout.tsx`, `tezos-context.tsx`, `burn/[campaign_id]/page.tsx`, `explorer-url.ts`, `api/redeem/route.ts` | Silent **mainnet** RPC fallback when `NEXT_PUBLIC_TEZOS_RPC_URL` / `TEZOS_RPC_URL` unset — risky for Shadownet/testnet deploys. | open |
-| S02-004 | major | `src/app/api/**` | Objkt proxy routes exposed publicly with **no Tezos address validation**, no rate limiting, no caching. Abuse can exhaust Objkt 120 req/min quota. | open |
-| S02-005 | major | `src/app/api/created/tokens/route.ts` | Docs claim burned tokens excluded (`api-routes.md`); route returns all tokens and does **not** filter by burn address / `availableEditions` (unlike `objkt.ts`). | open |
+| S02-001 | **blocker** | `src/app/api/redeem/route.ts` | Unauthenticated POST transfers 1 FA2 edition from `CREATOR_ADDRESS` to arbitrary `userAddress` when `CREATOR_PRIVATE_KEY` is set. No campaign/credit verification. | fixed |
+| S02-002 | major | `src/app/api/redeem/route.ts` | Route is **dead code** — zero references in `src/`; redeem flow uses Factory on-chain. Still built and listed in route manifest. | fixed |
+| S02-003 | major | `src/app/layout.tsx`, `tezos-context.tsx`, `burn/[campaign_id]/page.tsx`, `explorer-url.ts`, API route Objkt callers | Silent **mainnet** RPC fallback when `NEXT_PUBLIC_TEZOS_RPC_URL` / `TEZOS_RPC_URL` unset — risky for Shadownet/testnet deploys. | fixed |
+| S02-004 | major | `src/app/api/**` | Objkt proxy routes lacked route-level rate limiting/caching, allowing easy abuse against Objkt quotas. Mitigated with per-IP limiter + short cache. | fixed |
+| S02-005 | major | `src/app/api/created/tokens/route.ts` | Docs and API were mismatched on burn filtering. Route now computes `availableEditions` and excludes fully burned tokens. | fixed |
 | S02-006 | minor | `src/app/api/created/contracts/route.ts`, `tokens/route.ts`, `wallet/.../route.ts` | Widespread `any` in GraphQL response mappers; no shared types with `objkt.ts`. | open |
 | S02-007 | minor | `src/app/api/created/contracts/route.ts`, `tokens/route.ts` | Error responses return `err.message` to client (potential info leak); wallet route correctly uses generic message. | open |
-| S02-008 | minor | `src/app/api/redeem/route.ts` | Portuguese comments; missing `export const dynamic = 'force-dynamic'` (other API routes have it). | open |
-| S02-009 | minor | `src/app/api/redeem/route.ts` | Does not validate `CREATOR_ADDRESS` before send; `from_` can be `undefined`. | open |
-| S02-010 | minor | `.env.example` | Comments in **Portuguese**; documents `NEXT_PUBLIC_PLATFORM_WALLET` (unused); omits `CREATOR_*` vars referenced in docs. | open |
-| S02-011 | minor | `docs/reference/environment-variables.md` | Missing `NEXT_PUBLIC_OBJKT_GRAPHQL_URL`, `COMMUNITY_WALLET`; documents redeem API vars for a likely-legacy route. | open |
-| S02-012 | minor | `docs/guides/setup.md`, `api-routes.md` | Setup/docs still describe `/api/redeem` as active backend path. | open |
+| S02-008 | minor | `src/app/api/redeem/route.ts` | Portuguese comments; missing `export const dynamic = 'force-dynamic'` (other API routes have it). | fixed |
+| S02-009 | minor | `src/app/api/redeem/route.ts` | Does not validate `CREATOR_ADDRESS` before send; `from_` can be `undefined`. | fixed |
+| S02-010 | minor | `.env.example` | Comments in **Portuguese**; documents `NEXT_PUBLIC_PLATFORM_WALLET` (unused); omits `CREATOR_*` vars referenced in docs. | fixed |
+| S02-011 | minor | `docs/reference/environment-variables.md` | Missing `NEXT_PUBLIC_OBJKT_GRAPHQL_URL`, `COMMUNITY_WALLET`; documents redeem API vars for a likely-legacy route. | fixed |
+| S02-012 | minor | `docs/guides/setup.md`, `api-routes.md` | Setup/docs still describe `/api/redeem` as active backend path. | fixed |
 | S02-013 | minor | `src/app/api/**` vs `src/lib/objkt.ts` | **Duplicate data layer**: app uses client-side GraphQL; API routes unused by UI — maintenance burden and doc drift. | open |
 | S02-014 | minor | `package.json` | `eslint-config-next` ^13.5.2 vs `next` ^14; `npm run lint` triggers interactive ESLint setup (no `.eslintrc`). | open |
 | S02-015 | minor | `npm audit` | Moderate advisories in `@stablelib/ed25519` via `@airgap/beacon-sdk` / `@taquito/*`; fix requires major version bumps. | open |
@@ -116,12 +116,39 @@ const tezos = new TezosToolkit(process.env.TEZOS_RPC_URL || 'https://mainnet.sma
 
 | Command | Result |
 |---------|--------|
-| `npm run build` | **pass** |
+| `npm run build` | **pass** (Pass 1) |
 | `npm run lint` | **fail** — no ESLint config; interactive prompt |
 | `npm run test` | not run (out of scope for Pass 1 API audit) |
 | `npm audit` | moderate issues in beacon/taquito dependency tree |
 | `grep /api/redeem` in `src/` | **no matches** |
 | `grep api/created` in `src/` | **no matches** — UI uses `objkt.ts` |
+
+## Pass 2 update (implemented)
+
+Applied fixes:
+
+- Deleted `src/app/api/redeem/route.ts` (resolves S02-001, S02-002, S02-008, S02-009).
+- Standardized RPC fallback to Shadownet default using `getRpcUrl(...)` across app, context, burn page, explorer URL, objkt client, and Objkt API routes (resolves S02-003).
+- Added Tezos address validation on Objkt API routes (`creator`, `contract`, and wallet `address` params).
+- Added burn filtering in `GET /api/created/tokens` via burn-address holders and `availableEditions > 0` (resolves S02-005).
+- Added lightweight protection on Objkt proxy routes:
+  - per-IP rate limiting (30 req/min per route)
+  - short in-memory response cache (15s)
+  - `Cache-Control` and `X-Cache` headers
+- Updated docs to remove legacy redeem API references:
+  - `docs/reference/api-routes.md`
+  - `docs/reference/environment-variables.md`
+  - `docs/guides/setup.md`
+- Updated `.env.example` to English and removed unused `NEXT_PUBLIC_PLATFORM_WALLET`; added optional `NEXT_PUBLIC_OBJKT_GRAPHQL_URL`.
+
+Pass 2 validation:
+
+| Command | Result |
+|---------|--------|
+| `npm run build` | **pass** |
+| `npm run test` | **pass** |
+| `rg '/api/redeem' src` | **no matches** |
+| `rg 'mainnet.api.tez.ie|mainnet.smartpy.io' src` | **no matches** |
 
 ## Human sign-off
 
