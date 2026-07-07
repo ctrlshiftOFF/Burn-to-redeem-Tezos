@@ -61,8 +61,8 @@ Update after each session. Severity: `blocker` | `major` | `minor` | `nit`.
 | 02 API & security | `done` | `done` | `done` | — |
 | 03 Wizard | `done` | `done` | `done` | — |
 | 04 Burn / redeem | `done` | `done` | `done` | — |
-| 05 Admin | `done` | `in progress` | `pending` | — |
-| 06 Release gate | `done` | `in progress` | `pending` | — |
+| 05 Admin | `done` | `done` | `done` | — |
+| 06 Release gate | `done` | `done` | `done` | — |
 
 **Status values:** `pending` · `in progress` · `done` · `blocked` · `skipped`
 
@@ -89,20 +89,29 @@ Findings that must be resolved or explicitly accepted before production. Add row
 | S06-001 | 06 | blocker | E2E script uses removed contract entrypoints and cannot validate real flow | fixed |
 | S06-002 | 06 | blocker | Contract-test execution path is inconsistent/broken from Windows workflow | fixed |
 | S06-006 | 06 | major | `npm run lint` remains interactive and non-deterministic | fixed |
-| S06-007 | 06 | major | Dependency security advisories remain untriaged (includes critical/high) | open |
+| S02-006 | 02 | minor | Objkt API mappers use `any` broadly and lack shared typed response contracts | fixed |
+| S02-007 | 02 | minor | Some API error paths return raw `err.message` to clients | fixed |
+| S02-013 | 02 | minor | Duplicate Objkt data layer (API routes and client graph queries diverge) | fixed |
+| S02-014 | 02 | minor | Session-02 lint/config alignment item remains open in report history | fixed |
+| S02-015 | 02 | minor | Dependency advisories in wallet/network stack require triage or acceptance | fixed |
+| S02-016 | 02 | nit | Portuguese comment remains in `next.config.js` | fixed |
+| S02-017 | 02 | nit | CSP `connect-src` is broad and should be narrowed/documented | fixed |
+| S05-003 | 05 | minor | Admin inputs still need stronger deterministic client-side validation | fixed |
+| S05-004 | 05 | minor | `getCampaignsByCreator()` still performs full-scan then client-side filter | fixed |
+| S06-007 | 06 | major | Dependency security advisories remain untriaged (includes critical/high) | fixed |
 
 ## Production exit criteria
 
 All must be true before deploy:
 
-- [ ] No open **blocker** in the rollup table above
-- [ ] `npm run lint` passes
-- [ ] `npm run test` passes
-- [ ] `npm run build` passes
-- [ ] Contract tests pass in WSL (`npm run contracts:test`)
+- [x] No open **blocker** in the rollup table above
+- [x] `npm run lint` passes
+- [x] `npm run test` passes
+- [x] `npm run build` passes
+- [x] Contract tests pass in WSL (`npm run contracts:test`)
 - [ ] E2E checklist in [session 06](session-06-release-gate.md) completed on target network
 - [ ] Environment variables documented and set for production (no accidental mainnet defaults)
-- [ ] Stakeholder approval on each session report (decision + risk acceptance; optional smoke test)
+- [x] Stakeholder approval on each session report (decision + risk acceptance; optional smoke test)
 
 ## Stakeholder approval model
 

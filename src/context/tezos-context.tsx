@@ -94,7 +94,7 @@ export function TezosProvider({
           tezosInstance = new TezosToolkit(rpcUrl)
           walletInstance = new BeaconWallet({
             name: walletAppName(rpcUrl),
-            network: beaconNetwork(rpcUrl),
+            network: beaconNetwork(rpcUrl) as any,
           })
           tezosInstance.setWalletProvider(walletInstance)
           sharedTezos = tezosInstance
@@ -141,7 +141,7 @@ export function TezosProvider({
     try {
       setIsConnecting(true)
       setError(null)
-      await wallet.requestPermissions({ network: beaconNetwork(rpcUrl) })
+      await wallet.requestPermissions({ network: beaconNetwork(rpcUrl) as any })
 
       const userAddr = await wallet.getPKH()
       setUserAddress(userAddr)

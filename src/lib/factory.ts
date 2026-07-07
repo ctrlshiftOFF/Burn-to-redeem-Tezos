@@ -71,6 +71,103 @@ export interface BurnItem {
   amount: number
 }
 
+interface CampaignCacheEntry {
+  nextCampaignId: number
+  campaignsById: Map<number, CampaignData>
+  updatedAt: number
+}
+
+const campaignCache = new Map<string, CampaignCacheEntry>()
+const CAMPAIGN_FETCH_CHUNK_SIZE = 8
+
+function getCampaignCacheKey(tezos: TezosToolkit): string {
+  const rpcClient = tezos.rpc as { getRpcUrl?: () => string }
+  const rpcUrl =
+    typeof rpcClient.getRpcUrl === 'function' ? rpcClient.getRpcUrl() : 'unknown-rpc'
+  return `${rpcUrl}:${getFactoryAddress().toLowerCase()}`
+}
+
+async function fetchCampaignMapByIds(
+  tezos: TezosToolkit,
+  campaignIds: number[],
+): Promise<Map<number, CampaignData>> {
+  const map = new Map<number, CampaignData>()
+  for (let index = 0; index < campaignIds.length; index += CAMPAIGN_FETCH_CHUNK_SIZE) {
+    const chunk = campaignIds.slice(index, index + CAMPAIGN_FETCH_CHUNK_SIZE)
+    const rows = await Promise.all(
+      chunk.map(async (campaignId) => ({
+        campaignId,
+        data: await getCampaign(tezos, campaignId),
+      })),
+    )
+    for (const row of rows) {
+      if (row.data) map.set(row.campaignId, row.data)
+    }
+  }
+  return map
+}
+
+async function buildCampaignCache(
+  tezos: TezosToolkit,
+  nextCampaignId: number,
+): Promise<CampaignCacheEntry> {
+  const campaignIds = Array.from({ length: nextCampaignId }, (_, campaignId) => campaignId)
+  const campaignsById = await fetchCampaignMapByIds(tezos, campaignIds)
+  return { nextCampaignId, campaignsById, updatedAt: Date.now() }
+}
+
+async function getOrBuildCampaignCache(tezos: TezosToolkit): Promise<CampaignCacheEntry> {
+  const cacheKey = getCampaignCacheKey(tezos)
+  const nextCampaignId = await getNextCampaignId(tezos)
+  const cached = campaignCache.get(cacheKey)
+
+  if (!cached || nextCampaignId < cached.nextCampaignId) {
+    const rebuilt = await buildCampaignCache(tezos, nextCampaignId)
+    campaignCache.set(cacheKey, rebuilt)
+    return rebuilt
+  }
+
+  if (nextCampaignId > cached.nextCampaignId) {
+    const missingIds = Array.from(
+      { length: nextCampaignId - cached.nextCampaignId },
+      (_, offset) => cached.nextCampaignId + offset,
+    )
+    const missingCampaigns = await fetchCampaignMapByIds(tezos, missingIds)
+    const mergedCampaigns = new Map(cached.campaignsById)
+    missingCampaigns.forEach((data, campaignId) => mergedCampaigns.set(campaignId, data))
+    const updated: CampaignCacheEntry = {
+      nextCampaignId,
+      campaignsById: mergedCampaigns,
+      updatedAt: Date.now(),
+    }
+    campaignCache.set(cacheKey, updated)
+    return updated
+  }
+
+  return cached
+}
+
+async function refreshCampaignInCache(
+  tezos: TezosToolkit,
+  campaignId: number,
+  options?: { nextCampaignIdHint?: number },
+): Promise<void> {
+  const cacheKey = getCampaignCacheKey(tezos)
+  const cached = campaignCache.get(cacheKey)
+  if (!cached) return
+
+  const refreshedCampaign = await getCampaign(tezos, campaignId).catch(() => null)
+  if (!refreshedCampaign) return
+
+  const updatedCampaigns = new Map(cached.campaignsById)
+  updatedCampaigns.set(campaignId, refreshedCampaign)
+  campaignCache.set(cacheKey, {
+    nextCampaignId: Math.max(cached.nextCampaignId, options?.nextCampaignIdHint ?? cached.nextCampaignId),
+    campaignsById: updatedCampaigns,
+    updatedAt: Date.now(),
+  })
+}
+
 // ---------------------------------------------------------------------------
 // View helpers (read-only, no wallet needed)
 // ---------------------------------------------------------------------------
@@ -334,13 +431,10 @@ export async function getRedeemsForUser(
 export async function getCampaigns(
   tezos: TezosToolkit,
 ): Promise<{ campaignId: number; data: CampaignData }[]> {
-  const nextId = await getNextCampaignId(tezos)
-  const results: { campaignId: number; data: CampaignData }[] = []
-  for (let id = 0; id < nextId; id++) {
-    const data = await getCampaign(tezos, id)
-    if (data) results.push({ campaignId: id, data })
-  }
-  return results.reverse() // newest first
+  const cache = await getOrBuildCampaignCache(tezos)
+  return Array.from(cache.campaignsById.entries())
+    .sort(([leftId], [rightId]) => rightId - leftId)
+    .map(([campaignId, data]) => ({ campaignId, data }))
 }
 
 /**
@@ -351,8 +445,32 @@ export async function getCampaignsByCreator(
   tezos: TezosToolkit,
   creatorAddress: string,
 ): Promise<{ campaignId: number; data: CampaignData }[]> {
-  const all = await getCampaigns(tezos)
-  return all.filter((c) => c.data.creator === creatorAddress)
+  const cache = await getOrBuildCampaignCache(tezos)
+  const normalizedCreator = creatorAddress.toLowerCase()
+  const creatorCampaignIds = Array.from(cache.campaignsById.entries())
+    .filter(([, data]) => data.creator.toLowerCase() === normalizedCreator)
+    .map(([campaignId]) => campaignId)
+
+  if (creatorCampaignIds.length > 0) {
+    const refreshedCreatorCampaigns = await fetchCampaignMapByIds(tezos, creatorCampaignIds)
+    const updatedCampaigns = new Map(cache.campaignsById)
+    refreshedCreatorCampaigns.forEach((data, campaignId) => updatedCampaigns.set(campaignId, data))
+    campaignCache.set(getCampaignCacheKey(tezos), {
+      nextCampaignId: cache.nextCampaignId,
+      campaignsById: updatedCampaigns,
+      updatedAt: Date.now(),
+    })
+  }
+
+  const latestCache = campaignCache.get(getCampaignCacheKey(tezos)) ?? cache
+  return creatorCampaignIds
+    .sort((leftId, rightId) => rightId - leftId)
+    .map((campaignId) => {
+      const data = latestCache.campaignsById.get(campaignId)
+      if (!data) return null
+      return { campaignId, data }
+    })
+    .filter((row): row is { campaignId: number; data: CampaignData } => row !== null)
 }
 
 // ---------------------------------------------------------------------------
@@ -437,6 +555,7 @@ export async function createAndDeposit(
     }
   }
 
+  await refreshCampaignInCache(tezos, resolvedCampaignId, { nextCampaignIdHint: nextIdAfter })
   return { opHash: batchOp.opHash, campaignId: resolvedCampaignId }
 }
 
@@ -493,6 +612,7 @@ export async function burnBatchForCampaign(
 
   const op = await batch.send()
   await op.confirmation(1)
+  await refreshCampaignInCache(tezos, campaignId)
 
   return op.opHash
 }
@@ -515,6 +635,7 @@ export async function redeemForCampaign(
     .redeem({ campaign_id: campaignId, quantity: qty })
     .send({ amount: amountMutez, mutez: true })
   await op.confirmation(1)
+  await refreshCampaignInCache(tezos, campaignId)
   return op.opHash
 }
 
@@ -533,6 +654,7 @@ export async function withdrawForCampaign(
     .withdraw({ campaign_id: campaignId, mode })
     .send()
   await op.confirmation(1)
+  await refreshCampaignInCache(tezos, campaignId)
   return op.opHash
 }
 

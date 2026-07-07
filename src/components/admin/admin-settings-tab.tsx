@@ -11,6 +11,7 @@ import {
   truncateAddress,
 } from '@/components/admin/admin-ui'
 import type { FactoryWallets } from '@/lib/factory'
+import { isValidKt1Address, isValidTezosAddress } from '@/lib/tezos-address'
 
 interface AdminSettingsTabProps {
   platformFee: number | null
@@ -102,19 +103,47 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
     onSetRedeemPlatformOnlySplit,
   } = props
 
+  const proposedAdminValid = isValidTezosAddress(newPlatformWalletInput)
+  const communityWalletValid = isValidTezosAddress(newCommunityWalletInput)
+
+  const redeemSplitCommunity = Number(redeemSplitCommunityInput)
+  const redeemSplitCreator = Number(redeemSplitCreatorInput)
+  const redeemSplitPlatform = Number(redeemSplitPlatformInput)
+
+  function isValidPercentInput(value: number): boolean {
+    if (!Number.isFinite(value) || value < 0 || value > 100) return false
+    const perThousand = Math.round(value * 10)
+    return Math.abs(value * 10 - perThousand) <= Number.EPSILON
+  }
+
   const splitFilled =
     redeemSplitCommunityInput !== '' &&
     redeemSplitCreatorInput !== '' &&
-    redeemSplitPlatformInput !== ''
+    redeemSplitPlatformInput !== '' &&
+    isValidPercentInput(redeemSplitCommunity) &&
+    isValidPercentInput(redeemSplitCreator) &&
+    isValidPercentInput(redeemSplitPlatform) &&
+    Math.round(redeemSplitCommunity * 10) +
+      Math.round(redeemSplitCreator * 10) +
+      Math.round(redeemSplitPlatform * 10) ===
+      1000
+
+  const platformOnlyCommunityValue = Number(redeemPlatformOnlyCommunityInput)
+  const platformOnlyCommunityValid =
+    redeemPlatformOnlyCommunityInput !== '' && isValidPercentInput(platformOnlyCommunityValue)
+
+  const tokenIdValue = Number(stuckTokensTokenIdInput)
+  const amountValue = Number(stuckTokensAmountInput)
 
   const stuckTokensValid =
-    stuckTokensContractInput.trim() &&
-    stuckTokensTokenIdInput &&
-    stuckTokensAmountInput &&
-    stuckTokensDestinationInput.trim() &&
-    !Number.isNaN(Number(stuckTokensTokenIdInput)) &&
-    !Number.isNaN(Number(stuckTokensAmountInput)) &&
-    Number(stuckTokensAmountInput) > 0
+    isValidKt1Address(stuckTokensContractInput) &&
+    stuckTokensTokenIdInput !== '' &&
+    stuckTokensAmountInput !== '' &&
+    isValidTezosAddress(stuckTokensDestinationInput) &&
+    Number.isInteger(tokenIdValue) &&
+    tokenIdValue >= 0 &&
+    Number.isInteger(amountValue) &&
+    amountValue > 0
 
   return (
     <section className="flex flex-col gap-6">
@@ -247,7 +276,7 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
             />
             <AdminButtonPrimary
               onClick={onSetRedeemPlatformOnlySplit}
-              disabled={pendingOp !== null || redeemPlatformOnlyCommunityInput === ''}
+              disabled={pendingOp !== null || !platformOnlyCommunityValid}
               className="sm:shrink-0"
             >
               {pendingOp === 'set_default_fee_split' ? 'Saving…' : 'Set split'}
@@ -281,7 +310,7 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
             />
             <AdminButtonPrimary
               onClick={onProposeAdmin}
-              disabled={pendingOp !== null || !newPlatformWalletInput.trim()}
+              disabled={pendingOp !== null || !proposedAdminValid}
               className="self-start"
             >
               {pendingOp === 'propose_admin' ? 'Proposing…' : 'Propose admin'}
@@ -310,7 +339,7 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
             />
             <AdminButtonPrimary
               onClick={onSetCommunityWallet}
-              disabled={pendingOp !== null || !newCommunityWalletInput.trim()}
+              disabled={pendingOp !== null || !communityWalletValid}
               className="self-start"
             >
               {pendingOp === 'set_community_wallet' ? 'Saving…' : 'Set wallet'}

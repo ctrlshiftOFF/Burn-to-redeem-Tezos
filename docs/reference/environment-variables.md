@@ -27,6 +27,21 @@ For **front + simulation only**, these are optional. For on-chain factory usage,
 - The legacy `/api/redeem` server route was removed; redeem happens on-chain via Factory entrypoints signed by the user wallet.
 - Keep private keys in `.env` or `.env.local` only. Never expose keys in `NEXT_PUBLIC_*`.
 
+## CSP `connect-src` allowlist (production)
+
+`next.config.js` applies a production `Content-Security-Policy` with an explicit `connect-src` allowlist instead of broad `https: wss:`.
+
+### Required endpoint groups
+
+| Group | Why it is needed | Source |
+|------|-------------------|--------|
+| Tezos RPC origin | Wallet/client reads and on-chain interactions | `NEXT_PUBLIC_TEZOS_RPC_URL` (and `TEZOS_RPC_URL` for script-side parity) |
+| Objkt GraphQL | Collection/token metadata queries | `NEXT_PUBLIC_OBJKT_GRAPHQL_URL` override or Objkt defaults |
+| Beacon transport | Wallet pairing/session transport | `https://*.walletbeacon.io`, `wss://*.walletbeacon.io` |
+| WalletConnect transport (if wallet uses it) | Wallet interoperability fallback path | `https://*.walletconnect.com`, `wss://*.walletconnect.com` |
+
+If you change RPC/provider domains, update environment variables so the correct origin is included in the CSP at build time.
+
 See [Setup](../guides/setup.md) and [Deploy on Shadownet](../guides/deploy-shadownet.md), [Test factory on Shadownet](../guides/test-factory-shadownet.md) for full context.
 
 ---

@@ -20,6 +20,7 @@ import {
 } from '@/components/admin/admin-ui'
 import { isCampaignClosed } from '@/lib/campaign-lifecycle'
 import { tezInputToMutez } from '@/lib/format-tez'
+import { isValidKt1Address, isValidTezosAddress } from '@/lib/tezos-address'
 import {
   FACTORY_ADDRESS,
   getPlatformFee,
@@ -48,6 +49,37 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'campaigns', label: 'Campaigns' },
   { id: 'settings', label: 'Settings' },
 ]
+
+function parsePercentToPerThousand(input: string, label: string): { value: number | null; error: string | null } {
+  const percent = Number(input)
+  if (!Number.isFinite(percent))
+    return { value: null, error: `${label} must be a number between 0 and 100` }
+  if (percent < 0 || percent > 100)
+    return { value: null, error: `${label} must be between 0 and 100` }
+
+  const perThousand = Math.round(percent * 10)
+  if (Math.abs(percent * 10 - perThousand) > Number.EPSILON)
+    return { value: null, error: `${label} supports up to one decimal place (0.1%)` }
+
+  return { value: perThousand, error: null }
+}
+
+function parseNatInt(
+  input: number,
+  label: string,
+  options: { allowZero: boolean },
+): { value: number | null; error: string | null } {
+  if (!Number.isFinite(input) || !Number.isInteger(input))
+    return { value: null, error: `${label} must be an integer` }
+
+  if (options.allowZero) {
+    if (input < 0) return { value: null, error: `${label} must be 0 or greater` }
+    return { value: input, error: null }
+  }
+
+  if (input <= 0) return { value: null, error: `${label} must be greater than 0` }
+  return { value: input, error: null }
+}
 
 interface DashboardLayoutProps {
   activeTab: TabId
@@ -255,10 +287,15 @@ export default function AdminPage() {
 
   const handleProposeAdmin = async () => {
     if (!tezos || !newPlatformWalletInput.trim()) return
+    const nextAdmin = newPlatformWalletInput.trim()
+    if (!isValidTezosAddress(nextAdmin)) {
+      setError('Invalid admin wallet address. Use a valid tz1/tz2/tz3/tz4/KT1 address.')
+      return
+    }
     setPendingOp('propose_admin')
     setError(null)
     try {
-      await proposeAdmin(tezos, newPlatformWalletInput.trim())
+      await proposeAdmin(tezos, nextAdmin)
       setNewPlatformWalletInput('')
       await refreshAll()
     } catch (err: unknown) {
@@ -284,10 +321,15 @@ export default function AdminPage() {
 
   const handleSetCommunityWallet = async () => {
     if (!tezos || !newCommunityWalletInput.trim()) return
+    const nextCommunityWallet = newCommunityWalletInput.trim()
+    if (!isValidTezosAddress(nextCommunityWallet)) {
+      setError('Invalid community wallet address. Use a valid tz1/tz2/tz3/tz4/KT1 address.')
+      return
+    }
     setPendingOp('set_community_wallet')
     setError(null)
     try {
-      await setCommunityWallet(tezos, newCommunityWalletInput.trim())
+      await setCommunityWallet(tezos, nextCommunityWallet)
       setNewCommunityWalletInput('')
       await refreshAll()
     } catch (err: unknown) {
@@ -324,16 +366,40 @@ export default function AdminPage() {
     destination: string
   }) => {
     if (!tezos) return
+    if (!isValidKt1Address(params.contract_address)) {
+      setError('Invalid FA2 contract address. Use a valid KT1 address.')
+      return
+    }
+    if (!isValidTezosAddress(params.destination)) {
+      setError('Invalid destination address. Use a valid tz1/tz2/tz3/tz4/KT1 address.')
+      return
+    }
+    const tokenIdCheck = parseNatInt(params.token_id, 'Token ID', { allowZero: true })
+    if (tokenIdCheck.error || tokenIdCheck.value == null) {
+      setError(tokenIdCheck.error)
+      return
+    }
+    const amountCheck = parseNatInt(params.amount, 'Amount', { allowZero: false })
+    if (amountCheck.error || amountCheck.value == null) {
+      setError(amountCheck.error)
+      return
+    }
+
     const confirmed =
       typeof window === 'undefined' ||
       window.confirm(
-        `Recover ${params.amount} token(s) from ${params.contract_address} (token #${params.token_id}) to ${params.destination}? Ensure these tokens are not needed by active campaigns.`,
+        `Recover ${amountCheck.value} token(s) from ${params.contract_address} (token #${tokenIdCheck.value}) to ${params.destination}? Ensure these tokens are not needed by active campaigns.`,
       )
     if (!confirmed) return
     setPendingOp('withdraw_stuck_tokens')
     setError(null)
     try {
-      await recoverTokens(tezos, params)
+      await recoverTokens(tezos, {
+        contract_address: params.contract_address,
+        token_id: tokenIdCheck.value,
+        amount: amountCheck.value,
+        destination: params.destination,
+      })
       setStuckTokensContractInput('')
       setStuckTokensTokenIdInput('')
       setStuckTokensAmountInput('')
@@ -368,17 +434,35 @@ export default function AdminPage() {
 
   const handleSetRedeemFeeSplit = async () => {
     if (!tezos) return
-    const c = Number(redeemSplitCommunityInput)
-    const r = Number(redeemSplitCreatorInput)
-    const p = Number(redeemSplitPlatformInput)
-    if (Number.isNaN(c) || Number.isNaN(r) || Number.isNaN(p) || c + r + p !== 100) {
+    const communityCheck = parsePercentToPerThousand(redeemSplitCommunityInput, 'Community share')
+    if (communityCheck.error || communityCheck.value == null) {
+      setError(communityCheck.error)
+      return
+    }
+    const creatorCheck = parsePercentToPerThousand(redeemSplitCreatorInput, 'Creator share')
+    if (creatorCheck.error || creatorCheck.value == null) {
+      setError(creatorCheck.error)
+      return
+    }
+    const platformCheck = parsePercentToPerThousand(redeemSplitPlatformInput, 'Platform share')
+    if (platformCheck.error || platformCheck.value == null) {
+      setError(platformCheck.error)
+      return
+    }
+
+    if (communityCheck.value + creatorCheck.value + platformCheck.value !== 1000) {
       setError('Split must sum to 100%')
       return
     }
     setPendingOp('set_redeem_fee_split')
     setError(null)
     try {
-      await setRedeemFeeSplit(tezos, c * 10, r * 10, p * 10)
+      await setRedeemFeeSplit(
+        tezos,
+        communityCheck.value,
+        creatorCheck.value,
+        platformCheck.value,
+      )
       setRedeemSplitCommunityInput('')
       setRedeemSplitCreatorInput('')
       setRedeemSplitPlatformInput('')
@@ -392,15 +476,18 @@ export default function AdminPage() {
 
   const handleSetRedeemPlatformOnlySplit = async () => {
     if (!tezos || redeemPlatformOnlyCommunityInput === '') return
-    const val = Number(redeemPlatformOnlyCommunityInput)
-    if (Number.isNaN(val) || val < 0 || val > 100) {
-      setError('Community % must be between 0 and 100')
+    const communityCheck = parsePercentToPerThousand(
+      redeemPlatformOnlyCommunityInput,
+      'Community share',
+    )
+    if (communityCheck.error || communityCheck.value == null) {
+      setError(communityCheck.error)
       return
     }
     setPendingOp('set_default_fee_split')
     setError(null)
     try {
-      await setDefaultFeeSplit(tezos, val * 10)
+      await setDefaultFeeSplit(tezos, communityCheck.value)
       setRedeemPlatformOnlyCommunityInput('')
       await loadDashboard()
     } catch (err: unknown) {

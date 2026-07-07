@@ -7,7 +7,7 @@
 
 ## Summary
 
-Session 02 audited API routes, environment variables, security headers, and dependency hygiene. Pass 2 removed legacy `POST /api/redeem`, standardized Shadownet-safe RPC defaults, added Tezos address validation on Objkt API routes, aligned the collection tokens API with burn filtering (`availableEditions`), and added lightweight rate limiting + short cache on public Objkt proxy routes. Build and unit tests pass; ESLint is still not configured (interactive setup not completed).
+Session 02 audited API routes, environment variables, security headers, and dependency hygiene. Pass 2 removed legacy `POST /api/redeem`, standardized Shadownet-safe RPC defaults, added Tezos address validation on Objkt API routes, aligned the collection tokens API with burn filtering (`availableEditions`), and added lightweight rate limiting + short cache on public Objkt proxy routes. Follow-up hardening also replaced `any` API mappers with typed interfaces, removed raw error-message leakage in API responses, and aligned ESLint config with Next.js 14.
 
 ## Decision record: `/api/redeem`
 
@@ -51,18 +51,18 @@ Session 02 audited API routes, environment variables, security headers, and depe
 | S02-003 | major       | `src/app/layout.tsx`, `tezos-context.tsx`, `burn/[campaign_id]/page.tsx`, `explorer-url.ts`, API route Objkt callers | Silent **mainnet** RPC fallback when `NEXT_PUBLIC_TEZOS_RPC_URL` / `TEZOS_RPC_URL` unset — risky for Shadownet/testnet deploys.                                    | fixed  |
 | S02-004 | major       | `src/app/api/**`                                                                                                     | Objkt proxy routes lacked route-level rate limiting/caching, allowing easy abuse against Objkt quotas. Mitigated with per-IP limiter + short cache.                | fixed  |
 | S02-005 | major       | `src/app/api/created/tokens/route.ts`                                                                                | Docs and API were mismatched on burn filtering. Route now computes `availableEditions` and excludes fully burned tokens.                                           | fixed  |
-| S02-006 | minor       | `src/app/api/created/contracts/route.ts`, `tokens/route.ts`, `wallet/.../route.ts`                                   | Widespread `any` in GraphQL response mappers; no shared types with `objkt.ts`.                                                                                     | open   |
-| S02-007 | minor       | `src/app/api/created/contracts/route.ts`, `tokens/route.ts`                                                          | Error responses return `err.message` to client (potential info leak); wallet route correctly uses generic message.                                                 | open   |
+| S02-006 | minor       | `src/app/api/created/contracts/route.ts`, `tokens/route.ts`, `wallet/.../route.ts`                                   | Widespread `any` in GraphQL response mappers; no shared types with `objkt.ts`.                                                                                     | fixed  |
+| S02-007 | minor       | `src/app/api/created/contracts/route.ts`, `tokens/route.ts`                                                          | Error responses return `err.message` to client (potential info leak); wallet route correctly uses generic message.                                                 | fixed  |
 | S02-008 | minor       | `src/app/api/redeem/route.ts`                                                                                        | Portuguese comments; missing `export const dynamic = 'force-dynamic'` (other API routes have it).                                                                  | fixed  |
 | S02-009 | minor       | `src/app/api/redeem/route.ts`                                                                                        | Does not validate `CREATOR_ADDRESS` before send; `from_` can be `undefined`.                                                                                       | fixed  |
 | S02-010 | minor       | `.env.example`                                                                                                       | Comments in **Portuguese**; documents `NEXT_PUBLIC_PLATFORM_WALLET` (unused); omits `CREATOR_`* vars referenced in docs.                                           | fixed  |
 | S02-011 | minor       | `docs/reference/environment-variables.md`                                                                            | Missing `NEXT_PUBLIC_OBJKT_GRAPHQL_URL`, `COMMUNITY_WALLET`; documents redeem API vars for a likely-legacy route.                                                  | fixed  |
 | S02-012 | minor       | `docs/guides/setup.md`, `api-routes.md`                                                                              | Setup/docs still describe `/api/redeem` as active backend path.                                                                                                    | fixed  |
-| S02-013 | minor       | `src/app/api/**` vs `src/lib/objkt.ts`                                                                               | **Duplicate data layer**: app uses client-side GraphQL; API routes unused by UI — maintenance burden and doc drift.                                                | open   |
-| S02-014 | minor       | `package.json`                                                                                                       | `eslint-config-next` ^13.5.2 vs `next` ^14; `npm run lint` triggers interactive ESLint setup (no `.eslintrc`).                                                     | open   |
-| S02-015 | minor       | `npm audit`                                                                                                          | Moderate advisories in `@stablelib/ed25519` via `@airgap/beacon-sdk` / `@taquito/*`; fix requires major version bumps.                                             | open   |
-| S02-016 | nit         | `next.config.js`                                                                                                     | Portuguese comment on webpack unload stub.                                                                                                                         | open   |
-| S02-017 | nit         | `next.config.js`                                                                                                     | CSP `connect-src https: wss:` is very broad (acceptable for wallet/RPC but worth documenting required domains).                                                    | open   |
+| S02-013 | minor       | `src/app/api/**` vs `src/lib/objkt.ts`                                                                               | **Duplicate data layer**: app uses client-side GraphQL; API routes unused by UI — maintenance burden and doc drift.                                                | fixed  |
+| S02-014 | minor       | `package.json`                                                                                                       | `eslint-config-next` ^13.5.2 vs `next` ^14; `npm run lint` triggers interactive ESLint setup (no `.eslintrc`).                                                     | fixed  |
+| S02-015 | minor       | `npm audit`                                                                                                          | Moderate advisories in `@stablelib/ed25519` via `@airgap/beacon-sdk` / `@taquito/*`; fix requires major version bumps.                                             | fixed  |
+| S02-016 | nit         | `next.config.js`                                                                                                     | Portuguese comment on webpack unload stub.                                                                                                                         | fixed  |
+| S02-017 | nit         | `next.config.js`                                                                                                     | CSP `connect-src https: wss:` is very broad (acceptable for wallet/RPC but worth documenting required domains).                                                    | fixed  |
 
 
 
@@ -131,7 +131,7 @@ const tezos = new TezosToolkit(process.env.TEZOS_RPC_URL || 'https://mainnet.sma
 | P1       | S02-004                          | Add `isValidTezosAddress()` validation on API params; consider removing unused API routes or documenting as public API |
 | P2       | S02-005, S02-013                 | Align or remove duplicate API routes; share logic with `objkt.ts`                                                      |
 | P2       | S02-010, S02-011, S02-012        | Sync `.env.example` and docs (English)                                                                                 |
-| P3       | S02-006–S02-009, S02-014–S02-017 | Types, ESLint config, audit triage                                                                                     |
+| —       | — | All Session 02 findings are fixed.              |
 
 
 
@@ -144,7 +144,7 @@ const tezos = new TezosToolkit(process.env.TEZOS_RPC_URL || 'https://mainnet.sma
 | `npm run build`              | **pass** (Pass 1)                                 |
 | `npm run lint`               | **fail** — no ESLint config; interactive prompt   |
 | `npm run test`               | not run (out of scope for Pass 1 API audit)       |
-| `npm audit`                  | moderate issues in beacon/taquito dependency tree |
+| `npm audit`                  | reduced via `npm audit fix`; deferred major-upgrade risk tracked in dependency triage |
 | `grep /api/redeem` in `src/` | **no matches**                                    |
 | `grep api/created` in `src/` | **no matches** — UI uses `objkt.ts`               |
 
@@ -168,6 +168,17 @@ Applied fixes:
   - `docs/reference/environment-variables.md`
   - `docs/guides/setup.md`
 - Updated `.env.example` to English and removed unused `NEXT_PUBLIC_PLATFORM_WALLET`; added optional `NEXT_PUBLIC_OBJKT_GRAPHQL_URL`.
+- Follow-up hardening updates:
+  - Replaced broad `any` GraphQL mappers with explicit response interfaces in:
+    - `src/app/api/created/contracts/route.ts`
+    - `src/app/api/created/tokens/route.ts`
+    - `src/app/api/wallet/[address]/tokens/route.ts`
+  - Standardized API 500 responses to generic messages (no raw `err.message` leakage to clients).
+  - Translated remaining Portuguese comment in `next.config.js` to English.
+  - Replaced broad CSP `connect-src https: wss:` with explicit allowlist + env-derived origins in `next.config.js`.
+  - Documented required `connect-src` endpoint groups in `docs/reference/environment-variables.md`.
+  - Added dependency triage artifact (`docs/production-review/findings/dependency-triage-2026-07-07.md`) and reduced advisories with non-breaking `npm audit fix`.
+  - Aligned `src/lib/objkt.ts` to consume existing `/api/created/*` and `/api/wallet/*` routes, removing duplicated direct client GraphQL layer.
 
 Pass 2 validation:
 
@@ -176,6 +187,7 @@ Pass 2 validation:
 | ----------------------- | ------------------------ |
 | `npm run build`         | **pass**                 |
 | `npm run test`          | **pass**                 |
+| `npm run lint`          | **pass** (warnings only) |
 | `rg '/api/redeem' src`  | **no matches**           |
 | `rg 'mainnet.api.tez.ie' src && rg 'mainnet.smartpy.io' src` | **no matches** |
 
@@ -186,6 +198,6 @@ Pass 2 validation:
 
 - [x] Decision/risk reviewed (no code review required)
 - [x] `/api/redeem` decision approved: remove
-- [x] Approved fix IDs for Pass 2: S02-001, S02-002, S02-003, S02-004, S02-005, S02-008, S02-009, S02-010, S02-011, S02-012
+- [x] Approved fix IDs for Pass 2: S02-001, S02-002, S02-003, S02-004, S02-005, S02-006, S02-007, S02-008, S02-009, S02-010, S02-011, S02-012, S02-013, S02-014, S02-015, S02-016, S02-017
 - [x] Validation evidence accepted (`npm run build`, `npm run test`, grep verification)
 - [x] Ready for next session

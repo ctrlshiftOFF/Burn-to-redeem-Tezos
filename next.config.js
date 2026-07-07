@@ -1,5 +1,38 @@
 const isProduction = process.env.NODE_ENV === 'production'
 
+function getOrigin(url) {
+  if (!url) return null
+  try {
+    return new URL(url).origin
+  } catch {
+    return null
+  }
+}
+
+const connectSrcAllowed = new Set([
+  "'self'",
+  'https://data.objkt.com',
+  'https://data.shadownet.objkt.com',
+  'https://*.teztnets.com',
+  'https://*.tezos.marigold.dev',
+  'https://mainnet.api.tez.ie',
+  'https://rpc.tzkt.io',
+  'https://*.walletbeacon.io',
+  'wss://*.walletbeacon.io',
+  'https://*.walletconnect.com',
+  'wss://*.walletconnect.com',
+])
+
+const envConnectOrigins = [
+  process.env.NEXT_PUBLIC_TEZOS_RPC_URL,
+  process.env.TEZOS_RPC_URL,
+  process.env.NEXT_PUBLIC_OBJKT_GRAPHQL_URL,
+].map(getOrigin)
+
+for (const origin of envConnectOrigins) {
+  if (origin) connectSrcAllowed.add(origin)
+}
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -12,7 +45,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https: wss:",
+  `connect-src ${Array.from(connectSrcAllowed).join(' ')}`,
   "media-src 'self' https: blob:",
   "worker-src 'self' blob:",
   "upgrade-insecure-requests",
@@ -103,7 +136,7 @@ const nextConfig = {
         ...config.resolve.fallback,
         fs: false,
       };
-      // Evita aviso "Unload event listeners are deprecated" (Beacon → broadcast-channel → unload)
+      // Avoid "Unload event listeners are deprecated" warning (Beacon -> broadcast-channel -> unload)
       config.resolve.alias = {
         ...config.resolve.alias,
         unload: require('path').resolve(__dirname, 'src/lib/unload-stub.js'),

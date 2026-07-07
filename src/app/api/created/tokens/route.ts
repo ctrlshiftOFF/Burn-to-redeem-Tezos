@@ -13,6 +13,39 @@ const BURN_ADDRESS = 'tz1burnburnburnburnburnburnburjAYjjX';
 const CACHE_TTL_MS = 15_000;
 const CACHE_TTL_SEC = 15;
 
+interface ObjktTokenCreator {
+  creator_address: string;
+}
+
+interface ObjktTokenHolder {
+  holder_address: string;
+  quantity: string | number;
+}
+
+interface ObjktTokenRow {
+  pk: string | number;
+  token_id: string | number;
+  name?: string | null;
+  thumbnail_uri?: string | null;
+  display_uri?: string | null;
+  artifact_uri?: string | null;
+  supply?: string | number;
+  fa_contract: string;
+  fa?: {
+    name?: string | null;
+  } | null;
+  creators?: ObjktTokenCreator[];
+  burned?: { quantity: string | number }[];
+  holders?: ObjktTokenHolder[];
+}
+
+interface ObjktCreatedTokensResponse {
+  data?: {
+    token?: ObjktTokenRow[];
+  };
+  errors?: { message: string }[];
+}
+
 export async function GET(request: NextRequest) {
   const OBJKT_GRAPHQL = getObjktGraphqlUrl(getRpcUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL));
   const rate = checkRateLimit(request, 'api-created-tokens', { limit: 30 });
@@ -75,11 +108,11 @@ export async function GET(request: NextRequest) {
     });
 
     if (!res.ok) throw new Error(`objkt responded ${res.status}`);
-    const json = await res.json();
+    const json = (await res.json()) as ObjktCreatedTokensResponse;
     if (json.errors?.length) throw new Error(json.errors[0].message);
 
-    const tokens = (json.data.token ?? [])
-      .map((t: any) => {
+    const tokens = (json.data?.token ?? [])
+      .map((t) => {
         const burned = Number(t.burned?.[0]?.quantity ?? 0);
         const supply = Number(t.supply ?? 0);
         const availableEditions = Math.max(0, supply - burned);
@@ -94,8 +127,8 @@ export async function GET(request: NextRequest) {
           availableEditions,
           faContract: t.fa_contract,
           collectionName: t.fa?.name ?? null,
-          creators: (t.creators ?? []).map((c: any) => c.creator_address),
-          holders: (t.holders ?? []).map((h: any) => ({
+          creators: (t.creators ?? []).map((c) => c.creator_address),
+          holders: (t.holders ?? []).map((h) => ({
             address: h.holder_address,
             quantity: Number(h.quantity),
           })),
@@ -107,8 +140,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(tokens, {
       headers: { 'Cache-Control': cacheControlHeader(CACHE_TTL_SEC), 'X-Cache': 'MISS' },
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Error fetching collection tokens:', err);
-    return NextResponse.json({ error: err.message || 'Failed' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to fetch collection tokens' }, { status: 500 });
   }
 }
