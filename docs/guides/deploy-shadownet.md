@@ -61,16 +61,17 @@ From the repository directory:
 cd contracts
 ```
 
-Set output directory (optional; SmartPy may use another by default):
+Set output directory and compile in **WSL Ubuntu**:
 
 ```bash
-# Linux/macOS
 export SMARTPY_OUTPUT_DIR=./output
-python deploy/deploy_factory.py
+python3 deploy/deploy_factory.py
+```
 
-# Windows (PowerShell)
-$env:SMARTPY_OUTPUT_DIR = ".\output"
-python deploy/deploy_factory.py
+From Windows, invoke WSL explicitly:
+
+```powershell
+wsl -d Ubuntu-24.04 -- bash -lc "cd /mnt/c/Users/OFF/Documents/GitHub/Burn-to-redeem-Tezos/contracts && SMARTPY_OUTPUT_DIR=./output python3 deploy/deploy_factory.py"
 ```
 
 Expected output:

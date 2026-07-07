@@ -22,9 +22,11 @@ npm run dev
 
 Opens at `http://localhost:3000`.
 
-- **Home:** `/` — Burn-to-Redeem interface (3 panels). With simulation scheme (from `/create`), shows real tokens and mock process.
-- **Create:** `/create` — Campaign creation wizard (Factory `create_and_deposit`) or simulation (localStorage).
+- **Home:** `/` — Burn-to-Redeem campaign interface (3 panels).
+- **Create:** `/create` — Campaign creation wizard (`create_and_deposit`).
 - **Burn by campaign:** `/burn/[campaign_id]` — Burn/redeem page for a campaign (Factory data; TzKT or RPC for tokens).
+- **Admin:** `/admin` — Platform admin dashboard.
+- **My campaigns:** `/my-campaigns` — Creator dashboard.
 
 ## Production build
 
@@ -45,7 +47,7 @@ npm start
 - `.env.local` (or `.env`): `DEPLOYER_PRIVATE_KEY`; optional: `TEZOS_RPC_URL`, `FACTORY_ADDRESS`, `FA2_TOKEN_ADDRESS`.  
   See [Environment variables](../reference/environment-variables.md).
 
-For **front + simulation only** (Create and Home in simulation mode) you do not need to set keys; Beacon wallet is used only in the browser. To use the factory on-chain, set `NEXT_PUBLIC_FACTORY_ADDRESS` and `NEXT_PUBLIC_TEZOS_RPC_URL`.
+For **front-only read mode**, keys are not required and wallet connection remains browser-side via Beacon. To use Factory on-chain flows, set `NEXT_PUBLIC_FACTORY_ADDRESS` and `NEXT_PUBLIC_TEZOS_RPC_URL`.
 
 ## Notes
 

@@ -9,55 +9,56 @@ src/
 │   │   ├── created/
 │   │   │   ├── contracts/     # GET ?creator= — collections created (objkt)
 │   │   │   └── tokens/        # GET ?contract= — collection tokens (objkt)
-│   │   ├── redeem/            # POST — FA2 transfer from creator to user
 │   │   └── wallet/
 │   │       └── [address]/tokens/  # GET — tokens held by address (objkt)
+│   ├── admin/
+│   │   └── page.tsx           # Admin dashboard (/admin)
 │   ├── burn/
 │   │   └── [campaign_id]/
 │   │       └── page.tsx       # Page /burn/[campaign_id] (Factory data, burn/redeem)
 │   ├── create/
-│   │   └── (wizard)           # Page /create (form → create_and_deposit or simulation)
+│   │   ├── page.tsx           # Redirects /create -> /create/wizard
+│   │   └── wizard/            # Campaign creation wizard
+│   ├── my-campaigns/
+│   │   └── page.tsx           # Creator campaigns page
 │   ├── layout.tsx             # Root layout, TezosProvider, metadata
 │   ├── page.tsx               # Home (/) — BurnRedeemInterface in Suspense
 │   └── globals.css
 ├── components/
-│   ├── burn-redeem/               # Burn-redeem feature (see docs/reference/burn-redeem-structure.md)
-│   │   ├── burn-redeem-interface.tsx
-│   │   ├── control-panel.tsx
-│   │   ├── burn-panel.tsx
-│   │   ├── redeem-panel.tsx
-│   │   ├── lcd-display-panel.tsx
-│   │   ├── cables-svg.tsx
-│   │   ├── burn-redeem-background.tsx
-│   │   └── typewriter-text.tsx
+│   ├── campaign-interface/    # Main burn/redeem UI (see burn-redeem-structure.md)
+│   │   ├── campaign-interface.tsx
+│   │   ├── index.ts
+│   │   └── layouts/
+│   │       └── lcd-terminal/  # Panels, terminal parser, status/error helpers
+│   ├── admin/                 # Admin dashboard tabs and UI primitives
 │   ├── forms/
 │   │   └── shared-cards.tsx        # CollectionCard, TokenCard, SectionLoader (used by wizard)
 │   ├── sections/
 │   │   ├── burn-section.tsx
 │   │   └── redeem-section.tsx
-│   ├── three-d/               # 3D scenes and models (lever, etc.)
-│   │   ├── background-elements.tsx
-│   │   ├── glb-model-example.tsx
-│   │   ├── lever-model.tsx
-│   │   └── lever-scene.tsx
 │   └── ui/                    # Buttons, grid, effects, wallet
 │       ├── energy-effect.tsx
 │       ├── flame-animation.tsx
 │       ├── lever-button.tsx
+│       ├── media-image.tsx
 │       ├── tokens-grid.tsx
+│       ├── tx-confirm-dialog.tsx
 │       └── wallet-connect-button.tsx
 ├── context/
 │   └── tezos-context.tsx      # TezosProvider, useTezos, wallet, burnableTokens, redeemableTokens
 ├── hooks/
 │   └── use-burn-redeem-state.ts  # State + boot/burn/redeem logic for burn-redeem
 └── lib/
-    ├── burn-redeem-types.ts   # CampaignProps and related types
+    ├── api-protection.ts      # API rate limiting + short cache helpers
     ├── glitch-utils.ts        # applyTextGlitch for LCD terminal aesthetic
+    ├── campaign-lifecycle.ts  # Unified campaign lifecycle helpers
+    ├── format-tez.ts          # TEZ/mutez conversion + formatting helpers
     ├── objkt.ts               # objkt.com GraphQL client (collections, tokens, creators, burn address)
-    ├── objkt-endpoint.ts      # Objkt endpoint/config
-    ├── simulation-scheme.ts   # SimulationScheme type, save/get/clear in localStorage
+    ├── objkt-endpoint.ts      # Objkt endpoint selector by network
     ├── factory.ts             # Factory helpers (get_campaign, get_platform_fee, create_and_deposit, burn, redeem)
-    └── fa2-rpc.ts             # RPC fallback for FA2 balances when Objkt returns no rows (e.g. gaps on testnet)
+    ├── fa2-rpc.ts             # RPC fallback for FA2 balances when Objkt returns no rows (e.g. gaps on testnet)
+    ├── tezos-address.ts       # Tezos address validators
+    └── explorer-url.ts        # Explorer URL builder from network
 ```
 
 ## Home page structure
@@ -66,7 +67,7 @@ The home is fully rendered by `BurnRedeemInterface`: scheme banner, simulation i
 
 ## Conventions
 
-- Components in `src/components`, with subfolders by type (forms, sections, ui, three-d).
+- Components in `src/components`, with feature folders (`campaign-interface`, `admin`) plus shared folders (`forms`, `sections`, `ui`).
 - Shared services and types in `src/lib`.
 - Routes in `src/app` (App Router).
 - Alias `@/` points to `src/` (tsconfig).

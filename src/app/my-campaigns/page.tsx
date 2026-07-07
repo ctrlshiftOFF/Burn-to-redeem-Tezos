@@ -49,6 +49,19 @@ export default function MyCampaignsPage() {
 
   const handleWithdraw = async (campaignId: number, mode: 0 | 1 | 2) => {
     if (!tezos) return
+    if (mode === 2 && typeof window !== 'undefined') {
+      const acknowledged = window.confirm(
+        'Burn mode is irreversible. Remaining rewards will be sent to the burn address and cannot be recovered. Continue?',
+      )
+      if (!acknowledged) return
+
+      const phrase = window.prompt('Type BURN to confirm irreversible close:')
+      if (phrase !== 'BURN') {
+        setError('Close cancelled: confirmation phrase did not match.')
+        return
+      }
+    }
+
     setWithdrawModeOpen(null)
     setWithdrawingId(campaignId)
     try {

@@ -42,9 +42,10 @@ The `/create` form uses the GraphQL client in `src/lib/objkt.ts` directly:
 
 Exported types: `ObjktCollection`, `ObjktToken` (with `creatorAddresses`, `availableEditions`), `ObjktHeldToken`.
 
-## Simulation (no API)
+## Notes on usage
 
-The **simulation** flow (Create → Home) does not use these APIs for the scheme: `SimulationScheme` is built on the client and stored in **localStorage** (`src/lib/simulation-scheme.ts`). The home reads the scheme on load and displays the tokens (real images already in the scheme).
+- API routes are primarily Objkt proxy endpoints.
+- The campaign creation flow uses on-chain Factory interactions (`create_and_deposit`) and does not depend on a server-side simulation route.
 
 ## Environment variables
 

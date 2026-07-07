@@ -61,8 +61,8 @@ Update after each session. Severity: `blocker` | `major` | `minor` | `nit`.
 | 02 API & security | `done` | `done` | `done` | — |
 | 03 Wizard | `done` | `done` | `done` | — |
 | 04 Burn / redeem | `done` | `done` | `done` | — |
-| 05 Admin | `pending` | — | — | — |
-| 06 Release gate | `pending` | — | — | — |
+| 05 Admin | `done` | `in progress` | `pending` | — |
+| 06 Release gate | `done` | `in progress` | `pending` | — |
 
 **Status values:** `pending` · `in progress` · `done` · `blocked` · `skipped`
 
@@ -84,6 +84,12 @@ Findings that must be resolved or explicitly accepted before production. Add row
 | S03-001 | 03 | major | Wizard silently truncates burn token list to 20 on submit | fixed |
 | S03-002 | 03 | major | Missing pre-submit divisibility guard (`reward_deposit % reward_amount`) | fixed |
 | S03-003 | 03 | major | Missing pre-submit time-window guard (`start_time < end_time`) | fixed |
+| S05-001 | 05 | major | Admin recover actions execute without explicit destructive confirmation | fixed |
+| S05-002 | 05 | major | Creator close flow exposes irreversible burn mode without explicit confirmation | fixed |
+| S06-001 | 06 | blocker | E2E script uses removed contract entrypoints and cannot validate real flow | fixed |
+| S06-002 | 06 | blocker | Contract-test execution path is inconsistent/broken from Windows workflow | fixed |
+| S06-006 | 06 | major | `npm run lint` remains interactive and non-deterministic | fixed |
+| S06-007 | 06 | major | Dependency security advisories remain untriaged (includes critical/high) | open |
 
 ## Production exit criteria
 

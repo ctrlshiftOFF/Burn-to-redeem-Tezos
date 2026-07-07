@@ -8,6 +8,10 @@ This folder stores **session reports** generated during the production readiness
 |------|----------------|
 | `session-01-report.md` | After Session 01 Pass 1 (audit) |
 | `session-02-report.md` | After Session 02 Pass 1 |
+| `session-03-report.md` | After Session 03 Pass 1 |
+| `session-04-report.md` | After Session 04 Pass 1 |
+| `session-05-report.md` | After Session 05 Pass 1 |
+| `session-06-report.md` | After Session 06 Pass 1 |
 | … | … |
 
 Update the same file after Pass 2 with fix status and validation results.

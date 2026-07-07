@@ -299,6 +299,12 @@ export default function AdminPage() {
 
   const handleWithdrawExcess = async () => {
     if (!tezos) return
+    const confirmed =
+      typeof window === 'undefined' ||
+      window.confirm(
+        'Withdraw all available TEZ from the factory to the platform wallet? This action impacts live treasury balances.',
+      )
+    if (!confirmed) return
     setPendingOp('withdraw')
     setError(null)
     try {
@@ -318,6 +324,12 @@ export default function AdminPage() {
     destination: string
   }) => {
     if (!tezos) return
+    const confirmed =
+      typeof window === 'undefined' ||
+      window.confirm(
+        `Recover ${params.amount} token(s) from ${params.contract_address} (token #${params.token_id}) to ${params.destination}? Ensure these tokens are not needed by active campaigns.`,
+      )
+    if (!confirmed) return
     setPendingOp('withdraw_stuck_tokens')
     setError(null)
     try {
