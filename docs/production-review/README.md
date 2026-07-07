@@ -58,7 +58,7 @@ Update after each session. Severity: `blocker` | `major` | `minor` | `nit`.
 | Session | Pass 1 (audit) | Pass 2 (fixes) | Validated by human | Open blockers |
 |---------|----------------|----------------|--------------------|---------------|
 | 01 Contracts | `pending` | — | — | — |
-| 02 API & security | `pending` | — | — | — |
+| 02 API & security | `done` | `pending` | — | S02-001 |
 | 03 Wizard | `pending` | — | — | — |
 | 04 Burn / redeem | `pending` | — | — | — |
 | 05 Admin | `pending` | — | — | — |
@@ -72,7 +72,9 @@ Findings that must be resolved or explicitly accepted before production. Add row
 
 | ID | Session | Severity | Summary | Status |
 |----|---------|----------|---------|--------|
-| — | — | — | *(none yet)* | — |
+| S02-001 | 02 | blocker | Unauthenticated `/api/redeem` can transfer FA2 from creator wallet | open |
+| S02-002 | 02 | major | `/api/redeem` unused dead code — remove | open |
+| S02-003 | 02 | major | Mainnet RPC silent defaults when env unset | open |
 
 ## Production exit criteria
 
