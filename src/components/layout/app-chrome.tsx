@@ -21,12 +21,12 @@ export function AppChrome({ children, fillViewport = false }: AppChromeProps) {
 
   return (
     <div
-      className={`flex flex-col bg-[#03622c] ${
+      className={`flex flex-col bg-black ${
         fillViewport ? 'h-screen overflow-hidden' : 'min-h-screen'
       }`}
     >
       <header className={LCD_CHROME_HEADER}>
-        <h1 className="text-center font-mono text-sm font-bold uppercase tracking-[0.22em] text-[#65ff63] sm:text-base">
+        <h1 className="text-center font-mono text-xs font-normal uppercase tracking-[0.3em] text-zinc-400 sm:text-sm">
           Burn to Redeem
         </h1>
       </header>
@@ -48,13 +48,13 @@ export function AppChrome({ children, fillViewport = false }: AppChromeProps) {
         >
           <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
             <span className={LCD_CHROME_NETWORK}>{networkLabel}</span>
-            <span aria-hidden className="text-[#65ff63]/30">
+            <span aria-hidden className="text-zinc-700">
               ·
             </span>
             <Link href="/campaigns" className={LCD_CHROME_LINK}>
               Campaigns
             </Link>
-            <span aria-hidden className="text-[#65ff63]/30">
+            <span aria-hidden className="text-zinc-700">
               ·
             </span>
             <a
@@ -70,7 +70,7 @@ export function AppChrome({ children, fillViewport = false }: AppChromeProps) {
             href={SITE_LINKS.x}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${LCD_CHROME_MUTED} text-[10px] transition-colors hover:text-[#65ff63]/90`}
+            className={`${LCD_CHROME_MUTED} text-[10px] transition-colors hover:text-zinc-400`}
           >
             created by @ctrlshiftoff
           </a>

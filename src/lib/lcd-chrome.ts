@@ -1,15 +1,14 @@
-/** Shared LCD chrome surfaces (aligned with TxConfirmDialog overlay + borders). */
+/** Shared LCD chrome surfaces — dark chassis, green reserved for interactive accents. */
 
-export const LCD_CHROME_BAR =
-  'shrink-0 bg-black/60 px-3 py-2 backdrop-blur-sm'
+export const LCD_CHROME_HEADER =
+  'shrink-0 px-4 py-2.5 bg-gradient-to-b from-black/90 via-black/50 to-transparent border-b border-[#65ff63]/15'
 
-export const LCD_CHROME_HEADER = `${LCD_CHROME_BAR} border-b border-[#14532d]`
-
-export const LCD_CHROME_FOOTER = `${LCD_CHROME_BAR} border-t border-[#14532d]`
+export const LCD_CHROME_FOOTER =
+  'shrink-0 px-4 py-2.5 bg-gradient-to-t from-black/90 via-black/50 to-transparent border-t border-[#65ff63]/15'
 
 export const LCD_CHROME_LINK =
-  'text-[#65ff63]/80 underline-offset-2 transition-colors hover:text-[#65ff63] hover:underline'
+  'text-zinc-500 underline-offset-2 transition-colors hover:text-[#65ff63]/80 hover:underline'
 
-export const LCD_CHROME_MUTED = 'text-[#3d9b3d]'
+export const LCD_CHROME_MUTED = 'text-zinc-600'
 
-export const LCD_CHROME_NETWORK = 'text-[#9be79b]'
+export const LCD_CHROME_NETWORK = 'text-zinc-500'
