@@ -1,13 +1,14 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
 import { getNetworkLabel, SITE_LINKS } from '@/lib/site-links'
 import {
-  LCD_CHROME_FOOTER,
-  LCD_CHROME_HEADER,
+  LCD_CHROME_BRACKET,
+  LCD_CHROME_HUD_HEADER,
+  LCD_CHROME_HEADER_SIDE,
+  LCD_CHROME_FOOTER_TEXT,
   LCD_CHROME_LINK,
-  LCD_CHROME_MUTED,
-  LCD_CHROME_NETWORK,
 } from '@/lib/lcd-chrome'
 
 interface AppChromeProps {
@@ -16,47 +17,80 @@ interface AppChromeProps {
   fillViewport?: boolean
 }
 
+function CornerBrackets() {
+  return (
+    <>
+      <span
+        aria-hidden
+        className={`${LCD_CHROME_BRACKET} left-3 top-3 border-l border-t sm:left-4 sm:top-4`}
+      />
+      <span
+        aria-hidden
+        className={`${LCD_CHROME_BRACKET} right-3 top-3 border-r border-t sm:right-4 sm:top-4`}
+      />
+      <span
+        aria-hidden
+        className={`${LCD_CHROME_BRACKET} bottom-3 left-3 border-b border-l sm:bottom-4 sm:left-4`}
+      />
+      <span
+        aria-hidden
+        className={`${LCD_CHROME_BRACKET} right-3 bottom-3 border-b border-r sm:right-4 sm:bottom-4`}
+      />
+    </>
+  )
+}
+
 export function AppChrome({ children, fillViewport = false }: AppChromeProps) {
   const networkLabel = getNetworkLabel(process.env.NEXT_PUBLIC_TEZOS_RPC_URL)
 
   return (
     <div
-      className={`flex flex-col bg-black ${
+      className={`relative bg-black ${
         fillViewport ? 'h-screen overflow-hidden' : 'min-h-screen'
       }`}
     >
-      <header className={LCD_CHROME_HEADER}>
-        <h1 className="text-center font-mono text-xs font-normal uppercase tracking-[0.3em] text-zinc-400 sm:text-sm">
-          Burn to Redeem
-        </h1>
-      </header>
-
       <div
         className={
           fillViewport
-            ? 'relative min-h-0 flex-1 overflow-hidden'
-            : 'min-h-0 flex-1'
+            ? 'relative h-full w-full overflow-hidden'
+            : 'relative min-h-screen w-full px-4 pb-14 pt-12'
         }
       >
         {children}
       </div>
 
-      <footer className={LCD_CHROME_FOOTER}>
-        <nav
-          className="flex flex-col items-center gap-1 font-mono text-[10px] sm:text-[11px]"
-          aria-label="Site"
-        >
-          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-            <span className={LCD_CHROME_NETWORK}>{networkLabel}</span>
-            <span aria-hidden className="text-zinc-700">
-              ·
-            </span>
+      <div className="pointer-events-none fixed inset-0 z-40">
+        <CornerBrackets />
+
+        <header className="pointer-events-auto absolute left-1/2 top-4 -translate-x-1/2 sm:top-5">
+          <div className={LCD_CHROME_HUD_HEADER}>
+            <h1 className={`${LCD_CHROME_HEADER_SIDE} text-right`}>
+              <span aria-hidden>BRN 2 RDM</span>
+
+              <span className="sr-only">Burn to Redeem</span>
+            </h1>
+
+            <Image
+              src="/tezos-logo.svg"
+              alt=""
+              width={22}
+              height={22}
+              className="h-[1.35rem] w-[1.35rem] shrink-0 drop-shadow-[0_0_3px_rgba(101,255,99,0.35)] sm:h-6 sm:w-6"
+              aria-hidden
+            />
+
+            <p className={`${LCD_CHROME_HEADER_SIDE} text-left`}>{networkLabel}</p>
+          </div>
+        </header>
+
+        <footer className="pointer-events-auto absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3 sm:bottom-5 sm:left-5 sm:right-5">
+          <nav className={LCD_CHROME_FOOTER_TEXT} aria-label="Site">
             <Link href="/campaigns" className={LCD_CHROME_LINK}>
               Campaigns
             </Link>
-            <span aria-hidden className="text-zinc-700">
-              ·
-            </span>
+          </nav>
+
+          <div className={`flex flex-col items-end gap-0.5 ${LCD_CHROME_FOOTER_TEXT}`}>
             <a
               href={SITE_LINKS.github}
               target="_blank"
@@ -65,17 +99,17 @@ export function AppChrome({ children, fillViewport = false }: AppChromeProps) {
             >
               GitHub
             </a>
+            <a
+              href={SITE_LINKS.x}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={LCD_CHROME_LINK}
+            >
+              created by @ctrlshiftoff
+            </a>
           </div>
-          <a
-            href={SITE_LINKS.x}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${LCD_CHROME_MUTED} text-[10px] transition-colors hover:text-zinc-400`}
-          >
-            created by @ctrlshiftoff
-          </a>
-        </nav>
-      </footer>
+        </footer>
+      </div>
     </div>
   )
 }
