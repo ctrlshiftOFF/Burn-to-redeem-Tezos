@@ -107,10 +107,13 @@ export async function GET(
       const t = th.token;
       return {
         contractAddress: t.fa_contract ?? t.fa?.contract ?? '',
+        faContract: t.fa_contract ?? t.fa?.contract ?? '',
         tokenId: t.token_id,
         name: t.name ?? null,
         symbol: null,
-        thumbnailUri: t.thumbnail_uri ?? t.display_uri ?? t.artifact_uri ?? null,
+        thumbnailUri: t.thumbnail_uri ?? null,
+        displayUri: t.display_uri ?? null,
+        artifactUri: t.artifact_uri ?? null,
         balance: Number(th.quantity ?? 0),
         creators: (t.creators ?? []).map((c) => c.creator_address),
         collectionName: t.fa?.name ?? null,

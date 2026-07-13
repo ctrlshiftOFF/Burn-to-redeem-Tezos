@@ -81,7 +81,12 @@ const nextConfig = {
     return [
       {
         source: '/minhas-campanhas',
-        destination: '/my-campaigns',
+        destination: '/campaigns',
+        permanent: true,
+      },
+      {
+        source: '/my-campaigns',
+        destination: '/campaigns',
         permanent: true,
       },
     ]

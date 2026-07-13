@@ -1,14 +1,19 @@
 import CampaignInterface from '@/components/campaign-interface'
+import { AppChrome } from '@/components/layout/app-chrome'
 import { Suspense } from 'react'
 
 export default function Home() {
   return (
-    <main className="h-screen flex flex-col bg-[#03622c] overflow-hidden">
-      {/* Simplified header without wallet button */}
-
-      <Suspense fallback={<div className="w-full h-screen flex items-center justify-center text-white">Loading...</div>}>
+    <AppChrome fillViewport>
+      <Suspense
+        fallback={
+          <div className="flex h-full w-full items-center justify-center text-white">
+            Loading...
+          </div>
+        }
+      >
         <CampaignInterface />
       </Suspense>
-    </main>
+    </AppChrome>
   )
-} 
+}

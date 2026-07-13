@@ -382,7 +382,7 @@ export function ControlPanel({
                   CREATE
                 </Link>
                 <Link
-                  href="/my-campaigns"
+                  href="/campaigns"
                   className="font-mono text-xs uppercase border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
                 >
                   CAMPAIGNS

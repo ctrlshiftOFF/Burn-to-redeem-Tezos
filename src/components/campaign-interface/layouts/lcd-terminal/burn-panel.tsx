@@ -1,8 +1,8 @@
 "use client"
 
 import React from 'react'
-import Image from 'next/image'
 import { motion } from 'framer-motion'
+import { MediaImage } from '@/components/ui/media-image'
 import { TypewriterText } from './typewriter-text'
 import { LcdDisplayPanel } from './lcd-display-panel'
 import { applyTextGlitch as applyLetterGlitch } from '@/lib/glitch-utils'
@@ -274,12 +274,10 @@ export function BurnPanel({
                           }}
                         >
                           <div className="relative h-full w-full min-h-0 min-w-0">
-                            <Image
-                              src={item.token.image}
+                            <MediaImage
+                              candidates={item.token.imageCandidates ?? [item.token.image]}
                               alt={`NFT #${item.token.id}`}
-                              fill
-                              sizes="260px"
-                              className={`rounded object-contain mix-blend-screen ${severeGlitchMode ? 'animate-screen-glitch' : ''}`}
+                              className={`absolute inset-0 h-full w-full rounded object-contain mix-blend-screen ${severeGlitchMode ? 'animate-screen-glitch' : ''}`}
                             />
                             {item.amount > 1 && (
                               <div className="absolute top-1 right-1 bg-[#0a290a] border border-[#65ff63] text-[#65ff63] font-mono text-[10px] px-1.5 py-0.5 rounded z-10">
@@ -349,12 +347,10 @@ export function BurnPanel({
                             } ${glitchClass} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}
                         >
                           <div className="relative w-12 h-12 flex-shrink-0 overflow-hidden">
-                            <Image
-                              src={token.image}
+                            <MediaImage
+                              candidates={token.imageCandidates ?? [token.image]}
                               alt={token.name}
-                              fill
-                              sizes="48px"
-                              className="rounded object-contain mix-blend-screen"
+                              className="absolute inset-0 h-full w-full rounded object-contain mix-blend-screen"
                             />
                             <div className="absolute inset-0 bg-[#65ff63] opacity-30 mix-blend-color" />
                             <div className="absolute inset-0 bg-[linear-gradient(rgba(0,20,0,0.1)_1px,transparent_1px)] bg-[length:2px_2px]" />

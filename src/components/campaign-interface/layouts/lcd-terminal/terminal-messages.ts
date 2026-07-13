@@ -14,7 +14,7 @@ export function buildHelpText(): string {
     line('CONNECT', 'Wallet pairing'),
     line('GUIDE', 'Suggest your next step'),
     line('CREATE', 'Create a new campaign (Y/N)'),
-    line('CAMPAIGNS', 'Your campaigns list (Y/N)'),
+    line('CAMPAIGNS', 'Active campaigns directory (Y/N)'),
     line('BURN', 'Burn flow (Y/N)'),
     line('REDEEM', 'Redeem flow (Y/N)'),
     line('STATUS', 'Session snapshot (STATUS REFRESH reloads on-chain)'),
@@ -42,7 +42,7 @@ export function buildTutorialText(): string {
 /** Y/N confirmation prompts per action command. */
 export const PROMPT_CONFIRM: Record<string, string> = {
   create: 'Navigate to /create? (Y/N)',
-  campaigns: 'Navigate to /my-campaigns? (Y/N)',
+  campaigns: 'Navigate to /campaigns? (Y/N)',
   burn: 'Execute burn? (Y/N)',
   redeem: 'Execute redeem? (Y/N)',
   exit: 'Shutdown system? (Y/N)',

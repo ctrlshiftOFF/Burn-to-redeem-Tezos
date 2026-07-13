@@ -6,6 +6,7 @@ import { Suspense } from 'react'
 import { TezosToolkit } from '@taquito/taquito'
 import { useTezos, type NFTToken } from '@/context/tezos-context'
 import CampaignInterface, { type CampaignProps } from '@/components/campaign-interface'
+import { AppChrome } from '@/components/layout/app-chrome'
 import {
   getCampaign,
   getRedeemCredits,
@@ -15,11 +16,45 @@ import {
   type CampaignData,
 } from '@/lib/factory'
 import { getObjktGraphqlUrl, getRpcUrl, isShadownet } from '@/lib/objkt-endpoint'
-import { fetchHeldTokens, pickImageUri, tokenImageCandidates } from '@/lib/objkt'
+import { fetchRewardTokenDisplay } from '@/lib/campaign-reward-display'
+import { fetchHeldTokens, tokenImageCandidates, type ObjktHeldToken } from '@/lib/objkt'
 import { fetchFa2TokensFromRpc } from '@/lib/fa2-rpc'
 import { FALLBACK_REWARD_IMAGE } from '@/lib/reward-media-url'
 
 const RPC_URL = getRpcUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL)
+
+function contractAddressesMatch(left: string, right: string): boolean {
+  return left.trim().toLowerCase() === right.trim().toLowerCase()
+}
+
+function filterEligibleBurnTokens(held: ObjktHeldToken[], data: CampaignData): ObjktHeldToken[] {
+  return held.filter(h => {
+    if (!contractAddressesMatch(h.faContract, data.burn_token_contract)) return false
+    if (data.burn_token_ids.length === 0) return true
+    return data.burn_token_ids.includes(Number(h.tokenId))
+  })
+}
+
+async function loadHeldTokensForCampaign(
+  userAddress: string,
+  data: CampaignData,
+  tezos: TezosToolkit | null,
+): Promise<ObjktHeldToken[]> {
+  let held = await fetchHeldTokens(userAddress)
+  let eligible = filterEligibleBurnTokens(held, data)
+
+  if (eligible.length === 0 && tezos && isShadownet(RPC_URL)) {
+    try {
+      const fromRpc = await fetchFa2TokensFromRpc(tezos, data.burn_token_contract, userAddress)
+      held = fromRpc.map(t => ({ ...t, quantity: t.availableEditions }))
+      eligible = filterEligibleBurnTokens(held, data)
+    } catch (rpcErr) {
+      console.warn('RPC fallback for burn tokens:', rpcErr)
+    }
+  }
+
+  return eligible
+}
 
 type PageState =
   | { status: 'loading' }
@@ -72,7 +107,7 @@ export default function CampaignPage() {
         // Reward metadata from Objkt (network matches NEXT_PUBLIC_TEZOS_RPC_URL)
         try {
           const objktUrl = getObjktGraphqlUrl(RPC_URL)
-          const heldByFactory = await fetchRewardTokenInfo(
+          const heldByFactory = await fetchRewardTokenDisplay(
             data.reward_token_contract,
             data.reward_token_id,
             objktUrl,
@@ -104,32 +139,21 @@ export default function CampaignPage() {
       if (!data || !userAddress) return
 
       try {
-        let held = await fetchHeldTokens(userAddress)
-        // Shadownet: RPC fallback if Objkt returns no holder rows for this wallet
-        if (held.length === 0 && tezos && isShadownet(RPC_URL)) {
-          try {
-            const fromRpc = await fetchFa2TokensFromRpc(tezos, data.burn_token_contract, userAddress)
-            held = fromRpc.map(t => ({ ...t, quantity: t.availableEditions }))
-          } catch (rpcErr) {
-            console.warn('RPC fallback for burn tokens:', rpcErr)
-          }
-        }
-
-        const eligible = held.filter(h => {
-          if (h.faContract !== data.burn_token_contract) return false
-          if (data.burn_token_ids.length === 0) return true
-          return data.burn_token_ids.includes(Number(h.tokenId))
-        })
+        const eligible = await loadHeldTokensForCampaign(userAddress, data, tezos)
 
         setUserBurnTokens(
-          eligible.map(h => ({
-            id: h.tokenId,
-            name: h.name ?? `#${h.tokenId}`,
-            image: pickImageUri(h) ?? 'https://placekitten.com/200/200',
-            quantity: 'quantity' in h ? h.quantity : undefined,
-            supply: h.supply,
-            collectionName: h.collectionName ?? undefined,
-          })),
+          eligible.map(h => {
+            const imageCandidates = tokenImageCandidates(h)
+            return {
+              id: h.tokenId,
+              name: h.name ?? `#${h.tokenId}`,
+              image: imageCandidates[0] ?? 'https://placekitten.com/200/200',
+              imageCandidates,
+              quantity: h.quantity,
+              supply: h.supply,
+              collectionName: h.collectionName ?? undefined,
+            }
+          }),
         )
       } catch (err) {
         console.warn('Could not fetch user burn tokens:', err)
@@ -190,36 +214,46 @@ export default function CampaignPage() {
 
   if (state.status === 'loading') {
     return (
-      <main className="h-screen flex items-center justify-center bg-[#03622c] text-[#65ff63] font-mono">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-16 h-16 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin" />
-          <p>Loading campaign #{isNaN(campaignId) ? '?' : campaignId}...</p>
+      <AppChrome fillViewport>
+        <div className="flex h-full items-center justify-center font-mono text-[#65ff63]">
+          <div className="flex flex-col items-center gap-4">
+            <div className="h-16 w-16 animate-spin rounded-full border-4 border-[#65ff63] border-t-transparent" />
+            <p>Loading campaign #{isNaN(campaignId) ? '?' : campaignId}...</p>
+          </div>
         </div>
-      </main>
+      </AppChrome>
     )
   }
 
   if (state.status === 'not_found') {
     return (
-      <main className="h-screen flex items-center justify-center bg-[#03622c] text-[#65ff63] font-mono">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <p className="text-4xl">404</p>
-          <p>Campaign #{isNaN(campaignId) ? rawId : campaignId} not found.</p>
-          <a href="/" className="underline hover:text-white">Back to home</a>
+      <AppChrome fillViewport>
+        <div className="flex h-full items-center justify-center font-mono text-[#65ff63]">
+          <div className="flex flex-col items-center gap-4 text-center">
+            <p className="text-4xl">404</p>
+            <p>Campaign #{isNaN(campaignId) ? rawId : campaignId} not found.</p>
+            <a href="/" className="underline hover:text-white">
+              Back to home
+            </a>
+          </div>
         </div>
-      </main>
+      </AppChrome>
     )
   }
 
   if (state.status === 'error') {
     return (
-      <main className="h-screen flex items-center justify-center bg-[#03622c] text-[#65ff63] font-mono">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <p className="text-xl text-red-400">Error</p>
-          <p>{state.message}</p>
-          <button onClick={handleRefresh} className="underline hover:text-white">Try again</button>
+      <AppChrome fillViewport>
+        <div className="flex h-full items-center justify-center font-mono text-[#65ff63]">
+          <div className="flex flex-col items-center gap-4 text-center">
+            <p className="text-xl text-red-400">Error</p>
+            <p>{state.message}</p>
+            <button type="button" onClick={handleRefresh} className="underline hover:text-white">
+              Try again
+            </button>
+          </div>
         </div>
-      </main>
+      </AppChrome>
     )
   }
 
@@ -240,54 +274,16 @@ export default function CampaignPage() {
   }
 
   return (
-    <main className="h-screen flex flex-col bg-[#03622c] overflow-hidden">
-      <Suspense fallback={<div className="w-full h-screen flex items-center justify-center text-[#65ff63]">Loading...</div>}>
+    <AppChrome fillViewport>
+      <Suspense
+        fallback={
+          <div className="flex h-full w-full items-center justify-center text-[#65ff63]">
+            Loading...
+          </div>
+        }
+      >
         <CampaignInterface campaign={campaignProps} />
       </Suspense>
-    </main>
+    </AppChrome>
   )
-}
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-/** Fetch basic info about a specific token from objkt (for reward display) */
-async function fetchRewardTokenInfo(
-  contract: string,
-  tokenId: number,
-  objktUrl: string,
-): Promise<NFTToken | null> {
-  const query = `
-    query TokenInfo($contract: String!, $tokenId: String!) {
-      token(where: { fa_contract: { _eq: $contract }, token_id: { _eq: $tokenId } }, limit: 1) {
-        token_id
-        name
-        thumbnail_uri
-        display_uri
-        artifact_uri
-      }
-    }
-  `
-  const res = await fetch(objktUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query, variables: { contract, tokenId: String(tokenId) } }),
-  })
-  const json = await res.json()
-  const t = json.data?.token?.[0]
-  if (!t) return null
-
-  const candidates = tokenImageCandidates({
-    tokenId: t.token_id,
-    thumbnailUri: t.thumbnail_uri ?? null,
-    displayUri: t.display_uri ?? null,
-    artifactUri: t.artifact_uri ?? null,
-  })
-  const image = candidates[0] ?? FALLBACK_REWARD_IMAGE
-  return {
-    id: String(t.token_id),
-    name: t.name ?? `#${t.token_id}`,
-    image,
-  }
 }

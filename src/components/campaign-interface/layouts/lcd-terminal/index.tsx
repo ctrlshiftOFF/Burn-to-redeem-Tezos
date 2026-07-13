@@ -41,7 +41,7 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
   }, [state.burnSignatureAccepted])
 
   return (
-    <div className="h-screen w-full bg-[#03622c] relative overflow-hidden flex flex-col select-none">
+    <div className="relative flex h-full w-full flex-col overflow-hidden bg-[#03622c] select-none">
       <Background
         systemPowered={state.systemPowered}
         overlayCrescendo={state.overlayCrescendo}

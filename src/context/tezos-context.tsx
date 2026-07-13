@@ -40,6 +40,8 @@ export interface NFTToken {
   id: string
   name: string
   image: string
+  /** Ordered image URL fallbacks (objkt CDN, IPFS gateways, placeholder). */
+  imageCandidates?: string[]
   /** Editions owned by the user (campaign mode). */
   quantity?: number
   /** Total token editions. */

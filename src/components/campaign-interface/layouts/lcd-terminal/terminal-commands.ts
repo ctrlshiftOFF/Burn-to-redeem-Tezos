@@ -207,7 +207,7 @@ function printStatus(session: TerminalSession, actions: TerminalActions) {
 
 function executeConfirmedCommand(cmd: string, actions: TerminalActions) {
   if (cmd === 'create') actions.navigate('/create')
-  else if (cmd === 'campaigns') actions.navigate('/my-campaigns')
+  else if (cmd === 'campaigns') actions.navigate('/campaigns')
   else if (cmd === 'burn') actions.startProcess()
   else if (cmd === 'redeem') actions.doRedeem()
   else if (cmd === 'exit') actions.toggleSystemPower()

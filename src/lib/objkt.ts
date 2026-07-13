@@ -26,18 +26,44 @@ interface ApiCollectionResponse {
 }
 
 interface ApiTokenResponse {
-  pk: string | number
+  pk?: string | number
   tokenId: string | number
   name: string | null
-  thumbnailUri: string | null
-  displayUri: string | null
-  artifactUri: string | null
-  supply: number
-  availableEditions: number
-  faContract: string
+  thumbnailUri?: string | null
+  displayUri?: string | null
+  artifactUri?: string | null
+  supply?: number
+  availableEditions?: number
+  faContract?: string
+  /** Wallet tokens API shape (`/api/wallet/.../tokens`). */
+  contractAddress?: string
   collectionName: string | null
   creators?: string[]
   balance?: number
+}
+
+function resolveFaContract(token: ApiTokenResponse): string {
+  return (token.faContract ?? token.contractAddress ?? '').trim()
+}
+
+function mapHeldTokenFromApi(token: ApiTokenResponse): ObjktHeldToken {
+  const quantity = Number(token.balance ?? 0)
+  const supply = Number(token.supply ?? quantity)
+  const tokenId = String(token.tokenId ?? '')
+  return {
+    pk: Number(token.pk ?? tokenId) || 0,
+    tokenId,
+    name: token.name ?? null,
+    thumbnailUri: ipfsToHttp(token.thumbnailUri) ?? null,
+    displayUri: ipfsToHttp(token.displayUri) ?? null,
+    artifactUri: ipfsToHttp(token.artifactUri) ?? null,
+    supply,
+    availableEditions: Number(token.availableEditions ?? supply),
+    faContract: resolveFaContract(token),
+    collectionName: token.collectionName ?? null,
+    creatorAddresses: token.creators ?? [],
+    quantity,
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -99,12 +125,14 @@ export function ipfsToHttp(uri: string | null | undefined): string | null {
  */
 const OBJKT_SHADOWNET_CDN = 'https://assets.shadownet.objkt.media/file/assets-shadownet'
 
-/** Extract the IPFS CID from an `ipfs://` URI or an `https://.../ipfs/<cid>` gateway URL. */
+/** Extract the IPFS CID from an `ipfs://` URI, gateway URL, or objkt Shadownet CDN path. */
 function ipfsCid(uri: string | null | undefined): string | null {
   if (!uri) return null
   if (uri.startsWith('ipfs://')) return uri.slice(7).replace(/^ipfs\//, '').split('/')[0]
-  const match = uri.match(/\/ipfs\/([^/?#]+)/)
-  return match ? match[1] : null
+  const ipfsMatch = uri.match(/\/ipfs\/([^/?#]+)/)
+  if (ipfsMatch) return ipfsMatch[1]
+  const objktMatch = uri.match(/\/assets-shadownet\/([^/?#]+)/)
+  return objktMatch ? objktMatch[1] : null
 }
 
 /** Build an objkt Shadownet CDN URL for a CID + variant (e.g. display, artifact, thumb288). */
@@ -280,20 +308,7 @@ export async function fetchHeldTokens(address: string, limit = 500): Promise<Obj
   const tokens = await fetchApiJson<ApiTokenResponse[]>(
     `/api/wallet/${encodeURIComponent(address)}/tokens`,
   )
-  return tokens.slice(0, limit).map((token) => ({
-    pk: Number(token.pk),
-    tokenId: String(token.tokenId ?? ''),
-    name: token.name ?? null,
-    thumbnailUri: ipfsToHttp(token.thumbnailUri) ?? null,
-    displayUri: ipfsToHttp(token.displayUri) ?? null,
-    artifactUri: ipfsToHttp(token.artifactUri) ?? null,
-    supply: Number(token.supply ?? 0),
-    availableEditions: Number(token.availableEditions ?? Number(token.supply ?? 0)),
-    faContract: token.faContract ?? '',
-    collectionName: token.collectionName ?? null,
-    creatorAddresses: token.creators ?? [],
-    quantity: Number(token.balance ?? 0),
-  }))
+  return tokens.slice(0, limit).map(mapHeldTokenFromApi)
 }
 
 // ---------------------------------------------------------------------------
