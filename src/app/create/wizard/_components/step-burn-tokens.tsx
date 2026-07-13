@@ -11,6 +11,7 @@ interface StepBurnTokensProps {
   burnAmountByTokenId: Record<string, number>;
   burnTokens: ObjktToken[];
   isLoadingBurnTokens: boolean;
+  collectionEmpty?: boolean;
   errorMessage?: string | null;
   selectionWarning?: string | null;
   onSelectBurnToken: (token: ObjktToken) => void;
@@ -25,6 +26,7 @@ export function StepBurnTokens({
   burnAmountByTokenId,
   burnTokens,
   isLoadingBurnTokens,
+  collectionEmpty = false,
   errorMessage,
   selectionWarning,
   onSelectBurnToken,
@@ -60,7 +62,11 @@ export function StepBurnTokens({
       )}
       {!isLoadingBurnTokens && burnContract && (
         <>
-          {burnTokens.length === 0 ? (
+          {collectionEmpty ? (
+            <p className="text-sm text-[#2d7a2d]">
+              This collection has no tokens yet. Mint tokens in this contract or choose another collection.
+            </p>
+          ) : burnTokens.length === 0 ? (
             <p className="text-sm text-[#2d7a2d]">No tokens in this collection (or all editions burned).</p>
           ) : (
             <>

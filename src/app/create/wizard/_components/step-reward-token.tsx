@@ -16,6 +16,7 @@ interface StepRewardTokenProps {
   redeemFeeDefaultTez: number | null;
   redeemTokens: ObjktToken[];
   isLoadingRedeemTokens: boolean;
+  collectionEmpty?: boolean;
   errorMessage?: string | null;
   disabledTokenIds?: string[];
   onSelectRedeemToken: (token: ObjktToken) => void;
@@ -36,6 +37,7 @@ export function StepRewardToken({
   redeemFeeDefaultTez,
   redeemTokens,
   isLoadingRedeemTokens,
+  collectionEmpty = false,
   errorMessage,
   disabledTokenIds = [],
   onSelectRedeemToken,
@@ -60,7 +62,11 @@ export function StepRewardToken({
       )}
       {!isLoadingRedeemTokens && redeemContract && (
         <>
-          {redeemTokens.length === 0 ? (
+          {collectionEmpty ? (
+            <p className="text-sm text-[#2d7a2d]">
+              This collection has no tokens yet. Mint tokens in this contract or choose another collection.
+            </p>
+          ) : redeemTokens.length === 0 ? (
             <p className="text-sm text-[#2d7a2d]">No tokens you own in this collection.</p>
           ) : (
             <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">

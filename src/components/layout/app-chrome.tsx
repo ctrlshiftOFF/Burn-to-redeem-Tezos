@@ -1,11 +1,13 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { getNetworkLabel, SITE_LINKS } from '@/lib/site-links'
 import {
   LCD_CHROME_BRACKET,
   LCD_CHROME_HUD_HEADER,
+  LCD_CHROME_HUD_LOGO,
+  LCD_CHROME_HUD_LOGO_SLOT,
+  LCD_CHROME_HUD_LOGO_SPACER,
   LCD_CHROME_HEADER_SIDE,
   LCD_CHROME_FOOTER_TEXT,
   LCD_CHROME_LINK,
@@ -70,14 +72,16 @@ export function AppChrome({ children, fillViewport = false }: AppChromeProps) {
               <span className="sr-only">Burn to Redeem</span>
             </h1>
 
-            <Image
-              src="/tezos-logo.svg"
-              alt=""
-              width={22}
-              height={22}
-              className="h-[1.35rem] w-[1.35rem] shrink-0 drop-shadow-[0_0_3px_rgba(101,255,99,0.35)] sm:h-6 sm:w-6"
-              aria-hidden
-            />
+            <span className={LCD_CHROME_HUD_LOGO_SLOT} aria-hidden>
+              <span className={LCD_CHROME_HUD_LOGO_SPACER} />
+              <img
+                src="/tezos-logo.svg"
+                alt=""
+                width={38}
+                height={38}
+                className={LCD_CHROME_HUD_LOGO}
+              />
+            </span>
 
             <p className={`${LCD_CHROME_HEADER_SIDE} text-left`}>{networkLabel}</p>
           </div>

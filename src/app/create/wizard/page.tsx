@@ -11,7 +11,7 @@ import {
   type ObjktHeldToken,
 } from '@/lib/objkt';
 import { getRpcUrl, isShadownet } from '@/lib/objkt-endpoint';
-import { fetchFa2TokensFromRpc } from '@/lib/fa2-rpc';
+import { isFa2CollectionEmpty, fetchFa2TokensFromRpc } from '@/lib/fa2-rpc';
 import {
   getPlatformFee,
   getRedeemFeeDefault,
@@ -152,12 +152,14 @@ export default function CreateWizardPage() {
   const [burnTokens, setBurnTokens] = useState<ObjktToken[]>([]);
   const [isLoadingBurnTokens, setIsLoadingBurnTokens] = useState(false);
   const [burnTokensError, setBurnTokensError] = useState<string | null>(null);
+  const [burnCollectionEmpty, setBurnCollectionEmpty] = useState(false);
   const [burnSelectionWarning, setBurnSelectionWarning] = useState<string | null>(null);
 
   // Redeem tokens
   const [redeemTokens, setRedeemTokens] = useState<ObjktToken[]>([]);
   const [isLoadingRedeemTokens, setIsLoadingRedeemTokens] = useState(false);
   const [redeemTokensError, setRedeemTokensError] = useState<string | null>(null);
+  const [redeemCollectionEmpty, setRedeemCollectionEmpty] = useState(false);
 
   // Submit state
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -281,17 +283,24 @@ export default function CreateWizardPage() {
     const setTokens = target === 'burn' ? setBurnTokens : setRedeemTokens;
     const setLoading = target === 'burn' ? setIsLoadingBurnTokens : setIsLoadingRedeemTokens;
     const setError = target === 'burn' ? setBurnTokensError : setRedeemTokensError;
+    const setCollectionEmpty = target === 'burn' ? setBurnCollectionEmpty : setRedeemCollectionEmpty;
     const requestRef = target === 'burn' ? burnTokensRequestIdRef : redeemTokensRequestIdRef;
     const requestId = requestRef.current + 1;
     requestRef.current = requestId;
     setLoading(true);
     setError(null);
+    setCollectionEmpty(false);
     try {
       let tokens = await fetchCollectionTokens(contract, 500, userAddress ?? undefined);
-      // Shadownet: if Objkt returns no tokens for the contract, try FA2 balances via RPC
+      let collectionEmpty = false;
+      // Shadownet: if Objkt returns no tokens, check on-chain before scanning balances.
       if (tokens.length === 0 && tezos && userAddress && isShadownet(APP_RPC_URL)) {
         try {
-          tokens = await fetchFa2TokensFromRpc(tezos, contract, userAddress);
+          if (await isFa2CollectionEmpty(tezos, contract)) {
+            collectionEmpty = true;
+          } else {
+            tokens = await fetchFa2TokensFromRpc(tezos, contract, userAddress);
+          }
         } catch (rpcErr) {
           console.error('FA2 RPC fallback:', rpcErr);
         }
@@ -304,6 +313,7 @@ export default function CreateWizardPage() {
         }
       }
       if (requestId !== requestRef.current) return;
+      setCollectionEmpty(collectionEmpty);
       setTokens(tokens);
     } catch (err) {
       if (requestId !== requestRef.current) return;
@@ -324,6 +334,7 @@ export default function CreateWizardPage() {
       setFormData(prev => ({ ...prev, burnContract: '', burnTokenIds: [], burnAmountByTokenId: {} }));
       setBurnTokens([]);
       setBurnTokensError(null);
+      setBurnCollectionEmpty(false);
       setBurnSelectionWarning(null);
       setSelectedBurnCollection(null);
       return;
@@ -339,6 +350,7 @@ export default function CreateWizardPage() {
       setFormData(prev => ({ ...prev, redeemContract: '', redeemTokenId: '' }));
       setRedeemTokens([]);
       setRedeemTokensError(null);
+      setRedeemCollectionEmpty(false);
       setSelectedRewardCollection(null);
       return;
     }
@@ -558,6 +570,7 @@ export default function CreateWizardPage() {
             burnAmountByTokenId={formData.burnAmountByTokenId}
             burnTokens={burnTokens}
             isLoadingBurnTokens={isLoadingBurnTokens}
+            collectionEmpty={burnCollectionEmpty}
             errorMessage={burnTokensError}
             selectionWarning={burnSelectionWarning}
             onSelectBurnToken={selectBurnToken}
@@ -589,6 +602,7 @@ export default function CreateWizardPage() {
             redeemFeeDefaultTez={redeemFeeDefaultMutez != null ? redeemFeeDefaultMutez / 1_000_000 : null}
             redeemTokens={displayedRedeemTokens}
             isLoadingRedeemTokens={isLoadingRedeemTokens}
+            collectionEmpty={redeemCollectionEmpty}
             errorMessage={redeemTokensError}
             disabledTokenIds={rewardStepDisabledTokenIds}
             onSelectRedeemToken={selectRedeemToken}
