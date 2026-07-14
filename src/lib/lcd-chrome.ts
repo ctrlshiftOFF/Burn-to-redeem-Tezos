@@ -21,16 +21,26 @@ export const LCD_CHROME_HUD_LOGO =
 export const LCD_CHROME_HEADER_TEXT =
   'font-mono text-[10px] font-normal uppercase tracking-[0.2em] sm:text-xs sm:tracking-[0.24em]'
 
+/** Three-letter HUD labels (B · R · N / R · D · M) flanking the logo. */
+export const LCD_CHROME_HEADER_ABBR = `${LCD_CHROME_HEADER_TEXT} shrink-0 whitespace-nowrap text-zinc-400 tracking-[0.15em] sm:tracking-[0.2em]`
+
+export function formatHudAbbr(letters: string): string {
+  return letters.split('').join(' · ')
+}
+
 export const LCD_CHROME_HEADER_LABEL = `${LCD_CHROME_HEADER_TEXT} shrink-0 whitespace-nowrap text-zinc-400`
 
-export const LCD_CHROME_HEADER_SIDE = `${LCD_CHROME_HEADER_LABEL} relative z-10 min-w-[6rem] sm:min-w-[7rem]`
+export const LCD_CHROME_HEADER_SIDE = `${LCD_CHROME_HEADER_ABBR} relative z-10 min-w-[4.75rem] sm:min-w-[5.25rem]`
 
 export const LCD_CHROME_HEADER_MUTED = `${LCD_CHROME_HEADER_TEXT} text-zinc-600`
 
-export const LCD_CHROME_FOOTER_TEXT = 'font-mono text-xs sm:text-sm'
+/** Footer links use the same mono scale and tracking as the HUD header. */
+export const LCD_CHROME_FOOTER_TEXT = LCD_CHROME_HEADER_TEXT
+
+export const LCD_CHROME_FOOTER_STACK = `flex flex-col items-end gap-0.5 ${LCD_CHROME_HEADER_LABEL}`
 
 export const LCD_CHROME_LINK =
-  'text-zinc-500 underline-offset-2 transition-colors hover:text-[#65ff63]/80 hover:underline'
+  'text-zinc-400 underline-offset-2 transition-colors hover:text-[#65ff63]/80 hover:underline'
 
 export const LCD_CHROME_MUTED =
   'text-zinc-600 transition-colors hover:text-zinc-400'

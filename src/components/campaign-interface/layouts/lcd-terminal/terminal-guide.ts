@@ -33,7 +33,7 @@ export function getNextStepHint(s: GuideState): string {
         ? 'NEXT: Approve the connection request in your wallet.'
         : 'NEXT: Type CONNECT to link your wallet.'
     }
-    return 'NEXT: Type CREATE to start a campaign or CAMPAIGNS to view yours.'
+    return 'NEXT: Type DEPLOY to start a campaign or INDEX to browse campaigns.'
   }
 
   const needsWallet = !s.isConnected

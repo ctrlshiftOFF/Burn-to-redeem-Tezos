@@ -8,6 +8,7 @@ import { LcdDisplayPanel } from './lcd-display-panel'
 import {
   runTerminalCommand,
   tryOpenBatchPrompt,
+  requestActionConfirm,
   type TerminalSession,
   type TerminalActions,
 } from './terminal-commands'
@@ -21,6 +22,7 @@ import {
   campaignLifecycleLabel,
   getCampaignLifecycleStatus,
 } from '@/lib/campaign-lifecycle'
+import { PANEL_TITLE_OPERATOR } from './terminal-messages'
 
 interface ControlPanelProps {
   systemPowered: boolean
@@ -325,7 +327,7 @@ export function ControlPanel({
   const title = (
     <div className="text-xs text-[#6bd865] flex justify-between items-center gap-2">
       <span className={`font-bold tracking-widest ${!systemPowered ? 'opacity-0' : ''} ${glitchClass}`}>
-        {systemPowered ? 'LCD_TERMINAL' : null}
+        {systemPowered ? PANEL_TITLE_OPERATOR : null}
       </span>
       <div className="flex items-center gap-2 ml-auto shrink-0">
         {systemPowered && controlDisplayBooted && campaign && (
@@ -375,18 +377,20 @@ export function ControlPanel({
           {systemPowered && controlDisplayBooted && (
             <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href="/create"
+                <button
+                  type="button"
+                  onClick={() => requestActionConfirm('deploy', buildActions())}
                   className="font-mono text-xs uppercase border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
                 >
-                  CREATE
-                </Link>
-                <Link
-                  href="/campaigns"
+                  DEPLOY
+                </button>
+                <button
+                  type="button"
+                  onClick={() => requestActionConfirm('index', buildActions())}
                   className="font-mono text-xs uppercase border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
                 >
-                  CAMPAIGNS
-                </Link>
+                  INDEX
+                </button>
                 {isAdmin && (
                   <Link
                     href="/admin"

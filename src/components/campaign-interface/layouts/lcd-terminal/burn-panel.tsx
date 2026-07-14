@@ -10,6 +10,7 @@ import { useIdleGlitchPulse } from '@/hooks/use-idle-glitch-pulse'
 import { useAttractPhrase } from '@/hooks/use-attract-phrase'
 import { BURN_ATTRACT_PHRASES } from './landing-attract'
 import { LandingAttractDisplay } from './landing-attract-display'
+import { PANEL_TITLE_BURN_MODULE } from './terminal-messages'
 import type { NFTToken } from '@/context/tezos-context'
 import type { SelectedBurnItem } from '@/hooks/use-burn-redeem-state'
 
@@ -102,7 +103,7 @@ export function BurnPanel({
     <div className="text-xs text-[#6bd865] flex justify-between items-center">
       <span className={`font-bold tracking-widest ${!systemPowered ? 'opacity-0' : ''} ${glitchClass}`}>
         {systemPowered && burnDisplayBooted ? (
-          <TypewriterText text="BURN_SELECTION" severeGlitch={severeGlitchMode} speed="fast" />
+          <TypewriterText text={PANEL_TITLE_BURN_MODULE} severeGlitch={severeGlitchMode} speed="fast" />
         ) : null}
       </span>
       <span
@@ -118,7 +119,7 @@ export function BurnPanel({
   const totalEditions = selectedBurnTokens.reduce((sum, item) => sum + item.amount, 0)
   const hasMultipleEditions = totalEditions > selectedBurnTokens.length
   const barStatusText = showLandingAttract
-    ? 'MODULE: STANDBY'
+    ? 'INPUT: STANDBY'
     : selectedBurnTokens.length === 0
       ? 'SELECT TOKENS'
       : selectedBurnTokens.length === 1 && selectedBurnTokens[0].amount === 1
@@ -474,9 +475,6 @@ export function BurnPanel({
             </div>
           </div>
         )}
-        <div className="absolute left-[-8px] top-1/2 transform -translate-y-1/2 w-6 h-10 bg-zinc-700 border-2 border-zinc-600 rounded-l flex items-center justify-center">
-          <div className="w-4 h-4 bg-yellow-500 rounded-full animate-pulse opacity-60" />
-        </div>
       </div>
     </motion.div>
   )

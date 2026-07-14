@@ -76,7 +76,19 @@ export interface TerminalActions {
   refreshOnChain?: () => void
 }
 
-const ACTION_COMMANDS = ['create', 'campaigns', 'burn', 'redeem', 'exit'] as const
+const ACTION_COMMANDS = ['deploy', 'index', 'burn', 'redeem', 'exit'] as const
+
+const ACTION_COMMAND_ALIASES: Record<string, (typeof ACTION_COMMANDS)[number]> = {
+  create: 'deploy',
+  campaigns: 'index',
+}
+
+function resolveActionCommand(raw: string): (typeof ACTION_COMMANDS)[number] | null {
+  if ((ACTION_COMMANDS as readonly string[]).includes(raw)) {
+    return raw as (typeof ACTION_COMMANDS)[number]
+  }
+  return ACTION_COMMAND_ALIASES[raw] ?? null
+}
 
 export interface BatchValidation {
   ok: boolean
@@ -206,11 +218,21 @@ function printStatus(session: TerminalSession, actions: TerminalActions) {
 }
 
 function executeConfirmedCommand(cmd: string, actions: TerminalActions) {
-  if (cmd === 'create') actions.navigate('/create')
-  else if (cmd === 'campaigns') actions.navigate('/campaigns')
+  if (cmd === 'deploy') actions.navigate('/create')
+  else if (cmd === 'index') actions.navigate('/campaigns')
   else if (cmd === 'burn') actions.startProcess()
   else if (cmd === 'redeem') actions.doRedeem()
   else if (cmd === 'exit') actions.toggleSystemPower()
+}
+
+/** Open a Y/N confirmation for DEPLOY / INDEX (toolbar buttons and typed commands). */
+export function requestActionConfirm(
+  command: 'deploy' | 'index',
+  actions: TerminalActions,
+): void {
+  actions.print(PROMPT_CONFIRM[command])
+  actions.setPendingConfirm(command)
+  actions.focusInput()
 }
 
 /** Low-level: open the guided batch prompt and enter batch-entry mode. */
@@ -338,28 +360,33 @@ export function runTerminalCommand(
     return
   }
 
-  if ((ACTION_COMMANDS as readonly string[]).includes(raw)) {
+  const actionCmd = resolveActionCommand(raw)
+  if (actionCmd) {
     // E1: terminal `redeem` shares the REDEEM button's gate (canRedeem).
-    if (raw === 'redeem' && !session.canRedeem) {
+    if (actionCmd === 'redeem' && !session.canRedeem) {
       actions.print(redeemUnavailableReason(session))
       return
     }
-    if (raw === 'burn' && !session.hasRewardAvailable) {
+    if (actionCmd === 'burn' && !session.hasRewardAvailable) {
       actions.print('ERROR: NO REWARD AVAILABLE')
       return
     }
-    if (raw === 'burn' && session.burnSelectionPhase === 'select' && session.selectedBurnCount > 0) {
+    if (
+      actionCmd === 'burn' &&
+      session.burnSelectionPhase === 'select' &&
+      session.selectedBurnCount > 0
+    ) {
       actions.print('CONFIRM YOUR SELECTION FIRST')
       return
     }
     // Redeem shows a visual cost-preview dialog (its own confirmation), so skip
     // the inline Y/N prompt and open the dialog directly.
-    if (raw === 'redeem') {
+    if (actionCmd === 'redeem') {
       actions.doRedeem()
       return
     }
-    actions.print(PROMPT_CONFIRM[raw])
-    actions.setPendingConfirm(raw)
+    actions.print(PROMPT_CONFIRM[actionCmd])
+    actions.setPendingConfirm(actionCmd)
     return
   }
 

@@ -8,3 +8,10 @@ export const SITE_LINKS = {
 export function getNetworkLabel(rpcUrl?: string): string {
   return isShadownet(getRpcUrl(rpcUrl)) ? 'Shadownet' : 'Mainnet'
 }
+
+/** Objkt GraphQL API docs for the active Tezos network. */
+export function getObjktApiDocsUrl(rpcUrl?: string): string {
+  return isShadownet(getRpcUrl(rpcUrl))
+    ? 'https://data.shadownet.objkt.com/docs/'
+    : 'https://data.objkt.com/docs/'
+}

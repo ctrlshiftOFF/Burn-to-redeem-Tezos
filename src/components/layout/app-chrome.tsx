@@ -1,16 +1,16 @@
 'use client'
 
-import Link from 'next/link'
-import { getNetworkLabel, SITE_LINKS } from '@/lib/site-links'
+import { getObjktApiDocsUrl, SITE_LINKS } from '@/lib/site-links'
 import {
   LCD_CHROME_BRACKET,
+  LCD_CHROME_FOOTER_STACK,
   LCD_CHROME_HUD_HEADER,
   LCD_CHROME_HUD_LOGO,
   LCD_CHROME_HUD_LOGO_SLOT,
   LCD_CHROME_HUD_LOGO_SPACER,
   LCD_CHROME_HEADER_SIDE,
-  LCD_CHROME_FOOTER_TEXT,
   LCD_CHROME_LINK,
+  formatHudAbbr,
 } from '@/lib/lcd-chrome'
 
 interface AppChromeProps {
@@ -43,7 +43,7 @@ function CornerBrackets() {
 }
 
 export function AppChrome({ children, fillViewport = false }: AppChromeProps) {
-  const networkLabel = getNetworkLabel(process.env.NEXT_PUBLIC_TEZOS_RPC_URL)
+  const objktApiDocsUrl = getObjktApiDocsUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL)
 
   return (
     <div
@@ -66,11 +66,9 @@ export function AppChrome({ children, fillViewport = false }: AppChromeProps) {
 
         <header className="pointer-events-auto absolute left-1/2 top-4 -translate-x-1/2 sm:top-5">
           <div className={LCD_CHROME_HUD_HEADER}>
-            <h1 className={`${LCD_CHROME_HEADER_SIDE} text-right`}>
-              <span aria-hidden>BRN 2 RDM</span>
-
-              <span className="sr-only">Burn to Redeem</span>
-            </h1>
+            <span className={`${LCD_CHROME_HEADER_SIDE} text-right`} aria-hidden>
+              {formatHudAbbr('BRN')}
+            </span>
 
             <span className={LCD_CHROME_HUD_LOGO_SLOT} aria-hidden>
               <span className={LCD_CHROME_HUD_LOGO_SPACER} />
@@ -83,18 +81,16 @@ export function AppChrome({ children, fillViewport = false }: AppChromeProps) {
               />
             </span>
 
-            <p className={`${LCD_CHROME_HEADER_SIDE} text-left`}>{networkLabel}</p>
+            <span className={`${LCD_CHROME_HEADER_SIDE} text-left`} aria-hidden>
+              {formatHudAbbr('RDM')}
+            </span>
+
+            <h1 className="sr-only">Burn to Redeem</h1>
           </div>
         </header>
 
-        <footer className="pointer-events-auto absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3 sm:bottom-5 sm:left-5 sm:right-5">
-          <nav className={LCD_CHROME_FOOTER_TEXT} aria-label="Site">
-            <Link href="/campaigns" className={LCD_CHROME_LINK}>
-              Campaigns
-            </Link>
-          </nav>
-
-          <div className={`flex flex-col items-end gap-0.5 ${LCD_CHROME_FOOTER_TEXT}`}>
+        <footer className="pointer-events-auto absolute bottom-4 right-4 sm:bottom-5 sm:right-5">
+          <div className={LCD_CHROME_FOOTER_STACK}>
             <a
               href={SITE_LINKS.github}
               target="_blank"
@@ -104,10 +100,18 @@ export function AppChrome({ children, fillViewport = false }: AppChromeProps) {
               GitHub
             </a>
             <a
-              href={SITE_LINKS.x}
+              href={objktApiDocsUrl}
               target="_blank"
               rel="noopener noreferrer"
               className={LCD_CHROME_LINK}
+            >
+              Collection index · Objkt API
+            </a>
+            <a
+              href={SITE_LINKS.x}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${LCD_CHROME_LINK} mt-0.5`}
             >
               created by @ctrlshiftoff
             </a>

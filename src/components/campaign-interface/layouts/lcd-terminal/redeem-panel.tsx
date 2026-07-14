@@ -17,6 +17,7 @@ import { useIdleGlitchPulse } from '@/hooks/use-idle-glitch-pulse'
 import { useAttractPhrase } from '@/hooks/use-attract-phrase'
 import { REDEEM_ATTRACT_PHRASES } from './landing-attract'
 import { LandingAttractDisplay } from './landing-attract-display'
+import { PANEL_TITLE_REDEEM_MODULE } from './terminal-messages'
 
 interface RedeemPanelProps {
   systemPowered: boolean
@@ -131,7 +132,7 @@ export function RedeemPanel({
     <div className="text-xs text-[#6bd865] flex justify-between items-center gap-2">
       <span className={`font-bold tracking-widest ${!systemPowered ? 'opacity-0' : ''} ${glitchClass}`}>
         {systemPowered && redeemDisplayBooted ? (
-          <TypewriterText text="REDEEM_TOKEN" severeGlitch={severeGlitchMode} speed="fast" />
+          <TypewriterText text={PANEL_TITLE_REDEEM_MODULE} severeGlitch={severeGlitchMode} speed="fast" />
         ) : null}
       </span>
       <div className="flex items-center gap-2 ml-auto">
@@ -186,7 +187,7 @@ export function RedeemPanel({
                 </p>
               ) : showLandingAttract ? (
                 <p className="font-mono text-xs text-[#65ff63] leading-snug w-full min-w-0 uppercase">
-                  DISPENSER: STANDBY
+                  OUTPUT: STANDBY
                 </p>
               ) : isCampaignMode && campaign ? (
                 <>
@@ -387,9 +388,6 @@ export function RedeemPanel({
               <span className="mt-1">REDEEM</span>
             </div>
           </div>
-        </div>
-        <div className="absolute left-[-8px] top-1/2 transform -translate-y-1/2 w-6 h-10 bg-zinc-700 border-2 border-zinc-600 rounded-l flex items-center justify-center">
-          <div className="w-4 h-4 bg-yellow-500 rounded-full animate-pulse opacity-60" />
         </div>
       </div>
     </motion.div>

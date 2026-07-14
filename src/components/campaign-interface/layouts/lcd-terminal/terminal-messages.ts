@@ -6,6 +6,11 @@
  * the future mobile (single-panel) layout reuse the exact same wording.
  */
 
+/** Fixed LCD panel title bar labels (three hardware modules). */
+export const PANEL_TITLE_OPERATOR = 'OPERATOR'
+export const PANEL_TITLE_BURN_MODULE = 'BURN_MODULE'
+export const PANEL_TITLE_REDEEM_MODULE = 'REDEEM_MODULE'
+
 /** Multi-line HELP text (split into lines by addToDisplay). */
 export function buildHelpText(): string {
   const line = (cmd: string, desc: string) => `${cmd}: ${desc}`
@@ -13,8 +18,8 @@ export function buildHelpText(): string {
     'HELP',
     line('CONNECT', 'Wallet pairing'),
     line('GUIDE', 'Suggest your next step'),
-    line('CREATE', 'Create a new campaign (Y/N)'),
-    line('CAMPAIGNS', 'Active campaigns directory (Y/N)'),
+    line('DEPLOY', 'Create a new campaign (Y/N)'),
+    line('INDEX', 'Browse campaigns (Y/N)'),
     line('BURN', 'Burn flow (Y/N)'),
     line('REDEEM', 'Redeem flow (Y/N)'),
     line('STATUS', 'Session snapshot (STATUS REFRESH reloads on-chain)'),
@@ -31,7 +36,7 @@ export function buildTutorialText(): string {
     'TUTORIAL',
     line('1', 'Power on (switch below).'),
     line('2', 'CONNECT links your wallet.'),
-    line('3', 'CREATE or CAMPAIGNS opens pages (Y/N).'),
+    line('3', 'DEPLOY or INDEX opens pages (Y/N).'),
     line('4', 'Burn: pick tokens, CONTINUE, sign in wallet.'),
     line('5', 'Credits show on the redeem bar.'),
     line('6', 'Batch redeem: tap BATCH on the redeem panel, then type a number here (e.g. batch 3).'),
@@ -41,8 +46,8 @@ export function buildTutorialText(): string {
 
 /** Y/N confirmation prompts per action command. */
 export const PROMPT_CONFIRM: Record<string, string> = {
-  create: 'Navigate to /create? (Y/N)',
-  campaigns: 'Navigate to /campaigns? (Y/N)',
+  deploy: 'Create a new campaign? (Y/N)',
+  index: 'Browse campaigns? (Y/N)',
   burn: 'Execute burn? (Y/N)',
   redeem: 'Execute redeem? (Y/N)',
   exit: 'Shutdown system? (Y/N)',

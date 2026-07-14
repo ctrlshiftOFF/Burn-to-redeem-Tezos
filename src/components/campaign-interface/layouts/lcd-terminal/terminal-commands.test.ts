@@ -230,16 +230,40 @@ describe('runTerminalCommand', () => {
     expect(actions.print).toHaveBeenCalledWith('REFRESHING...')
   })
 
-  it('executes pending Y/N confirmation flow', () => {
+  it('executes pending Y/N confirmation flow for deploy', () => {
     const actions = makeActions()
     runTerminalCommand(
       'yes',
       makeSession(),
-      { pendingConfirm: 'create', isAwaitingBatchValue: false },
+      { pendingConfirm: 'deploy', isAwaitingBatchValue: false },
       actions,
     )
     expect(actions.navigate).toHaveBeenCalledWith('/create')
     expect(actions.setPendingConfirm).toHaveBeenCalledWith(null)
+  })
+
+  it('accepts create as an alias for deploy', () => {
+    const actions = makeActions()
+    runTerminalCommand(
+      'create',
+      makeSession({ isCampaignMode: false }),
+      { pendingConfirm: null, isAwaitingBatchValue: false },
+      actions,
+    )
+    expect(actions.print).toHaveBeenCalledWith('Create a new campaign? (Y/N)')
+    expect(actions.setPendingConfirm).toHaveBeenCalledWith('deploy')
+  })
+
+  it('accepts campaigns as an alias for index', () => {
+    const actions = makeActions()
+    runTerminalCommand(
+      'campaigns',
+      makeSession({ isCampaignMode: false }),
+      { pendingConfirm: null, isAwaitingBatchValue: false },
+      actions,
+    )
+    expect(actions.print).toHaveBeenCalledWith('Browse campaigns? (Y/N)')
+    expect(actions.setPendingConfirm).toHaveBeenCalledWith('index')
   })
 
   it('cancels pending action on "no"', () => {

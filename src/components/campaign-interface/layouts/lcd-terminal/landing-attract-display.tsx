@@ -18,8 +18,8 @@ const MODULE_LABEL: Record<LandingAttractVariant, string> = {
 }
 
 const STATUS_LABEL: Record<LandingAttractVariant, string> = {
-  burn: 'INPUT SIDE — STANDBY',
-  redeem: 'OUTPUT SIDE — STANDBY',
+  burn: 'INPUT: STANDBY',
+  redeem: 'OUTPUT: STANDBY',
 }
 
 /**
@@ -55,11 +55,6 @@ export function LandingAttractDisplay({
             className="text-xs sm:text-sm leading-snug uppercase tracking-wide"
           />
         ) : null}
-      </div>
-
-      <div className="flex items-center gap-2 text-[10px] text-[#65ff63]/60 uppercase tracking-widest">
-        <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#65ff63] animate-pulse" />
-        <span>Attract mode</span>
       </div>
     </div>
   )
