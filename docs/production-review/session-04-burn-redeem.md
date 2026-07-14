@@ -6,20 +6,22 @@ Audit the end-user burn-to-redeem experience: campaign page, LCD terminal interf
 
 ## Scope (in)
 
-| Path | Focus |
-|------|-------|
-| `src/app/page.tsx` | Home / simulation entry |
-| `src/app/burn/[campaign_id]/page.tsx` | Campaign page, data loading |
-| `src/components/campaign-interface/` | Layout orchestration |
-| `src/components/campaign-interface/layouts/lcd-terminal/*` | All terminal modules |
-| `src/hooks/use-burn-redeem-state.ts` | Boot, burn, redeem timelines |
-| `src/lib/burn-redeem-types.ts` | `CampaignProps` |
-| `src/lib/campaign-lifecycle.ts` | Open / closed / grace |
-| `src/lib/redeem-math.ts` | Redeem limits |
-| `src/lib/glitch-utils.ts` | Terminal aesthetic helpers |
-| `src/components/sections/burn-section.tsx` | If used |
-| `src/components/sections/redeem-section.tsx` | If used |
-| `docs/reference/burn-redeem-structure.md` | Architecture accuracy |
+
+| Path                                                       | Focus                        |
+| ---------------------------------------------------------- | ---------------------------- |
+| `src/app/page.tsx`                                         | Home / simulation entry      |
+| `src/app/burn/[campaign_id]/page.tsx`                      | Campaign page, data loading  |
+| `src/components/campaign-interface/`                       | Layout orchestration         |
+| `src/components/campaign-interface/layouts/lcd-terminal/*` | All terminal modules         |
+| `src/hooks/use-burn-redeem-state.ts`                       | Boot, burn, redeem timelines |
+| `src/lib/burn-redeem-types.ts`                             | `CampaignProps`              |
+| `src/lib/campaign-lifecycle.ts`                            | Open / closed / grace        |
+| `src/lib/redeem-math.ts`                                   | Redeem limits                |
+| `src/lib/glitch-utils.ts`                                  | Terminal aesthetic helpers   |
+| `src/components/sections/burn-section.tsx`                 | If used                      |
+| `src/components/sections/redeem-section.tsx`               | If used                      |
+| `docs/reference/burn-redeem-structure.md`                  | Architecture accuracy        |
+
 
 ### Existing tests (extend if gaps found)
 
@@ -100,16 +102,18 @@ Manual E2E (Shadownet, existing campaign):
 
 ### Terminal modules
 
-| Module | Check |
-|--------|-------|
+
+| Module                 | Check                                        |
+| ---------------------- | -------------------------------------------- |
 | `terminal-commands.ts` | All commands parsed; unknown command handled |
-| `terminal-errors.ts` | Taquito + contract errors mapped |
-| `terminal-status.ts` | Factory address, network, credits display |
-| `terminal-guide.ts` | Hints match current step |
-| `terminal-messages.ts` | Copy accurate, English |
-| `control-panel.tsx` | Input focus, log scroll, no render loops |
-| `burn-panel.tsx` | Selection UX, disabled when inappropriate |
-| `redeem-panel.tsx` | BATCH opens terminal prompt |
+| `terminal-errors.ts`   | Taquito + contract errors mapped             |
+| `terminal-status.ts`   | Factory address, network, credits display    |
+| `terminal-guide.ts`    | Hints match current step                     |
+| `terminal-messages.ts` | Copy accurate, English                       |
+| `control-panel.tsx`    | Input focus, log scroll, no render loops     |
+| `burn-panel.tsx`       | Selection UX, disabled when inappropriate    |
+| `redeem-panel.tsx`     | BATCH opens terminal prompt                  |
+
 
 ### Wallet & context
 

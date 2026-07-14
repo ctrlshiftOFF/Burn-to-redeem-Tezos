@@ -1,5 +1,11 @@
 'use client'
 
+import {
+  LCD_CHROME_HEADER_TEXT,
+  LCD_SURFACE_BORDER,
+} from '@/lib/lcd-chrome'
+import { SubpageToolbar } from '@/components/layout/subpage-toolbar'
+
 export type CampaignsTab = 'active' | 'yours'
 
 interface CampaignsPageToolbarProps {
@@ -10,10 +16,7 @@ interface CampaignsPageToolbarProps {
   isConnecting: boolean
   userAddress: string | null
   onConnect: () => void
-}
-
-function shortenAddress(address: string): string {
-  return `${address.slice(0, 6)}…${address.slice(-4)}`
+  onDisconnect: () => void
 }
 
 export function CampaignsPageToolbar({
@@ -24,12 +27,18 @@ export function CampaignsPageToolbar({
   isConnecting,
   userAddress,
   onConnect,
+  onDisconnect,
 }: CampaignsPageToolbarProps) {
   return (
-    <div className="border-b border-[#14532d] bg-black/60 px-4 py-3 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3">
+    <SubpageToolbar
+      isConnected={isConnected}
+      isConnecting={isConnecting}
+      userAddress={userAddress}
+      onConnect={onConnect}
+      onDisconnect={onDisconnect}
+      center={
         <div
-          className="flex items-center gap-1 rounded-lg border border-[#14532d] bg-[#061806]/80 p-1"
+          className={`flex items-center gap-1 border ${LCD_SURFACE_BORDER} bg-black/40 p-1`}
           role="tablist"
           aria-label="Campaign views"
         >
@@ -47,28 +56,8 @@ export function CampaignsPageToolbar({
             onSelect={() => onTabChange('yours')}
           />
         </div>
-
-        <div className="shrink-0">
-          {isConnected && userAddress ? (
-            <span
-              className="inline-block rounded border border-[#14532d] bg-[#0a290a]/60 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wide text-[#9be79b] sm:text-[11px]"
-              title={userAddress}
-            >
-              {shortenAddress(userAddress)}
-            </span>
-          ) : (
-            <button
-              type="button"
-              disabled={isConnecting}
-              onClick={onConnect}
-              className="rounded border border-[#14532d] bg-[#0a290a]/60 px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-[#65ff63] transition-colors hover:border-[#3d9b3d] hover:bg-[#14532d]/40 disabled:opacity-50 sm:text-[11px]"
-            >
-              {isConnecting ? 'Connecting…' : 'Connect'}
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
+      }
+    />
   )
 }
 
@@ -93,15 +82,15 @@ function TabButton({
       aria-selected={selected}
       aria-controls={`campaigns-panel-${id}`}
       onClick={onSelect}
-      className={`rounded px-3 py-1.5 font-mono text-[10px] uppercase tracking-wide transition-colors sm:text-[11px] ${
+      className={`px-3 py-1.5 font-mono ${LCD_CHROME_HEADER_TEXT} transition-colors ${
         selected
-          ? 'border border-[#1f7a1f] bg-[#0a290a]/80 text-[#65ff63] shadow-[0_0_8px_rgba(101,255,99,0.15)]'
-          : 'border border-transparent text-[#3d9b3d] hover:text-[#65ff63]/80'
+          ? 'border border-[#65ff63]/60 bg-[#65ff63]/10 text-[#65ff63]'
+          : 'border border-transparent text-zinc-500 hover:text-[#65ff63]/80'
       }`}
     >
       {label}
       {badge !== undefined ? (
-        <span className="ml-1.5 text-[#9be79b]">({badge})</span>
+        <span className="ml-1.5 text-zinc-400">({badge})</span>
       ) : null}
     </button>
   )

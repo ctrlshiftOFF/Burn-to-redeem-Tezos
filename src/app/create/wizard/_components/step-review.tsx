@@ -7,7 +7,30 @@ import { StepHeader, DetailsHelp } from './step-layout';
 import { tokenImageCandidates, type ObjktToken } from '@/lib/objkt';
 import { FACTORY_ADDRESS } from '@/lib/factory';
 import { formatTez, formatTezLabelFromMutez } from '@/lib/format-tez';
+import {
+  LCD_BUTTON_SECONDARY,
+  LCD_CHROME_HEADER_LABEL,
+  LCD_CHROME_LINK,
+  LCD_HINT_TEXT,
+  LCD_SUMMARY_PANEL,
+  LCD_SURFACE_BORDER,
+} from '@/lib/lcd-chrome';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
+
+function ReviewSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={LCD_SUMMARY_PANEL}>
+      <h3 className={`${LCD_CHROME_HEADER_LABEL} text-[#65ff63]`}>{title}</h3>
+      {children}
+    </div>
+  );
+}
 
 function CampaignCreatedLink({ campaignId }: { campaignId: number }) {
   const [copied, setCopied] = useState(false);
@@ -19,7 +42,6 @@ function CampaignCreatedLink({ campaignId }: { campaignId: number }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // fallback: select and copy
       const input = document.createElement('input');
       input.value = fullUrl;
       document.body.appendChild(input);
@@ -32,17 +54,20 @@ function CampaignCreatedLink({ campaignId }: { campaignId: number }) {
   }
 
   return (
-    <div className="p-4 rounded-lg bg-[#0a290a] border border-[#65ff63] text-sm flex flex-col gap-3">
-      <p className="text-[#65ff63] font-bold">Campaign created successfully!</p>
-      <p className="text-[#3d9b3d]">Share this link:</p>
+    <div className={`${LCD_SUMMARY_PANEL} border-[#65ff63]/60`}>
+      <p className="text-sm font-semibold text-[#65ff63]">Campaign created successfully!</p>
+      <p className={LCD_HINT_TEXT}>Share this link:</p>
       <div className="flex items-center gap-2">
-        <code className="flex-1 bg-[#071507] border border-[#14532d] rounded px-2 py-2 text-[#65ff63] text-xs truncate" title={fullUrl}>
+        <code
+          className={`flex-1 truncate border ${LCD_SURFACE_BORDER} bg-black/50 px-2 py-2 text-xs text-[#65ff63]`}
+          title={fullUrl}
+        >
           {fullUrl}
         </code>
         <button
           type="button"
           onClick={handleCopy}
-          className="shrink-0 px-3 py-2 border border-[#65ff63] text-[#65ff63] rounded hover:bg-[#14532d] transition-colors text-sm font-medium"
+          className={`${LCD_BUTTON_SECONDARY} shrink-0 py-2`}
         >
           {copied ? 'Copied!' : 'Copy'}
         </button>
@@ -73,7 +98,6 @@ interface StepReviewProps {
   isLoadingFee: boolean;
   isSubmitting: boolean;
   createdCampaignId: number | null;
-  onSubmit: () => void;
 }
 
 export function StepReview({
@@ -98,7 +122,6 @@ export function StepReview({
   isLoadingFee,
   isSubmitting,
   createdCampaignId,
-  onSubmit,
 }: StepReviewProps) {
   const rewardImgCandidates = rewardToken ? tokenImageCandidates(rewardToken) : [];
   const selectedBurnTokens = burnTokens.filter(t => burnTokenIds.includes(t.tokenId));
@@ -113,112 +136,110 @@ export function StepReview({
         description="Review your campaign. You will approve FA2 and pay the platform fee to submit."
       />
 
-      {/* Burn summary */}
-      <div className="bg-[#071507] border border-[#14532d] rounded-lg p-4 flex flex-col gap-2">
-        <h3 className="text-sm font-semibold text-[#65ff63]">Burn</h3>
-        <p className="text-xs text-[#3d9b3d]">
+      {isSubmitting && (
+        <p className={`${LCD_HINT_TEXT} text-[#65ff63]`}>Creating campaign on-chain…</p>
+      )}
+
+      <ReviewSection title="Burn">
+        <p className={LCD_HINT_TEXT}>
           Collection: <span className="text-[#65ff63]">{burnCollectionName ?? burnContract}</span>
         </p>
-        <p className="text-xs text-[#3d9b3d]">
+        <p className={LCD_HINT_TEXT}>
           Tokens: <span className="text-[#65ff63]">{selectedBurnTokens.length} selected</span>
         </p>
         {selectedBurnTokens.length > 0 && (
-          <p className="text-xs text-[#2d7a2d]">
+          <p className="text-xs text-zinc-500">
             {selectedBurnTokens.slice(0, 20).map(t => `#${t.tokenId}: ${burnAmountByTokenId[t.tokenId] ?? 1} edition(s)`).join(', ')}
           </p>
         )}
         {selectedBurnTokens.length > 0 && (
-          <div className="flex flex-wrap gap-1 mt-1">
+          <div className="mt-1 flex flex-wrap gap-1">
             {selectedBurnTokens.slice(0, 20).map(t => {
               const candidates = tokenImageCandidates(t);
               return (
-                <div key={t.pk} className="w-10 h-10 rounded overflow-hidden bg-[#0a290a]" title={t.name ?? `#${t.tokenId}`}>
+                <div
+                  key={t.pk}
+                  className={`h-10 w-10 overflow-hidden border ${LCD_SURFACE_BORDER} bg-black/40`}
+                  title={t.name ?? `#${t.tokenId}`}
+                >
                   {candidates.length > 0 ? (
-                    <MediaImage candidates={candidates} alt={t.name ?? ''} className="object-cover w-full h-full" />
+                    <MediaImage candidates={candidates} alt={t.name ?? ''} className="h-full w-full object-cover" />
                   ) : (
-                    <span className="text-[8px] text-[#2d7a2d]">#{t.tokenId}</span>
+                    <span className="text-[8px] text-zinc-500">#{t.tokenId}</span>
                   )}
                 </div>
               );
             })}
           </div>
         )}
-      </div>
+      </ReviewSection>
 
-      {/* Reward summary */}
-      <div className="bg-[#071507] border border-[#14532d] rounded-lg p-4 flex flex-col gap-2">
-        <h3 className="text-sm font-semibold text-[#65ff63]">Reward</h3>
-        <p className="text-xs text-[#3d9b3d]">
+      <ReviewSection title="Reward">
+        <p className={LCD_HINT_TEXT}>
           Collection: <span className="text-[#65ff63]">{rewardCollectionName ?? redeemContract}</span>
         </p>
         <div className="flex items-center gap-2">
           {rewardImgCandidates.length > 0 && (
-            <div className="w-10 h-10 rounded overflow-hidden bg-[#0a290a]">
-              <MediaImage candidates={rewardImgCandidates} alt="" className="object-cover w-full h-full" />
+            <div className={`h-10 w-10 overflow-hidden border ${LCD_SURFACE_BORDER} bg-black/40`}>
+              <MediaImage candidates={rewardImgCandidates} alt="" className="h-full w-full object-cover" />
             </div>
           )}
-          <div>
-            <p className="text-xs text-[#3d9b3d]">
-              Token: <span className="text-[#65ff63]">{rewardToken?.name ?? `#${redeemTokenId}`}</span>
-            </p>
-          </div>
+          <p className={LCD_HINT_TEXT}>
+            Token: <span className="text-[#65ff63]">{rewardToken?.name ?? `#${redeemTokenId}`}</span>
+          </p>
         </div>
-        <p className="text-xs text-[#3d9b3d]">
-          Editions per redeem: <span className="text-[#65ff63]">{redeemAmount}</span> · Deposit: <span className="text-[#65ff63]">{rewardDeposit}</span> · Up to <span className="text-[#65ff63] font-semibold">{maxRedeems}</span> redeems
+        <p className={LCD_HINT_TEXT}>
+          Editions per redeem: <span className="text-[#65ff63]">{redeemAmount}</span> · Deposit:{' '}
+          <span className="text-[#65ff63]">{rewardDeposit}</span> · Up to{' '}
+          <span className="font-semibold text-[#65ff63]">{maxRedeems}</span> redeems
         </p>
         {effectiveRedeemFeeTez > 0 && (
-          <p className="text-xs text-[#3d9b3d]">
+          <p className={LCD_HINT_TEXT}>
             Redeem fee: <span className="text-[#65ff63]">{formatTez(effectiveRedeemFeeTez)} TEZ</span> per redeem
           </p>
         )}
-      </div>
+      </ReviewSection>
 
-      {/* Time + Limits */}
-      <div className="bg-[#071507] border border-[#14532d] rounded-lg p-4 flex flex-col gap-2">
-        <h3 className="text-sm font-semibold text-[#65ff63]">Time & Limits</h3>
-        <p className="text-xs text-[#3d9b3d]">
-          Start: <span className="text-[#65ff63]">{startTime || 'None'}</span> · End: <span className="text-[#65ff63]">{endTime || 'None'}</span>
+      <ReviewSection title="Time & Limits">
+        <p className={LCD_HINT_TEXT}>
+          Start: <span className="text-[#65ff63]">{startTime || 'None'}</span> · End:{' '}
+          <span className="text-[#65ff63]">{endTime || 'None'}</span>
         </p>
-        <p className="text-xs text-[#3d9b3d]">
-          Per address: <span className="text-[#65ff63]">{perAddressMax === 0 ? 'Unlimited' : perAddressMax}</span> · Credits/redeem: <span className="text-[#65ff63]">{creditsPerRedeem}</span>
+        <p className={LCD_HINT_TEXT}>
+          Per address: <span className="text-[#65ff63]">{perAddressMax === 0 ? 'Unlimited' : perAddressMax}</span> ·
+          Credits/redeem: <span className="text-[#65ff63]">{creditsPerRedeem}</span>
         </p>
-      </div>
+      </ReviewSection>
 
-      {/* Platform fee */}
-      <div className="bg-[#071507] border border-[#14532d] rounded-lg p-4 flex flex-col gap-2">
-        <h3 className="text-sm font-semibold text-[#65ff63]">Platform Fee</h3>
+      <ReviewSection title="Platform Fee">
         {isLoadingFee ? (
           <SectionLoader text="Loading platform fee..." />
         ) : platformFee !== null ? (
-          <p className="text-xs text-[#3d9b3d]">
+          <p className={LCD_HINT_TEXT}>
             Platform fee:{' '}
-            <span className="text-[#65ff63] font-bold">
+            <span className="font-bold text-[#65ff63]">
               {formatTezLabelFromMutez(platformFee)}
             </span>
           </p>
         ) : (
           <p className="text-xs text-amber-400">Could not load fee. Connect wallet and try again.</p>
         )}
-        <p className="text-xs text-[#3d9b3d]">
+        <p className={LCD_HINT_TEXT}>
           Factory:{' '}
           {FACTORY_ADDRESS && WIZARD_LINKS.getFactoryExplorerUrl() ? (
-            <a href={WIZARD_LINKS.getFactoryExplorerUrl()} target="_blank" rel="noopener noreferrer" className="text-[#65ff63] underline hover:opacity-90">
+            <a
+              href={WIZARD_LINKS.getFactoryExplorerUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${LCD_CHROME_LINK} text-[#65ff63]`}
+            >
               {FACTORY_ADDRESS}
             </a>
           ) : (
-            <span className="text-[#3d9b3d]">{FACTORY_ADDRESS || '—'}</span>
+            <span>{FACTORY_ADDRESS || '—'}</span>
           )}
         </p>
-      </div>
-
-      <button
-        type="button"
-        onClick={onSubmit}
-        className="px-6 py-3 bg-green-800 hover:bg-green-700 rounded-lg text-base font-semibold transition-colors disabled:opacity-50 self-start"
-        disabled={isSubmitting || platformFee === null}
-      >
-        {isSubmitting ? 'Creating campaign...' : 'Create Campaign (on-chain)'}
-      </button>
+      </ReviewSection>
 
       {createdCampaignId !== null && (
         <CampaignCreatedLink campaignId={createdCampaignId} />
@@ -231,10 +252,6 @@ export function StepReview({
           <>The Factory contract holds your rewards and distributes them on-chain.</>
         )}{' '}<a href={WIZARD_LINKS.github} target="_blank" rel="noopener noreferrer">Source</a>.</p>
       </DetailsHelp>
-
-      <p className="text-xs text-[#2d7a2d] mt-4">
-        Burn-to-Redeem Tezos · <a href={WIZARD_LINKS.github} target="_blank" rel="noopener noreferrer" className="text-[#65ff63] underline hover:opacity-90">GitHub</a>
-      </p>
     </div>
   );
 }

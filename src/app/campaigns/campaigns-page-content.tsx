@@ -61,7 +61,7 @@ function parseTabParam(value: string | null): CampaignsTab {
 
 export default function CampaignsPageContent() {
   const searchParams = useSearchParams()
-  const { tezos, userAddress, isConnected, isConnecting, connectWallet } = useTezos()
+  const { tezos, userAddress, isConnected, isConnecting, connectWallet, disconnectWallet } = useTezos()
 
   const [tab, setTab] = useState<CampaignsTab>(() => parseTabParam(searchParams.get('tab')))
   const [activeCampaigns, setActiveCampaigns] = useState<CampaignRow[]>([])
@@ -194,11 +194,12 @@ export default function CampaignsPageContent() {
         isConnecting={isConnecting}
         userAddress={userAddress}
         onConnect={() => connectWallet()}
+        onDisconnect={() => disconnectWallet()}
       />
 
       <div className="mx-auto max-w-4xl p-6 font-mono text-[#65ff63]">
         {error && (
-          <div className="mb-4 rounded border border-red-500/50 bg-red-950/30 p-4 text-red-300">
+          <div className="mb-4 border border-red-500/50 bg-red-950/30 p-4 text-red-300">
             {error}
           </div>
         )}
@@ -209,7 +210,7 @@ export default function CampaignsPageContent() {
             role="tabpanel"
             aria-labelledby="campaigns-tab-active"
           >
-            <p className="mb-6 text-[11px] leading-snug text-[#3d9b3d]">
+            <p className="mb-6 text-[11px] leading-snug text-zinc-500">
               Open a campaign to power on the terminal and connect your wallet.
             </p>
 
@@ -265,18 +266,18 @@ export default function CampaignsPageContent() {
                 <div className="mt-6">
                   <Link
                     href="/create"
-                    className="inline-block rounded-lg border-2 border-[#65ff63] bg-[#0a290a] px-4 py-2 text-sm font-semibold text-[#65ff63] transition-colors hover:bg-[#14532d]"
+                    className="inline-block border border-[#65ff63]/60 bg-black/40 px-4 py-2 text-sm font-semibold uppercase tracking-wide text-[#65ff63] transition-colors hover:bg-[#65ff63]/10"
                   >
                     New campaign
                   </Link>
                 </div>
               </>
             ) : (
-              <div className="rounded-lg border border-[#14532d] bg-[#061806]/80 py-12 text-center">
-                <p className="text-sm text-[#9be79b]">You have not created any campaigns yet.</p>
+              <div className="border border-[#65ff63]/20 bg-black/40 py-12 text-center backdrop-blur-sm">
+                <p className="text-sm text-zinc-400">You have not created any campaigns yet.</p>
                 <Link
                   href="/create"
-                  className="mt-5 inline-block rounded-lg border border-[#1f7a1f] bg-[#0a290a]/80 px-6 py-3 text-sm font-semibold text-[#65ff63] transition-colors hover:bg-[#14532d]/60"
+                  className="mt-5 inline-block border border-[#65ff63]/60 bg-black/40 px-6 py-3 text-sm font-semibold uppercase tracking-wide text-[#65ff63] transition-colors hover:bg-[#65ff63]/10"
                 >
                   Create campaign
                 </Link>
@@ -300,8 +301,8 @@ function LoadingBlock({ label }: { label: string }) {
 
 function EmptyPanel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-lg border border-[#14532d] bg-[#061806]/80 py-12 text-center">
-      <p className="px-4 text-sm leading-relaxed text-[#9be79b]">{children}</p>
+    <div className="border border-[#65ff63]/20 bg-black/40 py-12 text-center backdrop-blur-sm">
+      <p className="px-4 text-sm leading-relaxed text-zinc-400">{children}</p>
     </div>
   )
 }
@@ -318,8 +319,8 @@ function ActiveCampaignCard({
   const imageCandidates = preview?.imageCandidates ?? [FALLBACK_REWARD_IMAGE]
 
   return (
-    <li className="flex flex-wrap items-center gap-4 rounded-lg border border-[#1f7a1f]/50 bg-[#061806]/80 p-4">
-      <div className="h-16 w-16 shrink-0 overflow-hidden rounded border border-[#14532d] bg-[#0a290a]">
+    <li className="flex flex-wrap items-center gap-4 border border-[#65ff63]/20 bg-black/40 p-4 backdrop-blur-sm">
+      <div className="h-16 w-16 shrink-0 overflow-hidden border border-[#65ff63]/15 bg-black/40">
         <MediaImage
           candidates={imageCandidates}
           alt={preview?.name ?? `Campaign ${campaignId}`}
@@ -334,13 +335,13 @@ function ActiveCampaignCard({
         <p className="mt-1 truncate text-sm text-[#9be79b]">
           {preview?.name ?? `Reward #${data.reward_token_id}`}
         </p>
-        <p className="text-[11px] text-[#3d9b3d]">
+        <p className="text-[11px] text-zinc-500">
           Stock: {data.reward_balance} · Redeems: {data.total_redeems}
         </p>
       </div>
       <Link
         href={`/burn/${campaignId}`}
-        className="shrink-0 rounded border border-[#14532d] px-4 py-2 text-sm text-[#65ff63] transition-colors hover:border-[#3d9b3d] hover:bg-[#0a290a]/60"
+        className="shrink-0 border border-[#65ff63]/20 px-4 py-2 text-sm uppercase tracking-wide text-[#65ff63] transition-colors hover:border-[#65ff63]/45 hover:bg-[#65ff63]/5"
       >
         Open
       </Link>
@@ -375,19 +376,19 @@ function CreatorCampaignRow({
     !isClosed && data.reward_balance > 0 && data.creator === userAddress
 
   return (
-    <li className="flex flex-wrap items-center gap-3 rounded-lg border border-[#1f7a1f]/50 bg-[#061806]/80 p-4">
+    <li className="flex flex-wrap items-center gap-3 border border-[#65ff63]/20 bg-black/40 p-4 backdrop-blur-sm">
       <span className="text-lg font-bold">#{campaignId}</span>
       <StatusBadge status={status} />
       <span className="truncate text-sm text-[#9be79b]">
         {preview?.name ?? `Reward #${data.reward_token_id}`}
       </span>
-      <span className="text-[11px] text-[#3d9b3d]">
+      <span className="text-[11px] text-zinc-500">
         Balance: {data.reward_balance} · Redeems: {data.total_redeems}
       </span>
       <div className="ml-auto flex items-center gap-2">
         <Link
           href={`/burn/${campaignId}`}
-          className="rounded border border-[#14532d] px-3 py-1.5 text-sm text-[#65ff63] transition-colors hover:border-[#3d9b3d] hover:bg-[#0a290a]/60"
+          className="border border-[#65ff63]/20 px-3 py-1.5 text-sm uppercase tracking-wide text-[#65ff63] transition-colors hover:border-[#65ff63]/45 hover:bg-[#65ff63]/5"
         >
           Open
         </Link>
@@ -397,15 +398,15 @@ function CreatorCampaignRow({
               type="button"
               disabled={isWithdrawing}
               onClick={onToggleWithdrawMenu}
-              className="rounded border border-amber-500 px-3 py-1.5 text-sm text-amber-400 transition-colors hover:bg-amber-500/10 disabled:opacity-50"
+              className="border border-amber-500/70 px-3 py-1.5 text-sm uppercase tracking-wide text-amber-400 transition-colors hover:bg-amber-500/10 disabled:opacity-50"
             >
               {isWithdrawing ? 'Closing…' : 'Close campaign'}
             </button>
             {showModeDropdown && (
               <>
                 <div className="fixed inset-0 z-10" aria-hidden onClick={onCloseMenu} />
-                <div className="absolute right-0 top-full z-20 mt-1 min-w-[200px] rounded-lg border border-[#14532d] bg-[#061806] py-2 shadow-lg">
-                  <p className="px-3 py-1 text-xs text-[#3d9b3d]">Send balance to:</p>
+                <div className="absolute right-0 top-full z-20 mt-1 min-w-[200px] border border-[#65ff63]/20 bg-black/90 py-2 shadow-lg backdrop-blur-sm">
+                  <p className="px-3 py-1 text-xs text-zinc-500">Send balance to:</p>
                   <button
                     type="button"
                     onClick={() => onWithdraw(campaignId, 0)}
@@ -441,7 +442,7 @@ function StatusBadge({ status }: { status: CampaignLifecycleStatus }) {
   const isMuted = status === 'closed' || status === 'depleted'
   return (
     <span
-      className={`rounded px-2 py-0.5 text-xs font-medium ${
+      className={`px-2 py-0.5 text-xs font-medium uppercase tracking-wide ${
         isMuted ? 'bg-zinc-600 text-zinc-300' : 'bg-[#65ff63]/20 text-[#65ff63]'
       }`}
     >

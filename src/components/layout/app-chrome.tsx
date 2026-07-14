@@ -1,9 +1,9 @@
 'use client'
 
 import { getObjktApiDocsUrl, SITE_LINKS } from '@/lib/site-links'
+import { ChromeBar } from '@/components/layout/chrome-bar'
 import {
   LCD_CHROME_BRACKET,
-  LCD_CHROME_FOOTER_STACK,
   LCD_CHROME_HUD_HEADER,
   LCD_CHROME_HUD_LOGO,
   LCD_CHROME_HUD_LOGO_SLOT,
@@ -17,6 +17,8 @@ interface AppChromeProps {
   children: React.ReactNode
   /** Terminal pages: middle area fills remaining viewport height without scroll. */
   fillViewport?: boolean
+  /** HUD footer links — home page only. */
+  showFooter?: boolean
 }
 
 function CornerBrackets() {
@@ -42,7 +44,11 @@ function CornerBrackets() {
   )
 }
 
-export function AppChrome({ children, fillViewport = false }: AppChromeProps) {
+export function AppChrome({
+  children,
+  fillViewport = false,
+  showFooter = false,
+}: AppChromeProps) {
   const objktApiDocsUrl = getObjktApiDocsUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL)
 
   return (
@@ -54,17 +60,53 @@ export function AppChrome({ children, fillViewport = false }: AppChromeProps) {
       <div
         className={
           fillViewport
-            ? 'relative h-full w-full overflow-hidden'
-            : 'relative min-h-screen w-full px-4 pb-14 pt-12'
+            ? 'relative flex h-full w-full flex-col overflow-hidden'
+            : 'relative min-h-screen w-full px-4 pb-6 pt-12'
         }
       >
-        {children}
+        {showFooter ? (
+          <>
+            <div className="min-h-0 flex-1 overflow-hidden">{children}</div>
+            <ChromeBar
+              position="bottom"
+              className="pointer-events-auto relative z-50 shrink-0"
+              innerClassName="flex flex-wrap items-center justify-end gap-x-5 gap-y-1 text-[10px] uppercase tracking-[0.2em] sm:text-xs sm:tracking-[0.24em]"
+            >
+              <a
+                href={SITE_LINKS.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={LCD_CHROME_LINK}
+              >
+                GitHub
+              </a>
+              <a
+                href={objktApiDocsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={LCD_CHROME_LINK}
+              >
+                Collection index · Objkt API
+              </a>
+              <a
+                href={SITE_LINKS.x}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={LCD_CHROME_LINK}
+              >
+                created by @ctrlshiftoff
+              </a>
+            </ChromeBar>
+          </>
+        ) : (
+          children
+        )}
       </div>
 
       <div className="pointer-events-none fixed inset-0 z-40">
         <CornerBrackets />
 
-        <header className="pointer-events-auto absolute left-1/2 top-4 -translate-x-1/2 sm:top-5">
+        <header className="pointer-events-auto absolute left-1/2 top-4 z-50 -translate-x-1/2 sm:top-5">
           <div className={LCD_CHROME_HUD_HEADER}>
             <span className={`${LCD_CHROME_HEADER_SIDE} text-right`} aria-hidden>
               {formatHudAbbr('BRN')}
@@ -88,35 +130,6 @@ export function AppChrome({ children, fillViewport = false }: AppChromeProps) {
             <h1 className="sr-only">Burn to Redeem</h1>
           </div>
         </header>
-
-        <footer className="pointer-events-auto absolute bottom-4 right-4 sm:bottom-5 sm:right-5">
-          <div className={LCD_CHROME_FOOTER_STACK}>
-            <a
-              href={SITE_LINKS.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={LCD_CHROME_LINK}
-            >
-              GitHub
-            </a>
-            <a
-              href={objktApiDocsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={LCD_CHROME_LINK}
-            >
-              Collection index · Objkt API
-            </a>
-            <a
-              href={SITE_LINKS.x}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`${LCD_CHROME_LINK} mt-0.5`}
-            >
-              created by @ctrlshiftoff
-            </a>
-          </div>
-        </footer>
       </div>
     </div>
   )

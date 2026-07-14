@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import {
+  AdminButtonPrimary,
+  AdminButtonSecondary,
   adminCard,
   adminHint,
   adminLabel,
@@ -19,7 +21,7 @@ export type CampaignFilter = 'all' | 'active' | 'closed'
 function statusBadgeClass(status: CampaignLifecycleStatus): string {
   switch (status) {
     case 'live':
-      return 'text-[#b8ffc0] bg-[#14532d] border-[#65ff63]/70 font-semibold'
+      return 'text-[#65ff63] bg-[#65ff63]/15 border-[#65ff63]/60 font-semibold'
     case 'scheduled':
       return 'text-sky-200 bg-sky-950/60 border-sky-400/60 font-semibold'
     case 'grace':
@@ -84,7 +86,7 @@ export function AdminCampaignsTab({ campaigns, filter, onFilter }: AdminCampaign
                   <Link
                     key={campaignId}
                     href={`/burn/${campaignId}`}
-                    className="px-3 py-1.5 rounded-lg border-2 border-[#4ade80]/45 text-[#b8ffc0] text-sm font-medium hover:border-[#65ff63] hover:bg-[#14532d]/60 transition-colors"
+                    className="border border-[#65ff63]/45 px-3 py-1.5 text-sm font-medium text-[#65ff63] transition-colors hover:border-[#65ff63] hover:bg-[#65ff63]/10"
                   >
                     #{campaignId}
                   </Link>
@@ -95,38 +97,45 @@ export function AdminCampaignsTab({ campaigns, filter, onFilter }: AdminCampaign
 
           <div className="flex flex-wrap gap-2">
             {(['all', 'active', 'closed'] as const).map((f) => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => onFilter(f)}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium capitalize transition-colors ${
-                  filter === f
-                    ? 'bg-green-700/60 border-2 border-[#65ff63] text-[#b8ffc0] shadow-[0_0_12px_rgba(101,255,99,0.15)]'
-                    : 'border-2 border-[#4ade80]/35 text-[#9be79b] hover:border-[#65ff63] hover:text-[#b8ffc0]'
-                }`}
-              >
-                {f}
-              </button>
+              filter === f ? (
+                <AdminButtonPrimary
+                  key={f}
+                  type="button"
+                  onClick={() => onFilter(f)}
+                  className="px-3 py-1.5 text-sm capitalize"
+                >
+                  {f}
+                </AdminButtonPrimary>
+              ) : (
+                <AdminButtonSecondary
+                  key={f}
+                  type="button"
+                  onClick={() => onFilter(f)}
+                  className="px-3 py-1.5 text-sm capitalize"
+                >
+                  {f}
+                </AdminButtonSecondary>
+              )
             ))}
           </div>
 
           <div className={`${adminCard} overflow-x-auto`}>
-            <table className="w-full text-sm border-collapse min-w-[900px]">
+            <table className="w-full min-w-[900px] border-collapse text-sm">
               <thead>
-                <tr className="border-b border-[#3d9b3d] bg-[#071507]/50">
-                  <th className={`text-left py-3 px-4 ${adminLabel}`}>ID</th>
-                  <th className={`text-left py-3 px-4 ${adminLabel}`}>Status</th>
-                  <th className={`text-left py-3 px-4 ${adminLabel}`}>Creator</th>
-                  <th className={`text-left py-3 px-4 ${adminLabel}`}>Burn</th>
-                  <th className={`text-left py-3 px-4 ${adminLabel}`}>Reward</th>
-                  <th className={`text-right py-3 px-4 ${adminLabel}`}>Burn amt</th>
-                  <th className={`text-right py-3 px-4 ${adminLabel}`}>Reward</th>
-                  <th className={`text-right py-3 px-4 ${adminLabel}`}>Balance</th>
-                  <th className={`text-right py-3 px-4 ${adminLabel}`}>Redeems</th>
-                  <th className={`text-left py-3 px-4 ${adminLabel}`}>Limits</th>
-                  <th className={`text-left py-3 px-4 ${adminLabel}`}>Start</th>
-                  <th className={`text-left py-3 px-4 ${adminLabel}`}>End</th>
-                  <th className={`text-left py-3 px-4 ${adminLabel}`}>Open</th>
+                <tr className="border-b border-[#65ff63]/20 bg-black/35">
+                  <th className={`px-4 py-3 text-left ${adminLabel}`}>ID</th>
+                  <th className={`px-4 py-3 text-left ${adminLabel}`}>Status</th>
+                  <th className={`px-4 py-3 text-left ${adminLabel}`}>Creator</th>
+                  <th className={`px-4 py-3 text-left ${adminLabel}`}>Burn</th>
+                  <th className={`px-4 py-3 text-left ${adminLabel}`}>Reward</th>
+                  <th className={`px-4 py-3 text-right ${adminLabel}`}>Burn amt</th>
+                  <th className={`px-4 py-3 text-right ${adminLabel}`}>Reward</th>
+                  <th className={`px-4 py-3 text-right ${adminLabel}`}>Balance</th>
+                  <th className={`px-4 py-3 text-right ${adminLabel}`}>Redeems</th>
+                  <th className={`px-4 py-3 text-left ${adminLabel}`}>Limits</th>
+                  <th className={`px-4 py-3 text-left ${adminLabel}`}>Start</th>
+                  <th className={`px-4 py-3 text-left ${adminLabel}`}>End</th>
+                  <th className={`px-4 py-3 text-left ${adminLabel}`}>Open</th>
                 </tr>
               </thead>
               <tbody>
@@ -135,51 +144,51 @@ export function AdminCampaignsTab({ campaigns, filter, onFilter }: AdminCampaign
                   return (
                     <tr
                       key={campaignId}
-                      className="border-b border-[#3d9b3d]/50 hover:bg-[#14532d]/30 transition-colors text-[#d6ffd6]"
+                      className="border-b border-[#65ff63]/15 text-zinc-300 transition-colors hover:bg-[#65ff63]/5"
                     >
-                      <td className="py-2.5 px-4">
+                      <td className="px-4 py-2.5">
                         <Link
                           href={`/burn/${campaignId}`}
-                          className="text-[#b8ffc0] hover:text-white font-bold"
+                          className="font-bold text-[#65ff63] hover:text-white"
                         >
                           #{campaignId}
                         </Link>
                       </td>
-                      <td className="py-2.5 px-4">
+                      <td className="px-4 py-2.5">
                         <span
-                          className={`inline-block px-2 py-0.5 rounded border text-xs ${statusBadgeClass(status)}`}
+                          className={`inline-block border px-2 py-0.5 text-xs ${statusBadgeClass(status)}`}
                         >
                           {campaignLifecycleLabel(status)}
                         </span>
                       </td>
-                      <td className="py-2.5 px-4 font-mono text-xs text-[#b8ffc0]" title={data.creator}>
+                      <td className="px-4 py-2.5 font-mono text-xs text-zinc-400" title={data.creator}>
                         {truncateAddress(data.creator)}
                       </td>
-                      <td className="py-2.5 px-4 font-mono text-xs text-[#b8ffc0]" title={data.burn_token_contract}>
+                      <td className="px-4 py-2.5 font-mono text-xs text-zinc-400" title={data.burn_token_contract}>
                         {truncateAddress(data.burn_token_contract, 6, 4)}
                       </td>
-                      <td className="py-2.5 px-4 font-mono text-xs text-[#b8ffc0]" title={data.reward_token_contract}>
+                      <td className="px-4 py-2.5 font-mono text-xs text-zinc-400" title={data.reward_token_contract}>
                         {truncateAddress(data.reward_token_contract, 6, 4)}
                       </td>
-                      <td className="py-2.5 px-4 text-right font-mono text-xs text-[#b8ffc0]">
+                      <td className="px-4 py-2.5 text-right font-mono text-xs text-zinc-400">
                         {Object.keys(data.burn_amount_by_token_id ?? {}).length > 0
                           ? Object.entries(data.burn_amount_by_token_id ?? {})
                               .map(([k, v]) => `${k}:${v}`)
                               .join(', ')
                           : '—'}
                       </td>
-                      <td className="py-2.5 px-4 text-right tabular-nums">{data.reward_amount}</td>
-                      <td className="py-2.5 px-4 text-right tabular-nums">{data.reward_balance}</td>
-                      <td className="py-2.5 px-4 text-right tabular-nums">{data.total_redeems}</td>
-                      <td className="py-2.5 px-4 text-xs text-[#9be79b]">
+                      <td className="px-4 py-2.5 text-right tabular-nums">{data.reward_amount}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums">{data.reward_balance}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums">{data.total_redeems}</td>
+                      <td className="px-4 py-2.5 text-xs text-zinc-400">
                         {formatLimit(data.total_max)} / {formatLimit(data.per_address_max)}
                       </td>
-                      <td className="py-2.5 px-4 text-xs text-[#9be79b]">{formatTimestamp(data.start_time)}</td>
-                      <td className="py-2.5 px-4 text-xs text-[#9be79b]">{formatTimestamp(data.end_time)}</td>
-                      <td className="py-2.5 px-4">
+                      <td className="px-4 py-2.5 text-xs text-zinc-400">{formatTimestamp(data.start_time)}</td>
+                      <td className="px-4 py-2.5 text-xs text-zinc-400">{formatTimestamp(data.end_time)}</td>
+                      <td className="px-4 py-2.5">
                         <Link
                           href={`/burn/${campaignId}`}
-                          className="text-xs font-semibold text-[#b8ffc0] hover:text-white underline"
+                          className="text-xs font-semibold text-[#65ff63] underline hover:text-white"
                         >
                           Open
                         </Link>

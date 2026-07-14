@@ -23,23 +23,23 @@ export function CollectionCard({
     <button
       type="button"
       onClick={onSelect}
-      className={`flex items-center gap-3 p-3 rounded-lg border transition-all text-left w-full ${
+      className={`flex items-center gap-3 p-3 border transition-all text-left w-full ${
         isSelected
-          ? 'border-[#65ff63] bg-[#0f3d0f]'
-          : 'border-[#14532d] bg-[#071507] hover:border-[#22763e]'
+          ? 'border-[#65ff63]/60 bg-[#65ff63]/10'
+          : 'border-[#65ff63]/20 bg-black/40 hover:border-[#65ff63]/45'
       }`}
     >
-      <div className="shrink-0 w-12 h-12 rounded overflow-hidden bg-[#0a290a] flex items-center justify-center">
+      <div className="shrink-0 w-12 h-12 overflow-hidden bg-black/40 border border-[#65ff63]/15 flex items-center justify-center">
         {imgCandidates.length > 0 ? (
           <MediaImage candidates={imgCandidates} alt={collection.name ?? ''} className="object-cover w-full h-full" />
         ) : (
-          <span className="text-xs text-[#2d7a2d]">FA2</span>
+          <span className="text-xs text-zinc-500">FA2</span>
         )}
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium truncate">{collection.name ?? 'Unnamed'}</p>
-        <p className="text-xs text-[#3d9b3d] truncate">{collection.contract}</p>
-        <p className="text-xs text-[#2d7a2d] mt-0.5">{collection.items} items · {collection.editions} editions</p>
+        <p className="text-xs text-zinc-400 truncate">{collection.contract}</p>
+        <p className="text-xs text-zinc-500 mt-0.5">{collection.items} items · {collection.editions} editions</p>
       </div>
       {isSelected && <span className="text-[#65ff63] text-lg shrink-0">&#10003;</span>}
     </button>
@@ -83,33 +83,33 @@ export function TokenCard({
     <Wrapper
       type={disabled ? undefined : 'button'}
       onClick={disabled ? undefined : onSelect}
-      className={`flex flex-col items-center p-2 rounded-lg border transition-all ${
+      className={`flex flex-col items-center p-2 border transition-all ${
         disabled
-          ? 'border-[#1a3d1a] bg-[#071507] opacity-60 cursor-not-allowed'
+          ? 'border-[#65ff63]/15 bg-black/25 opacity-60 cursor-not-allowed'
           : isSelected
-            ? 'border-[#65ff63] bg-[#0f3d0f]'
-            : 'border-[#14532d] bg-[#071507] hover:border-[#22763e]'
+            ? 'border-[#65ff63]/60 bg-[#65ff63]/10'
+            : 'border-[#65ff63]/20 bg-black/35 hover:border-[#65ff63]/45'
       }`}
     >
-      <div className="w-20 h-20 rounded overflow-hidden bg-[#0a290a] flex items-center justify-center mb-1">
+      <div className="w-20 h-20 overflow-hidden bg-black/40 border border-[#65ff63]/15 flex items-center justify-center mb-1">
         {imgCandidates.length > 0 ? (
           <MediaImage candidates={imgCandidates} alt={token.name ?? `#${token.tokenId}`} className="object-cover w-full h-full" />
         ) : (
-          <span className="text-[10px] text-[#2d7a2d]">#{token.tokenId}</span>
+          <span className="text-[10px] text-zinc-500">#{token.tokenId}</span>
         )}
       </div>
       <p className="text-[10px] truncate w-full text-center">{token.name ?? `#${token.tokenId}`}</p>
-      <p className="text-[9px] text-[#2d7a2d]">
+      <p className="text-[9px] text-zinc-500">
         {token.availableEditions} ed.{userQuantity != null ? ` · you: ${userQuantity}` : ''}
       </p>
       {disabled && disabledReason && (
-        <span className="text-[9px] text-[#5a8a5a] mt-0.5">{disabledReason}</span>
+        <span className="text-[9px] text-zinc-600 mt-0.5">{disabledReason}</span>
       )}
       {!disabled && isSelected && (
         <div className="flex flex-col items-center gap-0.5 mt-0.5" onClick={e => e.stopPropagation()}>
           {showAmountInput && (
             <>
-              <span className="text-[8px] text-[#2d7a2d]">editions → 1 credit</span>
+              <span className="text-[8px] text-zinc-500">editions → 1 credit</span>
               <div className="flex items-center gap-1">
                 <input
                   type="number"
@@ -117,7 +117,7 @@ export function TokenCard({
                   value={burnAmount}
                   onChange={e => onBurnAmountChange(Number(e.target.value) || 1)}
                   title={`${burnAmount} edition(s) of this token = 1 credit`}
-                  className="w-10 bg-[#071507] border border-[#14532d] rounded px-1 py-0.5 text-[10px] text-[#65ff63] text-center"
+                  className="w-10 bg-black/40 border border-[#65ff63]/20 px-1 py-0.5 text-[10px] text-[#65ff63] text-center"
                 />
                 <span className="text-[#65ff63] text-xs">&#10003;</span>
               </div>
@@ -125,7 +125,7 @@ export function TokenCard({
           )}
           {showRewardDeposit && (
             <div className="flex flex-col items-center gap-0.5">
-              <span className="text-[8px] text-[#2d7a2d]">Deposit (max: {userQuantity ?? 0})</span>
+              <span className="text-[8px] text-zinc-500">Deposit (max: {userQuantity ?? 0})</span>
               <div className="flex items-center gap-1">
                 <input
                   type="number"
@@ -139,7 +139,7 @@ export function TokenCard({
                     onRewardDepositChange(Math.min(Math.max(min, val), max))
                   }}
                   title={`Total reward tokens to deposit (max: editions you own). Must be ≥ ${redeemAmount ?? 1}.`}
-                  className="w-12 bg-[#071507] border border-[#14532d] rounded px-1 py-0.5 text-[10px] text-[#65ff63] text-center"
+                  className="w-12 bg-black/40 border border-[#65ff63]/20 px-1 py-0.5 text-[10px] text-[#65ff63] text-center"
                 />
                 <span className="text-[#65ff63] text-xs">&#10003;</span>
               </div>
@@ -154,7 +154,7 @@ export function TokenCard({
 
 export function SectionLoader({ text }: { text: string }) {
   return (
-    <div className="flex items-center gap-2 py-4 text-sm text-[#3d9b3d] animate-pulse">
+    <div className="flex items-center gap-2 py-4 text-sm text-zinc-400 animate-pulse">
       <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />

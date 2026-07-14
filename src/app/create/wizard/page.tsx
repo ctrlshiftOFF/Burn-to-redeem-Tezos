@@ -1,5 +1,6 @@
 "use client";
 
+import Link from 'next/link';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTezos } from '@/context/tezos-context';
 import {
@@ -25,6 +26,17 @@ import { StepRewardToken } from './_components/step-reward-token';
 import { StepLimits } from './_components/step-limits';
 import { StepReview } from './_components/step-review';
 import { TxConfirmDialog } from '@/components/ui/tx-confirm-dialog';
+import { AppChrome } from '@/components/layout/app-chrome';
+import { ChromeBar } from '@/components/layout/chrome-bar';
+import { SubpageToolbar } from '@/components/layout/subpage-toolbar';
+import {
+  LCD_BUTTON_PRIMARY,
+  LCD_BUTTON_SECONDARY,
+  LCD_CHROME_HEADER_TEXT,
+  LCD_SURFACE_BORDER,
+  LCD_SURFACE_GLASS,
+  LCD_SCROLLBAR,
+} from '@/lib/lcd-chrome';
 import {
   getSubmitValidationError,
   getTimeWindowError,
@@ -32,9 +44,7 @@ import {
   normalizeNat,
 } from './_lib/wizard-validation';
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
+const TOTAL_STEPS = 6;
 
 interface WizardFormData {
   burnContract: string;
@@ -51,17 +61,6 @@ interface WizardFormData {
   perAddressMax: number;
 }
 
-const TOTAL_STEPS = 6;
-
-const STEP_LABELS = [
-  'Burn Collection',
-  'Burn Tokens',
-  'Reward Collection',
-  'Reward Token',
-  'Limits',
-  'Review',
-];
-
 const APP_RPC_URL = getRpcUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL);
 
 // ---------------------------------------------------------------------------
@@ -71,32 +70,34 @@ const APP_RPC_URL = getRpcUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL);
 function ProgressBar({ currentStep, onStepClick }: { currentStep: number; onStepClick?: (step: number) => void }) {
   return (
     <div className="flex items-center gap-1 w-full">
-      {STEP_LABELS.map((label, i) => {
+      {Array.from({ length: TOTAL_STEPS }, (_, i) => {
         const stepNum = i + 1;
         const isActive = stepNum === currentStep;
         const isDone = stepNum < currentStep;
         return (
           <button
-            key={label}
+            key={stepNum}
             type="button"
             onClick={() => onStepClick?.(stepNum)}
-            className="flex-1 flex flex-col items-center gap-1 cursor-pointer hover:opacity-90 transition-opacity"
+            aria-label={`Step ${stepNum}`}
+            aria-current={isActive ? 'step' : undefined}
+            className="flex-1 flex flex-col items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
           >
             <div
-              className={`w-full h-1.5 rounded-full transition-colors ${
+              className={`w-full h-1 transition-colors ${
                 isDone
                   ? 'bg-[#65ff63]'
                   : isActive
-                    ? 'bg-[#3d9b3d]'
-                    : 'bg-[#14532d]'
+                    ? 'bg-[#65ff63]/60'
+                    : 'bg-[#65ff63]/15'
               }`}
             />
             <span
-              className={`text-[10px] leading-tight text-center hidden sm:block ${
-                isActive ? 'text-[#65ff63]' : isDone ? 'text-[#3d9b3d]' : 'text-[#2d7a2d]'
+              className={`${LCD_CHROME_HEADER_TEXT} tabular-nums ${
+                isActive ? 'text-[#65ff63]' : isDone ? 'text-zinc-400' : 'text-zinc-600'
               }`}
             >
-              {label}
+              {String(stepNum).padStart(2, '0')}
             </span>
           </button>
         );
@@ -683,7 +684,6 @@ export default function CreateWizardPage() {
             isLoadingFee={isLoadingFee}
             isSubmitting={isSubmitting}
             createdCampaignId={createdCampaignId}
-            onSubmit={handleSubmit}
           />
         );
       default:
@@ -695,55 +695,39 @@ export default function CreateWizardPage() {
   // Render
   // -----------------------------------------------------------------------
   return (
-    <div className="h-screen bg-black flex flex-col text-[#65ff63] font-mono min-h-0">
-      {/* Header */}
-      <header className="shrink-0 w-full max-w-4xl mx-auto px-4 py-4 flex justify-between items-center border-b border-[#14532d]">
-        <h1 className="text-2xl sm:text-3xl">Create Campaign</h1>
-        <div>
-          {!isConnected ? (
-            <button
-              onClick={connectWallet}
-              className="px-6 py-2 bg-green-800 hover:bg-green-700 rounded"
-              disabled={isConnecting}
-            >
-              {isConnecting ? 'Connecting...' : 'Connect Wallet'}
-            </button>
-          ) : (
-            <div className="flex items-center gap-4">
-              <span className="text-sm truncate max-w-[140px] sm:max-w-none">{userAddress}</span>
-              <button
-                onClick={disconnectWallet}
-                className="px-4 py-1 bg-red-800 hover:bg-red-700 rounded text-sm shrink-0"
-              >
-                Disconnect
-              </button>
+    <AppChrome fillViewport>
+      <div className="flex h-full min-h-0 flex-col pt-14 font-mono text-zinc-300">
+        <SubpageToolbar
+          isConnected={isConnected}
+          isConnecting={isConnecting}
+          userAddress={userAddress}
+          onConnect={connectWallet}
+          onDisconnect={disconnectWallet}
+          center={
+            <span className={`${LCD_CHROME_HEADER_TEXT} text-[#65ff63]`}>
+              DEPLOY · WIZARD
+            </span>
+          }
+        />
+
+        <div className="mx-auto flex w-full max-w-4xl min-h-0 flex-1 flex-col px-4">
+          <div className="shrink-0 pt-4 pb-2">
+            <ProgressBar currentStep={step} onStepClick={setStep} />
+          </div>
+
+          <div className={`min-h-0 flex-1 overflow-y-auto py-4 ${LCD_SCROLLBAR}`}>
+            <div className={`border p-6 ${LCD_SURFACE_BORDER} ${LCD_SURFACE_GLASS}`}>
+              {renderStep()}
             </div>
-          )}
-        </div>
-      </header>
-
-      {/* Progress bar */}
-      <div className="shrink-0 w-full max-w-4xl mx-auto px-4 pt-4 pb-2">
-        <ProgressBar currentStep={step} onStepClick={setStep} />
-      </div>
-
-      {/* Step content */}
-      <div className="flex-1 min-h-0 overflow-y-auto w-full">
-        <div className="max-w-4xl mx-auto px-4 py-6">
-          <div className="bg-[#0a290a] p-6 rounded-xl">
-            {renderStep()}
           </div>
         </div>
-      </div>
 
-      {/* Navigation buttons */}
-      <div className="shrink-0 border-t border-[#14532d] bg-black">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
+        <ChromeBar position="bottom" innerClassName="flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => setStep(s => Math.max(1, s - 1))}
             disabled={step === 1}
-            className="px-5 py-2.5 border border-[#14532d] hover:border-[#3d9b3d] rounded-lg text-sm font-medium transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            className={`${LCD_BUTTON_SECONDARY} px-5 py-2.5 text-sm disabled:opacity-30`}
           >
             Back
           </button>
@@ -753,27 +737,41 @@ export default function CreateWizardPage() {
               type="button"
               onClick={() => setStep(s => Math.min(TOTAL_STEPS, s + 1))}
               disabled={!canProceed()}
-              className="px-5 py-2.5 bg-[#14532d] hover:bg-[#166534] border border-[#65ff63] rounded-lg text-sm font-semibold text-[#65ff63] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className={`${LCD_BUTTON_PRIMARY} px-5 py-2.5 text-sm disabled:opacity-40`}
             >
               Next
             </button>
+          ) : createdCampaignId !== null ? (
+            <Link
+              href={`/burn/${createdCampaignId}`}
+              className={`${LCD_BUTTON_PRIMARY} px-5 py-2.5 text-sm`}
+            >
+              Open campaign
+            </Link>
           ) : (
-            <span className="text-xs text-[#2d7a2d]">Use the button above to submit</span>
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={isSubmitting || platformFee === null}
+              className={`${LCD_BUTTON_PRIMARY} px-5 py-2.5 text-sm disabled:opacity-40`}
+            >
+              {isSubmitting ? 'Creating…' : 'Create campaign'}
+            </button>
           )}
-        </div>
-      </div>
+        </ChromeBar>
 
-      <TxConfirmDialog
-        open={createConfirmOpen}
-        theme="modern"
-        title="Confirm campaign creation"
-        payTez={(platformFee ?? 0) / 1_000_000}
-        payLabel="Platform fee"
-        confirmLabel="Create campaign"
-        busy={isSubmitting}
-        onConfirm={executeCreate}
-        onCancel={() => setCreateConfirmOpen(false)}
-      />
-    </div>
+        <TxConfirmDialog
+          open={createConfirmOpen}
+          theme="modern"
+          title="Confirm campaign creation"
+          payTez={(platformFee ?? 0) / 1_000_000}
+          payLabel="Platform fee"
+          confirmLabel="Create campaign"
+          busy={isSubmitting}
+          onConfirm={executeCreate}
+          onCancel={() => setCreateConfirmOpen(false)}
+        />
+      </div>
+    </AppChrome>
   );
 }

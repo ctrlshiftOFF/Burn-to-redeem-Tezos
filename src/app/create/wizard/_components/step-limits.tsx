@@ -1,6 +1,7 @@
 "use client";
 
 import { StepHeader, DetailsHelp } from './step-layout';
+import { LCD_HINT_TEXT, LCD_INPUT } from '@/lib/lcd-chrome';
 
 interface StepLimitsProps {
   startTime: string;
@@ -38,7 +39,7 @@ export function StepLimits({
                 type="datetime-local"
                 value={startTime}
                 onChange={e => onSetStartTime(e.target.value)}
-                className="mt-1 bg-[#071507] border border-[#14532d] rounded px-3 py-2 text-[#65ff63]"
+                className={`mt-1 ${LCD_INPUT}`}
               />
             </label>
             <label className="flex flex-col text-sm">
@@ -47,7 +48,7 @@ export function StepLimits({
                 type="datetime-local"
                 value={endTime}
                 onChange={e => onSetEndTime(e.target.value)}
-                className="mt-1 bg-[#071507] border border-[#14532d] rounded px-3 py-2 text-[#65ff63]"
+                className={`mt-1 ${LCD_INPUT}`}
               />
             </label>
           </div>
@@ -60,7 +61,7 @@ export function StepLimits({
             value={perAddressMax}
             onChange={e => onSetPerAddressMax(Number(e.target.value) || 0)}
             min={0}
-            className="mt-1 bg-[#071507] border border-[#14532d] rounded px-3 py-2 text-[#65ff63] w-32"
+            className={`mt-1 w-32 ${LCD_INPUT}`}
           />
         </label>
       </div>

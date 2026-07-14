@@ -2,6 +2,7 @@
 
 import { CollectionCard, SectionLoader } from '@/components/forms/shared-cards';
 import { StepHeader, DetailsHelp } from './step-layout';
+import { LCD_HINT_TEXT } from '@/lib/lcd-chrome';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
 import type { ObjktCollection } from '@/lib/objkt';
 
@@ -36,12 +37,12 @@ export function StepRewardCollection({
       )}
 
       {!isConnected && (
-        <p className="text-sm text-[#3d9b3d] py-2">Connect your wallet above to load collections.</p>
+        <p className={`${LCD_HINT_TEXT} py-2`}>Connect your wallet above to load collections.</p>
       )}
 
       {!isLoading && collections.length === 0 && isConnected && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm text-[#2d7a2d]">No collections where you own tokens.</p>
+          <p className={LCD_HINT_TEXT}>No collections where you own tokens.</p>
           <DetailsHelp summary="Why none?">
             <p>Use the wallet that holds the reward tokens. You need to own at least one edition of a token in a collection to list it here.</p>
           </DetailsHelp>
@@ -60,7 +61,7 @@ export function StepRewardCollection({
       </div>
 
       {selectedContract && (
-        <p className="text-xs text-[#3d9b3d]">
+        <p className={LCD_HINT_TEXT}>
           Selected: <span className="text-[#65ff63]">{selectedContract}</span>
         </p>
       )}

@@ -99,50 +99,50 @@ function DashboardLayout({
   children,
 }: DashboardLayoutProps) {
   return (
-    <div className={`${adminPageBg} flex min-h-screen`}>
-      <aside className="w-56 shrink-0 flex flex-col border-r-2 border-[#3d9b3d] bg-[#061806]">
-        <div className="px-4 py-4 border-b border-[#3d9b3d]">
-          <h1 className="text-sm font-bold uppercase tracking-wide text-[#9eff9c]">
+    <div className={`${adminPageBg} flex h-screen overflow-hidden`}>
+      <aside className="flex h-full w-56 shrink-0 flex-col border-r border-[#65ff63]/20 bg-black/45 backdrop-blur-sm">
+        <div className="shrink-0 px-4 py-4 border-b border-[#65ff63]/20">
+          <h1 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#65ff63]">
             Admin
           </h1>
-          <p className="text-[10px] uppercase tracking-wider font-semibold text-[#9be79b] mt-1">
+          <p className="mt-1 text-[10px] uppercase tracking-[0.2em] text-zinc-400">
             Factory dashboard
           </p>
           {userAddress && (
             <p
-              className="text-[11px] text-[#8ee888] mt-2 font-mono break-all"
+              className="mt-2 text-[11px] text-[#65ff63] font-mono break-all"
               title={userAddress}
             >
               {truncateAddress(userAddress, 6, 6)}
             </p>
           )}
         </div>
-        <nav className="flex-1 p-3 flex flex-col gap-1">
+        <nav className="flex-1 min-h-0 overflow-y-auto p-3 flex flex-col gap-1">
           {TABS.map(({ id, label }) => (
             <button
               key={id}
               type="button"
               onClick={() => onTab(id)}
-              className={`text-left px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
+              className={`text-left px-3 py-2.5 border text-sm font-semibold uppercase tracking-wide transition-colors ${
                 activeTab === id
-                  ? 'bg-green-700/50 border-2 border-[#65ff63] text-[#b8ffc0] shadow-[0_0_12px_rgba(101,255,99,0.12)]'
-                  : 'border-2 border-transparent text-[#9be79b] hover:text-[#b8ffc0] hover:bg-[#0a290a] hover:border-[#4ade80]/30'
+                  ? 'border-[#65ff63]/60 bg-[#65ff63]/10 text-[#65ff63]'
+                  : 'border-transparent text-zinc-400 hover:border-[#65ff63]/30 hover:bg-[#65ff63]/5 hover:text-[#65ff63]'
               }`}
             >
               {label}
             </button>
           ))}
         </nav>
-        <div className="p-3 border-t border-[#3d9b3d]">
+        <div className="shrink-0 p-3 border-t border-[#65ff63]/20">
           <Link
             href="/"
-            className="block text-sm font-medium text-[#9be79b] hover:text-[#b8ffc0] transition-colors"
+            className="block text-sm font-medium text-zinc-400 hover:text-[#65ff63] transition-colors"
           >
             ← Back to home
           </Link>
         </div>
       </aside>
-      <main className="flex-1 min-w-0 overflow-auto">
+      <main className="flex-1 min-w-0 overflow-auto bg-black">
         <div className="p-6 lg:p-8 max-w-6xl">
           {error && <AdminErrorBanner message={error} />}
           {loading ? <AdminLoadingState message="Loading factory data…" /> : children}

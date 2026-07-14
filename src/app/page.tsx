@@ -4,7 +4,7 @@ import { Suspense } from 'react'
 
 export default function Home() {
   return (
-    <AppChrome fillViewport>
+    <AppChrome fillViewport showFooter>
       <Suspense
         fallback={
           <div className="flex h-full w-full items-center justify-center text-white">

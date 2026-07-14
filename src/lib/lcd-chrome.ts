@@ -46,3 +46,30 @@ export const LCD_CHROME_MUTED =
   'text-zinc-600 transition-colors hover:text-zinc-400'
 
 export const LCD_CHROME_NETWORK = LCD_CHROME_HEADER_LABEL
+
+/** Sharp LCD surfaces for admin / wizard / subpages. */
+export const LCD_SURFACE_BORDER = 'border border-[#65ff63]/20'
+export const LCD_SURFACE_GLASS = 'bg-black/50 backdrop-blur-sm'
+
+export const LCD_BUTTON_PRIMARY =
+  'border border-[#65ff63]/60 bg-black/40 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[#65ff63] transition-colors hover:bg-[#65ff63]/10 disabled:opacity-50 disabled:cursor-not-allowed'
+
+export const LCD_BUTTON_SECONDARY =
+  'border border-[#65ff63]/20 bg-black/30 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-zinc-400 transition-colors hover:border-[#65ff63]/45 hover:text-[#65ff63] disabled:opacity-40 disabled:cursor-not-allowed'
+
+/** Muted body copy on LCD subpages (wizard, campaigns). */
+export const LCD_HINT_TEXT = 'text-xs text-zinc-400 sm:text-sm'
+
+/** Inset panel for wizard review sections and similar summaries. */
+export const LCD_SUMMARY_PANEL = `${LCD_SURFACE_BORDER} bg-black/40 p-4 flex flex-col gap-2`
+
+/** Form controls on LCD subpages — matches admin inputs. */
+export const LCD_INPUT =
+  'w-full border border-[#65ff63]/20 bg-black/40 px-3 py-2 text-sm text-[#65ff63] font-mono placeholder:text-zinc-600 focus:outline-none focus:border-[#65ff63]/60 focus:ring-2 focus:ring-[#65ff63]/20 transition-colors'
+
+export function shortenHudAddress(address: string): string {
+  return `${address.slice(0, 6)}…${address.slice(-4)}`
+}
+
+/** Visible green scrollbar for LCD subpages (wizard, admin, etc.). */
+export const LCD_SCROLLBAR = 'lcd-scrollbar'

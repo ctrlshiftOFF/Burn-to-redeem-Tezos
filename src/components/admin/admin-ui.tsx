@@ -1,32 +1,36 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { formatTezLabelFromMutez } from '@/lib/format-tez'
+import {
+  LCD_CHROME_HEADER_LABEL,
+  LCD_CHROME_HEADER_TEXT,
+  LCD_CHROME_LINK,
+  LCD_SURFACE_BORDER,
+  LCD_SURFACE_GLASS,
+} from '@/lib/lcd-chrome'
 
-// High-contrast LCD palette (aligned with TxConfirmDialog, boosted readability)
 export const adminPageBg =
-  'min-h-screen bg-[#030a03] text-[#b8ffc0] font-mono'
+  'min-h-screen bg-black text-zinc-300 font-mono'
 
 export const adminCard =
-  'rounded-xl border-2 border-[#4ade80]/55 bg-[#0a1f0a] shadow-[0_0_24px_rgba(0,0,0,0.45)]'
+  `${LCD_SURFACE_BORDER} ${LCD_SURFACE_GLASS} shadow-[0_0_24px_rgba(0,0,0,0.45)]`
 
 export const adminCardInner =
-  'rounded-lg border border-[#4ade80]/35 bg-[#061806]'
+  'border border-[#65ff63]/15 bg-black/40 backdrop-blur-sm'
 
 export const adminInput =
-  'w-full px-3 py-2.5 rounded-lg bg-[#030a03] border border-[#4ade80]/50 text-[#d6ffd6] font-mono text-sm placeholder:text-[#5cb85c] focus:outline-none focus:border-[#65ff63] focus:ring-2 focus:ring-[#65ff63]/25 transition-colors'
+  'w-full px-3 py-2.5 border border-[#65ff63]/20 bg-black/40 text-[#65ff63] font-mono text-sm placeholder:text-zinc-600 focus:outline-none focus:border-[#65ff63]/60 focus:ring-2 focus:ring-[#65ff63]/20 transition-colors'
 
-export const adminLabel =
-  'text-[10px] uppercase tracking-wider font-semibold text-[#9be79b]'
+export const adminLabel = `${LCD_CHROME_HEADER_TEXT} text-zinc-400`
 
-export const adminHint = 'text-[11px] leading-snug text-[#8ee888]'
+export const adminHint = 'text-[11px] leading-snug text-zinc-500'
 
-export const adminPageSubtitle = 'mt-1 text-[11px] text-[#8ee888]'
+export const adminPageSubtitle = 'mt-1 text-[11px] text-zinc-500'
 
-export const adminSectionTitle =
-  'text-sm font-bold uppercase tracking-wide text-[#9eff9c]'
+export const adminSectionTitle = `${LCD_CHROME_HEADER_LABEL} text-[#65ff63]`
 
 export const adminValue =
-  'text-lg font-bold tabular-nums text-[#b8ffc0] [text-shadow:0_0_12px_rgba(101,255,99,0.35)]'
+  'text-lg font-bold tabular-nums text-zinc-200 [text-shadow:0_0_12px_rgba(101,255,99,0.28)]'
 
 interface AdminGateCardProps {
   title: string
@@ -37,13 +41,13 @@ interface AdminGateCardProps {
 export function AdminGateCard({ title, children, footer }: AdminGateCardProps) {
   return (
     <main className={`${adminPageBg} flex flex-col items-center justify-center p-6`}>
-      <div className="relative w-full max-w-sm rounded-xl border-2 shadow-2xl border-[#4ade80]/55 bg-[#061806] text-[#b8ffc0] font-mono">
-        <div className="px-5 pt-4 pb-3 border-b border-[#3d9b3d]">
+      <div className={`relative w-full max-w-sm ${adminCard} text-zinc-300 font-mono shadow-2xl`}>
+        <div className="px-5 pt-4 pb-3 border-b border-[#65ff63]/20">
           <h1 className={adminSectionTitle}>{title}</h1>
         </div>
         <div className="px-5 py-4 flex flex-col gap-4">{children}</div>
         {footer && (
-          <div className="px-5 pb-4 pt-1 border-t border-[#3d9b3d]">{footer}</div>
+          <div className="px-5 pb-4 pt-1 border-t border-[#65ff63]/20">{footer}</div>
         )}
       </div>
     </main>
@@ -70,7 +74,7 @@ export function AdminButtonPrimary({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`px-4 py-2.5 rounded-lg bg-green-600 hover:bg-green-500 border-2 border-[#65ff63] text-sm font-bold text-white shadow-[0_0_16px_rgba(101,255,99,0.2)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
+      className={`px-4 py-2.5 border border-[#65ff63]/60 bg-black/40 text-sm font-semibold uppercase tracking-wide text-[#65ff63] transition-colors hover:bg-[#65ff63]/10 disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
     >
       {children}
     </button>
@@ -89,7 +93,7 @@ export function AdminButtonSecondary({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`px-4 py-2.5 rounded-lg border-2 border-[#4ade80]/45 text-sm font-semibold text-[#b8ffc0] transition-colors hover:border-[#65ff63] hover:bg-[#0a290a] disabled:opacity-40 disabled:cursor-not-allowed ${className}`}
+      className={`px-4 py-2.5 border border-[#65ff63]/20 bg-black/30 text-sm font-semibold uppercase tracking-wide text-zinc-300 transition-colors hover:border-[#65ff63]/45 hover:text-[#65ff63] hover:bg-[#65ff63]/5 disabled:opacity-40 disabled:cursor-not-allowed ${className}`}
     >
       {children}
     </button>
@@ -108,7 +112,7 @@ export function AdminButtonDanger({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`px-4 py-2.5 rounded-lg border-2 border-amber-400/80 text-amber-300 text-sm font-semibold transition-colors hover:bg-amber-950/50 hover:border-amber-300 disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
+      className={`px-4 py-2.5 border border-amber-400/70 bg-amber-950/20 text-amber-300 text-sm font-semibold uppercase tracking-wide transition-colors hover:bg-amber-950/40 hover:border-amber-300 disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
     >
       {children}
     </button>
@@ -119,7 +123,7 @@ export function AdminBackLink() {
   return (
     <Link
       href="/"
-      className="block text-center text-sm font-medium text-[#9be79b] hover:text-[#b8ffc0] transition-colors"
+      className={`block text-center text-sm transition-colors ${LCD_CHROME_LINK}`}
     >
       Back to home
     </Link>
@@ -163,7 +167,7 @@ export function AdminSection({
         variant === 'warning' ? 'border-amber-500/70 ring-1 ring-amber-500/20' : ''
       }`}
     >
-      <div className="px-5 pt-4 pb-3 border-b border-[#3d9b3d] bg-[#071507]/80">
+      <div className="px-5 pt-4 pb-3 border-b border-[#65ff63]/20 bg-black/35">
         <h3 className={adminSectionTitle}>{title}</h3>
         {description && <p className={`mt-2 ${adminHint}`}>{description}</p>}
       </div>
@@ -184,7 +188,7 @@ export function AdminField({ label, hint, current, children }: AdminFieldProps) 
     <div className="flex flex-col gap-2">
       <span className={adminLabel}>{label}</span>
       {current != null && (
-        <p className="text-sm font-semibold text-[#b8ffc0] tabular-nums font-mono">{current}</p>
+        <p className="text-sm font-semibold text-[#65ff63] tabular-nums font-mono">{current}</p>
       )}
       {hint && <p className={adminHint}>{hint}</p>}
       {children}
@@ -206,7 +210,7 @@ export function AdminMetricCard({ label, value, sub, tezMutez }: AdminMetricCard
   return (
     <div className={`${adminCard} p-4 flex flex-col gap-1.5`}>
       <p className={adminLabel}>{label}</p>
-      <p className={`text-xl font-bold tabular-nums text-[#b8ffc0] [text-shadow:0_0_10px_rgba(101,255,99,0.3)]`}>
+      <p className="text-xl font-bold tabular-nums text-zinc-200 [text-shadow:0_0_10px_rgba(101,255,99,0.28)]">
         {display}
       </p>
       {sub && <p className={adminHint}>{sub}</p>}
@@ -216,7 +220,7 @@ export function AdminMetricCard({ label, value, sub, tezMutez }: AdminMetricCard
 
 export function AdminErrorBanner({ message }: { message: string }) {
   return (
-    <div className="mb-4 px-4 py-3 rounded-lg border-2 border-red-400/60 bg-red-950/70 text-red-100 text-sm font-medium">
+    <div className="mb-4 px-4 py-3 border border-red-400/60 bg-red-950/60 text-red-100 text-sm font-medium">
       {message}
     </div>
   )
@@ -226,14 +230,14 @@ export function AdminLoadingState({ message }: { message: string }) {
   return (
     <div className="flex flex-col items-center justify-center py-24 gap-4">
       <div className="w-10 h-10 border-[3px] border-[#65ff63] border-t-transparent rounded-full animate-spin" />
-      <p className="text-sm font-medium text-[#9be79b]">{message}</p>
+      <p className="text-sm font-medium text-zinc-400">{message}</p>
     </div>
   )
 }
 
 export function AdminTabHeader({ title, description }: { title: string; description: string }) {
   return (
-    <header className="pb-1 border-b border-[#3d9b3d]/60">
+    <header className="pb-1 border-b border-[#65ff63]/20">
       <h2 className={adminSectionTitle}>{title}</h2>
       <p className={adminPageSubtitle}>{description}</p>
     </header>

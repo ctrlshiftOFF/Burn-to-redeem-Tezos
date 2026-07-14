@@ -878,6 +878,30 @@
   display: none;
 }
 
+.lcd-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(101, 255, 99, 0.5) rgba(0, 0, 0, 0.55);
+}
+
+.lcd-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.lcd-scrollbar::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.55);
+  border-left: 1px solid rgba(101, 255, 99, 0.12);
+}
+
+.lcd-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(101, 255, 99, 0.35);
+  border: 1px solid rgba(101, 255, 99, 0.45);
+}
+
+.lcd-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(101, 255, 99, 0.6);
+  box-shadow: 0 0 6px rgba(101, 255, 99, 0.35);
+}
+
 @keyframes intense-shake {
   0% {
     transform: translate(0, 0) rotate(0deg);

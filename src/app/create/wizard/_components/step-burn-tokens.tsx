@@ -2,6 +2,7 @@
 
 import { TokenCard, SectionLoader } from '@/components/forms/shared-cards';
 import { StepHeader, DetailsHelp } from './step-layout';
+import { LCD_HINT_TEXT } from '@/lib/lcd-chrome';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
 import type { ObjktToken } from '@/lib/objkt';
 
@@ -63,23 +64,23 @@ export function StepBurnTokens({
       {!isLoadingBurnTokens && burnContract && (
         <>
           {collectionEmpty ? (
-            <p className="text-sm text-[#2d7a2d]">
+            <p className={LCD_HINT_TEXT}>
               This collection has no tokens yet. Mint tokens in this contract or choose another collection.
             </p>
           ) : burnTokens.length === 0 ? (
-            <p className="text-sm text-[#2d7a2d]">No tokens in this collection (or all editions burned).</p>
+            <p className={LCD_HINT_TEXT}>No tokens in this collection (or all editions burned).</p>
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => onSelectAllBurnTokens(allSelected)}
-                  className="text-sm px-3 py-1.5 border border-[#14532d] hover:border-[#3d9b3d] rounded transition-colors"
+                  className="text-sm px-3 py-1.5 border border-[#65ff63]/20 transition-colors hover:border-[#65ff63]/45"
                 >
                   {allSelected ? 'Deselect all' : 'Select all'}
                 </button>
                 {burnTokenIds.length > 0 && (
-                  <span className="text-xs text-[#3d9b3d]">
+                  <span className="text-xs text-zinc-400">
                     Selected: {burnTokenIds.length} token{burnTokenIds.length !== 1 ? 's' : ''}
                   </span>
                 )}
@@ -103,7 +104,7 @@ export function StepBurnTokens({
       )}
 
       {burnTokenIds.length > 0 && (
-        <p className="text-sm text-[#3d9b3d]">
+        <p className={LCD_HINT_TEXT}>
           These tokens can generate up to <span className="text-[#65ff63] font-semibold">{totalMaxCredits}</span> credits
           {' '}(credits are earned by burning and spent to redeem).
         </p>
