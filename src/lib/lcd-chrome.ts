@@ -37,7 +37,12 @@ export const LCD_CHROME_HEADER_MUTED = `${LCD_CHROME_HEADER_TEXT} text-zinc-600`
 /** Footer links use the same mono scale and tracking as the HUD header. */
 export const LCD_CHROME_FOOTER_TEXT = LCD_CHROME_HEADER_TEXT
 
-export const LCD_CHROME_FOOTER_STACK = `flex flex-col items-end gap-0.5 ${LCD_CHROME_HEADER_LABEL}`
+export const LCD_CHROME_FOOTER_STACK =
+  'flex flex-col items-end gap-0.5 font-mono text-[10px] tracking-normal text-zinc-400 sm:text-[11px]'
+
+/** Inset so stacked footer clears the bottom-right HUD bracket. */
+export const LCD_CHROME_FOOTER_POSITION =
+  'pointer-events-auto absolute bottom-[18px] right-[18px] sm:bottom-[22px] sm:right-[22px]'
 
 export const LCD_CHROME_LINK =
   'text-zinc-400 underline-offset-2 transition-colors hover:text-[#65ff63]/80 hover:underline'

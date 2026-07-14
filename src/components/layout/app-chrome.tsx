@@ -1,9 +1,10 @@
 'use client'
 
 import { getObjktApiDocsUrl, SITE_LINKS } from '@/lib/site-links'
-import { ChromeBar } from '@/components/layout/chrome-bar'
 import {
   LCD_CHROME_BRACKET,
+  LCD_CHROME_FOOTER_STACK,
+  LCD_CHROME_FOOTER_POSITION,
   LCD_CHROME_HUD_HEADER,
   LCD_CHROME_HUD_LOGO,
   LCD_CHROME_HUD_LOGO_SLOT,
@@ -60,47 +61,11 @@ export function AppChrome({
       <div
         className={
           fillViewport
-            ? 'relative flex h-full w-full flex-col overflow-hidden'
-            : 'relative min-h-screen w-full px-4 pb-6 pt-12'
+            ? 'relative h-full w-full overflow-hidden'
+            : `relative min-h-screen w-full px-4 pt-12 ${showFooter ? 'pb-14' : 'pb-6'}`
         }
       >
-        {showFooter ? (
-          <>
-            <div className="min-h-0 flex-1 overflow-hidden">{children}</div>
-            <ChromeBar
-              position="bottom"
-              className="pointer-events-auto relative z-50 shrink-0"
-              innerClassName="flex flex-wrap items-center justify-end gap-x-5 gap-y-1 text-[10px] uppercase tracking-[0.2em] sm:text-xs sm:tracking-[0.24em]"
-            >
-              <a
-                href={SITE_LINKS.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={LCD_CHROME_LINK}
-              >
-                GitHub
-              </a>
-              <a
-                href={objktApiDocsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={LCD_CHROME_LINK}
-              >
-                Collection index · Objkt API
-              </a>
-              <a
-                href={SITE_LINKS.x}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={LCD_CHROME_LINK}
-              >
-                created by @ctrlshiftoff
-              </a>
-            </ChromeBar>
-          </>
-        ) : (
-          children
-        )}
+        {children}
       </div>
 
       <div className="pointer-events-none fixed inset-0 z-40">
@@ -130,6 +95,37 @@ export function AppChrome({
             <h1 className="sr-only">Burn to Redeem</h1>
           </div>
         </header>
+
+        {showFooter && (
+          <footer className={LCD_CHROME_FOOTER_POSITION}>
+            <div className={LCD_CHROME_FOOTER_STACK}>
+              <a
+                href={SITE_LINKS.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={LCD_CHROME_LINK}
+              >
+                GitHub
+              </a>
+              <a
+                href={objktApiDocsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={LCD_CHROME_LINK}
+              >
+                Collection index · Objkt API
+              </a>
+              <a
+                href={SITE_LINKS.x}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${LCD_CHROME_LINK} mt-0.5`}
+              >
+                created by @ctrlshiftoff
+              </a>
+            </div>
+          </footer>
+        )}
       </div>
     </div>
   )

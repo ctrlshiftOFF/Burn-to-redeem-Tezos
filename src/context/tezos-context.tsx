@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import { TezosToolkit } from '@taquito/taquito'
 import { BeaconWallet } from '@taquito/beacon-wallet'
-import { NetworkType, BeaconEvent } from '@airgap/beacon-sdk'
+import { NetworkType, BeaconEvent } from '@airgap/beacon-dapp'
 import { getRpcUrl } from '@/lib/objkt-endpoint'
 
 let sharedTezos: TezosToolkit | null = null
