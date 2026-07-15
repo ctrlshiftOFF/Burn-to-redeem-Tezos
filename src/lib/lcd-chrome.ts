@@ -44,6 +44,9 @@ export const LCD_CHROME_FOOTER_STACK =
 export const LCD_CHROME_FOOTER_POSITION =
   'pointer-events-auto absolute bottom-[18px] right-[18px] sm:bottom-[22px] sm:right-[22px]'
 
+/** Subpage bottom padding — keeps inset toolbars inside the corner bracket frame. */
+export const LCD_CHROME_BOTTOM_INSET = 'pb-[18px] sm:pb-[22px]'
+
 export const LCD_CHROME_LINK =
   'text-zinc-400 underline-offset-2 transition-colors hover:text-[#65ff63]/80 hover:underline'
 

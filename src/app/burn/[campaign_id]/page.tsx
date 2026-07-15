@@ -7,6 +7,7 @@ import { TezosToolkit } from '@taquito/taquito'
 import { useTezos, type NFTToken } from '@/context/tezos-context'
 import CampaignInterface, { type CampaignProps } from '@/components/campaign-interface'
 import { AppChrome } from '@/components/layout/app-chrome'
+import { PageLoadingState } from '@/components/layout/page-loading-state'
 import {
   getCampaign,
   getRedeemCredits,
@@ -215,12 +216,9 @@ export default function CampaignPage() {
   if (state.status === 'loading') {
     return (
       <AppChrome fillViewport>
-        <div className="flex h-full items-center justify-center font-mono text-[#65ff63]">
-          <div className="flex flex-col items-center gap-4">
-            <div className="h-16 w-16 animate-spin rounded-full border-4 border-[#65ff63] border-t-transparent" />
-            <p>Loading campaign #{isNaN(campaignId) ? '?' : campaignId}...</p>
-          </div>
-        </div>
+        <PageLoadingState
+          message={`Loading campaign #${isNaN(campaignId) ? '?' : campaignId}…`}
+        />
       </AppChrome>
     )
   }
@@ -275,13 +273,7 @@ export default function CampaignPage() {
 
   return (
     <AppChrome fillViewport>
-      <Suspense
-        fallback={
-          <div className="flex h-full w-full items-center justify-center text-[#65ff63]">
-            Loading...
-          </div>
-        }
-      >
+      <Suspense fallback={<PageLoadingState message="Loading…" />}>
         <CampaignInterface campaign={campaignProps} />
       </Suspense>
     </AppChrome>

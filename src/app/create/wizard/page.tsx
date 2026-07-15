@@ -36,6 +36,7 @@ import {
   LCD_SURFACE_BORDER,
   LCD_SURFACE_GLASS,
   LCD_SCROLLBAR,
+  LCD_CHROME_BOTTOM_INSET,
 } from '@/lib/lcd-chrome';
 import {
   getSubmitValidationError,
@@ -696,7 +697,7 @@ export default function CreateWizardPage() {
   // -----------------------------------------------------------------------
   return (
     <AppChrome fillViewport>
-      <div className="flex h-full min-h-0 flex-col pt-14 font-mono text-zinc-300">
+      <div className={`flex h-full min-h-0 flex-col pt-14 ${LCD_CHROME_BOTTOM_INSET} font-mono text-zinc-300`}>
         <SubpageToolbar
           isConnected={isConnected}
           isConnecting={isConnecting}
@@ -722,7 +723,11 @@ export default function CreateWizardPage() {
           </div>
         </div>
 
-        <ChromeBar position="bottom" innerClassName="flex items-center justify-between gap-3">
+        <ChromeBar
+          inset
+          position="bottom"
+          innerClassName="flex items-center justify-between gap-3 px-4"
+        >
           <button
             type="button"
             onClick={() => setStep(s => Math.max(1, s - 1))}
@@ -762,7 +767,6 @@ export default function CreateWizardPage() {
 
         <TxConfirmDialog
           open={createConfirmOpen}
-          theme="modern"
           title="Confirm campaign creation"
           payTez={(platformFee ?? 0) / 1_000_000}
           payLabel="Platform fee"

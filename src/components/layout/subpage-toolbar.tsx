@@ -30,7 +30,7 @@ export function SubpageToolbar({
   onDisconnect,
 }: SubpageToolbarProps) {
   return (
-    <ChromeBar innerClassName="flex flex-wrap items-center justify-between gap-3">
+    <ChromeBar inset innerClassName="flex flex-wrap items-center justify-between gap-3 px-4">
       <Link
         href="/"
         className={`${LCD_CHROME_LINK} shrink-0 text-[10px] uppercase tracking-[0.2em] sm:text-xs`}

@@ -26,6 +26,8 @@ import {
 } from '@/lib/campaign-lifecycle'
 import { getObjktGraphqlUrl, getRpcUrl } from '@/lib/objkt-endpoint'
 import { FALLBACK_REWARD_IMAGE } from '@/lib/reward-media-url'
+import { LCD_SCROLLBAR } from '@/lib/lcd-chrome'
+import { PageLoadingSpinner } from '@/components/layout/page-loading-state'
 
 type CampaignRow = { campaignId: number; data: CampaignData }
 
@@ -185,19 +187,20 @@ export default function CampaignsPageContent() {
   }
 
   return (
-    <AppChrome>
-      <CampaignsPageToolbar
-        tab={tab}
-        onTabChange={setTab}
-        yoursCount={creatorCampaigns.length}
-        isConnected={isConnected}
-        isConnecting={isConnecting}
-        userAddress={userAddress}
-        onConnect={() => connectWallet()}
-        onDisconnect={() => disconnectWallet()}
-      />
+    <AppChrome fillViewport>
+      <div className="flex h-full min-h-0 flex-col pt-14 font-mono text-[#65ff63]">
+        <CampaignsPageToolbar
+          tab={tab}
+          onTabChange={setTab}
+          yoursCount={creatorCampaigns.length}
+          isConnected={isConnected}
+          isConnecting={isConnecting}
+          userAddress={userAddress}
+          onConnect={() => connectWallet()}
+          onDisconnect={() => disconnectWallet()}
+        />
 
-      <div className="mx-auto max-w-4xl p-6 font-mono text-[#65ff63]">
+        <div className={`mx-auto w-full max-w-4xl min-h-0 flex-1 overflow-y-auto px-4 py-6 ${LCD_SCROLLBAR}`}>
         {error && (
           <div className="mb-4 border border-red-500/50 bg-red-950/30 p-4 text-red-300">
             {error}
@@ -285,6 +288,7 @@ export default function CampaignsPageContent() {
             )}
           </section>
         )}
+        </div>
       </div>
     </AppChrome>
   )
@@ -293,7 +297,7 @@ export default function CampaignsPageContent() {
 function LoadingBlock({ label }: { label: string }) {
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-16">
-      <div className="h-12 w-12 animate-spin rounded-full border-4 border-[#65ff63] border-t-transparent" />
+      <PageLoadingSpinner size="lg" />
       <p className="text-sm text-[#9be79b]">{label}</p>
     </div>
   )

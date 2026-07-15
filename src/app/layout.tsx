@@ -24,7 +24,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={inter.className}>
+      <body className={`${inter.className} bg-black`}>
         <TezosProvider rpcUrl={tezosRpcUrl}>
           {children}
         </TezosProvider>

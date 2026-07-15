@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { PageLoadingSpinner } from '@/components/layout/page-loading-state'
 import { formatTezLabelFromMutez } from '@/lib/format-tez'
 import {
   LCD_CHROME_HEADER_LABEL,
@@ -229,7 +230,7 @@ export function AdminErrorBanner({ message }: { message: string }) {
 export function AdminLoadingState({ message }: { message: string }) {
   return (
     <div className="flex flex-col items-center justify-center py-24 gap-4">
-      <div className="w-10 h-10 border-[3px] border-[#65ff63] border-t-transparent rounded-full animate-spin" />
+      <PageLoadingSpinner size="md" />
       <p className="text-sm font-medium text-zinc-400">{message}</p>
     </div>
   )

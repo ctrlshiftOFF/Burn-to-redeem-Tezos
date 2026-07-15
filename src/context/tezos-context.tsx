@@ -5,6 +5,11 @@ import { TezosToolkit } from '@taquito/taquito'
 import { BeaconWallet } from '@taquito/beacon-wallet'
 import { NetworkType, BeaconEvent } from '@airgap/beacon-dapp'
 import { getRpcUrl } from '@/lib/objkt-endpoint'
+import {
+  clearWalletSession,
+  hasWalletSession,
+  markWalletSessionActive,
+} from '@/lib/wallet-session'
 
 let sharedTezos: TezosToolkit | null = null
 let sharedWallet: BeaconWallet | null = null
@@ -34,6 +39,14 @@ function beaconNetwork(rpcUrl: string) {
   return isCustomNetwork(rpcUrl)
     ? { type: NetworkType.CUSTOM as const, name: networkName(rpcUrl), rpcUrl }
     : { type: NetworkType.MAINNET as const }
+}
+
+async function clearBeaconAccount(wallet: BeaconWallet): Promise<void> {
+  try {
+    await wallet.clearActiveAccount()
+  } catch (err) {
+    console.warn('Could not clear Beacon account:', err)
+  }
 }
 
 export interface NFTToken {
@@ -110,12 +123,26 @@ export function TezosProvider({
         await walletInstance.client.subscribeToEvent(
           BeaconEvent.ACTIVE_ACCOUNT_SET,
           (account) => {
-            setUserAddress(account?.address ?? null)
-            setIsConnected(!!account)
+            if (!account) {
+              setUserAddress(null)
+              setIsConnected(false)
+              return
+            }
+            if (hasWalletSession()) {
+              setUserAddress(account.address)
+              setIsConnected(true)
+            }
           }
         )
 
-        // Initial state: account already connected on page load
+        // Wallet persists only for this browser tab — not across visits
+        if (!hasWalletSession()) {
+          await clearBeaconAccount(walletInstance)
+          setUserAddress(null)
+          setIsConnected(false)
+          return
+        }
+
         try {
           const activeAccount = await walletInstance.client.getActiveAccount()
           if (activeAccount) {
@@ -123,20 +150,37 @@ export function TezosProvider({
             setIsConnected(true)
           }
         } catch (initErr) {
-          // WalletConnect "Proposal expired" or stale session can throw here; don't break the app
-          console.warn("Could not restore active account:", initErr)
+          console.warn('Could not restore active account:', initErr)
+          clearWalletSession()
+          await clearBeaconAccount(walletInstance)
+          setUserAddress(null)
+          setIsConnected(false)
         }
       } catch (err) {
-        console.error("Error initializing Tezos:", err)
-        setError("Failed to initialize Tezos connection")
+        console.error('Error initializing Tezos:', err)
+        setError('Failed to initialize Tezos connection')
       }
     }
     initTezos()
   }, [rpcUrl])
 
+  useEffect(() => {
+    const endTabSession = (event: PageTransitionEvent) => {
+      // Keep wallet session when the page is cached for back/forward navigation
+      if (event.persisted) return
+      clearWalletSession()
+      if (sharedWallet) {
+        void clearBeaconAccount(sharedWallet)
+      }
+    }
+
+    window.addEventListener('pagehide', endTabSession)
+    return () => window.removeEventListener('pagehide', endTabSession)
+  }, [])
+
   const connectWallet = async () => {
     if (!wallet || !tezos) {
-      setError("Tezos not initialized")
+      setError('Tezos not initialized')
       return
     }
 
@@ -145,16 +189,18 @@ export function TezosProvider({
       setError(null)
       await wallet.requestPermissions({ network: beaconNetwork(rpcUrl) as any })
 
+      markWalletSessionActive()
+
       const userAddr = await wallet.getPKH()
       setUserAddress(userAddr)
       setIsConnected(true)
     } catch (err: unknown) {
-      console.error("Wallet connection error:", err)
+      console.error('Wallet connection error:', err)
       const msg = err instanceof Error ? err.message : String(err)
-      if (msg.includes("Proposal expired") || msg.includes("expired")) {
-        setError("Connection expired. Close the wallet popup and try connecting again.")
+      if (msg.includes('Proposal expired') || msg.includes('expired')) {
+        setError('Connection expired. Close the wallet popup and try connecting again.')
       } else {
-        setError("Failed to connect wallet. Please try again.")
+        setError('Failed to connect wallet. Please try again.')
       }
     } finally {
       setIsConnecting(false)
@@ -165,12 +211,13 @@ export function TezosProvider({
     if (!wallet) return
 
     try {
+      clearWalletSession()
       await wallet.clearActiveAccount()
       setUserAddress(null)
       setIsConnected(false)
     } catch (err) {
-      console.error("Wallet disconnect error:", err)
-      setError("Failed to disconnect wallet")
+      console.error('Wallet disconnect error:', err)
+      setError('Failed to disconnect wallet')
     }
   }
 

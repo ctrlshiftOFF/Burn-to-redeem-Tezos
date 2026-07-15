@@ -159,7 +159,6 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
         return (
           <TxConfirmDialog
             open
-            theme="lcd"
             title="Confirm redeem"
             receive={
               reward
