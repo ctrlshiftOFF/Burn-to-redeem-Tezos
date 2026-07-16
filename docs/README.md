@@ -11,7 +11,7 @@ Project documentation: overview, architecture, features, code structure, APIs, a
 | Section | Content |
 |--------|---------|
 | [**guides**](guides/README.md) | How-to: [Setup](guides/setup.md), [Deploy Factory on Shadownet](guides/deploy-shadownet.md), [Test factory on Shadownet](guides/test-factory-shadownet.md), [Set platform fee](guides/set-platform-fee.md) |
-| [**architecture**](architecture/README.md) | System vision, stack, flows, [Factory contract](architecture/contracts/README.md), [Roadmap](architecture/roadmap/README.md), [Shareable schemas and links](architecture/schemas-shareable-links.md), [UI ↔ Factory flow](architecture/flow-ui-factory.md) |
+| [**architecture**](architecture/README.md) | System vision, stack, flows, [Documentation consolidation](architecture/documentation-and-roadmap-consolidation.md), [Factory contract](architecture/contracts/README.md), [Roadmap](architecture/roadmap/README.md), [Shareable schemas and links](architecture/schemas-shareable-links.md), [UI ↔ Factory flow](architecture/flow-ui-factory.md) |
 | [**reference**](reference/README.md) | [API routes](reference/api-routes.md), [Code structure](reference/code-structure.md), [Home page structure](reference/home-page.md), [Repository layout](reference/repository.md), [Environment variables](reference/environment-variables.md) |
 | [**product**](product/README.md) | Features: Home, Simulation, Create (collections/tokens, limits, metadata), Wallet |
 | [**updates**](updates/README.md) | Future plans and deferred work (e.g. [Burn recipes](updates/burn-recipes-future-plan.md), [Campaign name & slug](updates/campaign-name-slug.md)) |

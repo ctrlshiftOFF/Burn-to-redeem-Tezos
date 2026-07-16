@@ -28,6 +28,7 @@ The backend (API Routes) uses objkt.com and, when applicable, TzKT or RPC for to
 
 | Document | Description |
 |----------|-------------|
+| [Documentation and roadmap consolidation](documentation-and-roadmap-consolidation.md) | Working doc: decisions, horizons, doc governance, leaderboard/read-DB, plans inventory (July 2026 audit) |
 | [Overview](overview.md) | Stack, flows, technical decisions |
 | [Shareable schemas and links](schemas-shareable-links.md) | How to generate a shareable link per schema; multiple burn/redeem pages |
 | [UI ↔ Factory flow](flow-ui-factory.md) | Current UI state and flow with the Factory contract |
