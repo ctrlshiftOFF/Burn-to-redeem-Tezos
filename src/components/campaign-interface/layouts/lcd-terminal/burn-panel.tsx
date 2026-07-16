@@ -2,15 +2,14 @@
 
 import React from 'react'
 import { motion } from 'framer-motion'
-import { MediaImage } from '@/components/ui/media-image'
 import { TypewriterText } from './typewriter-text'
 import { LcdDisplayPanel } from './lcd-display-panel'
-import { applyTextGlitch as applyLetterGlitch } from '@/lib/glitch-utils'
-import { useIdleGlitchPulse } from '@/hooks/use-idle-glitch-pulse'
 import { useAttractPhrase } from '@/hooks/use-attract-phrase'
 import { BURN_ATTRACT_PHRASES } from './landing-attract'
 import { LandingAttractDisplay } from './landing-attract-display'
 import { PANEL_TITLE_BURN_MODULE } from './terminal-messages'
+import { BurnSelectionGrid } from './burn/burn-selection-grid'
+import { BurnConfirmCarousel } from './burn/burn-confirm-carousel'
 import type { NFTToken } from '@/context/tezos-context'
 import type { SelectedBurnItem } from '@/hooks/use-burn-redeem-state'
 
@@ -128,25 +127,6 @@ export function BurnPanel({
           ? `${selectedBurnTokens.length} TOKENS (${totalEditions} EDITIONS) ${totalCreditsFromSelection} CREDITS`
           : `${selectedBurnTokens.length} TOKENS SELECTED ${totalCreditsFromSelection} CREDITS`
 
-  const burnPreviewTitle =
-    selectedBurnTokens.length === 1 && selectedBurnTokens[0].amount === 1
-      ? `TOKEN #${selectedBurnTokens[0].token.id}`
-      : hasMultipleEditions
-        ? `${selectedBurnTokens.length} TOKENS (${totalEditions} EDITIONS)`
-        : `${selectedBurnTokens.length} TOKENS SELECTED`
-
-  const idleGlitchPreviewTitle = useIdleGlitchPulse(
-    Boolean(showPreview && burnedDisplayPhase !== 'fragmenting')
-  )
-
-  const burnPreviewTitleRendered =
-    severeGlitchMode || idleGlitchPreviewTitle
-      ? applyLetterGlitch(burnPreviewTitle, {
-          severe: severeGlitchMode,
-          textGlitch: idleGlitchPreviewTitle && !severeGlitchMode,
-        })
-      : burnPreviewTitle
-
   return (
     <motion.div
       animate={{
@@ -250,140 +230,26 @@ export function BurnPanel({
                   <p className="mt-2 text-[#65ff63] opacity-90">AWAITING REDEEM</p>
                 </div>
               ) : showPreview ? (
-                <div
-                  className={`flex w-full flex-col items-center justify-center gap-2 min-h-0 flex-1 ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
-                >
-                  {burnedDisplayPhase !== 'fragmenting' && (
-                    <p
-                      className={`text-[#65ff63] font-mono text-xs text-center px-2 max-w-full break-words ${severeGlitchMode || idleGlitchPreviewTitle ? 'animate-glitch' : ''}`}
-                    >
-                      {burnPreviewTitleRendered}
-                    </p>
-                  )}
-                  <div
-                    className={`aspect-square max-w-[min(34vh,260px)] max-h-[min(34vh,260px)] w-full mx-auto relative flex-shrink-0 ${burnedDisplayPhase === 'fragmenting' ? 'animate-fragment-out' : ''}`}
-                  >
-                  <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
-                    <div className={`relative w-full h-full ${severeGlitchMode ? 'animate-glitch' : ''}`}>
-                      {selectedBurnTokens.map((item, index) => (
-                        <div
-                          key={`${item.token.id}-${index}`}
-                          className="absolute inset-0 flex items-center justify-center"
-                          style={{
-                            transform: `translate(${index * 6}px, ${-index * 6}px)`,
-                            zIndex: index,
-                          }}
-                        >
-                          <div className="relative h-full w-full min-h-0 min-w-0">
-                            <MediaImage
-                              candidates={item.token.imageCandidates ?? [item.token.image]}
-                              alt={`NFT #${item.token.id}`}
-                              className={`absolute inset-0 h-full w-full rounded object-contain mix-blend-screen ${severeGlitchMode ? 'animate-screen-glitch' : ''}`}
-                            />
-                            {item.amount > 1 && (
-                              <div className="absolute top-1 right-1 bg-[#0a290a] border border-[#65ff63] text-[#65ff63] font-mono text-[10px] px-1.5 py-0.5 rounded z-10">
-                                x{item.amount}
-                              </div>
-                            )}
-                            <div className="absolute inset-0 bg-[#65ff63] opacity-30 mix-blend-color" />
-                            <div className="absolute inset-0 bg-[linear-gradient(rgba(0,20,0,0.1)_1px,transparent_1px)] bg-[length:2px_2px]" />
-                          </div>
-                        </div>
-                      ))}
-                      {burnedDisplayPhase === 'fragmenting' &&
-                        [...Array(12)].map((_, i) => {
-                          const angle = (i / 12) * 2 * Math.PI
-                          const px = `${Math.cos(angle) * 120}px`
-                          const py = `${Math.sin(angle) * 120}px`
-                          return (
-                            <div
-                              key={i}
-                              className="absolute w-3 h-3 rounded-sm bg-[#65ff63] opacity-80 mix-blend-screen"
-                              style={{
-                                left: '50%',
-                                top: '50%',
-                                marginLeft: -6,
-                                marginTop: -6,
-                                animation: 'particleFly 1.5s ease-out forwards',
-                                ['--px' as string]: px,
-                                ['--py' as string]: py,
-                                animationDelay: `${i * 0.05}s`,
-                              }}
-                            />
-                          )
-                        })}
-                      {severeGlitchMode && (
-                        <>
-                          <div className="absolute inset-0 bg-[#ff0000] opacity-5 mix-blend-overlay" />
-                          <div className="absolute inset-0 left-[2px] bg-[#00ff00] opacity-5 mix-blend-overlay" />
-                          <div className="absolute inset-0 left-[-2px] bg-[#0000ff] opacity-5 mix-blend-overlay" />
-                          <div className="absolute inset-0 left-0 top-[25%] h-[3px] w-full bg-[#65ff63] bg-opacity-20 animate-glitchLine" />
-                          <div className="absolute inset-0 left-0 top-[75%] h-[2px] w-full bg-[#ff2222] bg-opacity-20 animate-glitchLine" />
-                          <div className="absolute inset-0 top-0 left-[20%] h-full w-[1px] bg-[#ffffff] bg-opacity-30 animate-glitchVertical" />
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  </div>
-                </div>
+                <BurnConfirmCarousel
+                  items={selectedBurnTokens}
+                  isFragmenting={burnedDisplayPhase === 'fragmenting'}
+                  severeGlitchMode={severeGlitchMode}
+                  displayShake={displayShake}
+                  displayOffset={displayOffset}
+                />
               ) : (
-                <div
-                  className={`flex flex-col gap-1 overflow-y-auto min-h-0 flex-1 p-2 scrollbar-hidden ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
-                >
-                  {effectiveBurnTokens.length === 0 ? (
-                    <p className="text-[#65ff63] font-mono text-xs text-center py-4">NO TOKENS AVAILABLE</p>
-                  ) : (
-                    effectiveBurnTokens.map(token => {
-                      const selectedItem = selectedBurnTokens.find(item => item.token.id === token.id)
-                      const isSelected = !!selectedItem
-                      const maxQty = token.quantity ?? 1
-                      return (
-                        <button
-                          key={token.id}
-                          type="button"
-                          onClick={() => toggleBurnToken(token)}
-                          className={`flex items-center gap-2 p-2 w-full text-left font-mono text-xs rounded-none border transition-colors min-h-[52px] ${isSelected
-                            ? 'border-[#65ff63] bg-[#1a5f1a] text-[#65ff63]'
-                            : 'border-[#1a8f1a]/40 bg-[#0a290a]/80 text-[#65ff63] hover:bg-[#14532d] hover:border-[#65ff63]/60'
-                            } ${glitchClass} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}
-                        >
-                          <div className="relative w-12 h-12 flex-shrink-0 overflow-hidden">
-                            <MediaImage
-                              candidates={token.imageCandidates ?? [token.image]}
-                              alt={token.name}
-                              className="absolute inset-0 h-full w-full rounded object-contain mix-blend-screen"
-                            />
-                            <div className="absolute inset-0 bg-[#65ff63] opacity-30 mix-blend-color" />
-                            <div className="absolute inset-0 bg-[linear-gradient(rgba(0,20,0,0.1)_1px,transparent_1px)] bg-[length:2px_2px]" />
-                          </div>
-                          <div className="min-w-0 flex-1 flex flex-col gap-0.5 overflow-hidden">
-                            <p className="truncate font-medium text-xs">{token.name}</p>
-                            <p className="text-[10px] text-[#2d7a2d] truncate">
-                              #{token.id}
-                              {token.quantity != null && token.quantity > 1 && ` · x${token.quantity}`}
-                              {token.collectionName && ` · ${token.collectionName}`}
-                            </p>
-                          </div>
-                          {token.quantity != null && token.quantity > 1 && isSelected && (
-                            <div onClick={e => e.stopPropagation()} className="flex-shrink-0">
-                              <input
-                                type="number"
-                                min={burnAmountByTokenId[token.id] ?? burnAmount ?? 1}
-                                max={maxQty}
-                                value={selectedItem.amount}
-                                onChange={e => {
-                                  const v = parseInt(e.target.value, 10)
-                                  if (!Number.isNaN(v)) updateBurnTokenAmount(token.id, v)
-                                }}
-                                className="w-12 bg-[#0a290a] border border-[#65ff63] text-[#65ff63] font-mono text-xs px-1 py-0.5 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                              />
-                            </div>
-                          )}
-                        </button>
-                      )
-                    })
-                  )}
-                </div>
+                <BurnSelectionGrid
+                  tokens={effectiveBurnTokens}
+                  selectedItems={selectedBurnTokens}
+                  burnAmount={burnAmount}
+                  burnAmountByTokenId={burnAmountByTokenId}
+                  severeGlitchMode={severeGlitchMode}
+                  displayShake={displayShake}
+                  displayOffset={displayOffset}
+                  isTextGlitching={textGlitchEffect}
+                  onToggle={toggleBurnToken}
+                  onUpdateAmount={updateBurnTokenAmount}
+                />
               )}
             </div>
           </div>

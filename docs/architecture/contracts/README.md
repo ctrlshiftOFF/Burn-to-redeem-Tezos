@@ -11,6 +11,8 @@ Documentation for the **Burn-to-Redeem Factory** contract (`contracts/src/factor
 | [Factory fees and donation](factory-fees-donation.md) | Design options: fixed fee, excess handling, donation-only, fee + optional donation, split with community wallet |
 | [Factory nested bigmaps](factory-bigmaps.md) | Historical note: nested big_maps and `unexpected_lazy_storage`; flattening storage (resolved in current contract) |
 
+**Planned (not in current contract):** [Campaign name and slug](../../updates/campaign-name-slug.md) — on-chain `name` / `{slug_base}-id{N}` URLs.
+
 ## References
 
 - [Tezos Docs](https://gitlab.com/tezos/docs/-/tree/main/docs) · [FA2 / TZIP-12](https://docs.tezos.com/architecture/tokens/FA2)
