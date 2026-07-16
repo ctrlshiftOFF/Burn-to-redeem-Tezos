@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   getSubmitValidationError,
+  getPreviewValidationError,
   getTimeWindowError,
   MAX_BURN_TOKENS,
   normalizeNat,
@@ -49,5 +50,20 @@ describe('wizard-validation', () => {
       platformFee: 1,
     });
     expect(err).toContain('must be a multiple');
+  });
+
+  it('allows preview validation without platform fee loaded', () => {
+    expect(
+      getPreviewValidationError({
+        burnContract: 'KT1AAA',
+        redeemContract: 'KT1BBB',
+        redeemTokenId: '0',
+        burnTokenCount: 1,
+        rewardAmount: 1,
+        rewardDeposit: 10,
+        startTime: '',
+        endTime: '',
+      }),
+    ).toBeNull();
   });
 });

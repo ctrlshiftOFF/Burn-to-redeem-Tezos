@@ -12,6 +12,7 @@ import {
 } from '@/lib/redeem-math'
 import { canRedeemInCampaign } from '@/lib/campaign-lifecycle'
 import { mapTxError } from '@/components/campaign-interface/layouts/lcd-terminal/terminal-errors'
+import { WELCOME_COMMAND_HINT } from '@/components/campaign-interface/layouts/lcd-terminal/terminal-messages'
 import { usePlatformAdmin } from '@/hooks/use-platform-admin'
 
 /** A single terminal line. `id` is monotonic so typing completion never matches the wrong line. */
@@ -386,6 +387,10 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       addToDisplay('ERROR: OPEN A CAMPAIGN FIRST')
       return
     }
+    if (campaign.isPreview) {
+      addToDisplay('PREVIEW ONLY — CREATE CAMPAIGN ON-CHAIN TO BURN')
+      return
+    }
     if (!systemPowered || selectedBurnTokens.length === 0) {
       addToDisplay('ERROR: SYSTEM NOT READY')
       return
@@ -569,6 +574,11 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
 
   const executeRedeem = useCallback(async () => {
     if (!canRedeem) return
+    if (campaign?.isPreview) {
+      addToDisplay('PREVIEW ONLY — CREATE CAMPAIGN ON-CHAIN TO REDEEM')
+      setRedeemStatus('')
+      return
+    }
     const rewardToken = effectiveRedeemTokens[0]
     const qty = Math.min(Math.max(1, redeemCount), maxRedeemable)
     setRedeemStatus('redeeming')
@@ -690,9 +700,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       queue(acc, () => addToDisplay('WELCOME TO BURN-TO-REDEEM'))
 
       acc += 1600
-      queue(acc, () =>
-        addToDisplay('Type CREATE or CAMPAIGNS — or HELP for all commands'),
-      )
+      queue(acc, () => addToDisplay(WELCOME_COMMAND_HINT))
 
       acc += 1400
       if (!initialHelpShownRef.current) {

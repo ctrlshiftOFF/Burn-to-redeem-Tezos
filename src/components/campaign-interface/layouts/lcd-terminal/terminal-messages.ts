@@ -11,6 +11,10 @@ export const PANEL_TITLE_OPERATOR = 'OPERATOR'
 export const PANEL_TITLE_BURN_MODULE = 'BURN_MODULE'
 export const PANEL_TITLE_REDEEM_MODULE = 'REDEEM_MODULE'
 
+/** Post-connect welcome hint on the home (non-campaign) terminal. */
+export const WELCOME_COMMAND_HINT =
+  'Type DEPLOY or INDEX — or HELP for all commands'
+
 /** Multi-line HELP text (split into lines by addToDisplay). */
 export function buildHelpText(): string {
   const line = (cmd: string, desc: string) => `${cmd}: ${desc}`

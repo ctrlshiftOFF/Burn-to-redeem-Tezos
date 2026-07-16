@@ -65,3 +65,10 @@ export function getSubmitValidationError(input: SubmitValidationInput): string |
   }
   return null;
 }
+
+/** Same rules as submit, without requiring the platform fee (preview is off-chain). */
+export function getPreviewValidationError(
+  input: Omit<SubmitValidationInput, 'platformFee'>,
+): string | null {
+  return getSubmitValidationError({ ...input, platformFee: 0 });
+}

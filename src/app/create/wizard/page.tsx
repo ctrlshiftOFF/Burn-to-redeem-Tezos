@@ -1,6 +1,7 @@
 "use client";
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTezos } from '@/context/tezos-context';
 import {
@@ -40,10 +41,16 @@ import {
 } from '@/lib/lcd-chrome';
 import {
   getSubmitValidationError,
+  getPreviewValidationError,
   getTimeWindowError,
   MAX_BURN_TOKENS,
   normalizeNat,
 } from './_lib/wizard-validation';
+import {
+  objktTokenToPreviewToken,
+  saveCampaignPreviewDraft,
+  type CampaignPreviewDraft,
+} from '@/lib/campaign-preview-draft';
 
 const TOTAL_STEPS = 6;
 
@@ -112,6 +119,7 @@ function ProgressBar({ currentStep, onStepClick }: { currentStep: number; onStep
 // ---------------------------------------------------------------------------
 
 export default function CreateWizardPage() {
+  const router = useRouter();
   const { tezos, userAddress, isConnected, isConnecting, connectWallet, disconnectWallet } = useTezos();
 
   // Current step (1-based)
@@ -492,6 +500,46 @@ export default function CreateWizardPage() {
     setCreateConfirmOpen(true);
   }
 
+  function handlePreview() {
+    const validationError = getPreviewValidationError({
+      burnContract: formData.burnContract,
+      redeemContract: formData.redeemContract,
+      redeemTokenId: formData.redeemTokenId,
+      burnTokenCount: formData.burnTokenIds.length,
+      rewardAmount: formData.redeemAmount,
+      rewardDeposit: formData.rewardDeposit,
+      startTime: formData.startTime,
+      endTime: formData.endTime,
+    });
+    if (validationError) {
+      alert(validationError);
+      return;
+    }
+
+    const selectedBurnTokens = burnTokens.filter(t => formData.burnTokenIds.includes(t.tokenId));
+    if (!rewardToken) {
+      alert('Reward token not found. Go back and select a reward token.');
+      return;
+    }
+
+    const draft: CampaignPreviewDraft = {
+      version: 1,
+      savedAt: new Date().toISOString(),
+      form: { ...formData },
+      redeemFeeDefaultMutez,
+      burnTokens: selectedBurnTokens.map(t =>
+        objktTokenToPreviewToken(t, getUserQuantity(formData.burnContract, t.tokenId)),
+      ),
+      rewardToken: objktTokenToPreviewToken(
+        rewardToken,
+        getUserQuantity(formData.redeemContract, formData.redeemTokenId),
+      ),
+    };
+
+    saveCampaignPreviewDraft(draft);
+    router.push('/create/preview');
+  }
+
   async function executeCreate() {
     setCreateConfirmOpen(false);
     if (!tezos || !userAddress || platformFee === null) return;
@@ -754,14 +802,24 @@ export default function CreateWizardPage() {
               Open campaign
             </Link>
           ) : (
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={isSubmitting || platformFee === null}
-              className={`${LCD_BUTTON_PRIMARY} px-5 py-2.5 text-sm disabled:opacity-40`}
-            >
-              {isSubmitting ? 'Creating…' : 'Create campaign'}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handlePreview}
+                disabled={isSubmitting}
+                className={`${LCD_BUTTON_SECONDARY} px-5 py-2.5 text-sm disabled:opacity-40`}
+              >
+                Preview
+              </button>
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={isSubmitting || platformFee === null}
+                className={`${LCD_BUTTON_PRIMARY} px-5 py-2.5 text-sm disabled:opacity-40`}
+              >
+                {isSubmitting ? 'Creating…' : 'Create campaign'}
+              </button>
+            </div>
           )}
         </ChromeBar>
 
