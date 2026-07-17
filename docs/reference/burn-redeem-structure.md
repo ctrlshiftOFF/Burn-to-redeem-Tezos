@@ -31,29 +31,28 @@ src/
 │       ├── index.ts
 │       └── layouts/
 │           ├── index.ts
-│           └── lcd-terminal/
-│               ├── index.tsx               # Orchestrator: composes the 3 panels
-│               ├── control-panel.tsx       # Left: terminal shell (input, log, ON/OFF)
-│               ├── burn-panel.tsx          # Center: select/confirm + BURN
-│               ├── burn/                   # Selection grid + confirm carousel
-│               │   ├── burn-selection-grid.tsx
-│               │   ├── burn-confirm-carousel.tsx
-│               │   ├── burn-token-cell.tsx
-│               │   └── burn-grid-layout.ts
-│               ├── redeem-panel.tsx        # Right: reward + REDEEM + BATCH trigger
-│               ├── landing-attract.ts      # Home attract content
-│               ├── landing-attract-display.tsx
-│               ├── terminal-commands.ts    # Command parser + dispatch (React-free)
-│               ├── terminal-messages.ts    # HELP / TUTORIAL / prompts / error copy
-│               ├── terminal-status.ts      # buildStatusLines() formatter
-│               ├── terminal-guide.ts       # getNextStepHint() contextual guide
-│               ├── terminal-errors.ts      # mapTxError() → ERROR/ACTION lines
-│               ├── lcd-display-panel.tsx   # Reusable LCD shell
-│               ├── cables-canvas.tsx       # Animated cable layer
-│               ├── background.tsx          # Background + overlays
-│               └── typewriter-text.tsx     # Letter-by-letter text effect
+│           ├── lcd-terminal/
+│           │   ├── index.tsx               # Orchestrator: composes the 3 panels
+│           │   ├── control-panel.tsx       # Left: terminal shell (input, log, ON/OFF)
+│           │   ├── burn-panel.tsx          # Center: select/confirm + BURN
+│           │   ├── burn/                   # Selection grid + confirm carousel
+│           │   │   ├── burn-selection-grid.tsx
+│           │   │   ├── burn-confirm-carousel.tsx
+│           │   │   ├── burn-token-cell.tsx
+│           │   │   └── burn-grid-layout.ts
+│           │   ├── redeem-panel.tsx        # Right: reward + REDEEM + BATCH trigger
+│           │   └── …                         # terminal-*, background, cables, etc.
+│           └── mobile-terminal/            # Guided mobile shell (A5)
+│               ├── index.tsx               # MobileTerminalLayout
+│               ├── guided-step-header.tsx
+│               ├── activity-feed.tsx
+│               ├── action-chips.tsx
+│               ├── mobile-burn-step.tsx
+│               ├── mobile-redeem-step.tsx
+│               └── batch-redeem-sheet.tsx
 ├── hooks/
-│   └── use-burn-redeem-state.ts            # State + boot/burn/redeem timelines
+│   ├── use-burn-redeem-state.ts            # State + boot/burn/redeem timelines
+│   └── use-layout-variant.ts               # desktop vs mobile breakpoint
 └── lib/
     ├── burn-redeem-types.ts                # CampaignProps
     ├── redeem-math.ts                       # Pure redeem-limit math (unit-tested)
@@ -95,17 +94,17 @@ Under `lcd-terminal/burn/`: Instagram-style **selection grid** and swipe **confi
 ```
 CampaignInterface (campaign?)
   → useBurnRedeemState(campaign)
-  → LcdTerminalLayout
-      → Background
-      → CablesCanvas
-      → ControlPanel  (displayLog, addToDisplay, canRedeem, …) → runTerminalCommand
-      → BurnPanel     (selection grid / carousel, startProcess, …)
-      → RedeemPanel   (effectiveRedeemTokens, doRedeem, requestBatchPrompt, …)
+  → useLayoutVariant() → desktop | mobile
+  → LcdTerminalLayout (lg+ / tablet landscape)
+      → Background, CablesCanvas, ControlPanel, BurnPanel, RedeemPanel
+  → MobileTerminalLayout (< lg, phone portrait)
+      → Background, GuidedStepHeader, ActivityFeed, ActionChips
+      → MobileBurnStep / MobileRedeemStep, primary CTA bar
 ```
 
-Without `campaign` (home): landing attract. With `campaign` (`/burn/[campaign_id]`): full on-chain burn/redeem.
+Without `campaign` (home): landing attract. With `campaign` (`/burn/[campaign_id]`): full on-chain burn/redeem. Both routes use the same layout switch.
 
-Mobile guided layout is planned: [mobile-strategy.md](../updates/mobile-strategy.md).
+Mobile guided layout: [mobile-strategy.md](../updates/mobile-strategy.md) — **Phases C–D implemented**; Phase E + review pending.
 
 ---
 

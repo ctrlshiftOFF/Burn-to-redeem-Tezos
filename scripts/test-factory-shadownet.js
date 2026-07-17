@@ -236,7 +236,7 @@ async function main() {
       name: 'E2E Test Campaign',
       slug_base: 'e2e-test-campaign',
       burn_token_contract: fa2Address,
-      burn_tokens: [[BURN_TOKEN_ID, 1]],
+      burn_items: [[BURN_TOKEN_ID, 1]],
       credits_per_redeem: 1,
       reward_token_contract: fa2Address,
       reward_token_id: REWARD_TOKEN_ID,
@@ -265,7 +265,7 @@ async function main() {
   op = await factory.methodsObject
     .burn_batch({
       campaign_id: campaignId,
-      burns: [[BURN_TOKEN_ID, 1]],
+      burn_items: [[BURN_TOKEN_ID, 1]],
     })
     .send();
   await op.confirmation(1);

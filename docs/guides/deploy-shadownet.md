@@ -249,4 +249,20 @@ Detailed guide: [Test the factory on Shadownet](test-factory-shadownet.md).
 
 ---
 
-*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*
+## 14. Known network issues (Shadownet)
+
+**As of ~2026-07-17:** Shadownet intermittently **stopped advancing / confirming** blocks. Effects observed in this project:
+
+| Effect | Notes |
+|--------|--------|
+| Factory redeploy timeout | Operation injected but never confirmed (ADR-007 rename deploy) |
+| Wallet ops fail | Stale branch / `async_injection_failed` / WalletConnect “Proposal expired” |
+| B4 analytics verify blocked | Cannot create → redeem → Status check with distinct wallets |
+
+**Before any on-chain work:** check [status.teztnets.com](https://status.teztnets.com/). Prefer RPC `https://rpc.shadownet.teztnets.com` (app `.env` and Temple custom RPC) over a frozen `rpc.tzkt.io/shadownet` head.
+
+Related: [campaign-revenue-analytics.md](../updates/campaign-revenue-analytics.md) §14.2, [v1-production-scope.md](../updates/v1-production-scope.md).
+
+---
+
+*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-07-17*

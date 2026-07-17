@@ -32,10 +32,10 @@ from deploy.config import (
     PLATFORM_FEE,
     COMMUNITY_WALLET,
     REDEEM_FEE_DEFAULT,
-    REDEEM_COMMUNITY_PER_THOUSAND,
-    REDEEM_CREATOR_PER_THOUSAND,
-    REDEEM_PLATFORM_PER_THOUSAND,
-    DEFAULT_FEE_COMMUNITY_SHARE,
+    REDEEM_SPLIT_COMMUNITY_PER_THOUSAND,
+    REDEEM_SPLIT_CREATOR_PER_THOUSAND,
+    REDEEM_SPLIT_PLATFORM_PER_THOUSAND,
+    REDEEM_MIN_FEE_COMMUNITY_PER_THOUSAND,
 )
 
 
@@ -49,11 +49,11 @@ def deploy_factory():
         platform_fee=PLATFORM_FEE,
         community_wallet=COMMUNITY_WALLET,
         redeem_fee_default=REDEEM_FEE_DEFAULT,
-        redeem_community_per_thousand=sp.nat(REDEEM_COMMUNITY_PER_THOUSAND),
-        redeem_creator_per_thousand=sp.nat(REDEEM_CREATOR_PER_THOUSAND),
-        redeem_platform_per_thousand=sp.nat(REDEEM_PLATFORM_PER_THOUSAND),
-        default_fee_community_share=sp.nat(
-            DEFAULT_FEE_COMMUNITY_SHARE
+        redeem_split_community_per_thousand=sp.nat(REDEEM_SPLIT_COMMUNITY_PER_THOUSAND),
+        redeem_split_creator_per_thousand=sp.nat(REDEEM_SPLIT_CREATOR_PER_THOUSAND),
+        redeem_split_platform_per_thousand=sp.nat(REDEEM_SPLIT_PLATFORM_PER_THOUSAND),
+        redeem_min_fee_community_per_thousand=sp.nat(
+            REDEEM_MIN_FEE_COMMUNITY_PER_THOUSAND
         ),
     )
     scenario += factory

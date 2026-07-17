@@ -1,8 +1,10 @@
 # Documentation and roadmap consolidation
 
-**Status:** Working document — captures architecture and documentation decisions from the July 2026 review. Use this as the source for the next documentation update pass.  
+**Status:** Working document — captures architecture and documentation decisions from the July 2026 review.  
 **Audience:** Maintainers, contributors, and agents updating `docs/` or `.cursor/plans/`.  
-**Last reviewed:** 2026-07-17
+**Last reviewed:** 2026-07-17  
+
+> **Follow-up (do soon — not started 2026-07-17):** Refresh this file so §2 Executive summary and §5 Current implementation state match reality. Today they still say slug is **Planned / Not implemented** while A4/B5 are **Done**; §6 diagram still calls the official roadmap “STALE”; §13.3 still lists `campaign-name-slug.md` as planned; §12 ADR draft stops before **ADR-007**. Until then, treat [`v1-production-scope.md`](../updates/v1-production-scope.md), [`updates/README.md`](../updates/README.md), and [`roadmap/implementation.md`](roadmap/implementation.md) as the operational source of truth for status. Full refresh list: sync §2/§5/§6/§13.3; point to v1 scope; consider marking this doc *Accepted / living* instead of “next update pass”.
 
 ---
 
@@ -55,7 +57,7 @@ This document consolidates discussions from a deep codebase and documentation au
 | **Production review (Sessions 01–05)**                              | Code findings marked fixed                                                               |
 | **Release gate (Session 06)**                                       | Automated checks pass; manual E2E and production env pending                             |
 | **Campaign slug on-chain**                                          | Planned — spec in `docs/updates/campaign-name-slug.md`                                   |
-| **Mobile shell**                                                    | Planned — `docs/updates/mobile-strategy.md`                                              |
+| **Mobile shell**                                                    | In progress — `docs/updates/mobile-strategy.md` (C–D done)                                 |
 | **Leaderboard / ranking**                                           | Important future feature; v1 per-campaign **without DB**; TzKT after FA2; indexer deferred (ADR-003) |
 | **Ecosystem** (platform token, staking, DAO)                        | Long-term — lives in `.cursor/plans/` only                                               |
 | **Official roadmap (**`docs/architecture/roadmap/`**)**             | **Updated** — Horizons A–D; Supabase Phase 2–3 marked Rejected                             |
@@ -201,11 +203,11 @@ Document **D-08** as Level A + v1 without DB; defer Level-A minimal read DB unle
 | `burnBatchForCampaign`, hook credits math | Done                | `src/lib/factory.ts`, `src/hooks/use-burn-redeem-state.ts`     |
 | Burn grid + carousel (Phase A)            | Done                | `src/components/campaign-interface/layouts/lcd-terminal/burn/` |
 | Home landing (no simulation)              | Done                | `src/app/page.tsx` → `CampaignInterface` without campaign      |
-| Preview draft                             | Done                | `src/app/create/preview/`                                      |
+| Preview draft                             | **In progress** (first pass) | `src/app/create/preview/`; [campaign-wizard-preview.md](../../updates/campaign-wizard-preview.md) |
 | Creator campaigns list                    | Done                | `src/app/campaigns/`; `/my-campaigns` → redirect               |
 | Slug routes / `campaign-slug.ts`          | **Not implemented** |                                                                |
 | Leaderboard UI / API                      | **Not implemented** |                                                                |
-| Mobile `MobileTerminalLayout`             | **Not implemented** |                                                                |
+| Mobile `MobileTerminalLayout`             | **In progress** (C–D done; E + review) | `layouts/mobile-terminal/*`, `use-layout-variant.ts` |
 
 
 
@@ -315,7 +317,7 @@ Replace the current three-phase Supabase roadmap with **horizons**. Use distinct
 | A2  | Documentation sync (remove simulation, add `burn/`) | **Done** (2026-07-17) | This document §13–15; [decisions.md](decisions.md) |
 | A3  | Manual E2E + production env (Session 06)            | Planned  | `session-06-report.md`                     |
 | A4  | Campaign name + on-chain slug                       | Planned  | `campaign-name-slug.md`                    |
-| A5  | Mobile shell (guided flow)                          | Planned  | `mobile-strategy.md` Phases C–E            |
+| A5  | Mobile shell (guided flow)                          | In progress | `mobile-strategy.md` Phases C–D done; E pending |
 | A6  | Burn UI polish (credit labels)                      | Planned  | `burn-recipes-future-plan.md`              |
 
 
@@ -387,7 +389,7 @@ Ranking is a **priority future feature**. Default path: **no app DB** for v1 (pe
 | ------------------------ | -------------------------------------- | --------------------------------- |
 | `redeem_credits`         | `big_map((campaign_id, address), nat)` | Current unspent credits           |
 | `redeems`                | `big_map((campaign_id, address), nat)` | Lifetime redeem count per address |
-| `campaign.total_redeems` | `nat`                                  | Global redeems for campaign       |
+| `campaign.redeem_quantity_total` | `nat`                                  | Global redeems for campaign       |
 
 
 **Views today:** `get_redeem_credits(campaign_id, address)` only — one address at a time.

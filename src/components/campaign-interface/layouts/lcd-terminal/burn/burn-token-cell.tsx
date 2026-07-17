@@ -13,6 +13,7 @@ interface BurnTokenCellProps {
   showMetadata?: boolean
   onToggle: (token: NFTToken) => void
   onUpdateAmount: (tokenId: string, amount: number) => void
+  touchFriendly?: boolean
 }
 
 export function BurnTokenCell({
@@ -24,6 +25,7 @@ export function BurnTokenCell({
   showMetadata = false,
   onToggle,
   onUpdateAmount,
+  touchFriendly = false,
 }: BurnTokenCellProps) {
   const isSelected = Boolean(selectedItem)
   const maximumAmount = token.quantity ?? 1
@@ -46,7 +48,7 @@ export function BurnTokenCell({
           ? 'border-[#65ff63] bg-[#1a5f1a]'
           : 'border-[#1a8f1a]/40 bg-[#0a290a]/80 hover:border-[#65ff63]/60 hover:bg-[#14532d]'
       } ${severeGlitchMode ? 'animate-rgb-split' : ''} ${
-        isHero ? 'mx-auto w-full max-w-[min(34vh,260px)]' : 'w-full'
+        isHero ? `mx-auto w-full ${touchFriendly ? 'max-w-[min(70vw,280px)]' : 'max-w-[min(34vh,260px)]'}` : 'w-full'
       }`}
     >
       <button
@@ -89,7 +91,9 @@ export function BurnTokenCell({
             onClick={() => updateAmount(-1)}
             disabled={!canDecreaseAmount}
             aria-label={`Decrease ${token.name || `token ${token.id}`} quantity`}
-            className="flex h-5 w-5 items-center justify-center border border-[#65ff63]/70 text-xs leading-none transition-colors enabled:hover:bg-[#65ff63]/20 disabled:opacity-30"
+            className={`flex items-center justify-center border border-[#65ff63]/70 text-xs leading-none transition-colors enabled:hover:bg-[#65ff63]/20 disabled:opacity-30 ${
+              touchFriendly ? 'h-11 w-11 text-base' : 'h-5 w-5'
+            }`}
           >
             −
           </button>
@@ -101,7 +105,9 @@ export function BurnTokenCell({
             onClick={() => updateAmount(1)}
             disabled={!canIncreaseAmount}
             aria-label={`Increase ${token.name || `token ${token.id}`} quantity`}
-            className="flex h-5 w-5 items-center justify-center border border-[#65ff63]/70 text-xs leading-none transition-colors enabled:hover:bg-[#65ff63]/20 disabled:opacity-30"
+            className={`flex items-center justify-center border border-[#65ff63]/70 text-xs leading-none transition-colors enabled:hover:bg-[#65ff63]/20 disabled:opacity-30 ${
+              touchFriendly ? 'h-11 w-11 text-base' : 'h-5 w-5'
+            }`}
           >
             +
           </button>

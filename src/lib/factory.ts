@@ -250,10 +250,10 @@ function parseCampaign(raw: any): CampaignData {
     end_time: optStr(raw.end_time),
     total_max: num(raw.total_max),
     per_address_max: num(raw.per_address_max),
-    total_redeems: num(raw.total_redeems),
+    total_redeems: num(raw.redeem_quantity_total),
     ended_at: optStr(raw.ended_at),
     redeem_fee: raw?.redeem_fee != null ? num(raw.redeem_fee) : 0,
-    creatorGetsSplit: raw?.creator_gets_split === true,
+    creatorGetsSplit: raw?.uses_custom_redeem_fee === true,
   }
 }
 
@@ -424,14 +424,14 @@ export async function getRedeemFeeDefault(tezos: TezosToolkit): Promise<number> 
   return num(raw)
 }
 
-/** Read community per thousand when creator chose 0 (rest = platform). */
-export async function getDefaultFeeSplit(
+/** Read community per thousand of the minimum fee when creator chose 0 (rest = platform). */
+export async function getRedeemMinFeeSplit(
   tezos: TezosToolkit,
 ): Promise<number> {
   const factoryAddress = getFactoryAddress()
   const contract = await tezos.contract.at(factoryAddress)
   const raw = await contract.contractViews
-    .get_default_fee_split()
+    .get_redeem_min_fee_split()
     .executeView({ viewCaller: factoryAddress })
   return num(raw)
 }
@@ -464,7 +464,7 @@ export async function getRedeemsForUser(
   try {
     const contract = await tezos.contract.at(factoryAddress)
     const storage = (await contract.storage()) as any
-    const redeemsMap = storage?.redeems
+    const redeemsMap = storage?.redeem_quantity_by_user
     if (!redeemsMap || typeof redeemsMap.get !== 'function') return 0
 
     const raw = await redeemsMap
@@ -568,7 +568,7 @@ export async function createAndDeposit(
     name: params.name,
     slug_base: params.slug_base,
     burn_token_contract: params.burn_token_contract,
-    burn_tokens: params.burn_tokens,
+    burn_items: params.burn_tokens,
     credits_per_redeem: params.credits_per_redeem,
     reward_token_contract: params.reward_token_contract,
     reward_token_id: params.reward_token_id,
@@ -655,7 +655,7 @@ export async function burnBatchForCampaign(
 
   const burnOp = factoryContract.methodsObject.burn_batch({
     campaign_id: campaignId,
-    burns: burns.map((b) => [b.tokenId, b.amount]),
+    burn_items: burns.map((b) => [b.tokenId, b.amount]),
   })
   batch = batch.with([
     {
@@ -747,7 +747,7 @@ export async function getFactoryWallets(tezos: TezosToolkit): Promise<FactoryWal
   return {
     platformWallet: String(storage.platform_wallet),
     communityWallet: String(storage.community_wallet),
-    pendingAdmin: parseOptionalAddress(storage.pending_admin),
+    pendingAdmin: parseOptionalAddress(storage.pending_platform_wallet),
   }
 }
 
@@ -775,23 +775,23 @@ export async function setPlatformFee(
   return op.opHash
 }
 
-/** Admin: propose a new platform wallet. New address must call acceptAdmin(). */
-export async function proposeAdmin(
+/** platform_wallet: propose a new platform wallet. New address must call acceptPlatformWallet(). */
+export async function proposePlatformWallet(
   tezos: TezosToolkit,
   newWallet: string,
 ): Promise<string> {
   const factoryAddress = getFactoryAddress()
   const contract = await tezos.wallet.at(factoryAddress)
-  const op = await contract.methodsObject.propose_admin(newWallet).send()
+  const op = await contract.methodsObject.propose_platform_wallet(newWallet).send()
   await op.confirmation(1)
   return op.opHash
 }
 
-/** Pending admin: accept the proposed platform wallet transfer. */
-export async function acceptAdmin(tezos: TezosToolkit): Promise<string> {
+/** Pending platform_wallet: accept the proposed platform wallet transfer. */
+export async function acceptPlatformWallet(tezos: TezosToolkit): Promise<string> {
   const factoryAddress = getFactoryAddress()
   const contract = await tezos.wallet.at(factoryAddress)
-  const op = await contract.methodsObject.accept_admin().send()
+  const op = await contract.methodsObject.accept_platform_wallet().send()
   await op.confirmation(1)
   return op.opHash
 }
@@ -842,15 +842,15 @@ export async function setRedeemFeeDefault(
   return op.opHash
 }
 
-/** Admin: set community per thousand when creator chose 0 (rest = platform). */
-export async function setDefaultFeeSplit(
+/** platform_wallet: set community per thousand of the minimum fee (rest = platform). */
+export async function setRedeemMinFeeSplit(
   tezos: TezosToolkit,
   communityPerThousand: number,
 ): Promise<string> {
   const factoryAddress = getFactoryAddress()
   const contract = await tezos.wallet.at(factoryAddress)
   const op = await contract.methodsObject
-    .set_default_fee_split(communityPerThousand)
+    .set_redeem_min_fee_split(communityPerThousand)
     .send()
   await op.confirmation(1)
   return op.opHash

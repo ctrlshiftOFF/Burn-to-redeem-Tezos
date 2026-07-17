@@ -8,7 +8,7 @@ Security documentation for the **Burn-to-Redeem Factory** contract (`contracts/s
 
 ## 1. Executive summary
 
-The contract follows good design practices (checks-effects-interactions, use of `sp.as_nat`, explicit authorizations) and has no known critical flaws. Campaign creation is **atomic** (`create_and_deposit`): validation and fee are applied only when the whole operation succeeds; insufficient deposit is rejected (`INSUFFICIENT_REWARD_DEPOSIT`). The contract requires **exact fee** (`sp.amount == platform_fee`) — over or under is rejected (`WRONG_FEE_AMOUNT`). The `recover_tez` entrypoint allows the admin to withdraw any stuck tez. The `recover_tokens` entrypoint allows the admin to recover FA2 tokens sent to the contract by mistake, while preserving `locked_tokens` commitments. Admin transfer is two-step via `propose_admin` and `accept_admin`. The `burn_tokens` list is limited to at most 20 elements (`BURN_TOKENS_MAX_20`). Some design points remain to document (trust in FA2).
+The contract follows good design practices (checks-effects-interactions, use of `sp.as_nat`, explicit authorizations) and has no known critical flaws. Campaign creation is **atomic** (`create_and_deposit`): validation and fee are applied only when the whole operation succeeds; insufficient deposit is rejected (`INSUFFICIENT_REWARD_DEPOSIT`). The contract requires **exact fee** (`sp.amount == platform_fee`) — over or under is rejected (`WRONG_FEE_AMOUNT`). The `recover_tez` entrypoint allows the `platform_wallet` to withdraw any stuck tez. The `recover_tokens` entrypoint allows the `platform_wallet` to recover FA2 tokens sent to the contract by mistake, while preserving `locked_tokens` commitments. The `platform_wallet` role transfers in two steps via `propose_platform_wallet` and `accept_platform_wallet`. The `burn_items` list is limited to at most 20 elements (`BURN_TOKENS_MAX_20`). Some design points remain to document (trust in FA2).
 
 ---
 
@@ -25,8 +25,8 @@ Subtractions use `sp.as_nat` (e.g. redeem credits, `reward_balance`). Negative v
 ### 2.3 Explicit authorization
 
 - **withdraw:** only the campaign creator (`sp.sender == campaign.creator`).
-- **set_platform_fee**, **propose_admin**, **set_community_wallet**, **set_redeem_fee_split**, **set_redeem_fee_default**, **set_default_fee_split**, **recover_tez**, **recover_tokens:** only `platform_wallet` (admin).
-- **accept_admin:** only `pending_admin` address.
+- **set_platform_fee**, **propose_platform_wallet**, **set_community_wallet**, **set_redeem_fee_split**, **set_redeem_fee_default**, **set_redeem_min_fee_split**, **recover_tez**, **recover_tokens:** only `platform_wallet`.
+- **accept_platform_wallet:** only the `pending_platform_wallet` address.
 - There is no generic “admin” beyond what is defined in storage.
 
 ### 2.4 Self-burn blocked

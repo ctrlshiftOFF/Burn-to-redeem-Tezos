@@ -32,8 +32,9 @@ src/
 │   │   ├── campaign-interface.tsx
 │   │   ├── index.ts
 │   │   └── layouts/
-│   │       └── lcd-terminal/  # Panels, terminal modules, burn/ grid+carousel
-│   │           └── burn/      # burn-selection-grid, burn-confirm-carousel, …
+│   │       ├── lcd-terminal/  # Panels, terminal modules, burn/ grid+carousel
+│   │       │   └── burn/      # burn-selection-grid, burn-confirm-carousel, …
+│   │       └── mobile-terminal/  # Guided mobile shell (A5)
 │   ├── layout/                # AppChrome, chrome bar, loading, subpage toolbar
 │   ├── admin/                 # Admin dashboard tabs and UI primitives
 │   ├── forms/
@@ -43,7 +44,8 @@ src/
 ├── context/
 │   └── tezos-context.tsx      # TezosProvider, useTezos, wallet
 ├── hooks/
-│   └── use-burn-redeem-state.ts  # State + boot/burn/redeem logic
+│   ├── use-burn-redeem-state.ts  # State + boot/burn/redeem logic
+│   └── use-layout-variant.ts     # desktop vs mobile breakpoint (A5)
 └── lib/
     ├── api-protection.ts
     ├── glitch-utils.ts

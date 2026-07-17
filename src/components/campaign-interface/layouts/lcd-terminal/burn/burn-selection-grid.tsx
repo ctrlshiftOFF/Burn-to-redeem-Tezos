@@ -16,6 +16,7 @@ interface BurnSelectionGridProps {
   isTextGlitching: boolean
   onToggle: (token: NFTToken) => void
   onUpdateAmount: (tokenId: string, amount: number) => void
+  touchFriendly?: boolean
 }
 
 export function BurnSelectionGrid({
@@ -29,6 +30,7 @@ export function BurnSelectionGrid({
   isTextGlitching,
   onToggle,
   onUpdateAmount,
+  touchFriendly = false,
 }: BurnSelectionGridProps) {
   const layout = getBurnGridLayout(tokens.length)
 
@@ -72,6 +74,7 @@ export function BurnSelectionGrid({
               severeGlitchMode={severeGlitchMode}
               onToggle={onToggle}
               onUpdateAmount={onUpdateAmount}
+              touchFriendly={touchFriendly}
             />
           )
         })}

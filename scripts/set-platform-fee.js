@@ -91,9 +91,9 @@ async function main() {
 
 main().catch((err) => {
   console.error('FATAL:', err.message);
-  if (err.message && (err.message.includes('NOT_ADMIN') || err.message.includes('platform_wallet'))) {
+  if (err.message && (err.message.includes('NOT_PLATFORM_WALLET') || err.message.includes('platform_wallet'))) {
     console.error('');
-    console.error('Only the current platform_wallet (admin) can call set_platform_fee.');
+    console.error('Only the current platform_wallet can call set_platform_fee.');
     console.error('Your Factory was likely deployed with platform_wallet = burn address.');
     console.error('Redeploy the Factory with deploy.py changed so PLATFORM_WALLET = your address.');
   }

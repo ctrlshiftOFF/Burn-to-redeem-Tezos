@@ -1,12 +1,13 @@
 # Mobile strategy — burn/redeem and app-wide responsive plan
 
-**Status:** Planned — v1 required; implement **after** [campaign-revenue-analytics.md](campaign-revenue-analytics.md) (B4)  
+**Status:** In progress — Phases **C–D implemented** (first pass); **Phase E** polish and **device review** pending  
 **Scope:** app (responsive layouts for `/`, `/burn/[campaign_id]`, related UX)  
-**Depends on:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) — **complete**; [campaign-revenue-analytics.md](campaign-revenue-analytics.md) — **B4 first** (v1 build order)  
+**Depends on:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) — **complete**; [campaign-revenue-analytics.md](campaign-revenue-analytics.md) — **complete** (B4)  
 **Related:** Horizon A5; [v1-production-scope.md](v1-production-scope.md)  
-**ADR:** D-04
+**ADR:** D-04  
+**Last updated:** 2026-07-17
 
-The burn-to-redeem **core experience** (`CampaignInterface` / `LcdTerminalLayout`) is designed for desktop: three side-by-side panels sized with `vh` units. On phone portrait it is effectively unusable (panels overflow and clip). Other routes (`/create`, `/campaigns`, `/admin`) already use scrollable columns and Tailwind breakpoints.
+The burn-to-redeem **core experience** (`CampaignInterface`) now switches between `LcdTerminalLayout` (desktop / tablet landscape) and `MobileTerminalLayout` (phone portrait and narrow viewports). Desktop still uses three side-by-side panels sized with `vh` units; mobile uses a single-panel guided flow.
 
 This document defines breakpoints, layout variants, the mobile equivalent of the DOS terminal, aesthetic direction, and **implementation order** relative to [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md).
 
@@ -36,22 +37,42 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 
 
 
-### 2.1 Broken on mobile (blocker)
+### 2.1 Desktop layout (unchanged)
 
-`LcdTerminalLayout` renders three panels in a horizontal row:
+`LcdTerminalLayout` still renders three panels in a horizontal row at `lg` (1024px) or tablet landscape (768px + landscape). Unchanged on large viewports.
 
-```text
-flex-row + gap-[8vh]
-ControlPanel  h-[75vh] w-[52vh] flex-shrink-0
-BurnPanel     h-[75vh] w-[52vh] flex-shrink-0
-RedeemPanel   h-[75vh] w-[52vh] flex-shrink-0
-```
+### 2.2 Mobile layout (first pass — review pending)
 
-Approximate horizontal space required: **~172vh** (3 × 52vh + gaps). A typical phone (~390px wide) cannot display this; `overflow-hidden` on the container **clips** content instead of scrolling.
+`MobileTerminalLayout` is wired in `campaign-interface.tsx` via `useLayoutVariant()`. Below the breakpoint, users get a **guided flow** (burn select → burn confirm → redeem) instead of clipped three-panel overflow.
 
-`vh`-based **width** is also unreliable on mobile (iOS Safari dynamic toolbar, `100vh` quirks). Artwork caps like `min(34vh, 260px)` need `dvh` or viewport-aware tokens on mobile.
+**Implemented (2026-07-17):**
 
-### 2.2 Already reasonable on mobile
+| Piece | Path | Notes |
+| ----- | ---- | ----- |
+| Breakpoint hook | `src/hooks/use-layout-variant.ts` | `lg` 1024px; tablet landscape 768px → desktop |
+| Layout switch | `campaign-interface.tsx` | `MobileTerminalLayout` vs `LcdTerminalLayout` |
+| Shell | `layouts/mobile-terminal/index.tsx` | Power toggle, step state, primary CTA bar, over-burn warning, `TxConfirmDialog` |
+| Step header | `guided-step-header.tsx` | BURN ● REDEEM; jump to redeem when credits exist |
+| Activity feed | `activity-feed.tsx` | Collapsible terminal log strip |
+| Action chips | `action-chips.tsx` | STATUS, GUIDE, BATCH, CONNECT → `runTerminalCommand` |
+| Burn steps | `mobile-burn-step.tsx` | Reuses `BurnSelectionGrid` + `BurnConfirmCarousel` |
+| Redeem step | `mobile-redeem-step.tsx` | Reward preview + credits |
+| Batch sheet | `batch-redeem-sheet.tsx` | Stepper instead of typed `BATCH` |
+| Touch targets | `burn-token-cell.tsx`, `burn-selection-grid.tsx` | `touchFriendly` prop — 44px steppers |
+
+**Not yet done / deferred:**
+
+| Item | Phase | Notes |
+| ---- | ----- | ----- |
+| `advanced-terminal-sheet.tsx` | Optional | Full log + typed input for power users — **deferred** |
+| `CablesCanvas` skip / simplify | E | Still uses desktop `Background` only on mobile |
+| `dvh` / safe-area pass | E | Partial — CTA uses `safe-area-inset-bottom`; HUD clearance `pt-14` |
+| Manual test matrix (§9) | Review | **Not run** on real devices yet |
+| UX polish | Review | Spacing, step transitions, iPad portrait — **needs review** |
+
+`vh`-based **width** on desktop burn artwork may still need `dvh` tokens on small viewports inside shared burn components.
+
+### 2.3 Already reasonable on mobile (other routes)
 
 
 | Route              | Notes                                                               |
@@ -63,9 +84,7 @@ Approximate horizontal space required: **~172vh** (3 × 52vh + gaps). A typical 
 | Wallet (Beacon)    | Mobile wallet apps via deep link                                    |
 
 
-
-
-### 2.3 Architecture already prepared
+### 2.4 Architecture already prepared
 
 
 | Asset                                                           | Role                                                            |
@@ -74,10 +93,10 @@ Approximate horizontal space required: **~172vh** (3 × 52vh + gaps). A typical 
 | `terminal-messages.ts`                                          | Copy — shared across desktop and mobile                         |
 | `terminal-status.ts`, `terminal-guide.ts`, `terminal-errors.ts` | Same                                                            |
 | `use-burn-redeem-state.ts`                                      | All burn/redeem state and timelines                             |
-| `layouts/index.ts`                                              | Comment: future `MinimalLayout` export                          |
+| `layouts/index.ts`                                              | Exports `LcdTerminalLayout` + `MobileTerminalLayout`            |
 
 
-The **brain** is mobile-ready; the **body** (3-panel layout) is not.
+The **brain** is shared; the **mobile body** is implemented (first pass). Desktop three-panel layout unchanged at `lg+`.
 
 ---
 
@@ -248,20 +267,31 @@ Build grid, carousel, and token cell **without hard-coded** `vh` **widths** wher
 
 
 
-### 7.3 New files (planned)
+### 7.3 Files (as implemented)
 
 ```text
+src/hooks/
+└── use-layout-variant.ts           # desktop vs mobile breakpoint
+
 src/components/campaign-interface/
-├── campaign-interface.tsx          # choose layout by breakpoint
+├── campaign-interface.tsx          # chooses layout by breakpoint
 └── layouts/
-    ├── lcd-terminal/               # existing desktop
+    ├── index.ts                    # exports both layouts
+    ├── lcd-terminal/               # existing desktop (unchanged)
     └── mobile-terminal/
         ├── index.tsx               # MobileTerminalLayout
         ├── guided-step-header.tsx  # BURN ● REDEEM indicator
         ├── activity-feed.tsx       # log strip / collapsible
-        ├── action-chips.tsx        # STATUS, GUIDE, BATCH, …
-        └── advanced-terminal-sheet.tsx  # optional log + input
+        ├── action-chips.tsx        # STATUS, GUIDE, BATCH, CONNECT
+        ├── mobile-burn-step.tsx    # grid + carousel steps
+        ├── mobile-redeem-step.tsx  # reward preview
+        └── batch-redeem-sheet.tsx  # batch stepper sheet
+
+# Shared burn components (touch-friendly prop):
+# lcd-terminal/burn/burn-selection-grid.tsx, burn-token-cell.tsx
 ```
+
+**Planned but not created:** `advanced-terminal-sheet.tsx` (optional; defer unless review demands it).
 
 ---
 
@@ -277,23 +307,24 @@ Phase A — Desktop burn UI (prerequisite)  ✅ DONE
 Phase B — Mobile strategy (this document)
   decisions recorded; no code required
 
-Phase B4 — Campaign revenue analytics (v1, before mobile)  ← current priority
+Phase B4 — Campaign revenue analytics (v1)  ✅ DONE
   campaign-revenue-analytics.md
   tzkt-endpoint + creator/admin revenue UI
 
-Phase C — Mobile layout shell
+Phase C — Mobile layout shell  ✅ DONE (first pass)
   MobileTerminalLayout, guided flow, activity feed + chips
   breakpoint wiring in campaign-interface.tsx
 
-Phase D — Adapt burn/redeem to mobile shell
-  plug in burn grid + carousel; mobile redeem view
+Phase D — Adapt burn/redeem to mobile shell  ✅ DONE (first pass)
+  burn grid + carousel + redeem step in mobile shell
   tablet landscape → LcdTerminalLayout
 
-Phase E — Polish
-  touch targets, dvh/safe-area, cables perf, wizard xs grids
+Phase E — Polish + review  ← CURRENT
+  touch targets (partial), dvh/safe-area, cables perf, wizard xs grids
+  manual test matrix; UX fixes from device review
 ```
 
-**Phase A is complete.** Implement **B4** before Phases C–E ([v1-production-scope.md](v1-production-scope.md)).
+**Next session:** run §9 manual tests, fix issues found, complete Phase E polish.
 
 ---
 
@@ -349,14 +380,15 @@ Phase E — Polish
 
 
 
-## Summary of file changes (when implemented)
+## Summary of file changes
 
 
-| Phase | Files                                                                                        | Status   |
-| ----- | -------------------------------------------------------------------------------------------- | -------- |
-| A     | `burn/*`, `burn-panel.tsx` — [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md)  | **Done** |
-| C–D   | `layouts/mobile-terminal/*`, `campaign-interface.tsx`, possible `use-layout-variant.ts` hook | Planned  |
-| E     | `cables-canvas.tsx`, `app-chrome.tsx`, wizard steps, `tx-confirm-dialog.tsx`                 | Planned  |
+| Phase | Files                                                                                        | Status                                      |
+| ----- | -------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| A     | `burn/*`, `burn-panel.tsx` — [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md)  | **Done**                                    |
+| C–D   | `layouts/mobile-terminal/*`, `campaign-interface.tsx`, `use-layout-variant.ts`             | **Done** (first pass — review pending)      |
+| E     | `cables-canvas.tsx`, `app-chrome.tsx`, wizard steps, `tx-confirm-dialog.tsx`                 | **Pending**                                 |
+| —     | `advanced-terminal-sheet.tsx`                                                                | **Deferred** (optional power-user sheet)    |
 
 
 ---

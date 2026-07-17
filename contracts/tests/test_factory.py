@@ -47,7 +47,7 @@ TEST_REDEEM_FEE_MIN = sp.mutez(0)
 TEST_REDEEM_COMMUNITY = sp.nat(200)
 TEST_REDEEM_CREATOR = sp.nat(750)
 TEST_REDEEM_PLATFORM = sp.nat(50)
-TEST_DEFAULT_FEE_COMMUNITY_SHARE = sp.nat(200)
+TEST_REDEEM_MIN_FEE_COMMUNITY = sp.nat(200)
 
 
 def redeem_params(campaign_id, quantity=sp.nat(1)):
@@ -81,10 +81,10 @@ def setup_test_env(scenario, platform_fee=sp.mutez(0), redeem_fee_default=None):
         platform_fee=platform_fee,
         community_wallet=community.address,
         redeem_fee_default=_redeem_fee_default,
-        redeem_community_per_thousand=TEST_REDEEM_COMMUNITY,
-        redeem_creator_per_thousand=TEST_REDEEM_CREATOR,
-        redeem_platform_per_thousand=TEST_REDEEM_PLATFORM,
-        default_fee_community_share=TEST_DEFAULT_FEE_COMMUNITY_SHARE,
+        redeem_split_community_per_thousand=TEST_REDEEM_COMMUNITY,
+        redeem_split_creator_per_thousand=TEST_REDEEM_CREATOR,
+        redeem_split_platform_per_thousand=TEST_REDEEM_PLATFORM,
+        redeem_min_fee_community_per_thousand=TEST_REDEEM_MIN_FEE_COMMUNITY,
     )
     scenario += factory
 
@@ -101,7 +101,7 @@ def setup_test_env(scenario, platform_fee=sp.mutez(0), redeem_fee_default=None):
 
 
 def create_campaign_and_deposit(
-    scenario, env, reward_supply=sp.nat(10), burn_tokens=None,
+    scenario, env, reward_supply=sp.nat(10), burn_items=None,
     credits_per_redeem=sp.nat(1), reward_amount=sp.nat(1), total_max=sp.nat(0),
     per_address_max=sp.nat(0), start_time=None, end_time=None,
     platform_fee=sp.mutez(0), reward_token_id=sp.nat(0), redeem_fee=sp.mutez(0),
@@ -109,13 +109,13 @@ def create_campaign_and_deposit(
     name="Test Campaign", slug_base="test-campaign",
 ):
     """Helper: creates a campaign atomically (create_and_deposit).
-    burn_tokens: list of (token_id, amount_per_credit), default [(0, 1)] for token 0.
+    burn_items: list of (token_id, amount_per_credit), default [(0, 1)] for token 0.
     redeem_fee: 0 = use platform min (creator gets no split); > 0 = creator gets split.
     reward_mint_existing: if True, use mint_existing(reward_token_id) instead of mint()
       (FA2TestToken assigns a new id on each mint; use for 2nd+ campaigns with same reward token id).
     """
-    if burn_tokens is None:
-        burn_tokens = [sp.pair(sp.nat(0), sp.nat(1))]
+    if burn_items is None:
+        burn_items = [sp.pair(sp.nat(0), sp.nat(1))]
     if reward_mint_existing:
         env.reward_token.mint_existing(
             to_=env.creator.address,
@@ -146,7 +146,7 @@ def create_campaign_and_deposit(
             name=name,
             slug_base=slug_base,
             burn_token_contract=env.burn_token.address,
-            burn_tokens=burn_tokens,
+            burn_items=burn_items,
             credits_per_redeem=credits_per_redeem,
             reward_token_contract=env.reward_token.address,
             reward_token_id=reward_token_id,
@@ -184,7 +184,7 @@ def mint_and_burn(scenario, env, user, campaign_id, token_id=None, amount=sp.nat
         _sender=user,
     )
     env.factory.burn_batch(
-        sp.record(campaign_id=campaign_id, burns=[sp.pair(token_id, amount)]),
+        sp.record(campaign_id=campaign_id, burn_items=[sp.pair(token_id, amount)]),
         _sender=user,
     )
 
@@ -221,7 +221,7 @@ def test_create_and_deposit():
             name="Test Campaign",
             slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
-            burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
+            burn_items=[sp.pair(sp.nat(0), sp.nat(1))],
             credits_per_redeem=sp.nat(1),
             reward_token_contract=env.reward_token.address,
             reward_token_id=sp.nat(0),
@@ -279,7 +279,7 @@ def test_create_and_deposit_with_fee():
         name="Test Campaign",
         slug_base="test-campaign",
         burn_token_contract=env.burn_token.address,
-        burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
+        burn_items=[sp.pair(sp.nat(0), sp.nat(1))],
         credits_per_redeem=sp.nat(1),
         reward_token_contract=env.reward_token.address,
         reward_token_id=sp.nat(0),
@@ -332,13 +332,13 @@ def test_create_and_deposit_validations():
 
     scenario.h1("Campaign creation validations")
 
-    # burn_tokens with zero amount
+    # burn_items with zero amount
     env.factory.create_and_deposit(
         sp.record(
             name="Test Campaign",
             slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
-            burn_tokens=[sp.pair(sp.nat(0), sp.nat(0))],
+            burn_items=[sp.pair(sp.nat(0), sp.nat(0))],
             credits_per_redeem=sp.nat(1),
             reward_token_contract=env.reward_token.address,
             reward_token_id=sp.nat(0),
@@ -359,7 +359,7 @@ def test_create_and_deposit_validations():
             name="Test Campaign",
             slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
-            burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
+            burn_items=[sp.pair(sp.nat(0), sp.nat(1))],
             credits_per_redeem=sp.nat(1),
             reward_token_contract=env.reward_token.address,
             reward_token_id=sp.nat(0),
@@ -380,7 +380,7 @@ def test_create_and_deposit_validations():
             name="Test Campaign",
             slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
-            burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
+            burn_items=[sp.pair(sp.nat(0), sp.nat(1))],
             credits_per_redeem=sp.nat(1),
             reward_token_contract=env.reward_token.address,
             reward_token_id=sp.nat(0),
@@ -402,7 +402,7 @@ def test_create_and_deposit_validations():
             name="Test Campaign",
             slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
-            burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
+            burn_items=[sp.pair(sp.nat(0), sp.nat(1))],
             credits_per_redeem=sp.nat(1),
             reward_token_contract=env.reward_token.address,
             reward_token_id=sp.nat(0),
@@ -417,13 +417,13 @@ def test_create_and_deposit_validations():
         _exception="INSUFFICIENT_REWARD_DEPOSIT",
     )
 
-    # burn_tokens with more than 20 elements
+    # burn_items with more than 20 elements
     env.factory.create_and_deposit(
         sp.record(
             name="Test Campaign",
             slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
-            burn_tokens=[
+            burn_items=[
                 sp.pair(sp.nat(i), sp.nat(1)) for i in range(21)
             ],
             credits_per_redeem=sp.nat(1),
@@ -469,7 +469,7 @@ def test_burn_token_ids_max_twenty_accepted():
             name="Test Campaign",
             slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
-            burn_tokens=[sp.pair(sp.nat(i), sp.nat(1)) for i in range(20)],
+            burn_items=[sp.pair(sp.nat(i), sp.nat(1)) for i in range(20)],
             credits_per_redeem=sp.nat(1),
             reward_token_contract=env.reward_token.address,
             reward_token_id=sp.nat(0),
@@ -519,7 +519,7 @@ def test_burn_flow():
         _sender=env.user1,
     )
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(0), burns=[sp.pair(burn_token_id, sp.nat(1))]),
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(burn_token_id, sp.nat(1))]),
         _sender=env.user1,
     )
 
@@ -564,7 +564,7 @@ def test_redeem_flow():
     )
     campaign = env.factory.get_campaign(sp.nat(0))
     scenario.verify(campaign.reward_balance == sp.nat(9))
-    scenario.verify(campaign.total_redeems == sp.nat(1))
+    scenario.verify(campaign.redeem_quantity_total == sp.nat(1))
     scenario.verify(
         env.factory.get_redeem_credits(
             sp.record(campaign_id=sp.nat(0), address=env.user1.address)
@@ -587,7 +587,7 @@ def test_end_to_end():
 
     reward_token_id = create_campaign_and_deposit(
         scenario, env, reward_supply=sp.nat(5),
-        burn_tokens=[sp.pair(sp.nat(0), sp.nat(1)), sp.pair(sp.nat(1), sp.nat(1))],
+        burn_items=[sp.pair(sp.nat(0), sp.nat(1)), sp.pair(sp.nat(1), sp.nat(1))],
     )
 
     # User1 burns and redeems
@@ -601,7 +601,7 @@ def test_end_to_end():
         _sender=env.user1,
     )
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(0), burns=[sp.pair(sp.nat(0), sp.nat(1))]),
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(1))]),
         _sender=env.user1,
     )
     env.factory.redeem(redeem_params(sp.nat(0)), _sender=env.user1)
@@ -617,7 +617,7 @@ def test_end_to_end():
         _sender=env.user2,
     )
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(0), burns=[sp.pair(sp.nat(1), sp.nat(1))]),
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(1), sp.nat(1))]),
         _sender=env.user2,
     )
     env.factory.redeem(redeem_params(sp.nat(0)), _sender=env.user2)
@@ -632,7 +632,7 @@ def test_end_to_end():
     )
     campaign = env.factory.get_campaign(sp.nat(0))
     scenario.verify(campaign.reward_balance == sp.nat(3))
-    scenario.verify(campaign.total_redeems == sp.nat(2))
+    scenario.verify(campaign.redeem_quantity_total == sp.nat(2))
 
 
 # ================================================================
@@ -676,7 +676,7 @@ def test_redeem_with_fee_split():
         env.reward_token.data.ledger[(env.user1.address, sp.nat(0))] == sp.nat(1)
     )
     campaign = env.factory.get_campaign(sp.nat(0))
-    scenario.verify(campaign.creator_gets_split == True)
+    scenario.verify(campaign.uses_custom_redeem_fee == True)
 
 
 # ================================================================
@@ -685,7 +685,7 @@ def test_redeem_with_fee_split():
 
 @sp.add_test()
 def test_redeem_creator_no_split():
-    """Test: Creator chose 0; campaign uses fee_min; creator_gets_split is False."""
+    """Test: Creator chose 0; campaign uses fee_min; uses_custom_redeem_fee is False."""
     scenario = sp.test_scenario("test_redeem_creator_no_split")
     env = setup_test_env(scenario, redeem_fee_default=sp.tez(1))
 
@@ -695,7 +695,7 @@ def test_redeem_creator_no_split():
 
     campaign = env.factory.get_campaign(sp.nat(0))
     scenario.verify(campaign.redeem_fee == sp.tez(1))
-    scenario.verify(campaign.creator_gets_split == False)
+    scenario.verify(campaign.uses_custom_redeem_fee == False)
 
     env.factory.redeem(redeem_params(sp.nat(0)), _sender=env.user1, _amount=sp.tez(1))
 
@@ -733,7 +733,7 @@ def test_redeem_quantity_three_single_call():
         _sender=env.user1,
     )
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(0), burns=[sp.pair(sp.nat(0), sp.nat(3))]),
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(3))]),
         _sender=env.user1,
     )
 
@@ -747,7 +747,7 @@ def test_redeem_quantity_three_single_call():
         env.reward_token.data.ledger[(env.user1.address, sp.nat(0))] == sp.nat(3)
     )
     campaign = env.factory.get_campaign(sp.nat(0))
-    scenario.verify(campaign.total_redeems == sp.nat(3))
+    scenario.verify(campaign.redeem_quantity_total == sp.nat(3))
     scenario.verify(
         env.factory.get_redeem_credits(
             sp.record(campaign_id=sp.nat(0), address=env.user1.address)
@@ -781,7 +781,7 @@ def test_redeem_quantity_validation_failures():
         _sender=env.user1,
     )
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(0), burns=[sp.pair(sp.nat(0), sp.nat(1))]),
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(1))]),
         _sender=env.user1,
     )
 
@@ -828,7 +828,7 @@ def test_redeem_quantity_validation_failures():
         _sender=env.user2,
     )
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(1), burns=[sp.pair(sp.nat(0), sp.nat(6))]),
+        sp.record(campaign_id=sp.nat(1), burn_items=[sp.pair(sp.nat(0), sp.nat(6))]),
         _sender=env.user2,
     )
     env.factory.redeem(redeem_params(sp.nat(1), sp.nat(4)), _sender=env.user2)
@@ -863,7 +863,7 @@ def test_redeem_quantity_validation_failures():
         _sender=env.user1,
     )
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(2), burns=[sp.pair(sp.nat(0), sp.nat(3))]),
+        sp.record(campaign_id=sp.nat(2), burn_items=[sp.pair(sp.nat(0), sp.nat(3))]),
         _sender=env.user1,
     )
     env.factory.redeem(redeem_params(sp.nat(2), sp.nat(2)), _sender=env.user1)
@@ -902,7 +902,7 @@ def test_redeem_quantity_validation_failures():
         _sender=env.user2,
     )
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(3), burns=[sp.pair(sp.nat(0), sp.nat(4))]),
+        sp.record(campaign_id=sp.nat(3), burn_items=[sp.pair(sp.nat(0), sp.nat(4))]),
         _sender=env.user2,
     )
     env.factory.redeem(redeem_params(sp.nat(3), sp.nat(1)), _sender=env.user2)
@@ -962,20 +962,20 @@ def test_set_redeem_fee_default():
 
 
 # ================================================================
-# Test 7f: Admin set_default_fee_split
+# Test 7f: platform_wallet set_redeem_min_fee_split
 # ================================================================
 
 @sp.add_test()
-def test_set_default_fee_split():
-    """Test: Admin alters split when creator chose 0."""
-    scenario = sp.test_scenario("test_set_default_fee_split")
+def test_set_redeem_min_fee_split():
+    """Test: platform_wallet alters the minimum-fee community split (creator chose 0)."""
+    scenario = sp.test_scenario("test_set_redeem_min_fee_split")
     env = setup_test_env(scenario)
 
-    scenario.h1("Admin set_default_fee_split")
-    scenario.verify(env.factory.get_default_fee_split() == 200)
+    scenario.h1("platform_wallet set_redeem_min_fee_split")
+    scenario.verify(env.factory.get_redeem_min_fee_split() == 200)
 
-    env.factory.set_default_fee_split(sp.nat(300), _sender=env.admin)
-    scenario.verify(env.factory.get_default_fee_split() == 300)
+    env.factory.set_redeem_min_fee_split(sp.nat(300), _sender=env.admin)
+    scenario.verify(env.factory.get_redeem_min_fee_split() == 300)
 
 
 # ================================================================
@@ -1005,7 +1005,7 @@ def test_redeem_exhausted_rewards():
         _sender=env.user2,
     )
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(0), burns=[sp.pair(sp.nat(1), sp.nat(1))]),
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(1), sp.nat(1))]),
         _sender=env.user2,
         _valid=False,
         _exception="CAMPAIGN_CLOSED",
@@ -1026,7 +1026,7 @@ def test_total_max_limit():
 
     create_campaign_and_deposit(
         scenario, env, reward_supply=sp.nat(10), total_max=sp.nat(1),
-        burn_tokens=[sp.pair(sp.nat(0), sp.nat(1)), sp.pair(sp.nat(1), sp.nat(1))],
+        burn_items=[sp.pair(sp.nat(0), sp.nat(1)), sp.pair(sp.nat(1), sp.nat(1))],
     )
 
     # User1 burns and redeems (uses the one slot)
@@ -1038,7 +1038,7 @@ def test_total_max_limit():
         _sender=env.user1,
     )
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(0), burns=[sp.pair(sp.nat(0), sp.nat(1))]),
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(1))]),
         _sender=env.user1,
     )
     env.factory.redeem(redeem_params(sp.nat(0)), _sender=env.user1)
@@ -1052,7 +1052,7 @@ def test_total_max_limit():
         _sender=env.user2,
     )
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(0), burns=[sp.pair(sp.nat(1), sp.nat(1))]),
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(1), sp.nat(1))]),
         _sender=env.user2,
         _valid=False,
         _exception="TOTAL_MAX_REACHED",
@@ -1073,7 +1073,7 @@ def test_per_address_max_limit():
 
     create_campaign_and_deposit(
         scenario, env, reward_supply=sp.nat(10), per_address_max=sp.nat(1),
-        burn_tokens=[sp.pair(sp.nat(0), sp.nat(1)), sp.pair(sp.nat(1), sp.nat(1))],
+        burn_items=[sp.pair(sp.nat(0), sp.nat(1)), sp.pair(sp.nat(1), sp.nat(1))],
     )
 
     env.burn_token.mint(to_=env.user1.address, amount=sp.nat(1), _sender=env.admin)
@@ -1084,7 +1084,7 @@ def test_per_address_max_limit():
         _sender=env.user1,
     )
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(0), burns=[sp.pair(sp.nat(0), sp.nat(1))]),
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(1))]),
         _sender=env.user1,
     )
     env.factory.redeem(redeem_params(sp.nat(0)), _sender=env.user1)
@@ -1098,7 +1098,7 @@ def test_per_address_max_limit():
         _sender=env.user1,
     )
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(0), burns=[sp.pair(sp.nat(1), sp.nat(1))]),
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(1), sp.nat(1))]),
         _sender=env.user1,
     )
     env.factory.redeem(
@@ -1131,7 +1131,7 @@ def test_time_window():
             name="Test Campaign",
             slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
-            burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
+            burn_items=[sp.pair(sp.nat(0), sp.nat(1))],
             credits_per_redeem=sp.nat(1),
             reward_token_contract=env.reward_token.address,
             reward_token_id=sp.nat(0),
@@ -1156,21 +1156,21 @@ def test_time_window():
 
     # Before start_time
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(0), burns=[sp.pair(sp.nat(0), sp.nat(1))]),
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(1))]),
         _sender=env.user1, _now=sp.timestamp(50),
         _valid=False, _exception="CAMPAIGN_NOT_STARTED",
     )
 
     # After end_time
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(0), burns=[sp.pair(sp.nat(0), sp.nat(1))]),
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(1))]),
         _sender=env.user1, _now=sp.timestamp(250),
         _valid=False, _exception="CAMPAIGN_ENDED",
     )
 
     # Within window
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(0), burns=[sp.pair(sp.nat(0), sp.nat(1))]),
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(1))]),
         _sender=env.user1, _now=sp.timestamp(150),
     )
     env.factory.redeem(redeem_params(sp.nat(0)), _sender=env.user1, _now=sp.timestamp(150))
@@ -1207,7 +1207,7 @@ def test_specific_token_ids():
             name="Test Campaign",
             slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
-            burn_tokens=[sp.pair(sp.nat(0), sp.nat(1)), sp.pair(sp.nat(1), sp.nat(1))],
+            burn_items=[sp.pair(sp.nat(0), sp.nat(1)), sp.pair(sp.nat(1), sp.nat(1))],
             credits_per_redeem=sp.nat(1),
             reward_token_contract=env.reward_token.address,
             reward_token_id=sp.nat(0),
@@ -1232,7 +1232,7 @@ def test_specific_token_ids():
     )
 
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(0), burns=[sp.pair(sp.nat(2), sp.nat(1))]),
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(2), sp.nat(1))]),
         _sender=env.user1,
         _valid=False, _exception="TOKEN_NOT_IN_CAMPAIGN",
     )
@@ -1244,7 +1244,7 @@ def test_specific_token_ids():
         _sender=env.user1,
     )
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(0), burns=[sp.pair(sp.nat(0), sp.nat(1))]),
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(1))]),
         _sender=env.user1,
     )
 
@@ -1269,7 +1269,7 @@ def test_nonexistent_campaign():
     scenario.h1("Nonexistent campaign")
 
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(99), burns=[sp.pair(sp.nat(0), sp.nat(1))]),
+        sp.record(campaign_id=sp.nat(99), burn_items=[sp.pair(sp.nat(0), sp.nat(1))]),
         _sender=env.user1,
         _valid=False, _exception="CAMPAIGN_NOT_FOUND",
     )
@@ -1531,7 +1531,7 @@ def test_withdraw_invalid_mode():
     env.factory.withdraw(
         sp.record(campaign_id=sp.nat(0), mode=sp.nat(99)),
         _sender=env.creator,
-        _valid=False, _exception="INVALID_MODE",
+        _valid=False, _exception="INVALID_WITHDRAW_MODE",
     )
 
 
@@ -1565,7 +1565,7 @@ def test_burn_after_close():
         _sender=env.user1,
     )
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(0), burns=[sp.pair(sp.nat(0), sp.nat(1))]),
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(1))]),
         _sender=env.user1, _now=sp.timestamp(100),
         _valid=False, _exception="CAMPAIGN_CLOSED",
     )
@@ -1674,7 +1674,7 @@ def test_set_community_wallet():
 
     env.factory.set_community_wallet(
         new_wallet.address, _sender=env.creator,
-        _valid=False, _exception="NOT_ADMIN",
+        _valid=False, _exception="NOT_PLATFORM_WALLET",
     )
 
     env.factory.set_community_wallet(
@@ -1699,7 +1699,7 @@ def test_set_platform_fee():
 
     env.factory.set_platform_fee(
         sp.tez(2), _sender=env.creator,
-        _valid=False, _exception="NOT_ADMIN",
+        _valid=False, _exception="NOT_PLATFORM_WALLET",
     )
 
     env.factory.set_platform_fee(sp.tez(2), _sender=env.admin)
@@ -1734,7 +1734,7 @@ def test_auto_close_on_exhaust():
         _sender=env.user2,
     )
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(0), burns=[sp.pair(sp.nat(1), sp.nat(1))]),
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(1), sp.nat(1))]),
         _sender=env.user2,
         _valid=False, _exception="CAMPAIGN_CLOSED",
     )
@@ -1816,7 +1816,7 @@ def test_recover_tez():
     env.factory.recover_tez(
         _sender=env.creator,
         _valid=False,
-        _exception="NOT_ADMIN",
+        _exception="NOT_PLATFORM_WALLET",
     )
 
     # If contract balance is 0 after forwarding fee, no excess to withdraw
@@ -1862,7 +1862,7 @@ def test_recover_tokens():
         ),
         _sender=env.creator,
         _valid=False,
-        _exception="NOT_ADMIN",
+        _exception="NOT_PLATFORM_WALLET",
     )
 
     # Admin withdraws 3 tokens to platform_wallet
@@ -1968,7 +1968,7 @@ def test_exact_fee_enforcement():
         name="Test Campaign",
         slug_base="test-campaign",
         burn_token_contract=env.burn_token.address,
-        burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
+        burn_items=[sp.pair(sp.nat(0), sp.nat(1))],
         credits_per_redeem=sp.nat(1),
         reward_token_contract=env.reward_token.address,
         reward_token_id=sp.nat(0),
@@ -2131,7 +2131,7 @@ def test_burn_batch_blocked_when_total_max_reached():
     scenario.h1("H-1: burn_batch blocked after total_max reached")
 
     # Campaign: total_max=1, reward_amount=1, reward_balance=10
-    # After 1 redeem: total_redeems=1==total_max, but reward_balance=9 (no auto-close)
+    # After 1 redeem: redeem_quantity_total=1==total_max, but reward_balance=9 (no auto-close)
     create_campaign_and_deposit(
         scenario, env,
         total_max=sp.nat(1),
@@ -2139,12 +2139,12 @@ def test_burn_batch_blocked_when_total_max_reached():
         reward_amount=sp.nat(1),
     )
 
-    # user1 burns and redeems — total_redeems reaches total_max
+    # user1 burns and redeems — redeem_quantity_total reaches total_max
     mint_and_burn(scenario, env, env.user1, sp.nat(0))
     env.factory.redeem(redeem_params(sp.nat(0)), _sender=env.user1)
 
     campaign = env.factory.get_campaign(sp.nat(0))
-    scenario.verify(campaign.total_redeems == sp.nat(1))
+    scenario.verify(campaign.redeem_quantity_total == sp.nat(1))
     # Campaign is NOT closed — reward_balance still 9
     scenario.verify(campaign.reward_balance == sp.nat(9))
 
@@ -2167,7 +2167,7 @@ def test_burn_batch_blocked_when_total_max_reached():
     env.factory.burn_batch(
         sp.record(
             campaign_id=sp.nat(0),
-            burns=[sp.pair(sp.nat(0), sp.nat(1))],
+            burn_items=[sp.pair(sp.nat(0), sp.nat(1))],
         ),
         _sender=env.user2,
         _valid=False,
@@ -2194,7 +2194,7 @@ def test_redeem_blocked_after_withdraw():
     mint_and_burn(scenario, env, env.user1, sp.nat(0))
 
     campaign = env.factory.get_campaign(sp.nat(0))
-    scenario.verify(campaign.total_credits_outstanding == sp.nat(1))
+    scenario.verify(campaign.credits_outstanding == sp.nat(1))
 
     # Creator closes — can only withdraw uncommitted balance (9 out of 10)
     env.factory.withdraw(
@@ -2213,7 +2213,7 @@ def test_redeem_blocked_after_withdraw():
     )
 
     campaign = env.factory.get_campaign(sp.nat(0))
-    scenario.verify(campaign.total_credits_outstanding == sp.nat(0))
+    scenario.verify(campaign.credits_outstanding == sp.nat(0))
     scenario.verify(campaign.reward_balance == sp.nat(0))
 
     # All credits consumed — any further redeem fails with CAMPAIGN_CLOSED
@@ -2226,70 +2226,70 @@ def test_redeem_blocked_after_withdraw():
 
 
 # ================================================================
-# Test 41: propose_admin / accept_admin two-step transfer (M-1 fix)
+# Test 41: propose_platform_wallet / accept_platform_wallet two-step transfer (M-1 fix)
 # ================================================================
 
 @sp.add_test()
-def test_propose_accept_admin():
-    """Test: two-step admin transfer via propose_admin + accept_admin."""
-    scenario = sp.test_scenario("test_propose_accept_admin")
+def test_propose_accept_platform_wallet():
+    """Test: two-step platform_wallet transfer via propose + accept."""
+    scenario = sp.test_scenario("test_propose_accept_platform_wallet")
     env = setup_test_env(scenario)
 
-    scenario.h1("M-1: two-step admin transfer")
+    scenario.h1("M-1: two-step platform_wallet transfer")
 
     new_admin = sp.test_account("new_admin")
 
-    # Non-admin cannot propose
-    env.factory.propose_admin(
+    # Non platform_wallet cannot propose
+    env.factory.propose_platform_wallet(
         new_admin.address,
         _sender=env.user1,
         _valid=False,
-        _exception="NOT_ADMIN",
+        _exception="NOT_PLATFORM_WALLET",
     )
 
-    # Current admin proposes new admin
-    env.factory.propose_admin(new_admin.address, _sender=env.admin)
-    scenario.verify(env.factory.data.pending_admin == sp.Some(new_admin.address))
-    # Current admin is still active
+    # Current platform_wallet proposes a new one
+    env.factory.propose_platform_wallet(new_admin.address, _sender=env.admin)
+    scenario.verify(env.factory.data.pending_platform_wallet == sp.Some(new_admin.address))
+    # Current platform_wallet is still active
     scenario.verify(env.factory.data.platform_wallet == env.admin.address)
 
     # Wrong account cannot accept
-    env.factory.accept_admin(
+    env.factory.accept_platform_wallet(
         _sender=env.user1,
         _valid=False,
-        _exception="NOT_PENDING_ADMIN",
+        _exception="NOT_PENDING_PLATFORM_WALLET",
     )
 
     # Proposed address accepts — transfer completes
-    env.factory.accept_admin(_sender=new_admin)
+    env.factory.accept_platform_wallet(_sender=new_admin)
     scenario.verify(env.factory.data.platform_wallet == new_admin.address)
-    scenario.verify(~env.factory.data.pending_admin.is_some())
+    scenario.verify(~env.factory.data.pending_platform_wallet.is_some())
 
-    # Old admin can no longer call admin entrypoints
+    # Old platform_wallet can no longer call privileged entrypoints
     env.factory.set_platform_fee(
         sp.mutez(999),
         _sender=env.admin,
         _valid=False,
-        _exception="NOT_ADMIN",
+        _exception="NOT_PLATFORM_WALLET",
     )
 
-    # New admin can
+    # New platform_wallet can
     env.factory.set_platform_fee(sp.mutez(999), _sender=new_admin)
     scenario.verify(env.factory.data.platform_fee == sp.mutez(999))
 
 
 @sp.add_test()
-def test_accept_admin_without_propose_fails():
-    """Test: accept_admin fails if no pending admin has been set."""
-    scenario = sp.test_scenario("test_accept_admin_without_propose_fails")
+def test_accept_platform_wallet_without_propose_fails():
+    """Test: accept_platform_wallet fails if no pending wallet has been set."""
+    scenario = sp.test_scenario("test_accept_platform_wallet_without_propose_fails")
     env = setup_test_env(scenario)
 
-    scenario.h1("M-1: accept_admin fails with NO_PENDING_ADMIN")
+    scenario.h1("M-1: accept_platform_wallet fails with NO_PENDING_PLATFORM_WALLET")
 
-    env.factory.accept_admin(
+    env.factory.accept_platform_wallet(
         _sender=env.admin,
         _valid=False,
-        _exception="NO_PENDING_ADMIN",
+        _exception="NO_PENDING_PLATFORM_WALLET",
     )
 
 
@@ -2322,7 +2322,7 @@ def test_deposit_must_be_multiple_of_reward_amount():
         name="Test Campaign",
         slug_base="test-campaign",
         burn_token_contract=env.burn_token.address,
-        burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
+        burn_items=[sp.pair(sp.nat(0), sp.nat(1))],
         credits_per_redeem=sp.nat(1),
         reward_token_contract=env.reward_token.address,
         reward_token_id=sp.nat(0),
@@ -2349,7 +2349,7 @@ def test_deposit_must_be_multiple_of_reward_amount():
             name="Test Campaign",
             slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
-            burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
+            burn_items=[sp.pair(sp.nat(0), sp.nat(1))],
             credits_per_redeem=sp.nat(1),
             reward_token_contract=env.reward_token.address,
             reward_token_id=sp.nat(0),
@@ -2468,7 +2468,7 @@ def test_campaign_slug_base_invalid():
                 name="Bad",
                 slug_base=slug_base,
                 burn_token_contract=env.burn_token.address,
-                burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
+                burn_items=[sp.pair(sp.nat(0), sp.nat(1))],
                 credits_per_redeem=sp.nat(1),
                 reward_token_contract=env.reward_token.address,
                 reward_token_id=sp.nat(0),
@@ -2500,7 +2500,7 @@ def test_campaign_slug_base_invalid():
             name="",
             slug_base="valid-slug",
             burn_token_contract=env.burn_token.address,
-            burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
+            burn_items=[sp.pair(sp.nat(0), sp.nat(1))],
             credits_per_redeem=sp.nat(1),
             reward_token_contract=env.reward_token.address,
             reward_token_id=sp.nat(0),

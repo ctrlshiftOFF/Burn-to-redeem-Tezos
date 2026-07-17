@@ -35,7 +35,7 @@ TEST_REDEEM_FEE_MIN = sp.mutez(0)
 TEST_REDEEM_COMMUNITY = sp.nat(200)
 TEST_REDEEM_CREATOR = sp.nat(750)
 TEST_REDEEM_PLATFORM = sp.nat(50)
-TEST_DEFAULT_FEE_COMMUNITY_SHARE = sp.nat(200)
+TEST_REDEEM_MIN_FEE_COMMUNITY = sp.nat(200)
 
 
 def _factory(admin_addr, community_addr, platform_fee=sp.mutez(0)):
@@ -44,10 +44,10 @@ def _factory(admin_addr, community_addr, platform_fee=sp.mutez(0)):
         platform_fee=platform_fee,
         community_wallet=community_addr,
         redeem_fee_default=TEST_REDEEM_FEE_MIN,
-        redeem_community_per_thousand=TEST_REDEEM_COMMUNITY,
-        redeem_creator_per_thousand=TEST_REDEEM_CREATOR,
-        redeem_platform_per_thousand=TEST_REDEEM_PLATFORM,
-        default_fee_community_share=TEST_DEFAULT_FEE_COMMUNITY_SHARE,
+        redeem_split_community_per_thousand=TEST_REDEEM_COMMUNITY,
+        redeem_split_creator_per_thousand=TEST_REDEEM_CREATOR,
+        redeem_split_platform_per_thousand=TEST_REDEEM_PLATFORM,
+        redeem_min_fee_community_per_thousand=TEST_REDEEM_MIN_FEE_COMMUNITY,
     )
 
 
@@ -85,8 +85,10 @@ def test_factory_accepts_canonical_fa2_reward_token():
     )
     factory.create_and_deposit(
         sp.record(
+            name="Compat Campaign",
+            slug_base="compat-campaign",
             burn_token_contract=burn_token.address,
-            burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
+            burn_items=[sp.pair(sp.nat(0), sp.nat(1))],
             credits_per_redeem=sp.nat(1),
             reward_token_contract=reward_token.address,
             reward_token_id=sp.nat(0),
@@ -125,8 +127,10 @@ def test_factory_rejects_reward_contract_without_fa2_transfer():
 
     factory.create_and_deposit(
         sp.record(
+            name="Compat Campaign",
+            slug_base="compat-campaign",
             burn_token_contract=burn_token.address,
-            burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
+            burn_items=[sp.pair(sp.nat(0), sp.nat(1))],
             credits_per_redeem=sp.nat(1),
             reward_token_contract=placeholder.address,
             reward_token_id=sp.nat(0),

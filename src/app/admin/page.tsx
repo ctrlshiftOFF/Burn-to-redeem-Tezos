@@ -29,14 +29,14 @@ import {
   getCampaigns,
   getRedeemFeeSplit,
   getRedeemFeeDefault,
-  getDefaultFeeSplit,
+  getRedeemMinFeeSplit,
   setPlatformFee,
-  proposeAdmin,
-  acceptAdmin,
+  proposePlatformWallet,
+  acceptPlatformWallet,
   setCommunityWallet,
   setRedeemFeeSplit,
   setRedeemFeeDefault,
-  setDefaultFeeSplit,
+  setRedeemMinFeeSplit,
   recoverTez,
   recoverTokens,
   type CampaignData,
@@ -239,7 +239,7 @@ export default function AdminPage() {
         getCampaigns(tezos),
         getRedeemFeeSplit(tezos).catch(() => null),
         getRedeemFeeDefault(tezos).catch(() => null),
-        getDefaultFeeSplit(tezos).catch(() => null),
+        getRedeemMinFeeSplit(tezos).catch(() => null),
       ])
       setPlatformFeeState(fee)
       setContractBalanceState(balance)
@@ -295,7 +295,7 @@ export default function AdminPage() {
     setPendingOp('propose_admin')
     setError(null)
     try {
-      await proposeAdmin(tezos, nextAdmin)
+      await proposePlatformWallet(tezos, nextAdmin)
       setNewPlatformWalletInput('')
       await refreshAll()
     } catch (err: unknown) {
@@ -310,7 +310,7 @@ export default function AdminPage() {
     setAcceptLoading(true)
     setAcceptError(null)
     try {
-      await acceptAdmin(tezos)
+      await acceptPlatformWallet(tezos)
       await reloadAuth()
     } catch (err: unknown) {
       setAcceptError(err instanceof Error ? err.message : 'Failed to accept admin role')
@@ -487,7 +487,7 @@ export default function AdminPage() {
     setPendingOp('set_default_fee_split')
     setError(null)
     try {
-      await setDefaultFeeSplit(tezos, communityCheck.value)
+      await setRedeemMinFeeSplit(tezos, communityCheck.value)
       setRedeemPlatformOnlyCommunityInput('')
       await loadDashboard()
     } catch (err: unknown) {

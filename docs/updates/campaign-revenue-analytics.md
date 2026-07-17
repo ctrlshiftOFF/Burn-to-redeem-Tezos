@@ -1,10 +1,11 @@
 # Campaign revenue analytics (TzKT)
 
-**Status:** Implemented (v1 app) — manual Shadownet verification pending  
+**Status:** In progress — app surfaces shipped; **manual Shadownet verification blocked** (see §14)  
 **Scope:** App (API routes + creator UI + admin UI); no contract changes; no product DB  
-**Depends on:** Factory deployed with `NEXT_PUBLIC_FACTORY_ADDRESS`; TzKT API for the active network  
+**Depends on:** Factory deployed with `NEXT_PUBLIC_FACTORY_ADDRESS`; TzKT API for the active network; **distinct** platform / community / creator wallets for Method A sanity checks  
 **Related:** Horizon **B4**; [v1-production-scope.md](v1-production-scope.md); [leaderboard.md](leaderboard.md) (shared TzKT patterns, later); [factory-spec.md](../architecture/contracts/factory-spec.md) §3.1, §3.3  
-**ADR / decisions:** [ADR-004](../architecture/decisions.md#adr-004) (TzKT as read-only indexer); [D-10](../architecture/decisions.md#d-ids), [D-16](../architecture/decisions.md#d-ids)
+**ADR / decisions:** [ADR-004](../architecture/decisions.md#adr-004) (TzKT as read-only indexer); [D-10](../architecture/decisions.md#d-ids), [D-16](../architecture/decisions.md#d-ids)  
+**Last updated:** 2026-07-17
 
 Creators and platform admins need a **per-campaign revenue breakdown** in TEZ: how much went to **creator**, **community**, and **platform**, plus campaign health metrics (reward stock, redeem activity). Revenue is **not stored on-chain** as running totals; it is derived from Factory operations via **TzKT** (exact method) combined with live campaign fields from RPC views.
 
@@ -16,7 +17,7 @@ Today the app shows limited campaign stats:
 
 | Surface | What exists | What is missing |
 |---------|-------------|-----------------|
-| **Creator** (`/campaigns` → “Your campaigns”) | `reward_balance`, `total_redeems`, lifecycle status | TEZ revenue earned; fee split breakdown; redeem tx count vs reward count |
+| **Creator** (`/campaigns` → “Your campaigns”) | `reward_balance`, `redeem_quantity_total`, lifecycle status | TEZ revenue earned; fee split breakdown; redeem tx count vs reward count |
 | **Admin** (`/admin` → Campaigns tab) | Campaign config, balances, redeems | Per-campaign and aggregate TEZ revenue (creator / community / platform); creation fees |
 
 The Factory **distributes TEZ immediately** on each `redeem` and `create_and_deposit`. Nothing accumulates in campaign storage. Without an indexer or TzKT queries, the UI cannot answer “how much did this campaign generate?”
@@ -36,7 +37,7 @@ The Factory **distributes TEZ immediately** on each `redeem` and `create_and_dep
 |------|----------|
 | Full TEZ revenue per campaign | Sum redeem fees and split into creator / community / platform |
 | Include platform creation fee | Attribute `platform_fee` from each `create_and_deposit` to the campaign |
-| Accurate redeem counting | Count **redeem transactions** via TzKT, not `total_redeems` alone |
+| Accurate redeem counting | Count **redeem transactions** via TzKT, not `redeem_quantity_total` alone |
 | Creator transparency | Show all three destinations; highlight creator share |
 | Admin oversight | Same per-campaign metrics + optional totals across campaigns |
 | No product DB | TzKT + RPC views only (ADR-004) |
@@ -67,27 +68,29 @@ This fee is **platform revenue only**. The creator pays it when launching the ca
 | Amount | `sp.amount == campaign.redeem_fee` (exact, **once per call**) |
 | `quantity` | Batch size (1–20); does **not** multiply the TEZ fee |
 
-**Split logic** (`contracts/src/factory.py`):
+**Split logic** (`contracts/src/factory.py`; field names per [ADR-007](../architecture/decisions.md#adr-007)):
 
 | Condition | Community | Creator | Platform |
 |-----------|-----------|---------|----------|
-| `creator_gets_split == true` (`redeem_fee > 0` at create) | `redeem_community_per_thousand` | `redeem_creator_per_thousand` | `redeem_platform_per_thousand` + **remainder** |
-| `creator_gets_split == false` (`redeem_fee == 0` at create → platform min used) | `default_fee_community_share` | **0** | remainder |
+| `uses_custom_redeem_fee == true` (`redeem_fee > 0` at create) | `redeem_split_community_per_thousand` | `redeem_split_creator_per_thousand` | `redeem_split_platform_per_thousand` + **remainder** |
+| `uses_custom_redeem_fee == false` (`redeem_fee == 0` at create → platform min used) | `redeem_min_fee_community_per_thousand` | **0** | remainder |
 
 Remainder from integer `sp.split_tokens` rounding is sent to **platform**.
 
 **Views used for split policy (current values):**
 
-- `get_redeem_fee_split()` → `{ community, creator, platform }` per thousand
-- `get_default_fee_split()` → community per thousand when creator chose 0
-- Per campaign: `redeem_fee`, `creatorGetsSplit` from `get_campaign(campaign_id)`
+- `get_redeem_fee_split()` → `{ community, creator, platform }` per thousand (custom fee)
+- `get_redeem_min_fee_split()` → community per thousand when creator chose 0
+- Per campaign: `redeem_fee`, `uses_custom_redeem_fee` from `get_campaign(campaign_id)`
+
+**App mapping:** `factory.ts` exposes `creatorGetsSplit` ← `uses_custom_redeem_fee` and `total_redeems` ← `redeem_quantity_total` (TS names kept for UI compatibility).
 
 ### 3.3 What is **not** revenue
 
 | Metric | Meaning |
 |--------|---------|
 | `reward_balance` | Remaining **reward FA2** stock in Factory custody |
-| `total_redeems` | Count of **reward editions** redeemed (sum of `quantity` over time) |
+| `redeem_quantity_total` | Count of **reward editions** redeemed (sum of `quantity` over time) |
 | Burn activity | No TEZ fee to creator/platform from burns in current Factory |
 
 ---
@@ -100,11 +103,11 @@ Remainder from integer `sp.split_tokens` rounding is sent to **platform**.
 |-----|------------|--------|-------|
 | `campaignId` | — | path param | Numeric id |
 | `rewardBalance` | Campaign balance | `get_campaign` → `reward_balance` | Reward editions left |
-| `totalRedeems` | Total redeems | `get_campaign` → `total_redeems` | On-chain reward count |
+| `totalRedeems` | Total redeems | `get_campaign` → `redeem_quantity_total` | App field `total_redeems` |
 | `redeemTxCount` | Redeem transactions | TzKT | Number of `redeem` ops for this `campaign_id` |
-| `rewardsRedeemed` | Rewards redeemed (indexed) | TzKT | Sum of `quantity` from redeem params (sanity check vs `total_redeems`) |
+| `rewardsRedeemed` | Rewards redeemed (indexed) | TzKT | Sum of `quantity` from redeem params (sanity check vs `redeem_quantity_total`) |
 | `redeemFeeMutez` | Redeem fee | `get_campaign` → `redeem_fee` | Per tx |
-| `creatorGetsSplit` | Creator fee share active | `get_campaign` → `creator_gets_split` | |
+| `creatorGetsSplit` | Custom fee split active | `get_campaign` → `uses_custom_redeem_fee` | App boolean name |
 | `fees.totalMutez` | Total redeem fees collected | TzKT | Sum of `amount` on redeem txs |
 | `fees.creatorMutez` | → Creator | TzKT (preferred) or split formula | To campaign `creator` address |
 | `fees.communityMutez` | → Community | TzKT (preferred) or split formula | To `community_wallet` |
@@ -247,12 +250,12 @@ For each redeem op:
 
 ```text
 fee = op.amount
-if campaign.creator_gets_split:
-  creator  += split_tokens(fee, redeem_creator_per_thousand, 1000)
-  community += split_tokens(fee, redeem_community_per_thousand, 1000)
+if campaign.uses_custom_redeem_fee:
+  creator  += split_tokens(fee, redeem_split_creator_per_thousand, 1000)
+  community += split_tokens(fee, redeem_split_community_per_thousand, 1000)
   platform += fee - creator_part - community_part  // includes remainder
 else:
-  community += split_tokens(fee, default_fee_community_share, 1000)
+  community += split_tokens(fee, redeem_min_fee_community_per_thousand, 1000)
   platform  += fee - community_part
 ```
 
@@ -346,11 +349,11 @@ interface CampaignRevenueResponse {
 | Case | Expected behaviour |
 |------|-------------------|
 | `redeem_fee == 0` at create | Campaign uses `redeem_fee_default`; `creatorGetsSplit = false` → creator TEZ = 0 |
-| `quantity > 1` in one redeem | 1 tx, 1 fee; `total_redeems` increases by `quantity` |
+| `quantity > 1` in one redeem | 1 tx, 1 fee; `redeem_quantity_total` increases by `quantity` |
 | Campaign with zero redeems | All fee fields `0`; show activity zeros |
 | TzKT unavailable | API 502; UI shows error, on-chain balance/redeems still from row data |
 | Old Factory address | Only ops against `NEXT_PUBLIC_FACTORY_ADDRESS` count |
-| `rewardsRedeemed` ≠ `total_redeems` | Log warning in dev; display on-chain `total_redeems` as authoritative for rewards |
+| `rewardsRedeemed` ≠ `redeem_quantity_total` | Log warning in dev; display on-chain `redeem_quantity_total` as authoritative for rewards |
 | Admin changed `community_wallet` | Method A uses addresses **at query time** for bucket labels; historical txs used old addresses — totals still correct if summing by actual transfer targets per op |
 | Rounding | Internal transfers match contract; formula fallback may differ by a few mutez |
 
@@ -400,7 +403,8 @@ interface CampaignRevenueResponse {
 - [x] Creator **Status** dropdown (`campaigns-page-content.tsx`)
 - [x] Admin revenue columns (`admin-campaigns-tab.tsx` + `/api/admin/revenue`)
 - [ ] Document TzKT dependency in [environment-variables.md](../reference/environment-variables.md) if needed
-- [ ] Manual verify on Shadownet
+- [ ] Fix / guard overlapping wallet addresses in Method A aggregation (§14.1)
+- [ ] Manual verify on Shadownet (§14.2) — **blocked** until network produces blocks again
 
 ---
 
@@ -423,6 +427,44 @@ interface CampaignRevenueResponse {
 - [implementation.md](../architecture/roadmap/implementation.md) — Horizon B4
 - [decisions.md](../architecture/decisions.md#adr-004) — ADR-004
 - [leaderboard.md](leaderboard.md) — sibling TzKT read feature
+- [deploy-shadownet.md](../guides/deploy-shadownet.md) — network / RPC
+
+---
+
+## 14. Open blockers (as of 2026-07-17)
+
+B4 **code** for Status / admin revenue is in the repo, but end-to-end verification did **not** finish. Two blockers remain:
+
+### 14.1 Overlapping wallets double-count Method A buckets
+
+**Symptom (observed on Shadownet test deploy):** Status UI showed the same TEZ in more than one bucket (e.g. creator and community both ≈ full fee, platform ≈ 0), instead of the expected split (e.g. 750 / 200 / 50 per thousand).
+
+**Root cause:**
+
+1. `contracts/deploy/config.py` sets **`PLATFORM_WALLET` and `COMMUNITY_WALLET` to the same address** (`tz1Kpg…`) for convenience on testnet.
+2. Campaigns created with that deployer often make **creator = platform = community**.
+3. Method A in `campaign-revenue.ts` looks up `byTarget[creator]` and `byTarget[community]` independently. When both keys are the same address, the **same mutez is counted twice**; platform is then computed as remainder and collapses toward 0.
+
+**Not a contract bug** — on-chain split is fine. It is an aggregation / test-config issue.
+
+**Resume when unblocked:**
+
+- Prefer **distinct** platform, community, and creator addresses for verification (and for mainnet deploy).
+- Optionally harden Method A: detect overlapping roles and attribute once (or surface a UI warning: “roles share an address — split display ambiguous”).
+- Add a unit test for overlapping wallet keys.
+
+### 14.2 Shadownet not producing / confirming blocks
+
+**Symptom:** Wallet ops (`propose_admin` / later `propose_platform_wallet`, simple TEZ sends, factory redeploy) failed with stale branch / injection timeouts; official RPC head lagged or stalled (also blocked ADR-007 factory redeploy — see [v1-production-scope.md](v1-production-scope.md)).
+
+**Effect on B4:** Cannot reliably create fresh campaigns with distinct wallets, redeem with fees, or re-check Status against TzKT until the network advances again.
+
+**Resume when unblocked:**
+
+1. Confirm [status.teztnets.com](https://status.teztnets.com/) / Shadownet head is advancing.
+2. Use distinct wallets; redeploy or `set_community_wallet` if needed.
+3. Run §10 manual test: create → redeem → Status TEZ matches explorer internal transfers.
+4. Only then mark B4 checklist “Manual verify on Shadownet” complete.
 
 ---
 

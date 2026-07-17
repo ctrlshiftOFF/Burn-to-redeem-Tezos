@@ -8,7 +8,7 @@ Summary of product features: Home, Create, Burn by campaign, Creator campaigns, 
 |---------|--------|-------------|
 | **Landing (Home)** | `/` | `CampaignInterface` attract / landing — no on-chain campaign |
 | **Burn by campaign** | `/burn/[campaign_id]` | Factory data, burnable tokens (Objkt/TzKT or RPC), `burn_batch` and `redeem({ campaign_id, quantity })` |
-| **Create campaign** | `/create` | Wizard: `create_and_deposit` on Factory (fee via `get_platform_fee`); preview at `/create/preview` |
+| **Create campaign** | `/create` | Wizard: `create_and_deposit` on Factory (fee via `get_platform_fee`); draft preview at `/create/preview` ([status](../updates/campaign-wizard-preview.md): first pass; polish unfinished) |
 | **Creator campaigns** | `/campaigns` | List and manage creator campaigns; `/my-campaigns` redirects here |
 | **Admin** | `/admin` | Platform fee, wallets, recover, campaign overview |
 | **Wallet** | Context + UI | Beacon Wallet |

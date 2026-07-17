@@ -2,7 +2,7 @@
 
 Canonical ADRs for Burn-to-Redeem Tezos. Source: [documentation-and-roadmap-consolidation.md](documentation-and-roadmap-consolidation.md) §12 (closed 2026-07-17).
 
-**Quick links:** [ADR-001](#adr-001) · [ADR-002](#adr-002) · [ADR-003](#adr-003) · [ADR-004](#adr-004) · [ADR-005](#adr-005) · [ADR-006](#adr-006) · [D-IDs](#d-ids)
+**Quick links:** [ADR-001](#adr-001) · [ADR-002](#adr-002) · [ADR-003](#adr-003) · [ADR-004](#adr-004) · [ADR-005](#adr-005) · [ADR-006](#adr-006) · [ADR-007](#adr-007) · [D-IDs](#d-ids)
 
 ---
 
@@ -68,6 +68,25 @@ Canonical ADRs for Burn-to-Redeem Tezos. Source: [documentation-and-roadmap-cons
 **Context:** Production review Session 03 removed `simulation-scheme.ts` and the localStorage simulation path.  
 **Decision:** Home `/` is landing/attract or preview only; real flow is `/burn/[campaign_id]` and `/create/preview`.  
 **Consequences:** As-built docs must not describe Simulate → localStorage → home.
+
+---
+
+## ADR-007
+
+**Factory nomenclature standardization**
+
+**Status:** Accepted (2026-07-17)
+**Context:** Storage fields, entrypoints, parameters, and error messages had grown inconsistently (`redeems` vs `redeem_credits`, `total_redeems` vs `total_credits_outstanding`, `propose_admin`/`accept_admin` for a role that is really the `platform_wallet`, `creator_gets_split` describing a fee mode, `set_default_fee_split` vs the "minimum fee" it configures, `INVALID_MODE`/`NOT_ADMIN`). This hurt readability and made the contract harder to audit before mainnet.
+**Decision:** Standardize on a domain-driven, consistent naming scheme, applied across the contract, tests, deploy config, app touchpoints, and reference docs:
+
+- **Single privileged role** is `platform_wallet` (operator + treasury); there is no separate "admin". Two-step transfer is `propose_platform_wallet` / `accept_platform_wallet` with `pending_platform_wallet`; authorization error is `NOT_PLATFORM_WALLET` (with `NO_PENDING_PLATFORM_WALLET` / `NOT_PENDING_PLATFORM_WALLET`).
+- **Per-user maps** are suffixed `_by_user`: `redeem_credits_by_user`, `redeem_quantity_by_user`.
+- **Campaign counters** are explicit: `redeem_quantity_total`, `credits_outstanding`, and `uses_custom_redeem_fee` (a boolean describing the fee mode, not who receives it).
+- **Fee configuration** is grouped: `redeem_split_{community,creator,platform}_per_thousand` (custom fee) and `redeem_min_fee_community_per_thousand` (minimum fee); entrypoint `set_redeem_min_fee_split` and view `get_redeem_min_fee_split`.
+- **Batch params** are unified as `burn_items` (both `create_and_deposit` and `burn_batch`).
+- **Withdraw modes** use named constants `WITHDRAW_TO_CREATOR` / `WITHDRAW_TO_COMMUNITY` / `WITHDRAW_TO_BURN`; invalid mode error is `INVALID_WITHDRAW_MODE`.
+
+**Consequences:** Breaking change — a **factory redeploy is required** for these names to take effect on-chain. Source and app were updated to the new entrypoint/view/storage names (2026-07-17). **As of 2026-07-17 the Shadownet redeploy did not confirm** (network stalled); `NEXT_PUBLIC_FACTORY_ADDRESS` still points at the previous KT1 until a successful deploy. Historical audit and production-review records are left unchanged as point-in-time evidence. See [factory-spec.md](contracts/factory-spec.md), [deploy-shadownet.md](../guides/deploy-shadownet.md).
 
 ---
 

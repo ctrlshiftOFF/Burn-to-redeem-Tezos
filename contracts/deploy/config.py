@@ -21,10 +21,10 @@ COMMUNITY_WALLET = sp.address("tz1KpgSb8Pe7AcD3NjWddibzmNS6RhS6w8AU")
 # Redeem fee: when creator chooses 0, use this minimum (0.5 tez default)
 REDEEM_FEE_DEFAULT = sp.mutez(500_000)
 
-# Split when creator defines fee > 0 (community / creator / platform)
-REDEEM_COMMUNITY_PER_THOUSAND = 200
-REDEEM_CREATOR_PER_THOUSAND = 750
-REDEEM_PLATFORM_PER_THOUSAND = 50
+# Split when creator defines a custom fee > 0 (community / creator / platform)
+REDEEM_SPLIT_COMMUNITY_PER_THOUSAND = 200
+REDEEM_SPLIT_CREATOR_PER_THOUSAND = 750
+REDEEM_SPLIT_PLATFORM_PER_THOUSAND = 50
 
-# Split when creator chose 0 (community %; rest goes to platform)
-DEFAULT_FEE_COMMUNITY_SHARE = 200
+# Community share (per thousand) of the minimum fee when creator chose 0 (rest = platform)
+REDEEM_MIN_FEE_COMMUNITY_PER_THOUSAND = 200

@@ -2,6 +2,8 @@
 
 Documentation for the **Burn-to-Redeem Factory** contract (`contracts/src/factory.py`).
 
+**Nomenclature:** [ADR-007](../decisions.md#adr-007) (2026-07-17) — storage, entrypoints, and views use the standardized names below. **Shadownet redeploy pending** as of 2026-07-17 (network stalled); the app targets the new ABI — see [deploy-shadownet.md](../../guides/deploy-shadownet.md).
+
 ## Documents
 
 | Document | Description |
@@ -11,7 +13,7 @@ Documentation for the **Burn-to-Redeem Factory** contract (`contracts/src/factor
 | [Factory fees and donation](factory-fees-donation.md) | Design options: fixed fee, excess handling, donation-only, fee + optional donation, split with community wallet |
 | [Factory nested bigmaps](factory-bigmaps.md) | Historical note: nested big_maps and `unexpected_lazy_storage`; flattening storage (resolved in current contract) |
 
-**Planned (not in current contract):** [Campaign name and slug](../../updates/campaign-name-slug.md) — on-chain `name` / `{slug_base}-id{N}` URLs.
+**Implemented:** [Campaign name and slug](../../updates/campaign-name-slug.md) — on-chain `name` / `{slug_base}-id{N}` URLs.
 
 ## References
 
