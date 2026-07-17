@@ -1,7 +1,10 @@
 # Burn terminal — selection grid and confirm carousel
 
-**Status:** Implemented — automated checks pass; manual wallet QA pending.  
-**Scope:** LCD burn panel UI (`burn-panel.tsx` and new `burn/` subcomponents). No hook, contract, or API changes.
+**Status:** Implemented (desktop Phase A) — automated checks pass; manual wallet QA pending  
+**Scope:** app (LCD burn panel UI under `burn/`)  
+**Depends on:** —  
+**Related:** [mobile-strategy.md](mobile-strategy.md) (mobile after this), [burn-recipes-future-plan.md](burn-recipes-future-plan.md)  
+**ADR:** D-05
 
 The burn module has two user-facing phases today: **select** tokens from the wallet, then **confirm** before pressing the red BURN button. This update replaces the vertical list (select) and the stacked-card preview (confirm) with layouts that match how users browse visual assets elsewhere: an Instagram-style grid for selection and a swipeable carousel for review.
 

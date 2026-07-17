@@ -10,7 +10,11 @@ isProject: false
 
 # Per-Token Burn Amounts and Credits-per-Redeem
 
-**Implementation status:** The contract already implements `burn_tokens`, `burn_amount_by_token_id`, `credits_per_redeem`, and the `burn_batch` entrypoint. The "future" scope of this document is about recipes/combinations and any remaining app-layer integration, not the basic contract structure.
+**Status:** Implemented (partial) — contract + app core done; UI polish remaining  
+**Scope:** contract | app  
+**Depends on:** Factory v2 storage (`burn_amount_by_token_id`, `credits_per_redeem`)  
+**Related:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md), Horizon A6  
+**ADR:** —
 
 ## Model
 

@@ -2,7 +2,7 @@
 
 **Status:** Working document — captures architecture and documentation decisions from the July 2026 review. Use this as the source for the next documentation update pass.  
 **Audience:** Maintainers, contributors, and agents updating `docs/` or `.cursor/plans/`.  
-**Last reviewed:** 2026-07-16
+**Last reviewed:** 2026-07-17
 
 ---
 
@@ -23,7 +23,7 @@
 13. [Documentation debt inventory](#13-documentation-debt-inventory)
 14. [PR and release checklist](#14-pr-and-release-checklist)
 15. [Recommended update order](#15-recommended-update-order)
-16. [Open questions](#16-open-questions)
+16. [Open questions (resolved)](#16-open-questions-resolved-2026-07-17)
 17. [Related documents](#17-related-documents)
 
 ---
@@ -56,10 +56,10 @@ This document consolidates discussions from a deep codebase and documentation au
 | **Release gate (Session 06)**                                       | Automated checks pass; manual E2E and production env pending                             |
 | **Campaign slug on-chain**                                          | Planned — spec in `docs/updates/campaign-name-slug.md`                                   |
 | **Mobile shell**                                                    | Planned — `docs/updates/mobile-strategy.md`                                              |
-| **Leaderboard / ranking**                                           | Important future feature; likely **minimal off-chain read DB** or TzKT after FA2 credits |
+| **Leaderboard / ranking**                                           | Important future feature; v1 per-campaign **without DB**; TzKT after FA2; indexer deferred (ADR-003) |
 | **Ecosystem** (platform token, staking, DAO)                        | Long-term — lives in `.cursor/plans/` only                                               |
-| **Official roadmap (**`docs/architecture/roadmap/`**)**             | **Outdated** — still describes Supabase Phase 2–3                                        |
-| **Reference docs** (`home-page`, `product`, `code-structure`)       | **Outdated** — simulation removed, `burn/` module missing                                |
+| **Official roadmap (**`docs/architecture/roadmap/`**)**             | **Updated** — Horizons A–D; Supabase Phase 2–3 marked Rejected                             |
+| **Reference docs** (`home-page`, `product`, `code-structure`)       | **Updated** (2026-07-17 docs sync) — simulation removed, `CampaignInterface` / `burn/` documented |
 
 
 **Core tension:** Three parallel planning systems exist (official roadmap, `docs/updates/`, `.cursor/plans/`) without a promotion process or single source of truth for horizons.
@@ -68,7 +68,7 @@ This document consolidates discussions from a deep codebase and documentation au
 
 1. **Campaigns and burn/redeem logic:** on-chain only (Factory is source of truth).
 2. **Shareable URLs:** on-chain slug (`campaign-name-slug.md`) — not Supabase.
-3. **Leaderboard / aggregations:** optional **minimal off-chain read database** (indexer mirror), not product state.
+3. **Leaderboard / aggregations:** v1 without app DB (batch RPC / TzKT ops); full rankings via TzKT after FA2; custom indexer **deferred** (ADR-003).
 4. **Documentation:** ADRs + horizon roadmap + per-feature `updates/`* status headers + PR checklist.
 
 ---
@@ -98,12 +98,15 @@ This document consolidates discussions from a deep codebase and documentation au
 ### 3.2 Evolving decisions (document when finalized)
 
 
-| ID       | Topic                             | Current leaning                                                  | Notes                                                                  |
-| -------- | --------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| **D-08** | Leaderboard data layer            | **Minimal off-chain read DB** (indexer + small aggregate tables) | Ranking is important; ledger `big_map` is not enumerable via RPC alone |
-| **D-09** | Alternative to own DB for ranking | **TzKT public API** after credits become FA2                     | May reduce or replace custom indexer later                             |
-| **D-10** | Page-view analytics               | Defer or use privacy-friendly web analytics                      | Not on-chain; separate from campaign truth                             |
-| **D-11** | Ecosystem token / staking / DAO   | Long-term; phases in `.cursor/plans/artist_ecosystem_tokenomics` | Promote to `docs/` when scope is committed                             |
+| ID       | Topic                             | Decision (2026-07-17)                                                                 | Notes                                                                                          |
+| -------- | --------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **D-08** | Leaderboard data layer            | **Defer** DipDup / custom indexer until after FA2 credits (or proven product need)    | v1 = no DB (candidate addresses + batch RPC / TzKT ops); scope **per-campaign only**           |
+| **D-09** | Ranking via TzKT                  | **Preferred** after credits become FA2                                                | Prefer TzKT over building custom indexer when balances are enumerable                          |
+| **D-10** | Page-view analytics               | **Skip** until post–release gate; optional Plausible later                            | Not campaign truth; do not revive Supabase `analytics_events`                                  |
+| **D-11** | Ecosystem token / staking / DAO   | Long-term; keep in plans / §10 only                                                   | Do **not** create `ecosystem-roadmap.md` until platform token scope is committed               |
+| **D-12** | `total_credits_earned` storage    | **Indexer / events only** — do not add on-chain big_map now                           | Burn already emits `credits_earned`; revisit at FA2 migration if airdrop needs on-chain proof  |
+| **D-13** | Stale Supabase roadmap docs       | **Rewrite + mark Rejected** (do not delete)                                           | Link ADR-001 / ADR-002; point slug work to `campaign-name-slug.md`                             |
+| **D-14** | Audit v1 ↔ code reconciliation    | **Required before mainnet**                                                           | Map `audit_report.md` → `audit_reportv2.md` → current `factory.py`; do not treat v2 as final   |
 
 
 
@@ -162,7 +165,7 @@ Do not treat “no database” as absolute. Use two **data classes**:
 | **C** | Zero external services; only Tezos RPC         | **Partial** — impractical for full leaderboard with current ledger |
 
 
-Document **D-08** as Level A + minimal read DB for ranking, not as returning to Supabase product DB.
+Document **D-08** as Level A + v1 without DB; defer Level-A minimal read DB unless ranking is required before FA2. Prefer Level B (TzKT) after FA2 credits.
 
 ---
 
@@ -309,7 +312,7 @@ Replace the current three-phase Supabase roadmap with **horizons**. Use distinct
 | ID  | Item                                                | Status   | Spec                                       |
 | --- | --------------------------------------------------- | -------- | ------------------------------------------ |
 | A1  | MVP on-chain (`/burn/[campaign_id]`)                | **Done** | `[roadmap/phase-1.md](roadmap/phase-1.md)` |
-| A2  | Documentation sync (remove simulation, add `burn/`) | Planned  | This document §13                          |
+| A2  | Documentation sync (remove simulation, add `burn/`) | **Done** (2026-07-17) | This document §13–15; [decisions.md](decisions.md) |
 | A3  | Manual E2E + production env (Session 06)            | Planned  | `session-06-report.md`                     |
 | A4  | Campaign name + on-chain slug                       | Planned  | `campaign-name-slug.md`                    |
 | A5  | Mobile shell (guided flow)                          | Planned  | `mobile-strategy.md` Phases C–E            |
@@ -323,11 +326,11 @@ Replace the current three-phase Supabase roadmap with **horizons**. Use distinct
 
 | ID  | Item                                                  | Status           | Spec / plan                                         |
 | --- | ----------------------------------------------------- | ---------------- | --------------------------------------------------- |
-| B1  | Leaderboard v1 (partial: known addresses + batch RPC) | Planned          | `.cursor/plans/credits_leaderboard_ranking` Phase 1 |
-| B2  | Contract view `get_redeems`                           | Planned          | Same                                                |
-| B3  | Minimal off-chain read DB (indexer aggregates)        | Under evaluation | D-08                                                |
-| B4  | Creator/campaign analytics from on-chain ops (TzKT)   | Planned          | Replaces old Phase 3 SQL                            |
-| B5  | `/campaigns` and share links use slug                 | Blocked on A4    | `campaign-name-slug.md`                             |
+| B1  | Leaderboard v1 (partial: known addresses + batch RPC / TzKT ops) | Planned   | Per-campaign only; no DB (D-08)                     |
+| B2  | Contract view `get_redeems`                                      | Planned   | Same                                                |
+| B3  | Minimal off-chain read DB (indexer aggregates)                   | Deferred  | ADR-003; revisit only if needed before FA2          |
+| B4  | Creator/campaign analytics from on-chain ops (TzKT)              | Planned   | Replaces old Phase 3 SQL; not page-view analytics   |
+| B5  | `/campaigns` and share links use slug                            | Blocked on A4 | `campaign-name-slug.md`                         |
 
 
 
@@ -375,7 +378,7 @@ Replace the current three-phase Supabase roadmap with **horizons**. Use distinct
 
 ## 9. Leaderboard and ranking (detailed)
 
-Ranking is a **priority future feature**. It can be built without a **product** database, but likely needs a **minimal read database** or TzKT.
+Ranking is a **priority future feature**. Default path: **no app DB** for v1 (per-campaign), then **TzKT after FA2**. A minimal read database is **deferred** (ADR-003), not the default.
 
 ### 9.1 On-chain data today
 
@@ -415,7 +418,9 @@ Ranking is a **priority future feature**. It can be built without a **product** 
 
 
 
-#### Path 2 — Minimal off-chain read DB (recommended for serious leaderboard)
+#### Path 2 — Minimal off-chain read DB (**deferred**, ADR-003)
+
+Only if ranking is required before FA2 and Path 1 / TzKT ops are insufficient:
 
 - Indexer (e.g. DipDup) or worker watches Factory `burn_batch` and `redeem`.
 - Maintain small aggregate table, e.g.:
@@ -434,7 +439,7 @@ campaign_leaderboard (
 - App: `GET /api/campaigns/[id]/leaderboard?sort=credits|redeems&limit=20`
 - UI: `/burn/[campaign_id]/leaderboard` or tab on campaign page.
 
-**This is not Supabase product DB.** It is a derived cache; chain remains authoritative for balances at tx time.
+**This is not Supabase product DB.** It is a derived cache; chain remains authoritative for balances at tx time. Default plan is Path 1 → Path 3, not Path 2.
 
 #### Path 3 — FA2 credits + TzKT (future)
 
@@ -448,13 +453,15 @@ After credits become FA2 per campaign (or global credit contract):
 
 ### 9.4 Recommended phasing for ranking
 
+Aligned with §16 decisions (2026-07-17): defer indexer; prefer TzKT after FA2; per-campaign only.
 
-| Step | Deliverable                                                      | DB                             |
-| ---- | ---------------------------------------------------------------- | ------------------------------ |
-| 1    | Add `get_redeems` on-chain view + `getRedeems()` in `factory.ts` | None                           |
-| 2    | Leaderboard v1: TzKT ops → “top participants” by tx count        | None                           |
-| 3    | Indexer + minimal table → full credits/redeems/earned rankings   | **Minimal read DB**            |
-| 4    | FA2 credits migration → simplify queries via TzKT                | TzKT primary; indexer optional |
+
+| Step | Deliverable                                                      | DB                                      |
+| ---- | ---------------------------------------------------------------- | --------------------------------------- |
+| 1    | Add `get_redeems` on-chain view + `getRedeems()` in `factory.ts` | None                                    |
+| 2    | Leaderboard v1: TzKT ops → “top participants” by tx count        | None (per-campaign UI)                  |
+| 3    | FA2 credits migration → top balances via TzKT                    | TzKT primary                            |
+| 4    | Optional: indexer + minimal table only if needed before FA2      | **Deferred** (ADR-003); not default path |
 
 
 
@@ -629,19 +636,19 @@ Copy into `docs/architecture/decisions.md` when created.
 **Decision:** Store `name`, `slug_base`, `slug`, and `slug_index` on-chain; URLs `/burn/{slug}` with numeric id fallback.  
 **Consequences:** New factory deploy required; spec in `campaign-name-slug.md`.
 
-### ADR-003: Minimal off-chain read database for leaderboard (proposed)
+### ADR-003: Minimal off-chain read database for leaderboard (deferred)
 
-**Status:** Proposed  
-**Context:** `redeem_credits` big_map is not enumerable; lifetime credits earned is not stored on-chain. Ranking is a product priority.  
-**Decision:** Allow a **minimal derived database** (indexer aggregates only). Campaign rules and balances at transaction time remain on-chain.  
-**Consequences:** New infra (indexer + small schema + API route); document in `docs/updates/leaderboard.md` when implemented. Not the same as rejected Supabase product DB.
+**Status:** Deferred (2026-07-17)  
+**Context:** `redeem_credits` big_map is not enumerable; lifetime credits earned is not stored on-chain. Ranking is a product priority, but DipDup / custom worker infra is premature before FA2 credits.  
+**Decision:** Do **not** build DipDup or a custom indexer for leaderboard v1. Ship leaderboard v1 as Path 1 (candidate addresses + batch RPC / TzKT operation history), **per-campaign only**. Revisit a minimal derived DB only if ranking is needed before FA2 and TzKT is insufficient.  
+**Consequences:** No indexer infra in Horizon B by default; document in `docs/updates/leaderboard.md` when scheduled. Not the same as rejected Supabase product DB. See D-08, D-12.
 
-### ADR-004: TzKT as read-only indexer (proposed)
+### ADR-004: TzKT as read-only indexer (accepted direction)
 
-**Status:** Proposed  
+**Status:** Accepted as preferred path (2026-07-17)  
 **Context:** Reduces need for custom DB when data is exposed by public indexers.  
 **Decision:** Prefer TzKT APIs for operation history and (after FA2 credits) token balances before building custom indexers.  
-**Consequences:** Dependency on TzKT availability; network-specific endpoints (mainnet vs Shadownet).
+**Consequences:** Dependency on TzKT availability; network-specific endpoints (mainnet vs Shadownet). Full balance leaderboards expected after Horizon C (FA2 credits).
 
 ### ADR-005: UI component and route naming
 
@@ -666,34 +673,38 @@ Copy into `docs/architecture/decisions.md` when created.
 
 ### 13.1 Critical (describes removed or wrong product)
 
+**Status (2026-07-17):** Documentation sync pass completed for the files below. Keep this list as historical debt inventory; re-check only if regressions appear.
 
-| File                                                                       | Issue                                                   |
-| -------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `[docs/reference/home-page.md](../reference/home-page.md)`                 | `BurnRedeemInterface`, simulation, dropdown, old layout |
-| `[docs/product/README.md](../product/README.md)`                           | Simulation, `BurnRedeemInterface`                       |
-| `[docs/architecture/overview.md](overview.md)`                             | Simulation flow, `simulation-scheme.ts`                 |
-| `[docs/architecture/README.md](README.md)`                                 | Same simulation references                              |
-| `[docs/architecture/flow-ui-factory.md](flow-ui-factory.md)`               | Simulate to home, `BurnRedeemInterface` on home         |
-| `[docs/architecture/roadmap/implementation.md](roadmap/implementation.md)` | Supabase Phase 2–3                                      |
-| `[docs/architecture/roadmap/README.md](roadmap/README.md)`                 | Supabase in phase table                                 |
-| `[docs/architecture/roadmap/phase-1.md](roadmap/phase-1.md)`               | Simulation; “move to Supabase Phase 2”                  |
+
+| File                                                                       | Issue (was)                                             | Resolved |
+| -------------------------------------------------------------------------- | ------------------------------------------------------- | -------- |
+| `[docs/reference/home-page.md](../reference/home-page.md)`                 | `BurnRedeemInterface`, simulation, dropdown, old layout | Yes      |
+| `[docs/product/README.md](../product/README.md)`                           | Simulation, `BurnRedeemInterface`                       | Yes      |
+| `[docs/architecture/overview.md](overview.md)`                             | Simulation flow, `simulation-scheme.ts`                 | Yes      |
+| `[docs/architecture/README.md](README.md)`                                 | Same simulation references                              | Yes      |
+| `[docs/architecture/flow-ui-factory.md](flow-ui-factory.md)`               | Simulate to home, `BurnRedeemInterface` on home         | Yes      |
+| `[docs/architecture/roadmap/implementation.md](roadmap/implementation.md)` | Supabase Phase 2–3                                      | Yes      |
+| `[docs/architecture/roadmap/README.md](roadmap/README.md)`                 | Supabase in phase table                                 | Yes      |
+| `[docs/architecture/roadmap/phase-1.md](roadmap/phase-1.md)`               | Simulation; “move to Supabase Phase 2”                  | Yes      |
 
 
 
 
 ### 13.2 Medium (partially outdated)
 
+**Status (2026-07-17):** Addressed in the same docs pass.
 
-| File                                                                                     | Issue                                                                     |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `[docs/reference/code-structure.md](../reference/code-structure.md)`                     | Missing `burn/`, `layout/`, `campaigns/`, preview; wrong home description |
-| `[docs/reference/burn-redeem-structure.md](../reference/burn-redeem-structure.md)`       | Missing `burn/`; `simulation-scheme.ts`                                   |
-| `[docs/updates/README.md](../updates/README.md)`                                         | All “not implemented”; burn UI done                                       |
-| `[docs/updates/burn-recipes-future-plan.md](../updates/burn-recipes-future-plan.md)`     | Body reads like todo; mostly done                                         |
-| `[docs/updates/burn-terminal-selection-ui.md](../updates/burn-terminal-selection-ui.md)` | Status implemented; body still plan-shaped                                |
-| `[docs/updates/mobile-strategy.md](../updates/mobile-strategy.md)`                       | Phase A done; not marked                                                  |
-| `[docs/README.md](../README.md)`                                                         | Index mentions Simulation; omits consolidation doc                        |
-| `[README.md](../../README.md)` (root)                                                    | `/my-campaigns` vs `/campaigns`                                           |
+
+| File                                                                                     | Issue (was)                                                               | Resolved |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------- |
+| `[docs/reference/code-structure.md](../reference/code-structure.md)`                     | Missing `burn/`, `layout/`, `campaigns/`, preview; wrong home description | Yes      |
+| `[docs/reference/burn-redeem-structure.md](../reference/burn-redeem-structure.md)`       | Missing `burn/`; `simulation-scheme.ts`                                   | Yes      |
+| `[docs/updates/README.md](../updates/README.md)`                                         | All “not implemented”; burn UI done                                       | Yes      |
+| `[docs/updates/burn-recipes-future-plan.md](../updates/burn-recipes-future-plan.md)`     | Body reads like todo; mostly done                                         | Header   |
+| `[docs/updates/burn-terminal-selection-ui.md](../updates/burn-terminal-selection-ui.md)` | Status implemented; body still plan-shaped                                | Header   |
+| `[docs/updates/mobile-strategy.md](../updates/mobile-strategy.md)`                       | Phase A done; not marked                                                  | Header   |
+| `[docs/README.md](../README.md)`                                                         | Index mentions Simulation; omits consolidation doc                        | Yes      |
+| `[README.md](../../README.md)` (root)                                                    | `/my-campaigns` vs `/campaigns`                                           | Yes      |
 
 
 
@@ -701,11 +712,13 @@ Copy into `docs/architecture/decisions.md` when created.
 ### 13.3 Accurate or planned (minor updates only)
 
 
-| File                                                                       | Notes                         |
-| -------------------------------------------------------------------------- | ----------------------------- |
-| `[docs/architecture/contracts/factory-spec.md](contracts/factory-spec.md)` | Good                          |
-| `[docs/updates/campaign-name-slug.md](../updates/campaign-name-slug.md)`   | Planned — canonical slug spec |
-| `[docs/production-review/README.md](../production-review/README.md)`       | Tracker coherent              |
+| File                                                                       | Notes                                      |
+| -------------------------------------------------------------------------- | ------------------------------------------ |
+| `[docs/architecture/contracts/factory-spec.md](contracts/factory-spec.md)` | Good                                       |
+| `[docs/updates/campaign-name-slug.md](../updates/campaign-name-slug.md)`   | Planned — canonical slug spec              |
+| `[docs/updates/leaderboard.md](../updates/leaderboard.md)`                 | Stub created 2026-07-17                    |
+| `[docs/architecture/decisions.md](decisions.md)`                           | Created 2026-07-17 from §12                |
+| `[docs/production-review/README.md](../production-review/README.md)`       | Tracker coherent                           |
 
 
 
@@ -754,11 +767,12 @@ When executing the documentation pass (separate PRs acceptable):
 
 ### PR 1 — Decisions and roadmap skeleton
 
-1. Create `docs/architecture/decisions.md` from §12.
-2. Rewrite `roadmap/implementation.md` and `roadmap/README.md` with Horizons A–D (§8).
+1. Create `docs/architecture/decisions.md` from §12 (include Deferred ADR-003 and Accepted ADR-004).
+2. Rewrite `roadmap/implementation.md` and `roadmap/README.md` with Horizons A–D (§8); mark old Phase 2–3 Supabase **Rejected** (D-13), do not delete history blindly.
 3. Update `phase-1.md` closing paragraph (no Supabase; point to A4 slug).
 4. Add decision note to top of `schemas-shareable-links.md` (Option 2 rejected for this project).
 5. Link this consolidation doc from `architecture/README.md` and `docs/README.md`.
+6. Schedule audit reconciliation (D-14) before mainnet — separate from docs PRs if needed.
 
 
 
@@ -787,18 +801,20 @@ When executing the documentation pass (separate PRs acceptable):
 
 
 
-## 16. Open questions
+## 16. Open questions (resolved 2026-07-17)
+
+Former open questions closed as product/architecture decisions. Mapped IDs: D-08–D-14 and ADR-003 / ADR-004.
 
 
-| #   | Question                                                              | Owner / when                           |
-| --- | --------------------------------------------------------------------- | -------------------------------------- |
-| 1   | Final ADR-003: DipDup vs custom worker vs delay until FA2?            | Before leaderboard v2                  |
-| 2   | Store `total_credits_earned` on-chain vs indexer-only?                | Contract vs infra tradeoff             |
-| 3   | Leaderboard scope: per-campaign only or global platform rank?         | Product                                |
-| 4   | Page-view analytics: skip vs Plausible?                               | Product                                |
-| 5   | Promote ecosystem phases to `docs/architecture/ecosystem-roadmap.md`? | When token scope commits               |
-| 6   | Phase 2 Supabase docs: archive section or delete outright?            | Mark **Rejected** with link to ADR-001 |
-| 7   | Reconcile `contracts/audit/audit_report.md` v1 with current factory   | Before mainnet                         |
+| #   | Question                                                              | Decision                                                                                                                                 |
+| --- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Final ADR-003: DipDup vs custom worker vs delay until FA2?            | **Delay until FA2** (or proven need before then). Leaderboard v1 = Path 1, no DB. ADR-003 → **Deferred**. Prefer TzKT after FA2 (ADR-004). |
+| 2   | Store `total_credits_earned` on-chain vs indexer-only?                | **Indexer / events only.** Do not add on-chain storage now. Burn already emits `credits_earned`. Revisit at FA2 if needed (D-12).          |
+| 3   | Leaderboard scope: per-campaign only or global platform rank?         | **Per-campaign only** for v1. Global rank deferred to Horizon C (token / airdrop) (D-08).                                                  |
+| 4   | Page-view analytics: skip vs Plausible?                               | **Skip** until after Session 06 / release gate. Optional Plausible later; never Supabase `analytics_events` (D-10).                        |
+| 5   | Promote ecosystem phases to `docs/architecture/ecosystem-roadmap.md`? | **No** until platform token scope is committed. Keep summary in §10 / plans only (D-11).                                                   |
+| 6   | Phase 2 Supabase docs: archive section or delete outright?            | **Rewrite + mark Rejected** with links to ADR-001 / ADR-002. Do not delete (D-13).                                                         |
+| 7   | Reconcile `contracts/audit/audit_report.md` v1 with current factory   | **Yes, before mainnet.** Map v1 → v2 → current `factory.py`; do not treat v2 alone as final mainnet audit (D-14).                          |
 
 
 ---
@@ -827,13 +843,14 @@ When executing the documentation pass (separate PRs acceptable):
 ### To create
 
 
-| Document                                 | Purpose                                            |
-| ---------------------------------------- | -------------------------------------------------- |
-| `docs/architecture/decisions.md`         | ADRs §12                                           |
-| `docs/updates/leaderboard.md`            | Ranking spec when scheduled                        |
-| `docs/architecture/ecosystem-roadmap.md` | Optional long-term mirror of artist ecosystem plan |
+| Document                                 | Purpose                                                                 |
+| ---------------------------------------- | ----------------------------------------------------------------------- |
+| ~~`docs/architecture/decisions.md`~~     | **Created** 2026-07-17                                                  |
+| ~~`docs/updates/leaderboard.md`~~        | **Created** 2026-07-17 (per-campaign; Path 1 first)                     |
+| `docs/architecture/ecosystem-roadmap.md` | **Deferred** until token scope commits (D-11); do not create yet        |
+| Audit reconciliation note                | Before mainnet: v1 ↔ v2 ↔ `factory.py` (D-14)                           |
 
 
 ---
 
-*Burn-to-Redeem Tezos documentation · Working consolidation · 2026-07-16*
+*Burn-to-Redeem Tezos documentation · Working consolidation · 2026-07-17*

@@ -1,7 +1,10 @@
 # Campaign name and slug (on-chain)
 
-**Status:** Planned — not implemented.  
-**Scope:** Factory contract + create wizard + campaign routes + listings. No database.
+**Status:** Planned — not implemented  
+**Scope:** contract | app  
+**Depends on:** New Factory deploy  
+**Related:** Horizon A4 / B5; [schemas-shareable-links.md](../architecture/schemas-shareable-links.md)  
+**ADR:** ADR-002
 
 Each campaign keeps a sequential `campaign_id` (0, 1, 2, …) and gains a human-readable **name** plus a **URL slug** of the form `{slug_base}-id{campaign_id}` (example: `summer-drop-edition-1-id50`). The app shares `/burn/{slug}`; burn/redeem entrypoints continue to use `campaign_id` internally.
 

@@ -15,69 +15,68 @@ src/
 │   │   └── page.tsx           # Admin dashboard (/admin)
 │   ├── burn/
 │   │   └── [campaign_id]/
-│   │       └── page.tsx       # Page /burn/[campaign_id] (Factory data, burn/redeem)
+│   │       └── page.tsx       # /burn/[campaign_id] — Factory data, burn/redeem
+│   ├── campaigns/
+│   │   └── page.tsx           # Creator campaigns (canonical)
 │   ├── create/
 │   │   ├── page.tsx           # Redirects /create -> /create/wizard
-│   │   └── wizard/            # Campaign creation wizard
+│   │   ├── wizard/            # Campaign creation wizard
+│   │   └── preview/           # Draft campaign preview
 │   ├── my-campaigns/
-│   │   └── page.tsx           # Creator campaigns page
+│   │   └── page.tsx           # Redirects → /campaigns
 │   ├── layout.tsx             # Root layout, TezosProvider, metadata
-│   ├── page.tsx               # Home (/) — BurnRedeemInterface in Suspense
+│   ├── page.tsx               # Home (/) — CampaignInterface (landing)
 │   └── globals.css
 ├── components/
 │   ├── campaign-interface/    # Main burn/redeem UI (see burn-redeem-structure.md)
 │   │   ├── campaign-interface.tsx
 │   │   ├── index.ts
 │   │   └── layouts/
-│   │       └── lcd-terminal/  # Panels, terminal parser, status/error helpers
+│   │       └── lcd-terminal/  # Panels, terminal modules, burn/ grid+carousel
+│   │           └── burn/      # burn-selection-grid, burn-confirm-carousel, …
+│   ├── layout/                # AppChrome, chrome bar, loading, subpage toolbar
 │   ├── admin/                 # Admin dashboard tabs and UI primitives
 │   ├── forms/
-│   │   └── shared-cards.tsx        # CollectionCard, TokenCard, SectionLoader (used by wizard)
-│   ├── sections/
-│   │   ├── burn-section.tsx
-│   │   └── redeem-section.tsx
+│   │   └── shared-cards.tsx   # CollectionCard, TokenCard, SectionLoader (wizard)
+│   ├── sections/              # Legacy / unused section components (optional cleanup)
 │   └── ui/                    # Buttons, grid, effects, wallet
-│       ├── energy-effect.tsx
-│       ├── flame-animation.tsx
-│       ├── lever-button.tsx
-│       ├── media-image.tsx
-│       ├── tokens-grid.tsx
-│       ├── tx-confirm-dialog.tsx
-│       └── wallet-connect-button.tsx
 ├── context/
-│   └── tezos-context.tsx      # TezosProvider, useTezos, wallet, burnableTokens, redeemableTokens
+│   └── tezos-context.tsx      # TezosProvider, useTezos, wallet
 ├── hooks/
-│   └── use-burn-redeem-state.ts  # State + boot/burn/redeem logic for burn-redeem
+│   └── use-burn-redeem-state.ts  # State + boot/burn/redeem logic
 └── lib/
-    ├── api-protection.ts      # API rate limiting + short cache helpers
-    ├── glitch-utils.ts        # applyTextGlitch for LCD terminal aesthetic
-    ├── campaign-lifecycle.ts  # Unified campaign lifecycle helpers
-    ├── format-tez.ts          # TEZ/mutez conversion + formatting helpers
-    ├── objkt.ts               # objkt.com GraphQL client (collections, tokens, creators, burn address)
-    ├── objkt-endpoint.ts      # Objkt endpoint selector by network
-    ├── factory.ts             # Factory helpers (get_campaign, get_platform_fee, create_and_deposit, burn, redeem)
-    ├── fa2-rpc.ts             # RPC fallback for FA2 balances when Objkt returns no rows (e.g. gaps on testnet)
-    ├── tezos-address.ts       # Tezos address validators
-    └── explorer-url.ts        # Explorer URL builder from network
+    ├── api-protection.ts
+    ├── glitch-utils.ts
+    ├── campaign-lifecycle.ts
+    ├── format-tez.ts
+    ├── objkt.ts
+    ├── objkt-endpoint.ts
+    ├── factory.ts             # get_campaign, create_and_deposit, burn, redeem, …
+    ├── fa2-rpc.ts
+    ├── tezos-address.ts
+    ├── explorer-url.ts
+    ├── burn-redeem-types.ts
+    └── redeem-math.ts
 ```
 
 ## Home page structure
 
-The home is fully rendered by `BurnRedeemInterface`: scheme banner, simulation info (if any), and three panels (Control LCD + ON/OFF and Burn buttons, Burn selection, Redeem token). Full description: **[Home page](home-page.md)**.
+Home is `CampaignInterface` without a campaign (landing/attract). Full description: **[Home page](home-page.md)**. Campaign burn/redeem UI: **[Burn-redeem structure](burn-redeem-structure.md)**.
 
 ## Conventions
 
-- Components in `src/components`, with feature folders (`campaign-interface`, `admin`) plus shared folders (`forms`, `sections`, `ui`).
+- Components in `src/components`, with feature folders (`campaign-interface`, `admin`, `layout`) plus shared folders (`forms`, `ui`).
 - Shared services and types in `src/lib`.
 - Routes in `src/app` (App Router).
 - Alias `@/` points to `src/` (tsconfig).
+- Canonical creator route: `/campaigns` (not `/my-campaigns`).
 
 ## Other files at root
 
-- `next.config.js` (images: remotePatterns for placekitten, ipfs.io), `tailwind.config.js`, `tsconfig.json`, `postcss.config.js`
-- `global.d.ts` (global types)
-- `public/` — static assets (e.g. `toxic-img.jpg` for home background)
+- `next.config.js`, `tailwind.config.js`, `tsconfig.json`, `postcss.config.js`
+- `global.d.ts`
+- `public/` — static assets
 
 ---
 
-*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*
+*Burn-to-Redeem Tezos documentation · 2026-07-17*

@@ -1,22 +1,25 @@
 # Roadmap
 
-Implementation plan in three phases (MVP on-chain → UX with DB → Analytics) and contract monetization options (fixed fee on create vs percentage per burn).
+Implementation is tracked by **horizons A–D** (app core → visibility → ecosystem → technical). The old Phase 2–3 Supabase plan is **rejected** ([ADR-001](../decisions.md), [ADR-002](../decisions.md)).
 
-## Phases
+## Horizons
 
-| Phase | Focus | DB | Links | Goal |
-|-------|--------|-----|-------|------|
-| **1** | Factory + basic UI | No | `/burn/[campaign_id]` | Prove core works |
-| **2** | UX layer | Yes (Supabase) | `/burn/[slug]` | Nice shareable links |
-| **3** | Analytics and features | Yes | — | Full product |
+| Horizon | Focus | DB for product state | Links | Goal |
+|---------|--------|----------------------|-------|------|
+| **A** | App core | No | `/burn/[campaign_id]` (slug later) | Ship and harden MVP |
+| **B** | Visibility / ranking | No (v1); indexer deferred | Per-campaign leaderboard | Rankings + TzKT analytics |
+| **C** | Ecosystem | N/A | — | Token / FA2 credits / DAO |
+| **D** | Technical | — | — | Quality, upgrades, audit |
 
 ## Documents
 
 | Document | Description |
 |----------|-------------|
-| [Implementation roadmap](implementation.md) | Phases 1–3, Supabase, analytics, monetization options |
-| [Phase 1](phase-1.md) | Detailed Phase 1 tasks: contract, deploy, routing, UI burn/redeem, UI create campaign; completion criteria |
+| [Implementation roadmap](implementation.md) | Horizons A–D, rejected Supabase phases, monetization |
+| [Phase 1](phase-1.md) | Historical MVP checklist (Horizon A1 — **done**) |
+| [Decisions](../decisions.md) | ADRs |
+| [Documentation consolidation](../documentation-and-roadmap-consolidation.md) | Full audit, debt inventory, update order |
 
 ---
 
-*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*
+*Burn-to-Redeem Tezos documentation · 2026-07-17*

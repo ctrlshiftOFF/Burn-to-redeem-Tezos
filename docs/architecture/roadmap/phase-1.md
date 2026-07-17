@@ -1,8 +1,8 @@
-# Roadmap Phase 1: MVP on-chain
+# Roadmap Phase 1: MVP on-chain (Horizon A1 — done)
 
-This document details the **Phase 1** tasks from the [Implementation roadmap](implementation.md): goal, order of execution, deliverables and completion criteria. This is the current phase.
+This document records **Horizon A1** (historically “Phase 1”): prove the core works without a DB — factory on testnet, create campaign via UI, share link `/burn/[campaign_id]`, burn and redeem.
 
-**Phase 1 goal:** Prove the core works without a DB — factory on testnet, create campaign via UI, share link `/burn/[campaign_id]`, and users can burn and redeem.
+**Status:** Complete. Next product work is not “Phase 2 Supabase”; see [implementation.md](implementation.md) Horizons A2–A6 and [campaign-name-slug.md](../../updates/campaign-name-slug.md) for friendly URLs.
 
 ---
 
@@ -10,79 +10,66 @@ This document details the **Phase 1** tasks from the [Implementation roadmap](im
 
 - **Factory:** Contract implemented (SmartPy), tested and **deployed on Shadownet**. Address: `KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL`. Explorer: https://shadownet.tzkt.io/KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL
 - **App:** Configurable via `NEXT_PUBLIC_FACTORY_ADDRESS` and `NEXT_PUBLIC_TEZOS_RPC_URL` (see [Setup](../../guides/setup.md)).
-- **Home** (`/`): `BurnRedeemInterface` — simulation (localStorage) or Tezos context (mock); real on-chain flow on `/burn/[campaign_id]`.
-- **Create** (`/create`): Wizard that calls Factory **create_and_deposit** (fee via `get_platform_fee`); “Simulate” option saves to localStorage.
-- **Route `/burn/[campaign_id]`:** Page that loads campaign from the Factory, lists burnable tokens (TzKT or RPC fallback), calls **factory.burn_batch** and **factory.redeem**.
-- **Context:** `TezosProvider` with `rpcUrl` and factory address; no “factory” or “campaign_id” notion in the UI flow.
+- **Home** (`/`): `CampaignInterface` in landing/attract mode (no campaign) — simulation mode removed (ADR-006).
+- **Create** (`/create`): Wizard that calls Factory **create_and_deposit** (fee via `get_platform_fee`); draft preview at `/create/preview`.
+- **Route `/burn/[campaign_id]`:** Loads campaign from the Factory, lists burnable tokens (Objkt/TzKT or RPC fallback), calls **factory.burn_batch** and **factory.redeem**.
+- **Creator list:** `/campaigns` (canonical); `/my-campaigns` redirects (ADR-005).
 
 ---
 
-## Task overview (suggested order)
+## Task overview (completed)
 
 | # | Block | Tasks | Deliverable |
 |---|--------|--------|-------------|
-| 1 | **Contract** | Specify factory storage and entrypoints; implement and test | Factory contract (SmartPy/LIGO) ready to deploy |
-| 2 | **Deploy** | Deploy factory on testnet; configure app to use factory + testnet | Factory deployed; address in env |
-| 3 | **Routing** | Dynamic route `/burn/[campaign_id]`; page reads campaign from factory | Opening `/burn/1` loads campaign 1 data from chain |
-| 4 | **UI Burn/Redeem** | BurnRedeemInterface fed by factory + campaign_id (instead of fixed contract) | Burn/redeem for a specific campaign works |
-| 5 | **UI Create campaign** | “Create campaign” form calls factory and shows link with campaign_id | Create campaign → see link → share |
+| 1 | **Contract** | Specify factory storage and entrypoints; implement and test | Factory contract ready to deploy |
+| 2 | **Deploy** | Deploy factory on testnet; configure app | Factory deployed; address in env |
+| 3 | **Routing** | Dynamic route `/burn/[campaign_id]` | Opening `/burn/1` loads campaign from chain |
+| 4 | **UI Burn/Redeem** | `CampaignInterface` fed by factory + campaign_id | Burn/redeem for a specific campaign works |
+| 5 | **UI Create campaign** | Wizard calls factory and shows link with campaign_id | Create → share link |
 
 ---
 
 ## 1. Contract: Factory
 
-**Goal:** Have a contract that stores N campaigns and exposes `create_and_deposit` and (at minimum) the logic or bridge for burn/redeem per `campaign_id`.
+**Goal:** Contract that stores N campaigns and exposes `create_and_deposit` and burn/redeem per `campaign_id`.
 
-- **Storage (minimum):** `campaigns` map, `next_campaign_id`; optional for Phase 1: `platform_fee`, `platform_wallet`.
-- **Entrypoints (implemented):** `create_and_deposit(params)`, `burn_batch(params)`, `redeem(campaign_id)`.
-- **Views:** `get_campaign(campaign_id)` for the app to read without a tx.
+- **Storage (minimum):** `campaigns` map, `next_campaign_id`; also `platform_fee`, `platform_wallet`, fee splits, etc.
+- **Entrypoints:** `create_and_deposit(params)`, `burn_batch(params)`, `redeem(campaign_id, quantity)`.
+- **Views:** `get_campaign(campaign_id)`, `get_redeem_credits`, `get_platform_fee`, `get_next_campaign_id`.
 
-**Completion criterion:** Contract compiles, tests pass, minimal documentation available; testnet chosen (recommended: Shadownet).
+**Completion criterion:** Contract compiles, tests pass; testnet = Shadownet.
 
 ---
 
 ## 2. Deploy factory on testnet
 
-**Goal:** Factory deployed on a Tezos testnet (recommended: Shadownet); app configurable to use that address and testnet RPC.
-
-**Completion criterion:** Factory deployed; app connects to testnet and can read from the factory (e.g. call view `get_campaign` or read storage).
+**Completion criterion:** Factory deployed; app connects to testnet and can read from the factory.
 
 ---
 
 ## 3. Routing: `/burn/[campaign_id]`
 
-**Goal:** Dynamic route that receives `campaign_id` and shows a burn/redeem page for that campaign.
+- `src/app/burn/[campaign_id]/page.tsx` (App Router).
+- Validate `campaign_id`; call factory `get_campaign`; handle loading, 404, RPC error.
 
-- Create `src/app/burn/[campaign_id]/page.tsx` (App Router).
-- Page gets `campaign_id` (string) from params; validate (e.g. natural number).
-- Use Taquito to call factory `get_campaign(campaign_id)`; handle loading, 404, RPC error.
-
-**Completion criterion:** Opening `/burn/1` (or other existing id) loads campaign 1 from the factory and shows the UI; non-existent or invalid id shows error/404.
+**Completion criterion:** Opening `/burn/1` loads campaign UI; invalid id shows error/404.
 
 ---
 
 ## 4. UI Burn/Redeem per campaign
 
-**Goal:** Burn/redeem component works with “factory + campaign_id” instead of a single fixed `nftContractAddress`.
+- Pass campaign data into `CampaignInterface`.
+- **Burn:** `factory.burn_batch`; **Redeem:** `factory.redeem` with quantity and redeem fee.
 
-- Page `/burn/[campaign_id]` gets campaign data (burn contract(s), reward, limits).
-- Pass data to BurnRedeemInterface (or context) as “active contract/campaign”.
-- **Burn:** call factory `burn_batch(params)`; **Redeem:** call factory `redeem(campaign_id)`.
-
-**Completion criterion:** On `/burn/[campaign_id]`, a user with wallet connected can see burnable tokens, choose one, burn and redeem; transactions succeed on testnet.
+**Completion criterion:** Connected user can burn and redeem on testnet.
 
 ---
 
 ## 5. UI Create campaign
 
-**Goal:** On Create, user fills campaign parameters and submits; app calls factory `create_and_deposit`; after confirmation, show shareable link `/burn/[campaign_id]`.
+- Wizard builds `create_and_deposit` params; user signs; shareable link `/burn/[campaign_id]`.
 
-- Form with fields required by `create_and_deposit` (burn contract/tokens, reward token, limits, dates).
-- On submit: build params, call factory `create_and_deposit` (user signs with wallet).
-- After tx confirmation: get new `campaign_id` (from event/return or storage: e.g. `next_campaign_id - 1`).
-- Show success and **shareable link:** `https://<your-domain>/burn/<campaign_id>`.
-
-**Completion criterion:** User creates campaign from form; receives link with `campaign_id`; opening that link loads the burn/redeem page and the campaign is operational.
+**Completion criterion:** Create → link → burn/redeem works end-to-end.
 
 ---
 
@@ -90,26 +77,36 @@ This document details the **Phase 1** tasks from the [Implementation roadmap](im
 
 | Deliverable | Description |
 |-------------|-------------|
-| **Factory contract** | Contract with `create_and_deposit`, get_campaign (view/storage), burn/redeem per campaign_id; tested. |
-| **Factory deployed** | Address on testnet; app configured with env (factory address + RPC). |
-| **Route `/burn/[campaign_id]`** | Page that reads campaign from factory and shows burn/redeem UI. |
-| **Burn/redeem per campaign** | Listing, burn and redeem work for a campaign chosen by URL. |
-| **Create campaign on Create** | Form calls factory; user sees link `/burn/[campaign_id]` after success. |
+| **Factory contract** | `create_and_deposit`, views, burn/redeem per campaign_id; tested. |
+| **Factory deployed** | Address on testnet; env documented. |
+| **Route `/burn/[campaign_id]`** | Reads campaign from factory; shows burn/redeem UI. |
+| **Create campaign** | Wizard → Factory → share link. |
 
 ---
 
 ## Phase 1 completion checklist
 
-- [x] Factory implemented and tested (storage, create_and_deposit, get_campaign, burn/redeem).
-- [x] Factory deployed on testnet; address in `NEXT_PUBLIC_FACTORY_ADDRESS` (or equivalent).
-- [x] App configured to use testnet RPC and factory address (env vars documented).
-- [x] Route `src/app/burn/[campaign_id]/page.tsx` exists and loads campaign data from factory.
-- [x] On `/burn/[campaign_id]`, burn and redeem work for that campaign.
-- [x] On `/create`, “Create campaign” calls factory and, on success, shows link `/burn/[campaign_id]`.
-- [x] Full flow verified: create campaign → copy link → open in another session/anon → burn and redeem.
-
-When all items are done, Phase 1 is complete and you can move to Phase 2 (UX layer with Supabase and slugs).
+- [x] Factory implemented and tested.
+- [x] Factory deployed on testnet; address in `NEXT_PUBLIC_FACTORY_ADDRESS`.
+- [x] App configured for testnet RPC and factory (env documented).
+- [x] Route `src/app/burn/[campaign_id]/page.tsx` loads campaign from factory.
+- [x] Burn and redeem work on `/burn/[campaign_id]`.
+- [x] `/create` wizard calls factory and shows `/burn/[campaign_id]` on success.
+- [x] Full flow verified on testnet.
 
 ---
 
-*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*
+## What comes next (not Supabase)
+
+Phase 1 / Horizon **A1** is complete. Do **not** move to a Supabase UX layer.
+
+| Next | Spec |
+|------|------|
+| Docs sync, Session 06 gate | [implementation.md](implementation.md) A2–A3 |
+| On-chain campaign name + slug | [campaign-name-slug.md](../../updates/campaign-name-slug.md) (A4) |
+| Mobile shell | [mobile-strategy.md](../../updates/mobile-strategy.md) (A5) |
+| Decisions | [decisions.md](../decisions.md) |
+
+---
+
+*Burn-to-Redeem Tezos documentation · 2026-07-17*

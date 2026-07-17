@@ -1,7 +1,10 @@
 # Mobile strategy — burn/redeem and app-wide responsive plan
 
-**Status:** Planned — not implemented.  
-**Scope:** Responsive layouts for `/`, `/burn/[campaign_id]`, and related UX. Wizard, campaigns, and admin need polish only. No contract or API changes.
+**Status:** Planned — Phase A (desktop burn grid/carousel) **done**; Phases C–E not implemented  
+**Scope:** app (responsive layouts for `/`, `/burn/[campaign_id]`, related UX)  
+**Depends on:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) Phase A  
+**Related:** Horizon A5; D-04  
+**ADR:** D-04
 
 The burn-to-redeem **core experience** (`CampaignInterface` / `LcdTerminalLayout`) is designed for desktop: three side-by-side panels sized with `vh` units. On phone portrait it is effectively unusable (panels overflow and clip). Other routes (`/create`, `/campaigns`, `/admin`) already use scrollable columns and Tailwind breakpoints.
 
