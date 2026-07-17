@@ -100,11 +100,13 @@ This document records **Horizon A1** (historically “Phase 1”): prove the cor
 
 Phase 1 / Horizon **A1** is complete. Do **not** move to a Supabase UX layer.
 
+**v1 production scope and build order:** [v1-production-scope.md](../../updates/v1-production-scope.md) (B4 → A5 → A3).
+
 | Next | Spec |
 |------|------|
-| Docs sync, Session 06 gate | [implementation.md](implementation.md) A2–A3 |
-| On-chain campaign name + slug | [campaign-name-slug.md](../../updates/campaign-name-slug.md) (A4) |
-| Mobile shell | [mobile-strategy.md](../../updates/mobile-strategy.md) (A5) |
+| Campaign revenue analytics (v1) | [campaign-revenue-analytics.md](../../updates/campaign-revenue-analytics.md) (B4) — **current focus** |
+| Mobile shell (v1, after B4) | [mobile-strategy.md](../../updates/mobile-strategy.md) (A5) |
+| Session 06 release gate | [implementation.md](implementation.md) A3 |
 | Decisions | [decisions.md](../decisions.md) |
 
 ---

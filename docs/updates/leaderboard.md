@@ -1,10 +1,12 @@
 # Leaderboard (per-campaign)
 
-**Status:** Planned — not implemented  
+**Status:** Planned — **undecided for v1 production**  
 **Scope:** App (+ optional contract view); no product DB  
 **Depends on:** Factory `get_redeem_credits`; preferably `get_redeems` view (B2)  
-**Related:** [ADR-003](../architecture/decisions.md#adr-003) (deferred), [ADR-004](../architecture/decisions.md#adr-004)  
-**ADR / decisions:** [D-08](../architecture/decisions.md#d-ids), [D-12](../architecture/decisions.md#d-ids); consolidation §9
+**Related:** [ADR-003](../architecture/decisions.md#adr-003) (deferred), [ADR-004](../architecture/decisions.md#adr-004), [v1-production-scope.md](v1-production-scope.md)  
+**ADR / decisions:** [D-08](../architecture/decisions.md#d-ids), [D-12](../architecture/decisions.md#d-ids), [D-18](../architecture/decisions.md#d-ids)
+
+> **Scope note (2026-07-17):** This document describes **per-campaign** ranking. Product direction may require a **global platform leaderboard** (participants + creators, extensible for tokens and community rewards). **Do not implement** this per-campaign draft until scope is confirmed. See [v1-production-scope.md](v1-production-scope.md#leaderboard-undecided).
 
 ---
 

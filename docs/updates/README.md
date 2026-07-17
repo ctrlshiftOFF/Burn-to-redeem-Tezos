@@ -2,21 +2,34 @@
 
 Specs for features in flight or planned. Status headers follow the consolidation governance model.
 
+**v1 production scope and build order:** [v1-production-scope.md](v1-production-scope.md) (B4 → A5 → A3; A6 post-prod; leaderboard TBD).
+
 ## Implemented
 
 | Document | Description |
 |----------|-------------|
-| [burn-recipes-future-plan.md](burn-recipes-future-plan.md) | Factory v2: per-token burn amounts, `credits_per_redeem`, `burn_batch` (contract + app core **done**; credit-label polish in A6) |
+| [burn-recipes-future-plan.md](burn-recipes-future-plan.md) | Factory v2: per-token burn amounts, `credits_per_redeem`, `burn_batch` (contract + app core **done**; A6 credit-label polish **deferred** post-prod) |
 | [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) | Burn LCD: selection grid + confirm carousel — **implemented** (desktop Phase A) |
 | [campaign-name-slug.md](campaign-name-slug.md) | On-chain name + slug `{slug_base}-id{N}` — **implemented**; Shadownet factory deployed |
 
-## Planned
+## In progress (v1 production)
 
 | Document | Description |
 |----------|-------------|
-| [campaign-revenue-analytics.md](campaign-revenue-analytics.md) | Per-campaign TEZ revenue (creator / community / platform) via TzKT; Status dropdown + admin columns (B4) — **spec only** |
-| [mobile-strategy.md](mobile-strategy.md) | Guided mobile flow; desktop burn grid done; Phases C–E planned |
-| [leaderboard.md](leaderboard.md) | Per-campaign ranking v1 without DB; TzKT after FA2; indexer deferred |
+| [campaign-revenue-analytics.md](campaign-revenue-analytics.md) | Per-campaign TEZ revenue via TzKT; Status dropdown + admin columns (B4) — **required for v1**; **current focus** |
+| [mobile-strategy.md](mobile-strategy.md) | Guided mobile flow (A5) — after B4; Phases C–E |
+
+## Planned / undecided
+
+| Document | Description |
+|----------|-------------|
+| [leaderboard.md](leaderboard.md) | Draft per-campaign ranking — **undecided for v1**; global platform rank under review (see [v1-production-scope.md](v1-production-scope.md)) |
+
+## Post-production
+
+| Document | Description |
+|----------|-------------|
+| [burn-recipes-future-plan.md](burn-recipes-future-plan.md) §6–7 | A6 burn UI credit-label polish |
 
 ## Ecosystem (not promoted yet)
 

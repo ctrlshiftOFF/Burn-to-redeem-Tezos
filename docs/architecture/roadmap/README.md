@@ -16,6 +16,7 @@ Implementation is tracked by **horizons A–D** (app core → visibility → eco
 | Document | Description |
 |----------|-------------|
 | [Implementation roadmap](implementation.md) | Horizons A–D, rejected Supabase phases, monetization |
+| [v1 production scope](../../updates/v1-production-scope.md) | First release scope and build order (B4 → A5 → A3) |
 | [Phase 1](phase-1.md) | Historical MVP checklist (Horizon A1 — **done**) |
 | [Decisions](../decisions.md) | ADRs |
 | [Documentation consolidation](../documentation-and-roadmap-consolidation.md) | Full audit, debt inventory, update order |

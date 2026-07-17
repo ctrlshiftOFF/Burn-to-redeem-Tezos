@@ -9,9 +9,21 @@ Product delivery is organized by **horizons** (A–D), not the old three-phase S
 | Horizon | Focus | Status |
 |---------|--------|--------|
 | **A** — App core | MVP on-chain, docs sync, slug, burn UI, mobile | In progress (A1–A2, A4, D-05 done) |
-| **B** — Visibility | Per-campaign leaderboard (no DB), TzKT analytics, slug routes | Planned (B5 done with A4) |
+| **B** — Visibility | TzKT analytics, leaderboard (TBD), slug routes | B4 in progress; B5 done; B1/B2 undecided for v1 |
 | **C** — Ecosystem | Token, staking, FA2 credits, DAO | Long-term |
 | **D** — Technical | LCD quality, dependency upgrades, audit reconciliation | Parallel |
+
+### v1 production (Shadownet → release)
+
+Canonical scope and **build order**: [v1-production-scope.md](../../updates/v1-production-scope.md).
+
+| Priority | Item | v1 |
+|----------|------|-----|
+| 1 | **B4** — Campaign revenue analytics | **Required** — current focus |
+| 2 | **A5** — Mobile shell | **Required** — after B4 |
+| 3 | **A3** — Session 06 release gate | **Required** — after features |
+| — | **A6** — Burn credit-label polish | **Post-production** |
+| — | **B1/B2** — Leaderboard | **Undecided** (global scope under review) |
 
 ---
 
@@ -23,8 +35,8 @@ Product delivery is organized by **horizons** (A–D), not the old three-phase S
 | A2 | Documentation sync (remove simulation, add `burn/`) | **Done** | Consolidation §13–15; [decisions.md](../decisions.md) |
 | A3 | Manual E2E + production env (Session 06) | Planned | [session-06-report.md](../../production-review/findings/session-06-report.md) |
 | A4 | Campaign name + on-chain slug | **Done** (Shadownet) | [campaign-name-slug.md](../../updates/campaign-name-slug.md) |
-| A5 | Mobile shell (guided flow) | Planned | [mobile-strategy.md](../../updates/mobile-strategy.md) Phases C–E |
-| A6 | Burn UI polish (credit labels) | Planned | [burn-recipes-future-plan.md](../../updates/burn-recipes-future-plan.md) |
+| A5 | Mobile shell (guided flow) | Planned (v1, after B4) | [mobile-strategy.md](../../updates/mobile-strategy.md) Phases C–E |
+| A6 | Burn UI polish (credit labels) | **Deferred** (post-prod) | [burn-recipes-future-plan.md](../../updates/burn-recipes-future-plan.md) |
 | — | Burn selection grid + confirm carousel (D-05) | **Done** | [burn-terminal-selection-ui.md](../../updates/burn-terminal-selection-ui.md) |
 
 ---
@@ -33,10 +45,10 @@ Product delivery is organized by **horizons** (A–D), not the old three-phase S
 
 | ID | Item | Status | Spec / notes |
 |----|------|--------|--------------|
-| B1 | Leaderboard v1 (candidate addresses + batch RPC / TzKT ops) | Planned | Per-campaign only; no DB ([leaderboard.md](../../updates/leaderboard.md)) |
-| B2 | Contract view `get_redeems` | Planned | Same |
+| B1 | Leaderboard v1 | **Undecided** (v1) | Global platform scope under review — do not ship per-campaign draft without decision ([leaderboard.md](../../updates/leaderboard.md), [v1-production-scope.md](../../updates/v1-production-scope.md)) |
+| B2 | Contract view `get_redeems` | Planned (with B1) | Same |
 | B3 | Minimal off-chain read DB (indexer) | **Deferred** | [ADR-003](../decisions.md#adr-003) |
-| B4 | Creator/campaign analytics from on-chain ops (TzKT) | Planned | [campaign-revenue-analytics.md](../../updates/campaign-revenue-analytics.md) |
+| B4 | Creator/campaign analytics from on-chain ops (TzKT) | **In progress** (v1 required) | [campaign-revenue-analytics.md](../../updates/campaign-revenue-analytics.md) |
 | B5 | `/campaigns` and share links use slug | **Done** | Part of A4 — [campaign-name-slug.md](../../updates/campaign-name-slug.md) |
 
 ---
@@ -105,8 +117,10 @@ Platform fee on `create_and_deposit` (`get_platform_fee`) and per-redeem fee wit
 | **Horizon A1** | Done — no app DB for campaign truth. |
 | **Slug (A4 / B5)** | Done on Shadownet — on-chain slug (ADR-002). |
 | **Burn UI (D-05)** | Desktop selection grid + confirm carousel — done. |
-| **Leaderboard** | Per-campaign v1 without DB; indexer deferred (ADR-003); TzKT preferred after FA2 (ADR-004). |
-| **Analytics** | On-chain / TzKT for campaign activity; skip page-view analytics until post–release gate. |
+| **v1 build order** | B4 (analytics) → A5 (mobile) → A3 (release gate). See [v1-production-scope.md](../../updates/v1-production-scope.md). |
+| **Leaderboard** | Undecided for v1; global platform vision may replace per-campaign draft (ADR-003, ADR-004). |
+| **Analytics (B4)** | Required for v1 — TzKT revenue for creators/admin; skip page-view analytics until post–release gate (D-10). |
+| **A6 polish** | Deferred to post-production update. |
 
 ---
 

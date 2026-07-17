@@ -35,6 +35,7 @@ The backend (API Routes) uses objkt.com and, when applicable, TzKT or RPC for to
 | [UI ↔ Factory flow](flow-ui-factory.md) | Current UI state and flow with the Factory contract |
 | [Contracts](contracts/README.md) | Factory specification, security, fees/donation, bigmaps |
 | [Roadmap](roadmap/README.md) | Horizons A–D (Supabase Phase 2–3 rejected) |
+| [v1 production scope](../updates/v1-production-scope.md) | First release scope; build order B4 → A5 → A3 |
 
 ---
 

@@ -79,12 +79,16 @@ Canonical ADRs for Burn-to-Redeem Tezos. Source: [documentation-and-roadmap-cons
 |----|--------|----------|
 | D-01 | App DB for campaigns | Rejected — on-chain only |
 | D-02 | Friendly URLs | On-chain slug (ADR-002) |
-| D-08 | Leaderboard data layer | Defer indexer; v1 no DB, per-campaign |
+| D-08 | Leaderboard data layer | Defer indexer; scope **undecided for v1** (global platform under review — D-18) |
 | D-10 | Page-view analytics | Skip until post–release gate |
 | D-11 | Ecosystem roadmap doc | Do not create until token scope commits |
 | D-12 | `total_credits_earned` | Events / indexer only — not on-chain now |
 | D-13 | Old Supabase roadmap | Rewrite + mark Rejected (do not delete) |
 | D-14 | Audit reconciliation | Required before mainnet |
+| D-15 | A6 burn credit-label polish | **Deferred** to post-production update ([v1-production-scope.md](../updates/v1-production-scope.md)) |
+| D-16 | B4 campaign revenue analytics | **Required** for v1 production |
+| D-17 | v1 build order | **B4 → A5 → A3**; analytics before mobile shell |
+| D-18 | Leaderboard v1 scope | **Undecided**; global platform rank (participants + creators) under review — do not ship per-campaign draft without decision |
 
 Full tables: [documentation-and-roadmap-consolidation.md](documentation-and-roadmap-consolidation.md) §3 and §16.
 

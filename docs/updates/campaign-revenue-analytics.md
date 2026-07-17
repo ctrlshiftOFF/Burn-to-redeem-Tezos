@@ -1,10 +1,10 @@
 # Campaign revenue analytics (TzKT)
 
-**Status:** Planned — not implemented  
+**Status:** Implemented (v1 app) — manual Shadownet verification pending  
 **Scope:** App (API routes + creator UI + admin UI); no contract changes; no product DB  
 **Depends on:** Factory deployed with `NEXT_PUBLIC_FACTORY_ADDRESS`; TzKT API for the active network  
-**Related:** Horizon **B4**; [leaderboard.md](leaderboard.md) (shared TzKT patterns); [factory-spec.md](../architecture/contracts/factory-spec.md) §3.1, §3.3  
-**ADR / decisions:** [ADR-004](../architecture/decisions.md#adr-004) (TzKT as read-only indexer); [D-10](../architecture/decisions.md#d-ids) (not page-view analytics)
+**Related:** Horizon **B4**; [v1-production-scope.md](v1-production-scope.md); [leaderboard.md](leaderboard.md) (shared TzKT patterns, later); [factory-spec.md](../architecture/contracts/factory-spec.md) §3.1, §3.3  
+**ADR / decisions:** [ADR-004](../architecture/decisions.md#adr-004) (TzKT as read-only indexer); [D-10](../architecture/decisions.md#d-ids), [D-16](../architecture/decisions.md#d-ids)
 
 Creators and platform admins need a **per-campaign revenue breakdown** in TEZ: how much went to **creator**, **community**, and **platform**, plus campaign health metrics (reward stock, redeem activity). Revenue is **not stored on-chain** as running totals; it is derived from Factory operations via **TzKT** (exact method) combined with live campaign fields from RPC views.
 
@@ -392,13 +392,13 @@ interface CampaignRevenueResponse {
 
 ## 11. Checklist
 
-- [ ] `src/lib/tzkt-endpoint.ts`
-- [ ] `src/lib/campaign-revenue.ts` (redeem ops, Method A transfers)
-- [ ] `src/lib/campaign-revenue.test.ts`
-- [ ] `GET /api/campaigns/[id]/revenue`
-- [ ] Creation fee attribution (`create_and_deposit` + `campaign_id`)
-- [ ] Creator **Status** dropdown (`campaigns-page-content.tsx`)
-- [ ] Admin revenue columns (`admin-campaigns-tab.tsx` or overview)
+- [x] `src/lib/tzkt-endpoint.ts`
+- [x] `src/lib/campaign-revenue.ts` (redeem ops, Method A transfers)
+- [x] `src/lib/campaign-revenue.test.ts`
+- [x] `GET /api/campaigns/[id]/revenue`
+- [x] Creation fee attribution (`create_and_deposit` + `campaign_id`) via ordered create operations fallback
+- [x] Creator **Status** dropdown (`campaigns-page-content.tsx`)
+- [x] Admin revenue columns (`admin-campaigns-tab.tsx` + `/api/admin/revenue`)
 - [ ] Document TzKT dependency in [environment-variables.md](../reference/environment-variables.md) if needed
 - [ ] Manual verify on Shadownet
 

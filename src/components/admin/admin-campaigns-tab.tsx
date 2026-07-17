@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   AdminButtonPrimary,
@@ -15,6 +16,11 @@ import {
   type CampaignLifecycleStatus,
 } from '@/lib/campaign-lifecycle'
 import type { CampaignData } from '@/lib/factory'
+import { formatTezFromMutez } from '@/lib/format-tez'
+import type {
+  AdminRevenueResponse,
+  CampaignRevenueResponse,
+} from '@/lib/campaign-revenue-types'
 
 export type CampaignFilter = 'all' | 'active' | 'closed'
 
@@ -64,6 +70,67 @@ export function AdminCampaignsTab({ campaigns, filter, onFilter }: AdminCampaign
       : filter === 'closed'
         ? campaigns.filter((c) => isCampaignClosed(c.data))
         : campaigns
+  const campaignIdKey = useMemo(
+    () => campaigns.map(({ campaignId }) => campaignId).join(','),
+    [campaigns],
+  )
+  const [revenueByCampaignId, setRevenueByCampaignId] = useState<Record<number, CampaignRevenueResponse>>({})
+  const [revenueTotals, setRevenueTotals] = useState<AdminRevenueResponse['totals'] | null>(null)
+  const [revenueLoading, setRevenueLoading] = useState(false)
+  const [revenueError, setRevenueError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (campaigns.length === 0) {
+      setRevenueByCampaignId({})
+      setRevenueTotals(null)
+      setRevenueError(null)
+      return
+    }
+
+    let cancelled = false
+    const controller = new AbortController()
+
+    async function loadRevenue() {
+      setRevenueLoading(true)
+      setRevenueError(null)
+      try {
+        const response = await fetch('/api/admin/revenue', {
+          method: 'GET',
+          signal: controller.signal,
+          headers: { Accept: 'application/json' },
+        })
+        if (!response.ok) {
+          const payload = (await response.json().catch(() => null)) as { error?: string } | null
+          throw new Error(payload?.error ?? 'Failed to load admin revenue')
+        }
+
+        const payload = (await response.json()) as AdminRevenueResponse
+        if (cancelled) return
+        const nextByCampaignId = payload.campaigns.reduce<Record<number, CampaignRevenueResponse>>(
+          (map, campaign) => {
+            map[campaign.campaignId] = campaign
+            return map
+          },
+          {},
+        )
+        setRevenueByCampaignId(nextByCampaignId)
+        setRevenueTotals(payload.totals)
+      } catch (err: unknown) {
+        if (cancelled) return
+        const message = err instanceof Error ? err.message : 'Failed to load admin revenue'
+        setRevenueError(message)
+      } finally {
+        if (!cancelled) setRevenueLoading(false)
+      }
+    }
+
+    void loadRevenue()
+
+    return () => {
+      cancelled = true
+      controller.abort()
+    }
+  }, [campaignIdKey, campaigns])
 
   return (
     <section className="flex flex-col gap-6">
@@ -119,8 +186,14 @@ export function AdminCampaignsTab({ campaigns, filter, onFilter }: AdminCampaign
             ))}
           </div>
 
+          {(revenueLoading || revenueError) && (
+            <p className={`text-xs ${revenueError ? 'text-red-300' : adminHint}`}>
+              {revenueError ? `Revenue unavailable: ${revenueError}` : 'Loading revenue metrics…'}
+            </p>
+          )}
+
           <div className={`${adminCard} overflow-x-auto`}>
-            <table className="w-full min-w-[900px] border-collapse text-sm">
+            <table className="w-full min-w-[1450px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-[#65ff63]/20 bg-black/35">
                   <th className={`px-4 py-3 text-left ${adminLabel}`}>ID</th>
@@ -132,6 +205,12 @@ export function AdminCampaignsTab({ campaigns, filter, onFilter }: AdminCampaign
                   <th className={`px-4 py-3 text-right ${adminLabel}`}>Reward</th>
                   <th className={`px-4 py-3 text-right ${adminLabel}`}>Balance</th>
                   <th className={`px-4 py-3 text-right ${adminLabel}`}>Redeems</th>
+                  <th className={`px-4 py-3 text-right ${adminLabel}`}>Redeem txs</th>
+                  <th className={`px-4 py-3 text-right ${adminLabel}`}>Fees total</th>
+                  <th className={`px-4 py-3 text-right ${adminLabel}`}>Creator</th>
+                  <th className={`px-4 py-3 text-right ${adminLabel}`}>Community</th>
+                  <th className={`px-4 py-3 text-right ${adminLabel}`}>Platform</th>
+                  <th className={`px-4 py-3 text-right ${adminLabel}`}>Create fee</th>
                   <th className={`px-4 py-3 text-left ${adminLabel}`}>Limits</th>
                   <th className={`px-4 py-3 text-left ${adminLabel}`}>Start</th>
                   <th className={`px-4 py-3 text-left ${adminLabel}`}>End</th>
@@ -141,6 +220,7 @@ export function AdminCampaignsTab({ campaigns, filter, onFilter }: AdminCampaign
               <tbody>
                 {filtered.map(({ campaignId, data }) => {
                   const status = getCampaignLifecycleStatus(data)
+                  const revenue = revenueByCampaignId[campaignId]
                   return (
                     <tr
                       key={campaignId}
@@ -180,6 +260,24 @@ export function AdminCampaignsTab({ campaigns, filter, onFilter }: AdminCampaign
                       <td className="px-4 py-2.5 text-right tabular-nums">{data.reward_amount}</td>
                       <td className="px-4 py-2.5 text-right tabular-nums">{data.reward_balance}</td>
                       <td className="px-4 py-2.5 text-right tabular-nums">{data.total_redeems}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums">
+                        {revenue ? revenue.redeemTxCount : '—'}
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums">
+                        {revenue ? formatTezFromMutez(revenue.fees.totalMutez) : '—'}
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums">
+                        {revenue ? formatTezFromMutez(revenue.fees.creatorMutez) : '—'}
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums">
+                        {revenue ? formatTezFromMutez(revenue.fees.communityMutez) : '—'}
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums">
+                        {revenue ? formatTezFromMutez(revenue.fees.platformMutez) : '—'}
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums">
+                        {revenue ? formatTezFromMutez(revenue.creationFeeMutez) : '—'}
+                      </td>
                       <td className="px-4 py-2.5 text-xs text-zinc-400">
                         {formatLimit(data.total_max)} / {formatLimit(data.per_address_max)}
                       </td>
@@ -196,6 +294,30 @@ export function AdminCampaignsTab({ campaigns, filter, onFilter }: AdminCampaign
                     </tr>
                   )
                 })}
+                {revenueTotals && (
+                  <tr className="border-t border-[#65ff63]/30 bg-black/35 text-[#9be79b]">
+                    <td className="px-4 py-2.5 font-semibold" colSpan={9}>
+                      Revenue totals
+                    </td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">{revenueTotals.redeemTxCount}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">
+                      {formatTezFromMutez(revenueTotals.feesTotalMutez)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">
+                      {formatTezFromMutez(revenueTotals.feesCreatorMutez)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">
+                      {formatTezFromMutez(revenueTotals.feesCommunityMutez)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">
+                      {formatTezFromMutez(revenueTotals.feesPlatformMutez)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">
+                      {formatTezFromMutez(revenueTotals.creationFeesMutez)}
+                    </td>
+                    <td colSpan={4} />
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

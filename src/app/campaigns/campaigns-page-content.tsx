@@ -24,10 +24,12 @@ import {
   isCampaignClosed,
   type CampaignLifecycleStatus,
 } from '@/lib/campaign-lifecycle'
+import { formatTezLabelFromMutez } from '@/lib/format-tez'
 import { getObjktGraphqlUrl, getRpcUrl } from '@/lib/objkt-endpoint'
 import { FALLBACK_REWARD_IMAGE } from '@/lib/reward-media-url'
 import { LCD_SCROLLBAR } from '@/lib/lcd-chrome'
 import { PageLoadingSpinner } from '@/components/layout/page-loading-state'
+import type { CampaignRevenueResponse } from '@/lib/campaign-revenue-types'
 
 type CampaignRow = { campaignId: number; data: CampaignData }
 
@@ -74,6 +76,10 @@ export default function CampaignsPageContent() {
   const [error, setError] = useState<string | null>(null)
   const [withdrawingId, setWithdrawingId] = useState<number | null>(null)
   const [withdrawModeOpen, setWithdrawModeOpen] = useState<number | null>(null)
+  const [statusPanelOpen, setStatusPanelOpen] = useState<number | null>(null)
+  const [revenueByCampaignId, setRevenueByCampaignId] = useState<Record<number, CampaignRevenueResponse>>({})
+  const [revenueLoadingByCampaignId, setRevenueLoadingByCampaignId] = useState<Record<number, boolean>>({})
+  const [revenueErrorByCampaignId, setRevenueErrorByCampaignId] = useState<Record<number, string>>({})
 
   const readTezos = useMemo(
     () => (typeof window !== 'undefined' ? new TezosToolkit(RPC_URL) : null),
@@ -150,6 +156,36 @@ export default function CampaignsPageContent() {
     }
   }, [tezos, userAddress, loadRewardPreviews])
 
+  const loadCampaignRevenue = useCallback(async (campaignId: number) => {
+    if (revenueByCampaignId[campaignId] || revenueLoadingByCampaignId[campaignId]) return
+
+    setRevenueLoadingByCampaignId(prev => ({ ...prev, [campaignId]: true }))
+    setRevenueErrorByCampaignId(prev => {
+      const next = { ...prev }
+      delete next[campaignId]
+      return next
+    })
+
+    try {
+      const response = await fetch(`/api/campaigns/${campaignId}/revenue`, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      })
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as { error?: string } | null
+        throw new Error(payload?.error ?? 'Failed to load campaign revenue')
+      }
+
+      const payload = (await response.json()) as CampaignRevenueResponse
+      setRevenueByCampaignId(prev => ({ ...prev, [campaignId]: payload }))
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to load campaign revenue'
+      setRevenueErrorByCampaignId(prev => ({ ...prev, [campaignId]: message }))
+    } finally {
+      setRevenueLoadingByCampaignId(prev => ({ ...prev, [campaignId]: false }))
+    }
+  }, [revenueByCampaignId, revenueLoadingByCampaignId])
+
   useEffect(() => {
     void loadActiveCampaigns()
   }, [loadActiveCampaigns])
@@ -184,6 +220,15 @@ export default function CampaignsPageContent() {
     } finally {
       setWithdrawingId(null)
     }
+  }
+
+  const handleToggleStatusPanel = (campaignId: number) => {
+    setWithdrawModeOpen(null)
+    setStatusPanelOpen(current => {
+      const next = current === campaignId ? null : campaignId
+      if (next != null) void loadCampaignRevenue(next)
+      return next
+    })
   }
 
   return (
@@ -258,10 +303,19 @@ export default function CampaignsPageContent() {
                       preview={rewardPreviews[campaignId]}
                       isWithdrawing={withdrawingId === campaignId}
                       showModeDropdown={withdrawModeOpen === campaignId}
+                      showStatusDropdown={statusPanelOpen === campaignId}
+                      revenue={revenueByCampaignId[campaignId]}
+                      revenueLoading={revenueLoadingByCampaignId[campaignId] === true}
+                      revenueError={revenueErrorByCampaignId[campaignId] ?? null}
                       onToggleWithdrawMenu={() =>
-                        setWithdrawModeOpen(id => (id === campaignId ? null : campaignId))
+                        setWithdrawModeOpen(id => {
+                          const next = id === campaignId ? null : campaignId
+                          if (next != null) setStatusPanelOpen(null)
+                          return next
+                        })
                       }
                       onCloseMenu={() => setWithdrawModeOpen(null)}
+                      onToggleStatusMenu={() => handleToggleStatusPanel(campaignId)}
                       onWithdraw={handleWithdraw}
                     />
                   ))}
@@ -363,8 +417,13 @@ function CreatorCampaignRow({
   preview,
   isWithdrawing,
   showModeDropdown,
+  showStatusDropdown,
+  revenue,
+  revenueLoading,
+  revenueError,
   onToggleWithdrawMenu,
   onCloseMenu,
+  onToggleStatusMenu,
   onWithdraw,
 }: {
   campaignId: number
@@ -373,8 +432,13 @@ function CreatorCampaignRow({
   preview?: RewardPreview
   isWithdrawing: boolean
   showModeDropdown: boolean
+  showStatusDropdown: boolean
+  revenue?: CampaignRevenueResponse
+  revenueLoading: boolean
+  revenueError: string | null
   onToggleWithdrawMenu: () => void
   onCloseMenu: () => void
+  onToggleStatusMenu: () => void
   onWithdraw: (campaignId: number, mode: 0 | 1 | 2) => void
 }) {
   const status = getCampaignLifecycleStatus(data)
@@ -385,7 +449,7 @@ function CreatorCampaignRow({
   return (
     <li
       className={`flex flex-wrap items-center gap-3 border border-[#65ff63]/20 bg-black/40 p-4 backdrop-blur-sm ${
-        showModeDropdown ? 'relative z-30' : ''
+        showModeDropdown || showStatusDropdown ? 'relative z-30' : ''
       }`}
     >
       <span className="text-lg font-bold truncate max-w-[12rem]">
@@ -399,6 +463,20 @@ function CreatorCampaignRow({
         Balance: {data.reward_balance} · Redeems: {data.total_redeems}
       </span>
       <div className="ml-auto flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onToggleStatusMenu}
+          className="flex items-center gap-2 border border-[#65ff63]/45 px-3 py-1.5 text-sm uppercase tracking-wide text-[#9be79b] transition-colors hover:bg-[#65ff63]/10"
+          aria-expanded={showStatusDropdown}
+        >
+          Status
+          <span
+            className={`inline-block text-[11px] transition-transform duration-150 ${showStatusDropdown ? 'rotate-180' : ''}`}
+            aria-hidden
+          >
+            ▾
+          </span>
+        </button>
         <Link
           href={`/burn/${data.slug || campaignId}`}
           className="border border-[#65ff63]/20 px-3 py-1.5 text-sm uppercase tracking-wide text-[#65ff63] transition-colors hover:border-[#65ff63]/45 hover:bg-[#65ff63]/5"
@@ -447,7 +525,132 @@ function CreatorCampaignRow({
           </div>
         )}
       </div>
+      {showStatusDropdown && (
+        <div className="basis-full border border-[#65ff63]/20 bg-black/60 p-3">
+          <RevenueStatusPanel
+            campaignName={data.name?.trim() || `Campaign #${campaignId}`}
+            rewardBalance={data.reward_balance}
+            totalRedeems={data.total_redeems}
+            revenue={revenue}
+            isLoading={revenueLoading}
+            error={revenueError}
+          />
+        </div>
+      )}
     </li>
+  )
+}
+
+function RevenueStatusPanel({
+  campaignName,
+  rewardBalance,
+  totalRedeems,
+  revenue,
+  isLoading,
+  error,
+}: {
+  campaignName: string
+  rewardBalance: number
+  totalRedeems: number
+  revenue?: CampaignRevenueResponse
+  isLoading: boolean
+  error: string | null
+}) {
+  if (isLoading) {
+    return (
+      <div className="py-4 text-center text-xs text-[#9be79b]">
+        Loading revenue…
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="py-2 text-xs text-red-300">
+        Revenue unavailable: {error}
+      </div>
+    )
+  }
+
+  if (!revenue) {
+    return (
+      <div className="py-2 text-xs text-zinc-400">
+        Open this panel again in a few seconds if revenue is still unavailable.
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3 text-xs">
+      <p className="border-b border-[#65ff63]/20 pb-2 text-[#9be79b]">
+        Status — {campaignName}
+      </p>
+
+      <div className="space-y-1 text-zinc-300">
+        <div className="flex justify-between gap-3">
+          <span>Campaign balance</span>
+          <span className="font-medium text-[#9be79b]">{rewardBalance} rewards</span>
+        </div>
+        <div className="flex justify-between gap-3">
+          <span>Total redeems</span>
+          <span className="font-medium text-[#9be79b]">{totalRedeems}</span>
+        </div>
+      </div>
+
+      <div className="space-y-1 border-t border-[#65ff63]/10 pt-2 text-zinc-300">
+        <p className="text-zinc-500">Redeem activity</p>
+        <div className="flex justify-between gap-3">
+          <span>Redeem transactions</span>
+          <span className="font-medium text-[#9be79b]">{revenue.redeemTxCount}</span>
+        </div>
+        <div className="flex justify-between gap-3">
+          <span>Redeem fee</span>
+          <span className="font-medium text-[#9be79b]">
+            {formatTezLabelFromMutez(revenue.redeemFeeMutez)} per tx
+          </span>
+        </div>
+      </div>
+
+      <div className="space-y-1 border-t border-[#65ff63]/10 pt-2 text-zinc-300">
+        <p className="text-zinc-500">Revenue (redeem fees)</p>
+        <div className="flex justify-between gap-3">
+          <span>Total collected</span>
+          <span className="font-medium text-[#9be79b]">
+            {formatTezLabelFromMutez(revenue.fees.totalMutez)}
+          </span>
+        </div>
+        <div className="flex justify-between gap-3">
+          <span>You (creator)</span>
+          <span className="font-medium text-[#9be79b]">
+            {formatTezLabelFromMutez(revenue.fees.creatorMutez)}
+          </span>
+        </div>
+        {!revenue.creatorGetsSplit && (
+          <p className="text-[11px] text-zinc-500">
+            Platform minimum fee — no creator split.
+          </p>
+        )}
+        <div className="flex justify-between gap-3">
+          <span>Community</span>
+          <span className="font-medium text-[#9be79b]">
+            {formatTezLabelFromMutez(revenue.fees.communityMutez)}
+          </span>
+        </div>
+        <div className="flex justify-between gap-3">
+          <span>Platform</span>
+          <span className="font-medium text-[#9be79b]">
+            {formatTezLabelFromMutez(revenue.fees.platformMutez)}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex justify-between gap-3 border-t border-[#65ff63]/10 pt-2 text-zinc-300">
+        <span>Creation fee (platform)</span>
+        <span className="font-medium text-[#9be79b]">
+          {formatTezLabelFromMutez(revenue.creationFeeMutez)}
+        </span>
+      </div>
+    </div>
   )
 }
 
