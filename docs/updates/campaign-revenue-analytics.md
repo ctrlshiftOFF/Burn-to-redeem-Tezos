@@ -1,0 +1,429 @@
+# Campaign revenue analytics (TzKT)
+
+**Status:** Planned — not implemented  
+**Scope:** App (API routes + creator UI + admin UI); no contract changes; no product DB  
+**Depends on:** Factory deployed with `NEXT_PUBLIC_FACTORY_ADDRESS`; TzKT API for the active network  
+**Related:** Horizon **B4**; [leaderboard.md](leaderboard.md) (shared TzKT patterns); [factory-spec.md](../architecture/contracts/factory-spec.md) §3.1, §3.3  
+**ADR / decisions:** [ADR-004](../architecture/decisions.md#adr-004) (TzKT as read-only indexer); [D-10](../architecture/decisions.md#d-ids) (not page-view analytics)
+
+Creators and platform admins need a **per-campaign revenue breakdown** in TEZ: how much went to **creator**, **community**, and **platform**, plus campaign health metrics (reward stock, redeem activity). Revenue is **not stored on-chain** as running totals; it is derived from Factory operations via **TzKT** (exact method) combined with live campaign fields from RPC views.
+
+---
+
+## 1. Problem
+
+Today the app shows limited campaign stats:
+
+| Surface | What exists | What is missing |
+|---------|-------------|-----------------|
+| **Creator** (`/campaigns` → “Your campaigns”) | `reward_balance`, `total_redeems`, lifecycle status | TEZ revenue earned; fee split breakdown; redeem tx count vs reward count |
+| **Admin** (`/admin` → Campaigns tab) | Campaign config, balances, redeems | Per-campaign and aggregate TEZ revenue (creator / community / platform); creation fees |
+
+The Factory **distributes TEZ immediately** on each `redeem` and `create_and_deposit`. Nothing accumulates in campaign storage. Without an indexer or TzKT queries, the UI cannot answer “how much did this campaign generate?”
+
+**Non-goals for v1:**
+
+- Page views, funnel, or off-chain product analytics ([D-10](../architecture/decisions.md#d-ids)).
+- Supabase / SQL analytics tables (rejected Phase 3; see [implementation.md](../architecture/roadmap/implementation.md)).
+- On-chain counters (`total_creator_tez`, etc.) — avoids contract redeploy; historical data still needs TzKT anyway.
+- Reward token (FA2) valuation in TEZ — only **TEZ fee flows** are in scope.
+
+---
+
+## 2. Goals
+
+| Goal | Approach |
+|------|----------|
+| Full TEZ revenue per campaign | Sum redeem fees and split into creator / community / platform |
+| Include platform creation fee | Attribute `platform_fee` from each `create_and_deposit` to the campaign |
+| Accurate redeem counting | Count **redeem transactions** via TzKT, not `total_redeems` alone |
+| Creator transparency | Show all three destinations; highlight creator share |
+| Admin oversight | Same per-campaign metrics + optional totals across campaigns |
+| No product DB | TzKT + RPC views only (ADR-004) |
+| Network-aware | Shadownet vs mainnet TzKT base URL derived from `NEXT_PUBLIC_TEZOS_RPC_URL` |
+
+---
+
+## 3. On-chain revenue model (source of truth)
+
+All numbers ultimately come from Factory entrypoints. The app **derives** aggregates; the chain **executes** splits.
+
+### 3.1 Creation fee (once per campaign)
+
+| Field | Source |
+|-------|--------|
+| Entrypoint | `create_and_deposit(params)` |
+| Amount | `sp.amount == platform_fee` (exact) |
+| Destination | **100%** → `platform_wallet` |
+| Campaign link | Event `CampaignCreated` includes `campaign_id` |
+
+This fee is **platform revenue only**. The creator pays it when launching the campaign.
+
+### 3.2 Redeem fee (per redeem **transaction**)
+
+| Field | Source |
+|-------|--------|
+| Entrypoint | `redeem({ campaign_id, quantity })` |
+| Amount | `sp.amount == campaign.redeem_fee` (exact, **once per call**) |
+| `quantity` | Batch size (1–20); does **not** multiply the TEZ fee |
+
+**Split logic** (`contracts/src/factory.py`):
+
+| Condition | Community | Creator | Platform |
+|-----------|-----------|---------|----------|
+| `creator_gets_split == true` (`redeem_fee > 0` at create) | `redeem_community_per_thousand` | `redeem_creator_per_thousand` | `redeem_platform_per_thousand` + **remainder** |
+| `creator_gets_split == false` (`redeem_fee == 0` at create → platform min used) | `default_fee_community_share` | **0** | remainder |
+
+Remainder from integer `sp.split_tokens` rounding is sent to **platform**.
+
+**Views used for split policy (current values):**
+
+- `get_redeem_fee_split()` → `{ community, creator, platform }` per thousand
+- `get_default_fee_split()` → community per thousand when creator chose 0
+- Per campaign: `redeem_fee`, `creatorGetsSplit` from `get_campaign(campaign_id)`
+
+### 3.3 What is **not** revenue
+
+| Metric | Meaning |
+|--------|---------|
+| `reward_balance` | Remaining **reward FA2** stock in Factory custody |
+| `total_redeems` | Count of **reward editions** redeemed (sum of `quantity` over time) |
+| Burn activity | No TEZ fee to creator/platform from burns in current Factory |
+
+---
+
+## 4. Metrics to expose
+
+### 4.1 Per-campaign payload
+
+| Key | Label (UI) | Source | Notes |
+|-----|------------|--------|-------|
+| `campaignId` | — | path param | Numeric id |
+| `rewardBalance` | Campaign balance | `get_campaign` → `reward_balance` | Reward editions left |
+| `totalRedeems` | Total redeems | `get_campaign` → `total_redeems` | On-chain reward count |
+| `redeemTxCount` | Redeem transactions | TzKT | Number of `redeem` ops for this `campaign_id` |
+| `rewardsRedeemed` | Rewards redeemed (indexed) | TzKT | Sum of `quantity` from redeem params (sanity check vs `total_redeems`) |
+| `redeemFeeMutez` | Redeem fee | `get_campaign` → `redeem_fee` | Per tx |
+| `creatorGetsSplit` | Creator fee share active | `get_campaign` → `creator_gets_split` | |
+| `fees.totalMutez` | Total redeem fees collected | TzKT | Sum of `amount` on redeem txs |
+| `fees.creatorMutez` | → Creator | TzKT (preferred) or split formula | To campaign `creator` address |
+| `fees.communityMutez` | → Community | TzKT (preferred) or split formula | To `community_wallet` |
+| `fees.platformMutez` | → Platform | TzKT (preferred) or split formula | To `platform_wallet` incl. rounding |
+| `creationFeeMutez` | Creation fee (platform) | TzKT | `create_and_deposit` amount for this campaign |
+| `lifecycleStatus` | Status | `getCampaignLifecycleStatus` | live / closed / etc. |
+
+All TEZ fields are in **mutez** in the API; UI formats with `formatTezLabelFromMutez`.
+
+### 4.2 Creator UI (`/campaigns` → Your campaigns)
+
+Add a **Status** button (dropdown, same interaction pattern as **Close campaign**) on each `CreatorCampaignRow`, next to **Open** / **Close campaign**.
+
+**Dropdown sections:**
+
+```text
+Status — {campaign name}
+────────────────────────────────────
+Campaign balance          {rewardBalance} rewards
+Total redeems             {totalRedeems}
+
+Redeem activity
+  Redeem transactions     {redeemTxCount}
+  Redeem fee              {redeemFee} TEZ per tx
+
+Revenue (redeem fees)
+  Total collected         {fees.total} TEZ
+  → You (creator)         {fees.creator} TEZ
+  → Community             {fees.community} TEZ
+  → Platform              {fees.platform} TEZ
+
+Creation fee (platform)   {creationFee} TEZ
+────────────────────────────────────
+```
+
+- Load revenue on dropdown open (lazy fetch) to avoid N× TzKT calls on page load.
+- If `creatorGetsSplit` is false, show creator line as `0 TEZ` with optional hint: “Platform minimum fee — no creator split.”
+- Stacking: apply `relative z-30` on the row when dropdown is open (same fix as Close campaign menu).
+
+### 4.3 Admin UI (`/admin` → Campaigns)
+
+Extend the campaigns table (or add a **Revenue** sub-panel) with columns:
+
+| Column | Field |
+|--------|-------|
+| Redeem txs | `redeemTxCount` |
+| Fees total | `fees.totalMutez` |
+| Creator | `fees.creatorMutez` |
+| Community | `fees.communityMutez` |
+| Platform (redeem) | `fees.platformMutez` |
+| Create fee | `creationFeeMutez` |
+
+**Footer or overview row:** sums across visible / all campaigns.
+
+Optional later: dedicated `/admin/revenue` tab with charts — out of scope for v1 unless needed.
+
+---
+
+## 5. TzKT integration
+
+### 5.1 API base URL
+
+Mirror [explorer-url.ts](../../src/lib/explorer-url.ts):
+
+| Network | TzKT API base |
+|---------|----------------|
+| Shadownet (`NEXT_PUBLIC_TEZOS_RPC_URL` contains `shadownet`) | `https://api.shadownet.tzkt.io` |
+| Mainnet (default) | `https://api.tzkt.io` |
+
+New helper: `src/lib/tzkt-endpoint.ts` → `getTzktApiBaseUrl()`.
+
+### 5.2 Redeem operations
+
+**List transactions:**
+
+```http
+GET /v1/operations/transactions
+  ?target={FACTORY_ADDRESS}
+  &entrypoint=redeem
+  &status=applied
+  &limit=10000
+```
+
+Paginate with `offset` until empty (campaigns with very high volume are rare on testnet; document limit).
+
+**Filter by campaign:** parse `parameter` JSON for each op:
+
+```json
+{ "campaign_id": 1, "quantity": 3 }
+```
+
+Michelson JSON shape may use `int` strings; normalize to number.
+
+**Per-op fields:**
+
+| TzKT field | Use |
+|------------|-----|
+| `amount` | Fee paid (mutez) — equals `campaign.redeem_fee` at time of call |
+| `parameter.quantity` | Rewards in this tx |
+| `hash` / `id` | Dedup and internal-transfer lookup |
+
+### 5.3 Creation operations
+
+**List:**
+
+```http
+GET /v1/operations/transactions
+  ?target={FACTORY_ADDRESS}
+  &entrypoint=create_and_deposit
+  &status=applied
+```
+
+**Link to `campaign_id`:**
+
+1. **Preferred:** TzKT big_map updates or contract events for tag `CampaignCreated` with `campaign_id`.
+2. **Fallback:** correlate by operation order and `get_next_campaign_id` at block time, or match creator + timestamp — fragile; avoid if events are available.
+
+For Shadownet Factory, verify event indexing on the deployed KT1 before relying on path 1.
+
+### 5.4 Revenue calculation methods
+
+#### Method A — Internal transfers (recommended, exact)
+
+For each redeem operation (by `hash` or grouped `id`):
+
+1. Fetch related operations in the same group (TzKT groups internal `transaction` ops).
+2. Sum mutez sent **from Factory** to:
+   - `campaign.creator` → creator bucket
+   - `community_wallet` → community bucket
+   - `platform_wallet` → platform bucket
+
+Sum across all redeem ops for the campaign.
+
+**Pros:** Matches actual payouts; immune to later `set_redeem_fee_split` admin changes.  
+**Cons:** Extra API calls per op or batch; need wallet addresses from Factory storage.
+
+#### Method B — Split formula (fallback)
+
+For each redeem op:
+
+```text
+fee = op.amount
+if campaign.creator_gets_split:
+  creator  += split_tokens(fee, redeem_creator_per_thousand, 1000)
+  community += split_tokens(fee, redeem_community_per_thousand, 1000)
+  platform += fee - creator_part - community_part  // includes remainder
+else:
+  community += split_tokens(fee, default_fee_community_share, 1000)
+  platform  += fee - community_part
+```
+
+Use **current** global split from views at query time.
+
+**Pros:** Fewer TzKT calls.  
+**Cons:** Wrong if admin changed split mid-campaign. Label as estimate if Method B is used.
+
+**v1 decision:** implement **Method A**; keep Method B as unit-test reference only.
+
+### 5.5 Creation fee attribution
+
+For each `create_and_deposit` linked to `campaign_id`:
+
+```text
+creationFeeMutez = op.amount   // equals platform_fee at create time
+```
+
+All creation fees count toward **platform** revenue only (not split).
+
+---
+
+## 6. App architecture
+
+### 6.1 New modules
+
+| File | Responsibility |
+|------|----------------|
+| `src/lib/tzkt-endpoint.ts` | Network-specific TzKT API base URL |
+| `src/lib/campaign-revenue.ts` | Fetch + aggregate TzKT ops; combine with campaign + wallet addresses |
+| `src/lib/campaign-revenue.test.ts` | Split math, parameter parsing, aggregation edge cases |
+| `src/app/api/campaigns/[id]/revenue/route.ts` | Public read API per campaign |
+| `src/app/api/admin/revenue/route.ts` | Optional: all campaigns + totals (admin-gated client-side or same public data) |
+
+### 6.2 API: `GET /api/campaigns/[id]/revenue`
+
+**Response shape:**
+
+```typescript
+interface CampaignRevenueResponse {
+  campaignId: number
+  rewardBalance: number
+  totalRedeems: number
+  redeemTxCount: number
+  rewardsRedeemed: number
+  redeemFeeMutez: number
+  creatorGetsSplit: boolean
+  fees: {
+    totalMutez: number
+    creatorMutez: number
+    communityMutez: number
+    platformMutez: number
+  }
+  creationFeeMutez: number
+  source: 'tzkt'
+  computedAt: string // ISO timestamp
+}
+```
+
+**Server-side steps:**
+
+1. Validate `campaignId` (non-negative integer).
+2. Read campaign via Taquito/RPC (`get_campaign`) — 404 if missing.
+3. Read `community_wallet`, `platform_wallet` from Factory storage.
+4. Query TzKT for redeem + create ops; filter by `campaign_id`.
+5. Aggregate with Method A.
+6. Return JSON with cache headers.
+
+**Protection:** reuse `checkRateLimit`, `getCachedJson` / `setCachedJson` from [api-protection.ts](../../src/lib/api-protection.ts). Suggested TTL: **60s** (revenue changes slowly vs burns).
+
+### 6.3 Caching and rate limits
+
+| Setting | Value | Rationale |
+|---------|-------|-----------|
+| Cache TTL | 60s | Reduces TzKT load when opening Status repeatedly |
+| Rate limit | 30 req/min per IP per route | Similar to wallet tokens API |
+| Pagination | Server-side only | Client receives aggregated result |
+
+### 6.4 Client integration
+
+| Component | Change |
+|-----------|--------|
+| `CreatorCampaignRow` | Add **Status** button + dropdown; `fetch(/api/campaigns/${id}/revenue)` on open |
+| `admin-campaigns-tab.tsx` | Optional columns or expandable row with same API |
+| Loading / error | Spinner in dropdown; “Revenue unavailable” if TzKT down |
+
+---
+
+## 7. Edge cases and validation
+
+| Case | Expected behaviour |
+|------|-------------------|
+| `redeem_fee == 0` at create | Campaign uses `redeem_fee_default`; `creatorGetsSplit = false` → creator TEZ = 0 |
+| `quantity > 1` in one redeem | 1 tx, 1 fee; `total_redeems` increases by `quantity` |
+| Campaign with zero redeems | All fee fields `0`; show activity zeros |
+| TzKT unavailable | API 502; UI shows error, on-chain balance/redeems still from row data |
+| Old Factory address | Only ops against `NEXT_PUBLIC_FACTORY_ADDRESS` count |
+| `rewardsRedeemed` ≠ `total_redeems` | Log warning in dev; display on-chain `total_redeems` as authoritative for rewards |
+| Admin changed `community_wallet` | Method A uses addresses **at query time** for bucket labels; historical txs used old addresses — totals still correct if summing by actual transfer targets per op |
+| Rounding | Internal transfers match contract; formula fallback may differ by a few mutez |
+
+---
+
+## 8. Security and privacy
+
+- Revenue data is **public on-chain**; no wallet signature required to read.
+- API does not expose private keys or admin actions.
+- Rate limiting prevents TzKT abuse via the app proxy.
+- Creator dropdown only shown on **Your campaigns** (wallet-filtered list); API remains public per `campaign_id` (same as `get_campaign`).
+
+---
+
+## 9. Phasing
+
+| Step | Deliverable | DB | Contract |
+|------|-------------|-----|----------|
+| 1 | `tzkt-endpoint.ts` + `campaign-revenue.ts` (redeem aggregation, Method A) | None | None |
+| 2 | `GET /api/campaigns/[id]/revenue` + tests | None | None |
+| 3 | Creator **Status** dropdown on `/campaigns` | None | None |
+| 4 | Admin revenue columns / totals | None | None |
+| 5 | Creation fee attribution via `CampaignCreated` / big_map | None | None |
+| 6 | Shared TzKT client for [leaderboard.md](leaderboard.md) B1 | None | None |
+
+---
+
+## 10. Testing
+
+| Layer | Cases |
+|-------|-------|
+| Unit | Parse TzKT `parameter` shapes; split formula (reference); sum empty list |
+| Integration | Mock TzKT responses; one campaign with known redeem ops on Shadownet |
+| Manual | Create campaign → redeem with fee → open Status → verify TEZ matches TzKT explorer internal transfers |
+
+**Reference network:** Shadownet Factory `KT19scHPrWx6wXaM1kdFkoFV5qx5BxL4PLcC` (see [phase-1.md](../architecture/roadmap/phase-1.md)).
+
+---
+
+## 11. Checklist
+
+- [ ] `src/lib/tzkt-endpoint.ts`
+- [ ] `src/lib/campaign-revenue.ts` (redeem ops, Method A transfers)
+- [ ] `src/lib/campaign-revenue.test.ts`
+- [ ] `GET /api/campaigns/[id]/revenue`
+- [ ] Creation fee attribution (`create_and_deposit` + `campaign_id`)
+- [ ] Creator **Status** dropdown (`campaigns-page-content.tsx`)
+- [ ] Admin revenue columns (`admin-campaigns-tab.tsx` or overview)
+- [ ] Document TzKT dependency in [environment-variables.md](../reference/environment-variables.md) if needed
+- [ ] Manual verify on Shadownet
+
+---
+
+## 12. Future extensions (out of scope)
+
+| Item | Notes |
+|------|-------|
+| Export CSV / JSON for creators | Download revenue report |
+| Time-range filters | “Last 7 days” — requires indexing by block time |
+| Platform-wide dashboard | Sum all campaigns; chart over time |
+| Event-enriched contract | Emit fee breakdown on `Redeemed` — needs redeploy; simplifies indexers |
+| FA2 reward value in TEZ | Marketplace pricing; not fee revenue |
+
+---
+
+## 13. Related documents
+
+- [factory-spec.md](../architecture/contracts/factory-spec.md) — entrypoints and fee rules
+- [factory-fees-donation.md](../architecture/contracts/factory-fees-donation.md) — platform fee history
+- [implementation.md](../architecture/roadmap/implementation.md) — Horizon B4
+- [decisions.md](../architecture/decisions.md#adr-004) — ADR-004
+- [leaderboard.md](leaderboard.md) — sibling TzKT read feature
+
+---
+
+*Burn-to-Redeem Tezos documentation · 2026-07-17*

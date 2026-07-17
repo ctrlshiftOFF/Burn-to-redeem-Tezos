@@ -14,7 +14,7 @@ Summary of product features: Home, Create, Burn by campaign, Creator campaigns, 
 | **Wallet** | Context + UI | Beacon Wallet |
 | **APIs** | `src/app/api/` | Contracts/tokens (objkt), tokens by address (objkt/TzKT; RPC fallback) |
 
-Simulation / localStorage “scheme” mode was **removed** ([ADR-006](../architecture/decisions.md)).
+Simulation / localStorage “scheme” mode was **removed** ([ADR-006](../architecture/decisions.md#adr-006)).
 
 ## Home page (`/`)
 
@@ -56,7 +56,7 @@ Simulation / localStorage “scheme” mode was **removed** ([ADR-006](../archit
 
 ## Creator campaigns (`/campaigns`)
 
-- Canonical creator dashboard ([ADR-005](../architecture/decisions.md)).
+- Canonical creator dashboard ([ADR-005](../architecture/decisions.md#adr-005)).
 - Close / withdraw and campaign history for the connected creator.
 
 ## Wallet and context

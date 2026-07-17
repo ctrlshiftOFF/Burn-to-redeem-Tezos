@@ -9,7 +9,7 @@ The system is a **front-end + API** for the **Burn to Redeem** flow on the Tezos
 3. **Home** (`/`): Landing / attract mode via `CampaignInterface` without a campaign (simulation mode removed — ADR-006).
 4. **Creator dashboard:** `/campaigns` (canonical); `/my-campaigns` redirects.
 
-The backend (API Routes) uses objkt.com and, when applicable, TzKT or RPC for tokens; on-chain burn/redeem is done by the user’s wallet via the Factory. Source of truth is on-chain ([ADR-001](decisions.md)).
+The backend (API Routes) uses objkt.com and, when applicable, TzKT or RPC for tokens; on-chain burn/redeem is done by the user’s wallet via the Factory. Source of truth is on-chain ([ADR-001](decisions.md#adr-001)).
 
 ## Stack
 

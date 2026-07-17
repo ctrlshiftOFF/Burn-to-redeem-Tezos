@@ -9,6 +9,9 @@ import type { CampaignData } from '@/lib/factory'
 function base(overrides: Partial<CampaignData> = {}): CampaignData {
   return {
     creator: 'tz1test',
+    name: 'Test',
+    slug_base: 'test',
+    slug: 'test-id0',
     burn_token_contract: 'KT1burn',
     burn_token_ids: [0],
     burn_amount_by_token_id: { 0: 1 },

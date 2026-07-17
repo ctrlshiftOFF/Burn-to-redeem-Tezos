@@ -211,7 +211,7 @@ The script `scripts/deploy-factory.js` uses **Taquito** and **RPC forging**: the
   - Beacon (or other wallet) must be configured for **Shadownet** (check wallet support).
 - **Shadownet explorer:** https://shadownet.tzkt.io/ — search for the KT1... address to see the contract, storage and operations.
 
-**Example (reference deploy):** Factory on Shadownet: `KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL`. Explorer: https://shadownet.tzkt.io/KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL. Platform fee can be set with the script `scripts/set-platform-fee.js` (e.g. 5 tez = 5000000 mutez).
+**Example (reference deploy):** Factory on Shadownet (name/slug): `KT19scHPrWx6wXaM1kdFkoFV5qx5BxL4PLcC`. Explorer: https://shadownet.tzkt.io/KT19scHPrWx6wXaM1kdFkoFV5qx5BxL4PLcC. Platform fee can be set with the script `scripts/set-platform-fee.js` (e.g. 5 tez = 5000000 mutez).
 
 ---
 

@@ -3,8 +3,8 @@
 **Status:** Planned — not implemented  
 **Scope:** App (+ optional contract view); no product DB  
 **Depends on:** Factory `get_redeem_credits`; preferably `get_redeems` view (B2)  
-**Related:** [ADR-003](../architecture/decisions.md#adr-003-minimal-off-chain-read-database-for-leaderboard) (deferred), [ADR-004](../architecture/decisions.md#adr-004-tzkt-as-read-only-indexer)  
-**ADR / decisions:** D-08, D-12; consolidation §9
+**Related:** [ADR-003](../architecture/decisions.md#adr-003) (deferred), [ADR-004](../architecture/decisions.md#adr-004)  
+**ADR / decisions:** [D-08](../architecture/decisions.md#d-ids), [D-12](../architecture/decisions.md#d-ids); consolidation §9
 
 ---
 

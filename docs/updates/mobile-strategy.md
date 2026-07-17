@@ -1,8 +1,8 @@
 # Mobile strategy — burn/redeem and app-wide responsive plan
 
-**Status:** Planned — Phase A (desktop burn grid/carousel) **done**; Phases C–E not implemented  
+**Status:** Planned — desktop burn grid/carousel **done** ([burn-terminal-selection-ui.md](burn-terminal-selection-ui.md)); Phases C–E not implemented  
 **Scope:** app (responsive layouts for `/`, `/burn/[campaign_id]`, related UX)  
-**Depends on:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) Phase A  
+**Depends on:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) — **complete**  
 **Related:** Horizon A5; D-04  
 **ADR:** D-04
 
@@ -222,7 +222,7 @@ src/components/campaign-interface/
 ## 8. Implementation phases
 
 ```text
-Phase A — Desktop burn UI (prerequisite)
+Phase A — Desktop burn UI (prerequisite)  ✅ DONE
   burn-terminal-selection-ui.md
   grid + carousel + burn-panel refactor
 
@@ -241,7 +241,7 @@ Phase E — Polish
   touch targets, dvh/safe-area, cables perf, wizard xs grids
 ```
 
-**Do not start Phase C before Phase A.** Mobile shell needs stable burn/redeem child components.
+**Phase A is complete.** Phase C can start when mobile shell is prioritized.
 
 ---
 
@@ -267,7 +267,7 @@ Phase E — Polish
 
 - [ ] Three-panel layout unchanged after `lg`
 - [ ] Typed terminal still works on desktop
-- [ ] Burn grid + carousel on desktop after Phase A
+- [x] Burn grid + carousel on desktop (Phase A — [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md))
 
 ---
 
@@ -285,11 +285,11 @@ Phase E — Polish
 
 ## Summary of file changes (when implemented)
 
-| Phase | Files |
-|-------|--------|
-| A | `burn/*`, `burn-panel.tsx` — see [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) |
-| C–D | `layouts/mobile-terminal/*`, `campaign-interface.tsx`, possible `use-layout-variant.ts` hook |
-| E | `cables-canvas.tsx`, `app-chrome.tsx`, wizard steps, `tx-confirm-dialog.tsx` |
+| Phase | Files | Status |
+|-------|--------|--------|
+| A | `burn/*`, `burn-panel.tsx` — [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) | **Done** |
+| C–D | `layouts/mobile-terminal/*`, `campaign-interface.tsx`, possible `use-layout-variant.ts` hook | Planned |
+| E | `cables-canvas.tsx`, `app-chrome.tsx`, wizard steps, `tx-confirm-dialog.tsx` | Planned |
 
 ---
 

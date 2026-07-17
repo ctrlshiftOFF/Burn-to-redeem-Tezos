@@ -13,6 +13,8 @@ export const CAMPAIGN_PREVIEW_DRAFT_KEY = 'campaign-preview-draft'
 export const PREVIEW_CAMPAIGN_ID = 0
 
 export interface CampaignPreviewFormData {
+  campaignName: string
+  slugBase: string
   burnContract: string
   burnTokenIds: string[]
   burnAmountByTokenId: Record<string, number>
@@ -92,6 +94,9 @@ export function buildCampaignDataFromDraft(
 
   return {
     creator,
+    name: form.campaignName?.trim() || 'Preview campaign',
+    slug_base: form.slugBase || 'preview',
+    slug: form.slugBase ? `${form.slugBase}-id0` : 'preview-id0',
     burn_token_contract: form.burnContract,
     burn_token_ids: form.burnTokenIds.map(Number),
     burn_amount_by_token_id,

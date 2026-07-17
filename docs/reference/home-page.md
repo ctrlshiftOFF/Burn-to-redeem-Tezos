@@ -2,7 +2,7 @@
 
 The home page (`/`) is the **landing / attract** surface for Burn-to-Redeem. It renders `CampaignInterface` **without** a campaign. Real burn and redeem happen on `/burn/[campaign_id]`.
 
-Simulation mode (localStorage scheme) was removed ([ADR-006](../architecture/decisions.md)).
+Simulation mode (localStorage scheme) was removed ([ADR-006](../architecture/decisions.md#adr-006)).
 
 ## Layout
 

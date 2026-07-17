@@ -3,7 +3,7 @@
 This document describes the modular structure of the burn-redeem feature. The
 UI is a real burn-to-redeem tool on Tezos wearing an MS-DOS "installation" skin.
 
-Canonical shell name: **`CampaignInterface`** ([ADR-005](../architecture/decisions.md)).
+Canonical shell name: **`CampaignInterface`** ([ADR-005](../architecture/decisions.md#adr-005)).
 
 ## Fiction vs reality
 
@@ -78,7 +78,7 @@ single-panel mobile layout:
 
 ## Burn module (desktop Phase A)
 
-Under `lcd-terminal/burn/`: Instagram-style **selection grid** and swipe **confirm carousel**. Spec: [burn-terminal-selection-ui.md](../updates/burn-terminal-selection-ui.md).
+Under `lcd-terminal/burn/`: Instagram-style **selection grid** and swipe **confirm carousel** — **implemented** (desktop Phase A). Spec: [burn-terminal-selection-ui.md](../updates/burn-terminal-selection-ui.md).
 
 ## Hook: useBurnRedeemState
 

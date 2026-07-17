@@ -10,7 +10,7 @@ isProject: false
 
 # Per-Token Burn Amounts and Credits-per-Redeem
 
-**Status:** Implemented (partial) — contract + app core done; UI polish remaining  
+**Status:** Implemented (partial) — contract + app core + burn terminal grid/carousel done; credit-label polish remains (Horizon A6)  
 **Scope:** contract | app  
 **Depends on:** Factory v2 storage (`burn_amount_by_token_id`, `credits_per_redeem`)  
 **Related:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md), Horizon A6  

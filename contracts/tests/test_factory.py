@@ -106,6 +106,7 @@ def create_campaign_and_deposit(
     per_address_max=sp.nat(0), start_time=None, end_time=None,
     platform_fee=sp.mutez(0), reward_token_id=sp.nat(0), redeem_fee=sp.mutez(0),
     reward_mint_existing=False,
+    name="Test Campaign", slug_base="test-campaign",
 ):
     """Helper: creates a campaign atomically (create_and_deposit).
     burn_tokens: list of (token_id, amount_per_credit), default [(0, 1)] for token 0.
@@ -142,6 +143,8 @@ def create_campaign_and_deposit(
     )
     env.factory.create_and_deposit(
         sp.record(
+            name=name,
+            slug_base=slug_base,
             burn_token_contract=env.burn_token.address,
             burn_tokens=burn_tokens,
             credits_per_redeem=credits_per_redeem,
@@ -215,6 +218,8 @@ def test_create_and_deposit():
     )
     env.factory.create_and_deposit(
         sp.record(
+            name="Test Campaign",
+            slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
             burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
             credits_per_redeem=sp.nat(1),
@@ -233,6 +238,11 @@ def test_create_and_deposit():
 
     scenario.verify(env.factory.data.next_campaign_id == sp.nat(1))
     scenario.verify(env.factory.data.campaigns.contains(sp.nat(0)))
+    campaign0 = env.factory.get_campaign(sp.nat(0))
+    scenario.verify(campaign0.name == "Test Campaign")
+    scenario.verify(campaign0.slug_base == "test-campaign")
+    scenario.verify(campaign0.slug == "test-campaign-id0")
+    scenario.verify(env.factory.data.slug_index["test-campaign-id0"] == sp.nat(0))
     scenario.verify(
         env.reward_token.data.ledger[(env.factory.address, sp.nat(0))]
         == sp.nat(10)
@@ -266,6 +276,8 @@ def test_create_and_deposit_with_fee():
     )
 
     campaign_params = sp.record(
+        name="Test Campaign",
+        slug_base="test-campaign",
         burn_token_contract=env.burn_token.address,
         burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
         credits_per_redeem=sp.nat(1),
@@ -323,6 +335,8 @@ def test_create_and_deposit_validations():
     # burn_tokens with zero amount
     env.factory.create_and_deposit(
         sp.record(
+            name="Test Campaign",
+            slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
             burn_tokens=[sp.pair(sp.nat(0), sp.nat(0))],
             credits_per_redeem=sp.nat(1),
@@ -342,6 +356,8 @@ def test_create_and_deposit_validations():
     # reward_amount = 0
     env.factory.create_and_deposit(
         sp.record(
+            name="Test Campaign",
+            slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
             burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
             credits_per_redeem=sp.nat(1),
@@ -361,6 +377,8 @@ def test_create_and_deposit_validations():
     # Invalid time window (start > end)
     env.factory.create_and_deposit(
         sp.record(
+            name="Test Campaign",
+            slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
             burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
             credits_per_redeem=sp.nat(1),
@@ -381,6 +399,8 @@ def test_create_and_deposit_validations():
     # reward_deposit < reward_amount
     env.factory.create_and_deposit(
         sp.record(
+            name="Test Campaign",
+            slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
             burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
             credits_per_redeem=sp.nat(1),
@@ -400,6 +420,8 @@ def test_create_and_deposit_validations():
     # burn_tokens with more than 20 elements
     env.factory.create_and_deposit(
         sp.record(
+            name="Test Campaign",
+            slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
             burn_tokens=[
                 sp.pair(sp.nat(i), sp.nat(1)) for i in range(21)
@@ -444,6 +466,8 @@ def test_burn_token_ids_max_twenty_accepted():
     )
     env.factory.create_and_deposit(
         sp.record(
+            name="Test Campaign",
+            slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
             burn_tokens=[sp.pair(sp.nat(i), sp.nat(1)) for i in range(20)],
             credits_per_redeem=sp.nat(1),
@@ -1104,6 +1128,8 @@ def test_time_window():
     )
     env.factory.create_and_deposit(
         sp.record(
+            name="Test Campaign",
+            slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
             burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
             credits_per_redeem=sp.nat(1),
@@ -1178,6 +1204,8 @@ def test_specific_token_ids():
     )
     env.factory.create_and_deposit(
         sp.record(
+            name="Test Campaign",
+            slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
             burn_tokens=[sp.pair(sp.nat(0), sp.nat(1)), sp.pair(sp.nat(1), sp.nat(1))],
             credits_per_redeem=sp.nat(1),
@@ -1937,6 +1965,8 @@ def test_exact_fee_enforcement():
     )
 
     campaign_params = sp.record(
+        name="Test Campaign",
+        slug_base="test-campaign",
         burn_token_contract=env.burn_token.address,
         burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
         credits_per_redeem=sp.nat(1),
@@ -2289,6 +2319,8 @@ def test_deposit_must_be_multiple_of_reward_amount():
     )
 
     campaign_params_invalid = sp.record(
+        name="Test Campaign",
+        slug_base="test-campaign",
         burn_token_contract=env.burn_token.address,
         burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
         credits_per_redeem=sp.nat(1),
@@ -2314,6 +2346,8 @@ def test_deposit_must_be_multiple_of_reward_amount():
     # 9 is a multiple of 3 → must succeed
     env.factory.create_and_deposit(
         sp.record(
+            name="Test Campaign",
+            slug_base="test-campaign",
             burn_token_contract=env.burn_token.address,
             burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
             credits_per_redeem=sp.nat(1),
@@ -2359,3 +2393,125 @@ def test_fee_split_rounding_edge_cases():
 
     env.factory.redeem(redeem_params(sp.nat(0)), _sender=env.user1, _amount=sp.mutez(10))
     scenario.verify(env.factory.balance == sp.mutez(0))
+
+
+# ================================================================
+# Campaign name + slug (on-chain)
+# ================================================================
+
+@sp.add_test()
+def test_campaign_slug_valid_and_lookup():
+    """Valid slug_base stores {base}-id{N}; get_campaign_by_slug resolves it."""
+    scenario = sp.test_scenario("test_campaign_slug_valid_and_lookup")
+    env = setup_test_env(scenario)
+
+    create_campaign_and_deposit(
+        scenario, env, name="Summer Drop", slug_base="summer-drop",
+    )
+    campaign = env.factory.get_campaign(sp.nat(0))
+    scenario.verify(campaign.slug == "summer-drop-id0")
+    scenario.verify(campaign.name == "Summer Drop")
+    by_slug = env.factory.get_campaign_by_slug("summer-drop-id0")
+    scenario.verify(by_slug.slug == "summer-drop-id0")
+    scenario.verify(env.factory.get_campaign_id_by_slug("summer-drop-id0") == sp.nat(0))
+
+
+@sp.add_test()
+def test_campaign_slug_same_base_distinct_ids():
+    """Same slug_base twice → distinct final slugs via -idN."""
+    scenario = sp.test_scenario("test_campaign_slug_same_base_distinct_ids")
+    env = setup_test_env(scenario)
+
+    create_campaign_and_deposit(
+        scenario, env, name="Drop A", slug_base="shared-base",
+    )
+    create_campaign_and_deposit(
+        scenario,
+        env,
+        name="Drop B",
+        slug_base="shared-base",
+        reward_mint_existing=True,
+        reward_token_id=sp.nat(0),
+    )
+    c0 = env.factory.get_campaign(sp.nat(0))
+    c1 = env.factory.get_campaign(sp.nat(1))
+    scenario.verify(c0.slug == "shared-base-id0")
+    scenario.verify(c1.slug == "shared-base-id1")
+    scenario.verify(env.factory.get_campaign_id_by_slug("shared-base-id1") == sp.nat(1))
+
+
+@sp.add_test()
+def test_campaign_slug_base_invalid():
+    """Invalid slug_base shapes revert with INVALID_SLUG_BASE."""
+    scenario = sp.test_scenario("test_campaign_slug_base_invalid")
+    env = setup_test_env(scenario)
+
+    env.reward_token.mint(
+        to_=env.creator.address, amount=sp.nat(10), _sender=env.admin
+    )
+    env.reward_token.update_operators(
+        [
+            sp.variant.add_operator(
+                sp.record(
+                    owner=env.creator.address,
+                    operator=env.factory.address,
+                    token_id=sp.nat(0),
+                )
+            )
+        ],
+        _sender=env.creator,
+    )
+
+    def bad_create(slug_base):
+        env.factory.create_and_deposit(
+            sp.record(
+                name="Bad",
+                slug_base=slug_base,
+                burn_token_contract=env.burn_token.address,
+                burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
+                credits_per_redeem=sp.nat(1),
+                reward_token_contract=env.reward_token.address,
+                reward_token_id=sp.nat(0),
+                reward_amount=sp.nat(1),
+                reward_deposit=sp.nat(10),
+                start_time=None,
+                end_time=None,
+                total_max=sp.nat(0),
+                per_address_max=sp.nat(0),
+                redeem_fee=sp.mutez(0),
+            ),
+            _sender=env.creator,
+            _valid=False,
+        )
+
+    scenario.h2("uppercase")
+    bad_create("BadSlug")
+    scenario.h2("double hyphen")
+    bad_create("bad--slug")
+    scenario.h2("too short")
+    bad_create("ab")
+    scenario.h2("ends with -id")
+    bad_create("foo-id")
+    scenario.h2("leading hyphen")
+    bad_create("-bad")
+    scenario.h2("empty name")
+    env.factory.create_and_deposit(
+        sp.record(
+            name="",
+            slug_base="valid-slug",
+            burn_token_contract=env.burn_token.address,
+            burn_tokens=[sp.pair(sp.nat(0), sp.nat(1))],
+            credits_per_redeem=sp.nat(1),
+            reward_token_contract=env.reward_token.address,
+            reward_token_id=sp.nat(0),
+            reward_amount=sp.nat(1),
+            reward_deposit=sp.nat(10),
+            start_time=None,
+            end_time=None,
+            total_max=sp.nat(0),
+            per_address_max=sp.nat(0),
+            redeem_fee=sp.mutez(0),
+        ),
+        _sender=env.creator,
+        _valid=False,
+    )

@@ -1,6 +1,6 @@
 # Roadmap
 
-Implementation is tracked by **horizons A–D** (app core → visibility → ecosystem → technical). The old Phase 2–3 Supabase plan is **rejected** ([ADR-001](../decisions.md), [ADR-002](../decisions.md)).
+Implementation is tracked by **horizons A–D** (app core → visibility → ecosystem → technical). The old Phase 2–3 Supabase plan is **rejected** ([ADR-001](../decisions.md#adr-001), [ADR-002](../decisions.md#adr-002)).
 
 ## Horizons
 

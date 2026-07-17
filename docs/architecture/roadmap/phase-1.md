@@ -8,11 +8,11 @@ This document records **Horizon A1** (historically “Phase 1”): prove the cor
 
 ## Current project state (reference)
 
-- **Factory:** Contract implemented (SmartPy), tested and **deployed on Shadownet**. Address: `KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL`. Explorer: https://shadownet.tzkt.io/KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL
+- **Factory:** Contract implemented (SmartPy), tested and **deployed on Shadownet**. Address: `KT19scHPrWx6wXaM1kdFkoFV5qx5BxL4PLcC` (name/slug storage). Explorer: https://shadownet.tzkt.io/KT19scHPrWx6wXaM1kdFkoFV5qx5BxL4PLcC
 - **App:** Configurable via `NEXT_PUBLIC_FACTORY_ADDRESS` and `NEXT_PUBLIC_TEZOS_RPC_URL` (see [Setup](../../guides/setup.md)).
 - **Home** (`/`): `CampaignInterface` in landing/attract mode (no campaign) — simulation mode removed (ADR-006).
 - **Create** (`/create`): Wizard that calls Factory **create_and_deposit** (fee via `get_platform_fee`); draft preview at `/create/preview`.
-- **Route `/burn/[campaign_id]`:** Loads campaign from the Factory, lists burnable tokens (Objkt/TzKT or RPC fallback), calls **factory.burn_batch** and **factory.redeem**.
+- **Route `/burn/[campaign_id]`:** Loads campaign from the Factory (slug or numeric id), lists burnable tokens (Objkt/TzKT or RPC fallback), **selection grid + confirm carousel** burn UI, calls **factory.burn_batch** and **factory.redeem**.
 - **Creator list:** `/campaigns` (canonical); `/my-campaigns` redirects (ADR-005).
 
 ---

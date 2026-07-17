@@ -701,8 +701,8 @@ Copy into `docs/architecture/decisions.md` when created.
 | `[docs/reference/burn-redeem-structure.md](../reference/burn-redeem-structure.md)`       | Missing `burn/`; `simulation-scheme.ts`                                   | Yes      |
 | `[docs/updates/README.md](../updates/README.md)`                                         | All “not implemented”; burn UI done                                       | Yes      |
 | `[docs/updates/burn-recipes-future-plan.md](../updates/burn-recipes-future-plan.md)`     | Body reads like todo; mostly done                                         | Header   |
-| `[docs/updates/burn-terminal-selection-ui.md](../updates/burn-terminal-selection-ui.md)` | Status implemented; body still plan-shaped                                | Header   |
-| `[docs/updates/mobile-strategy.md](../updates/mobile-strategy.md)`                       | Phase A done; not marked                                                  | Header   |
+| `[docs/updates/burn-terminal-selection-ui.md](../updates/burn-terminal-selection-ui.md)` | As-built doc synced (2026-07-17) | Done |
+| `[docs/updates/mobile-strategy.md](../updates/mobile-strategy.md)`                       | Phase A prerequisite marked complete | Done |
 | `[docs/README.md](../README.md)`                                                         | Index mentions Simulation; omits consolidation doc                        | Yes      |
 | `[README.md](../../README.md)` (root)                                                    | `/my-campaigns` vs `/campaigns`                                           | Yes      |
 
@@ -787,7 +787,7 @@ When executing the documentation pass (separate PRs acceptable):
 ### PR 3 — Updates index and feature status
 
 1. Reorganize `updates/README.md` (Implemented / In progress / Planned / Ecosystem).
-2. Refresh `burn-recipes-future-plan.md`, `burn-terminal-selection-ui.md`, `mobile-strategy.md` headers.
+2. ~~Refresh `burn-recipes-future-plan.md`, `burn-terminal-selection-ui.md`, `mobile-strategy.md` headers.~~ Done 2026-07-17.
 3. Create stub `docs/updates/leaderboard.md` from §9 when ranking work is scheduled.
 
 

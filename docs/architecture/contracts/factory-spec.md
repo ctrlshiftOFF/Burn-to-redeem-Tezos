@@ -78,9 +78,9 @@ All checked on-chain. No indexer required.
 
 ## 5. Storage (summary)
 
-**Global:** `campaigns` (big_map), `next_campaign_id`, `redeem_credits`, `redeems`, `platform_fee`, `platform_wallet`, `community_wallet`, `redeem_fee_default`, `redeem_community_per_thousand`, `redeem_creator_per_thousand`, `redeem_platform_per_thousand`, `default_fee_community_share`, `locked_tokens`, `pending_admin`.
+**Global:** `campaigns` (big_map), `next_campaign_id`, `slug_index` (big_map string → nat), `redeem_credits`, `redeems`, `platform_fee`, `platform_wallet`, `community_wallet`, `redeem_fee_default`, `redeem_community_per_thousand`, `redeem_creator_per_thousand`, `redeem_platform_per_thousand`, `default_fee_community_share`, `locked_tokens`, `pending_admin`.
 
-**Campaign:** `creator`, `burn_token_contract`, `burn_token_ids` (max 20), `burn_amount_by_token_id` (map nat → nat), `credits_per_redeem`, `reward_token_contract`, `reward_token_id`, `reward_amount`, `reward_balance`, `start_time`, `end_time`, `total_max`, `per_address_max`, `total_redeems`, `ended_at`, `redeem_fee`, `creator_gets_split`, `total_credits_outstanding`.
+**Campaign:** `creator`, `name`, `slug_base`, `slug` (`{slug_base}-id{campaign_id}`), `burn_token_contract`, `burn_token_ids` (max 20), `burn_amount_by_token_id` (map nat → nat), `credits_per_redeem`, `reward_token_contract`, `reward_token_id`, `reward_amount`, `reward_balance`, `start_time`, `end_time`, `total_max`, `per_address_max`, `total_redeems`, `ended_at`, `redeem_fee`, `creator_gets_split`, `total_credits_outstanding`.
 
 ---
 
@@ -88,7 +88,7 @@ All checked on-chain. No indexer required.
 
 | Entrypoint | Who | Description |
 |------------|-----|-------------|
-| `create_and_deposit(params)` | Creator | Atomic create + fee + reward deposit. `sp.amount == platform_fee`. |
+| `create_and_deposit(params)` | Creator | Atomic create + fee + reward deposit. Params include `name`, `slug_base` (validated; contract builds `slug`). `sp.amount == platform_fee`. |
 | `burn_batch(params)` | User | Burn tokens; params: `{ campaign_id, burns: [(token_id, amount), ...] }`. Credits = `sum(amount_i / burn_amount_i)`. |
 | `redeem({ campaign_id, quantity })` | User | Redeem rewards in batch (`quantity` up to 20). Must send exact `sp.amount == campaign.redeem_fee`. |
 | `withdraw(campaign_id, mode)` | Creator | Close campaign; send remaining tokens (creator / community / burn). |
@@ -98,10 +98,10 @@ All checked on-chain. No indexer required.
 | `recover_tez` | Admin | Withdraw any tez stuck in the contract. |
 | `recover_tokens(params)` | Admin | Recover FA2 tokens not locked by active campaigns. Params: `contract_address`, `token_id`, `amount`, `destination`. Requires target FA2 `get_balance` view. Errors include `BALANCE_VIEW_NOT_SUPPORTED`, `AMOUNT_EXCEEDS_UNLOCKED_BALANCE`. |
 
-**Views:** `get_platform_fee()`, `get_campaign(campaign_id)`, `get_redeem_credits(params)` (params: `{ campaign_id, address }`), `get_next_campaign_id()`, `get_redeem_fee_split()`, `get_redeem_fee_default()`, `get_default_fee_split()`.
+**Views:** `get_platform_fee()`, `get_campaign(campaign_id)`, `get_campaign_by_slug(slug)`, `get_campaign_id_by_slug(slug)`, `get_redeem_credits(params)` (params: `{ campaign_id, address }`), `get_next_campaign_id()`, `get_redeem_fee_split()`, `get_redeem_fee_default()`, `get_default_fee_split()`.
 
-For full parameter shapes and error codes, see `contracts/src/factory.py`.
+For full parameter shapes and error codes, see `contracts/src/factory.py`. Spec: [campaign-name-slug.md](../../updates/campaign-name-slug.md).
 
 ---
 
-*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*
+*Burn-to-Redeem Tezos documentation · 2026-07-17*

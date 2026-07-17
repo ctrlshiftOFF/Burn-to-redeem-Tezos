@@ -18,7 +18,14 @@ import {
   getPlatformFee,
   getRedeemFeeDefault,
   createAndDeposit,
+  getNextCampaignId,
 } from '@/lib/factory';
+import {
+  buildProjectedSlug,
+  slugifyBase,
+  validateCampaignName,
+  validateSlugBase,
+} from '@/lib/campaign-slug';
 
 import { StepBurnCollection } from './_components/step-burn-collection';
 import { StepBurnTokens } from './_components/step-burn-tokens';
@@ -55,6 +62,8 @@ import {
 const TOTAL_STEPS = 6;
 
 interface WizardFormData {
+  campaignName: string;
+  slugBase: string;
   burnContract: string;
   burnTokenIds: string[];
   burnAmountByTokenId: Record<string, number>;
@@ -127,6 +136,8 @@ export default function CreateWizardPage() {
 
   // Form data
   const [formData, setFormData] = useState<WizardFormData>({
+    campaignName: '',
+    slugBase: '',
     burnContract: '',
     burnTokenIds: [],
     burnAmountByTokenId: {},
@@ -140,6 +151,8 @@ export default function CreateWizardPage() {
     endTime: '',
     perAddressMax: 0,
   });
+  const [slugBaseTouched, setSlugBaseTouched] = useState(false);
+  const [projectedSlug, setProjectedSlug] = useState<string | null>(null);
 
   // Platform fee
   const [platformFee, setPlatformFee] = useState<number | null>(null);
@@ -174,6 +187,7 @@ export default function CreateWizardPage() {
   // Submit state
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdCampaignId, setCreatedCampaignId] = useState<number | null>(null);
+  const [createdCampaignSlug, setCreatedCampaignSlug] = useState<string | null>(null);
 
   // Track selected collection objects for name display
   const [selectedBurnCollection, setSelectedBurnCollection] = useState<ObjktCollection | null>(null);
@@ -238,6 +252,25 @@ export default function CreateWizardPage() {
       .catch(err => console.warn('Could not load fees:', err))
       .finally(() => setIsLoadingFee(false));
   }, [tezos]);
+
+  // Projected slug estimate from next_campaign_id (authoritative slug is on-chain after create)
+  useEffect(() => {
+    if (!tezos || !formData.slugBase || validateSlugBase(formData.slugBase)) {
+      setProjectedSlug(null);
+      return;
+    }
+    let cancelled = false;
+    getNextCampaignId(tezos)
+      .then(nextId => {
+        if (!cancelled) setProjectedSlug(buildProjectedSlug(formData.slugBase, nextId));
+      })
+      .catch(() => {
+        if (!cancelled) setProjectedSlug(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tezos, formData.slugBase, step]);
 
   // -----------------------------------------------------------------------
   // Derived data
@@ -459,7 +492,11 @@ export default function CreateWizardPage() {
           !rewardStepDisabledTokenIds.includes(formData.redeemTokenId)
         );
       case 5:
-        return !timeWindowError;
+        return (
+          !timeWindowError &&
+          !validateCampaignName(formData.campaignName) &&
+          !validateSlugBase(formData.slugBase)
+        );
       case 6:
         return true;
       default:
@@ -491,6 +528,8 @@ export default function CreateWizardPage() {
       startTime: formData.startTime,
       endTime: formData.endTime,
       platformFee,
+      campaignName: formData.campaignName,
+      slugBase: formData.slugBase,
     });
     if (validationError) {
       alert(validationError);
@@ -510,6 +549,8 @@ export default function CreateWizardPage() {
       rewardDeposit: formData.rewardDeposit,
       startTime: formData.startTime,
       endTime: formData.endTime,
+      campaignName: formData.campaignName,
+      slugBase: formData.slugBase,
     });
     if (validationError) {
       alert(validationError);
@@ -546,6 +587,7 @@ export default function CreateWizardPage() {
 
     setIsSubmitting(true);
     setCreatedCampaignId(null);
+    setCreatedCampaignSlug(null);
 
     try {
       const burn_tokens: [number, number][] = formData.burnTokenIds.map((tid) => [
@@ -566,10 +608,12 @@ export default function CreateWizardPage() {
 
       const totalMax = Math.floor(formData.rewardDeposit / formData.redeemAmount);
 
-      const { campaignId } = await createAndDeposit(
+      const { campaignId, slug } = await createAndDeposit(
         tezos,
         userAddress,
         {
+          name: formData.campaignName.trim(),
+          slug_base: formData.slugBase,
           burn_token_contract: formData.burnContract,
           burn_tokens,
           credits_per_redeem: formData.creditsPerRedeem,
@@ -587,6 +631,7 @@ export default function CreateWizardPage() {
       );
 
       setCreatedCampaignId(campaignId);
+      setCreatedCampaignSlug(slug);
     } catch (err: unknown) {
       console.error('Create campaign error:', err);
       const message = err instanceof Error ? err.message : String(err);
@@ -697,10 +742,24 @@ export default function CreateWizardPage() {
       case 5:
         return (
           <StepLimits
+            campaignName={formData.campaignName}
+            slugBase={formData.slugBase}
+            slugBaseTouched={slugBaseTouched}
             startTime={formData.startTime}
             endTime={formData.endTime}
             perAddressMax={formData.perAddressMax}
             timeWindowError={timeWindowError}
+            onSetCampaignName={val => {
+              setFormData(prev => ({
+                ...prev,
+                campaignName: val,
+                slugBase: slugBaseTouched ? prev.slugBase : slugifyBase(val),
+              }));
+            }}
+            onSetSlugBase={val => {
+              setSlugBaseTouched(true);
+              setFormData(prev => ({ ...prev, slugBase: val.toLowerCase() }));
+            }}
             onSetStartTime={val => setFormData(prev => ({ ...prev, startTime: val }))}
             onSetEndTime={val => setFormData(prev => ({ ...prev, endTime: val }))}
             onSetPerAddressMax={val => setFormData(prev => ({
@@ -712,6 +771,9 @@ export default function CreateWizardPage() {
       case 6:
         return (
           <StepReview
+            campaignName={formData.campaignName}
+            slugBase={formData.slugBase}
+            projectedSlug={projectedSlug}
             burnContract={formData.burnContract}
             burnTokenIds={formData.burnTokenIds}
             burnAmountByTokenId={formData.burnAmountByTokenId}
@@ -733,6 +795,7 @@ export default function CreateWizardPage() {
             isLoadingFee={isLoadingFee}
             isSubmitting={isSubmitting}
             createdCampaignId={createdCampaignId}
+            createdCampaignSlug={createdCampaignSlug}
           />
         );
       default:
@@ -794,9 +857,9 @@ export default function CreateWizardPage() {
             >
               Next
             </button>
-          ) : createdCampaignId !== null ? (
+          ) : createdCampaignSlug !== null ? (
             <Link
-              href={`/burn/${createdCampaignId}`}
+              href={`/burn/${createdCampaignSlug}`}
               className={`${LCD_BUTTON_PRIMARY} px-5 py-2.5 text-sm`}
             >
               Open campaign

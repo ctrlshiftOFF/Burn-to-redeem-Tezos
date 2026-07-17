@@ -1,10 +1,10 @@
 # Campaign name and slug (on-chain)
 
-**Status:** Planned — not implemented  
+**Status:** Implemented — live on Shadownet (`KT19scHPrWx6wXaM1kdFkoFV5qx5BxL4PLcC`); set `NEXT_PUBLIC_FACTORY_ADDRESS` for other networks  
 **Scope:** contract | app  
 **Depends on:** New Factory deploy  
 **Related:** Horizon A4 / B5; [schemas-shareable-links.md](../architecture/schemas-shareable-links.md)  
-**ADR:** ADR-002
+**ADR:** [ADR-002](../architecture/decisions.md#adr-002)
 
 Each campaign keeps a sequential `campaign_id` (0, 1, 2, …) and gains a human-readable **name** plus a **URL slug** of the form `{slug_base}-id{campaign_id}` (example: `summer-drop-edition-1-id50`). The app shares `/burn/{slug}`; burn/redeem entrypoints continue to use `campaign_id` internally.
 
@@ -248,21 +248,22 @@ Internal actions (`burn_batch`, `redeem`) still use resolved `campaignId`.
 
 **Contract**
 
-- [ ] `name`, `slug_base`, `slug` on campaign
-- [ ] `slug_base` (+ `name`) on `create_and_deposit`
-- [ ] `slug_index` big_map
-- [ ] Build `{slug_base}-id{campaign_id}` on create
-- [ ] `get_campaign_by_slug`
-- [ ] Tests + Shadownet E2E script
+- [x] `name`, `slug_base`, `slug` on campaign
+- [x] `slug_base` (+ `name`) on `create_and_deposit`
+- [x] `slug_index` big_map
+- [x] Build `{slug_base}-id{campaign_id}` on create
+- [x] `get_campaign_by_slug` (+ `get_campaign_id_by_slug`)
+- [x] Tests + Shadownet E2E script params
+- [x] Redeploy Factory on Shadownet / production + update `NEXT_PUBLIC_FACTORY_ADDRESS` (Shadownet: `KT19scHPrWx6wXaM1kdFkoFV5qx5BxL4PLcC`, 2026-07-17)
 
 **UI**
 
-- [ ] Name → auto `slug_base` (editable)
-- [ ] Projected slug in Review / Preview
-- [ ] Create returns / shares `/burn/{slug}`
-- [ ] Route resolves slug or numeric id
-- [ ] Campaigns + admin use slug links
+- [x] Name → auto `slug_base` (editable)
+- [x] Projected slug in Review / Preview
+- [x] Create returns / shares `/burn/{slug}`
+- [x] Route resolves slug or numeric id
+- [x] Campaigns + admin use slug links
 
 ---
 
-*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-07-16*
+*Burn-to-Redeem Tezos documentation · 2026-07-17*

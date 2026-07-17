@@ -99,7 +99,7 @@ export default function CampaignsPageContent() {
             campaignId,
             {
               name: `Reward #${data.reward_token_id}`,
-              imageCandidates: [FALLBACK_REWARD_IMAGE],
+              imageCandidates: [FALLBACK_REWARD_IMAGE] as string[],
             },
           ] as const
         }
@@ -333,18 +333,21 @@ function ActiveCampaignCard({
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-lg font-bold">#{campaignId}</span>
+          <span className="text-lg font-bold truncate">
+            {data.name?.trim() || preview?.name || `Campaign #${campaignId}`}
+          </span>
           <StatusBadge status={status} />
         </div>
         <p className="mt-1 truncate text-sm text-[#9be79b]">
-          {preview?.name ?? `Reward #${data.reward_token_id}`}
+          {data.slug || `#${campaignId}`}
+          {preview?.name ? ` · ${preview.name}` : ''}
         </p>
         <p className="text-[11px] text-zinc-500">
           Stock: {data.reward_balance} · Redeems: {data.total_redeems}
         </p>
       </div>
       <Link
-        href={`/burn/${campaignId}`}
+        href={`/burn/${data.slug || campaignId}`}
         className="shrink-0 border border-[#65ff63]/20 px-4 py-2 text-sm uppercase tracking-wide text-[#65ff63] transition-colors hover:border-[#65ff63]/45 hover:bg-[#65ff63]/5"
       >
         Open
@@ -380,18 +383,24 @@ function CreatorCampaignRow({
     !isClosed && data.reward_balance > 0 && data.creator === userAddress
 
   return (
-    <li className="flex flex-wrap items-center gap-3 border border-[#65ff63]/20 bg-black/40 p-4 backdrop-blur-sm">
-      <span className="text-lg font-bold">#{campaignId}</span>
+    <li
+      className={`flex flex-wrap items-center gap-3 border border-[#65ff63]/20 bg-black/40 p-4 backdrop-blur-sm ${
+        showModeDropdown ? 'relative z-30' : ''
+      }`}
+    >
+      <span className="text-lg font-bold truncate max-w-[12rem]">
+        {data.name?.trim() || `#${campaignId}`}
+      </span>
       <StatusBadge status={status} />
       <span className="truncate text-sm text-[#9be79b]">
-        {preview?.name ?? `Reward #${data.reward_token_id}`}
+        {data.slug || preview?.name || `Reward #${data.reward_token_id}`}
       </span>
       <span className="text-[11px] text-zinc-500">
         Balance: {data.reward_balance} · Redeems: {data.total_redeems}
       </span>
       <div className="ml-auto flex items-center gap-2">
         <Link
-          href={`/burn/${campaignId}`}
+          href={`/burn/${data.slug || campaignId}`}
           className="border border-[#65ff63]/20 px-3 py-1.5 text-sm uppercase tracking-wide text-[#65ff63] transition-colors hover:border-[#65ff63]/45 hover:bg-[#65ff63]/5"
         >
           Open

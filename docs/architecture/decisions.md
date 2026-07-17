@@ -2,9 +2,13 @@
 
 Canonical ADRs for Burn-to-Redeem Tezos. Source: [documentation-and-roadmap-consolidation.md](documentation-and-roadmap-consolidation.md) §12 (closed 2026-07-17).
 
+**Quick links:** [ADR-001](#adr-001) · [ADR-002](#adr-002) · [ADR-003](#adr-003) · [ADR-004](#adr-004) · [ADR-005](#adr-005) · [ADR-006](#adr-006) · [D-IDs](#d-ids)
+
 ---
 
-## ADR-001: On-chain campaign source of truth
+## ADR-001
+
+**On-chain campaign source of truth**
 
 **Status:** Accepted  
 **Context:** Campaign burn rules, rewards, and eligibility must not depend on a central app database.  
@@ -13,7 +17,9 @@ Canonical ADRs for Burn-to-Redeem Tezos. Source: [documentation-and-roadmap-cons
 
 ---
 
-## ADR-002: On-chain slug for shareable URLs
+## ADR-002
+
+**On-chain slug for shareable URLs**
 
 **Status:** Accepted  
 **Context:** Human-friendly links without an app DB.  
@@ -22,7 +28,9 @@ Canonical ADRs for Burn-to-Redeem Tezos. Source: [documentation-and-roadmap-cons
 
 ---
 
-## ADR-003: Minimal off-chain read database for leaderboard
+## ADR-003
+
+**Minimal off-chain read database for leaderboard**
 
 **Status:** Deferred (2026-07-17)  
 **Context:** `redeem_credits` big_map is not enumerable; lifetime credits earned is not stored on-chain. Ranking is a product priority, but DipDup / custom worker infra is premature before FA2 credits.  
@@ -31,7 +39,9 @@ Canonical ADRs for Burn-to-Redeem Tezos. Source: [documentation-and-roadmap-cons
 
 ---
 
-## ADR-004: TzKT as read-only indexer
+## ADR-004
+
+**TzKT as read-only indexer**
 
 **Status:** Accepted (preferred path, 2026-07-17)  
 **Context:** Reduces need for custom DB when data is exposed by public indexers.  
@@ -40,7 +50,9 @@ Canonical ADRs for Burn-to-Redeem Tezos. Source: [documentation-and-roadmap-cons
 
 ---
 
-## ADR-005: UI component and route naming
+## ADR-005
+
+**UI component and route naming**
 
 **Status:** Accepted  
 **Decision:** `CampaignInterface` is the canonical burn/redeem shell; `/campaigns` is the canonical creator dashboard; `/my-campaigns` redirects.  
@@ -48,7 +60,9 @@ Canonical ADRs for Burn-to-Redeem Tezos. Source: [documentation-and-roadmap-cons
 
 ---
 
-## ADR-006: Simulation mode removed
+## ADR-006
+
+**Simulation mode removed**
 
 **Status:** Accepted  
 **Context:** Production review Session 03 removed `simulation-scheme.ts` and the localStorage simulation path.  
@@ -57,7 +71,9 @@ Canonical ADRs for Burn-to-Redeem Tezos. Source: [documentation-and-roadmap-cons
 
 ---
 
-## Related product decisions (D-IDs)
+## D-IDs
+
+**Related product decisions**
 
 | ID | Topic | Decision |
 |----|--------|----------|

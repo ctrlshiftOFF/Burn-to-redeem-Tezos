@@ -36,6 +36,9 @@ def factory_module():
     # Cap redeem batch size to bound gas per transaction (FA2 transfer amount + storage).
     MAX_REDEEM_QUANTITY = 20
     BURN_ADDRESS = sp.address("tz1burnburnburnburnburnburnburjAYjjX")
+    NAME_MAX_LEN = 64
+    SLUG_BASE_MIN_LEN = 3
+    SLUG_BASE_MAX_LEN = 40
 
     # ================================================================
     # FA2 Types (TZIP-12 transfer interface)
@@ -67,6 +70,9 @@ def factory_module():
 
     t_campaign: type = sp.record(
         creator=sp.address,
+        name=sp.string,
+        slug_base=sp.string,
+        slug=sp.string,
         burn_token_contract=sp.address,
         burn_token_ids=sp.list[sp.nat],
         burn_amount_by_token_id=sp.map[sp.nat, sp.nat],
@@ -87,6 +93,8 @@ def factory_module():
     )
 
     t_create_and_deposit_params: type = sp.record(
+        name=sp.string,
+        slug_base=sp.string,
         burn_token_contract=sp.address,
         burn_tokens=sp.list[sp.pair[sp.nat, sp.nat]],
         credits_per_redeem=sp.nat,
@@ -140,6 +148,7 @@ def factory_module():
         Storage:
         - campaigns: big_map(nat, campaign)
         - next_campaign_id: nat
+        - slug_index: big_map(string, nat) — resolve slug → campaign_id
         - redeem_credits: big_map((campaign_id, address), nat)
         - redeems: big_map((campaign_id, address), nat)
         - platform_fee: mutez
@@ -162,6 +171,9 @@ def factory_module():
                 sp.big_map(), sp.big_map[sp.nat, t_campaign]
             )
             self.data.next_campaign_id = sp.nat(0)
+            self.data.slug_index = sp.cast(
+                sp.big_map(), sp.big_map[sp.string, sp.nat]
+            )
             self.data.redeem_credits = sp.cast(
                 sp.big_map(), sp.big_map[t_campaign_address_key, sp.nat]
             )
@@ -184,7 +196,7 @@ def factory_module():
             self.data.pending_admin = sp.cast(None, sp.option[sp.address])
 
         # ----------------------------------------------------------------
-        # Private: FA2 transfer helper
+        # Private helpers: FA2 + slug
         # ----------------------------------------------------------------
 
         @sp.private(with_storage="read-only", with_operations=True)
@@ -208,6 +220,101 @@ def factory_module():
             ).unwrap_some(error="INVALID_FA2_CONTRACT")
             sp.transfer(transfer_arg, sp.mutez(0), fa2_contract)
 
+        @sp.private(with_storage="read-only")
+        def _string_of_nat(self, n):
+            """Convert nat to decimal string (handles 0)."""
+            digits = {
+                0: "0",
+                1: "1",
+                2: "2",
+                3: "3",
+                4: "4",
+                5: "5",
+                6: "6",
+                7: "7",
+                8: "8",
+                9: "9",
+            }
+            res = ""
+            if n == 0:
+                res = "0"
+            else:
+                x = n
+                while x > 0:
+                    res = digits[sp.mod(x, 10)] + res
+                    x = sp.fst(sp.ediv(x, 10).unwrap_some())
+            return res
+
+        @sp.private(with_storage="read-only")
+        def _validate_slug_base(self, slug_base):
+            """Validate slug_base charset, length, and shape (§2.3)."""
+            n = sp.len(slug_base)
+            assert n >= SLUG_BASE_MIN_LEN, "INVALID_SLUG_BASE"
+            assert n <= SLUG_BASE_MAX_LEN, "INVALID_SLUG_BASE"
+
+            charset = {
+                "a": True,
+                "b": True,
+                "c": True,
+                "d": True,
+                "e": True,
+                "f": True,
+                "g": True,
+                "h": True,
+                "i": True,
+                "j": True,
+                "k": True,
+                "l": True,
+                "m": True,
+                "n": True,
+                "o": True,
+                "p": True,
+                "q": True,
+                "r": True,
+                "s": True,
+                "t": True,
+                "u": True,
+                "v": True,
+                "w": True,
+                "x": True,
+                "y": True,
+                "z": True,
+                "0": True,
+                "1": True,
+                "2": True,
+                "3": True,
+                "4": True,
+                "5": True,
+                "6": True,
+                "7": True,
+                "8": True,
+                "9": True,
+                "-": True,
+            }
+
+            first = sp.slice(0, 1, slug_base).unwrap_some(error="INVALID_SLUG_BASE")
+            last = sp.slice(sp.as_nat(n - 1), 1, slug_base).unwrap_some(
+                error="INVALID_SLUG_BASE"
+            )
+            assert first != "-", "INVALID_SLUG_BASE"
+            assert last != "-", "INVALID_SLUG_BASE"
+
+            if n >= 3:
+                suffix = sp.slice(sp.as_nat(n - 3), 3, slug_base).unwrap_some(
+                    error="INVALID_SLUG_BASE"
+                )
+                assert suffix != "-id", "INVALID_SLUG_BASE"
+
+            prev_hyphen = False
+            for i in sp.range(0, n):
+                c = sp.slice(i, 1, slug_base).unwrap_some(error="INVALID_SLUG_BASE")
+                assert c in charset, "INVALID_SLUG_BASE"
+                if c == "-":
+                    assert not prev_hyphen, "INVALID_SLUG_BASE"
+                    prev_hyphen = True
+                else:
+                    prev_hyphen = False
+
         # ----------------------------------------------------------------
         # Entrypoint: create_and_deposit (atomic campaign creation)
         # ----------------------------------------------------------------
@@ -228,6 +335,11 @@ def factory_module():
             sp.cast(params, t_create_and_deposit_params)
 
             # --- Checks ---
+            name_len = sp.len(params.name)
+            assert name_len > 0, "NAME_EMPTY"
+            assert name_len <= NAME_MAX_LEN, "NAME_TOO_LONG"
+            self._validate_slug_base(params.slug_base)
+
             assert sp.len(params.burn_tokens) > 0, "BURN_TOKENS_EMPTY"
             assert sp.len(params.burn_tokens) <= 20, "BURN_TOKENS_MAX_20"
             assert params.credits_per_redeem > 0, "CREDITS_PER_REDEEM_ZERO"
@@ -262,8 +374,14 @@ def factory_module():
 
             # --- Effects ---
             campaign_id = self.data.next_campaign_id
+            slug = params.slug_base + "-id" + self._string_of_nat(campaign_id)
+            assert not (slug in self.data.slug_index), "SLUG_TAKEN"
+
             self.data.campaigns[campaign_id] = sp.record(
                 creator=sp.sender,
+                name=params.name,
+                slug_base=params.slug_base,
+                slug=slug,
                 burn_token_contract=params.burn_token_contract,
                 burn_token_ids=burn_token_ids,
                 burn_amount_by_token_id=burn_amount_by_token_id,
@@ -282,6 +400,7 @@ def factory_module():
                 creator_gets_split=creator_gets_split,
                 total_credits_outstanding=sp.nat(0),
             )
+            self.data.slug_index[slug] = campaign_id
             self.data.next_campaign_id = campaign_id + sp.nat(1)
 
             # Track locked reward tokens for this campaign
@@ -308,6 +427,7 @@ def factory_module():
 
             sp.emit(sp.record(
                 campaign_id=campaign_id,
+                slug=slug,
                 creator=sp.sender,
                 reward_token_contract=params.reward_token_contract,
                 reward_token_id=params.reward_token_id,
@@ -899,6 +1019,21 @@ def factory_module():
             return self.data.campaigns.get(
                 campaign_id, error="CAMPAIGN_NOT_FOUND"
             )
+
+        @sp.onchain_view
+        def get_campaign_by_slug(self, slug):
+            """Resolve on-chain slug to campaign record."""
+            sp.cast(slug, sp.string)
+            campaign_id = self.data.slug_index.get(slug, error="SLUG_NOT_FOUND")
+            return self.data.campaigns.get(
+                campaign_id, error="CAMPAIGN_NOT_FOUND"
+            )
+
+        @sp.onchain_view
+        def get_campaign_id_by_slug(self, slug):
+            """Resolve on-chain slug to campaign_id."""
+            sp.cast(slug, sp.string)
+            return self.data.slug_index.get(slug, error="SLUG_NOT_FOUND")
 
         @sp.onchain_view
         def get_redeem_credits(self, params):

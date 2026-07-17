@@ -13,7 +13,7 @@ This document describes the **current** UI state and the flow with the Burn-to-R
 | `/` | `CampaignInterface` (no campaign) | Landing / attract mode |
 | `/create` → `/create/wizard` | Create wizard | Form → Factory `create_and_deposit` (fee via `get_platform_fee`) |
 | `/create/preview` | Preview draft | Wizard draft / preview props |
-| **`/burn/[campaign_id]`** | `CampaignInterface` + campaign | **get_campaign**; burnable tokens via Objkt/TzKT or **RPC fallback**; burn/redeem via Factory |
+| **`/burn/[campaign_id]`** | `CampaignInterface` + campaign | **get_campaign** or **get_campaign_by_slug** (param may be numeric id or full slug); burnable tokens via Objkt/TzKT or **RPC fallback**; burn/redeem via Factory |
 | `/campaigns` | Creator campaigns list | Factory / indexer reads for creator |
 | `/my-campaigns` | Redirect | → `/campaigns` |
 | `/admin` | Admin dashboard | Platform admin entrypoints |
@@ -26,7 +26,7 @@ This document describes the **current** UI state and the flow with the Burn-to-R
 
 ### 1.3 CampaignInterface
 
-- Canonical burn/redeem shell ([ADR-005](decisions.md)).
+- Canonical burn/redeem shell ([ADR-005](decisions.md#adr-005)).
 - **Without** `campaign`: home landing / attract.
 - **With** campaign (from `/burn/[campaign_id]`): LCD terminal — control, burn (grid + confirm carousel), redeem.
 

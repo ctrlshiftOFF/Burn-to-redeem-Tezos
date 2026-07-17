@@ -233,6 +233,8 @@ async function main() {
   console.log('Creating campaign with create_and_deposit...');
   op = await factory.methodsObject
     .create_and_deposit({
+      name: 'E2E Test Campaign',
+      slug_base: 'e2e-test-campaign',
       burn_token_contract: fa2Address,
       burn_tokens: [[BURN_TOKEN_ID, 1]],
       credits_per_redeem: 1,
@@ -249,7 +251,7 @@ async function main() {
     .send({ amount: platformFeeMutez, mutez: true });
   await op.confirmation(1);
 
-  console.log(`Campaign created: #${campaignId} (platform fee: ${platformFeeMutez} mutez)`);
+  console.log(`Campaign created: #${campaignId} slug=e2e-test-campaign-id${campaignId} (platform fee: ${platformFeeMutez} mutez)`);
 
   // Approve factory for burn token transfer.
   op = await fa2.methodsObject

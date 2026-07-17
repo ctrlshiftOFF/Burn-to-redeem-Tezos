@@ -32,9 +32,9 @@ function ReviewSection({
   );
 }
 
-function CampaignCreatedLink({ campaignId }: { campaignId: number }) {
+function CampaignCreatedLink({ slug }: { slug: string }) {
   const [copied, setCopied] = useState(false);
-  const fullUrl = typeof window !== 'undefined' ? `${window.location.origin}/burn/${campaignId}` : `/burn/${campaignId}`;
+  const fullUrl = typeof window !== 'undefined' ? `${window.location.origin}/burn/${slug}` : `/burn/${slug}`;
 
   async function handleCopy() {
     try {
@@ -77,6 +77,9 @@ function CampaignCreatedLink({ campaignId }: { campaignId: number }) {
 }
 
 interface StepReviewProps {
+  campaignName: string;
+  slugBase: string;
+  projectedSlug: string | null;
   burnContract: string;
   burnTokenIds: string[];
   burnAmountByTokenId: Record<string, number>;
@@ -98,9 +101,13 @@ interface StepReviewProps {
   isLoadingFee: boolean;
   isSubmitting: boolean;
   createdCampaignId: number | null;
+  createdCampaignSlug: string | null;
 }
 
 export function StepReview({
+  campaignName,
+  slugBase,
+  projectedSlug,
   burnContract,
   burnTokenIds,
   burnAmountByTokenId,
@@ -122,6 +129,7 @@ export function StepReview({
   isLoadingFee,
   isSubmitting,
   createdCampaignId,
+  createdCampaignSlug,
 }: StepReviewProps) {
   const rewardImgCandidates = rewardToken ? tokenImageCandidates(rewardToken) : [];
   const selectedBurnTokens = burnTokens.filter(t => burnTokenIds.includes(t.tokenId));
@@ -139,6 +147,28 @@ export function StepReview({
       {isSubmitting && (
         <p className={`${LCD_HINT_TEXT} text-[#65ff63]`}>Creating campaign on-chain…</p>
       )}
+
+      {createdCampaignSlug && <CampaignCreatedLink slug={createdCampaignSlug} />}
+
+      <ReviewSection title="Identity">
+        <p className={LCD_HINT_TEXT}>
+          Name: <span className="text-[#65ff63]">{campaignName || '—'}</span>
+        </p>
+        <p className={LCD_HINT_TEXT}>
+          Slug base: <span className="text-[#65ff63]">{slugBase || '—'}</span>
+        </p>
+        <p className={LCD_HINT_TEXT}>
+          Projected URL:{' '}
+          <span className="text-[#65ff63]">
+            /burn/{projectedSlug ?? `${slugBase || '…'}-id{N}`}
+          </span>
+        </p>
+        {createdCampaignId != null && (
+          <p className={LCD_HINT_TEXT}>
+            Campaign id: <span className="text-[#65ff63]">#{createdCampaignId}</span>
+          </p>
+        )}
+      </ReviewSection>
 
       <ReviewSection title="Burn">
         <p className={LCD_HINT_TEXT}>
@@ -240,10 +270,6 @@ export function StepReview({
           )}
         </p>
       </ReviewSection>
-
-      {createdCampaignId !== null && (
-        <CampaignCreatedLink campaignId={createdCampaignId} />
-      )}
 
       <DetailsHelp>
         <p>On submit, the factory will request two things: (1) <strong>FA2 operator approval</strong> — you allow the factory to transfer your reward token on your behalf (needed so it can send rewards to redeemers); (2) <strong>Platform fee</strong> — a one‑time tez payment to deploy/activate the campaign. {WIZARD_LINKS.getFactoryExplorerUrl() ? (

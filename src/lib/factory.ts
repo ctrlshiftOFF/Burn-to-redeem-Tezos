@@ -33,6 +33,9 @@ function getFactoryAddress(): string {
 
 export interface CampaignData {
   creator: string
+  name: string
+  slug_base: string
+  slug: string
   burn_token_contract: string
   burn_token_ids: number[]
   burn_amount_by_token_id: Record<number, number>
@@ -52,6 +55,8 @@ export interface CampaignData {
 }
 
 export interface CreateAndDepositParams {
+  name: string
+  slug_base: string
   burn_token_contract: string
   burn_tokens: [number, number][]
   credits_per_redeem: number
@@ -230,6 +235,9 @@ function parseBurnAmountByTokenId(val: any): Record<number, number> {
 function parseCampaign(raw: any): CampaignData {
   return {
     creator: raw.creator,
+    name: typeof raw.name === 'string' ? raw.name : '',
+    slug_base: typeof raw.slug_base === 'string' ? raw.slug_base : '',
+    slug: typeof raw.slug === 'string' ? raw.slug : '',
     burn_token_contract: raw.burn_token_contract,
     burn_token_ids: numList(raw.burn_token_ids),
     burn_amount_by_token_id: parseBurnAmountByTokenId(raw.burn_amount_by_token_id),
@@ -286,6 +294,8 @@ function matchesCreateParams(
     sameCreator &&
     sameBurnContract &&
     sameRewardContract &&
+    campaign.name === params.name &&
+    campaign.slug_base === params.slug_base &&
     campaign.reward_token_id === params.reward_token_id &&
     campaign.reward_amount === params.reward_amount &&
     campaign.reward_balance === params.reward_deposit &&
@@ -321,6 +331,49 @@ export async function getCampaign(
     ) {
       return null
     }
+    throw err
+  }
+}
+
+/**
+ * Resolve on-chain slug → campaign. Returns null if missing.
+ * Prefer pairing with parseCampaignIdFromSlug for the numeric id.
+ */
+export async function getCampaignBySlug(
+  tezos: TezosToolkit,
+  slug: string,
+): Promise<CampaignData | null> {
+  const factoryAddress = getFactoryAddress()
+  try {
+    const contract = await tezos.contract.at(factoryAddress)
+    const raw = await contract.contractViews
+      .get_campaign_by_slug(slug)
+      .executeView({ viewCaller: factoryAddress })
+    return parseCampaign(raw)
+  } catch (err: any) {
+    const message = typeof err?.message === 'string' ? err.message : ''
+    if (message.includes('SLUG_NOT_FOUND') || message.includes('CAMPAIGN_NOT_FOUND')) {
+      return null
+    }
+    throw err
+  }
+}
+
+/** Resolve slug → campaign_id via on-chain view. */
+export async function getCampaignIdBySlug(
+  tezos: TezosToolkit,
+  slug: string,
+): Promise<number | null> {
+  const factoryAddress = getFactoryAddress()
+  try {
+    const contract = await tezos.contract.at(factoryAddress)
+    const raw = await contract.contractViews
+      .get_campaign_id_by_slug(slug)
+      .executeView({ viewCaller: factoryAddress })
+    return num(raw)
+  } catch (err: any) {
+    const message = typeof err?.message === 'string' ? err.message : ''
+    if (message.includes('SLUG_NOT_FOUND')) return null
     throw err
   }
 }
@@ -492,7 +545,7 @@ export async function createAndDeposit(
   userAddress: string,
   params: CreateAndDepositParams,
   platformFeeMutez: number,
-): Promise<{ opHash: string; campaignId: number }> {
+): Promise<{ opHash: string; campaignId: number; slug: string }> {
   const factoryAddress = getFactoryAddress()
   const nextIdBefore = await getNextCampaignId(tezos)
 
@@ -512,6 +565,8 @@ export async function createAndDeposit(
 
   // 2. Create with platform fee — Temple shows the amount
   const createOp = factoryContract.methodsObject.create_and_deposit({
+    name: params.name,
+    slug_base: params.slug_base,
     burn_token_contract: params.burn_token_contract,
     burn_tokens: params.burn_tokens,
     credits_per_redeem: params.credits_per_redeem,
@@ -545,18 +600,20 @@ export async function createAndDeposit(
   const nextIdAfter = await getNextCampaignId(tezos)
   const searchFrom = Math.max(nextIdBefore, nextIdAfter - 50)
   let resolvedCampaignId = nextIdAfter > 0 ? nextIdAfter - 1 : nextIdBefore
+  let resolvedSlug = `${params.slug_base}-id${resolvedCampaignId}`
 
   for (let id = nextIdAfter - 1; id >= searchFrom; id -= 1) {
     const campaign = await getCampaign(tezos, id)
     if (!campaign) continue
     if (matchesCreateParams(campaign, userAddress, params)) {
       resolvedCampaignId = id
+      resolvedSlug = campaign.slug || `${params.slug_base}-id${id}`
       break
     }
   }
 
   await refreshCampaignInCache(tezos, resolvedCampaignId, { nextCampaignIdHint: nextIdAfter })
-  return { opHash: batchOp.opHash, campaignId: resolvedCampaignId }
+  return { opHash: batchOp.opHash, campaignId: resolvedCampaignId, slug: resolvedSlug }
 }
 
 /**

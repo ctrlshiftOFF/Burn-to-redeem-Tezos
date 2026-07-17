@@ -10,12 +10,18 @@ import { AppChrome } from '@/components/layout/app-chrome'
 import { PageLoadingState } from '@/components/layout/page-loading-state'
 import {
   getCampaign,
+  getCampaignBySlug,
+  getCampaignIdBySlug,
   getRedeemCredits,
   getRedeemsForUser,
   burnBatchForCampaign,
   redeemForCampaign,
   type CampaignData,
 } from '@/lib/factory'
+import {
+  parseBurnRouteParam,
+  parseCampaignIdFromSlug,
+} from '@/lib/campaign-slug'
 import { getObjktGraphqlUrl, getRpcUrl, isShadownet } from '@/lib/objkt-endpoint'
 import { fetchRewardTokenDisplay } from '@/lib/campaign-reward-display'
 import { fetchHeldTokens, tokenImageCandidates, type ObjktHeldToken } from '@/lib/objkt'
@@ -61,14 +67,15 @@ type PageState =
   | { status: 'loading' }
   | { status: 'not_found' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; campaignData: CampaignData }
+  | { status: 'ready'; campaignId: number; campaignData: CampaignData }
 
 export default function CampaignPage() {
   const params = useParams()
-  const rawId = params.campaign_id
-  const campaignId = typeof rawId === 'string' ? Number(rawId) : NaN
+  const rawParam = params.campaign_id
+  const routeParam = typeof rawParam === 'string' ? rawParam : ''
+  const parsedRoute = parseBurnRouteParam(routeParam)
 
-  const { tezos, userAddress, isConnected } = useTezos()
+  const { tezos, userAddress } = useTezos()
 
   const [state, setState] = useState<PageState>({ status: 'loading' })
   const [userBurnTokens, setUserBurnTokens] = useState<NFTToken[]>([])
@@ -76,12 +83,11 @@ export default function CampaignPage() {
   const [redeemCredits, setRedeemCredits] = useState(0)
   const [userRedeems, setUserRedeems] = useState(0)
 
-  // Read-only TezosToolkit for views (no wallet needed)
   const readTezos = typeof window !== 'undefined' ? new TezosToolkit(RPC_URL) : null
 
   const loadCampaign = useCallback(
-    async (opts?: { silent?: boolean }): Promise<CampaignData | null> => {
-      if (isNaN(campaignId)) {
+    async (opts?: { silent?: boolean }): Promise<{ campaignId: number; data: CampaignData } | null> => {
+      if (!routeParam) {
         setState({ status: 'not_found' })
         return null
       }
@@ -97,15 +103,26 @@ export default function CampaignPage() {
           return null
         }
 
-        const data = await getCampaign(toolkit, campaignId)
-        if (!data) {
+        let data: CampaignData | null = null
+        let campaignId: number | null = null
+
+        if (parsedRoute.kind === 'id' && parsedRoute.id != null) {
+          campaignId = parsedRoute.id
+          data = await getCampaign(toolkit, campaignId)
+        } else if (parsedRoute.slug) {
+          data = await getCampaignBySlug(toolkit, parsedRoute.slug)
+          campaignId =
+            (await getCampaignIdBySlug(toolkit, parsedRoute.slug)) ??
+            parseCampaignIdFromSlug(parsedRoute.slug)
+        }
+
+        if (!data || campaignId == null || Number.isNaN(campaignId)) {
           setState({ status: 'not_found' })
           return null
         }
 
-        setState({ status: 'ready', campaignData: data })
+        setState({ status: 'ready', campaignId, campaignData: data })
 
-        // Reward metadata from Objkt (network matches NEXT_PUBLIC_TEZOS_RPC_URL)
         try {
           const objktUrl = getObjktGraphqlUrl(RPC_URL)
           const heldByFactory = await fetchRewardTokenDisplay(
@@ -118,26 +135,27 @@ export default function CampaignPage() {
           console.warn('Could not fetch reward token info from objkt:', err)
           setRewardToken({
             id: String(data.reward_token_id),
-            name: `Reward #${data.reward_token_id}`,
+            name: data.name || `Reward #${data.reward_token_id}`,
             image: FALLBACK_REWARD_IMAGE,
           })
         }
-        return data
-      } catch (err: any) {
+        return { campaignId, data }
+      } catch (err: unknown) {
         console.error('Error loading campaign:', err)
-        setState({ status: 'error', message: err?.message ?? 'Error loading campaign' })
+        const message = err instanceof Error ? err.message : 'Error loading campaign'
+        setState({ status: 'error', message })
         return null
       }
     },
-    [campaignId, tezos],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- readTezos is window-stable
+    [routeParam, parsedRoute.kind, parsedRoute.id, parsedRoute.slug, tezos],
   )
 
-  // Load user's eligible burn tokens + redeem credits when wallet connects.
-  // When campaignDataOverride is passed (e.g. after silent refresh), use it so we don't depend on state having updated yet.
   const loadUserData = useCallback(
-    async (campaignDataOverride?: CampaignData) => {
-      const data = campaignDataOverride ?? (state.status === 'ready' ? state.campaignData : null)
-      if (!data || !userAddress) return
+    async (override?: { campaignId: number; data: CampaignData }) => {
+      const campaignId = override?.campaignId ?? (state.status === 'ready' ? state.campaignId : null)
+      const data = override?.data ?? (state.status === 'ready' ? state.campaignData : null)
+      if (!data || campaignId == null || !userAddress) return
 
       try {
         const eligible = await loadHeldTokensForCampaign(userAddress, data, tezos)
@@ -172,7 +190,8 @@ export default function CampaignPage() {
         console.warn('Could not fetch redeem credits:', err)
       }
     },
-    [state, userAddress, campaignId, tezos],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state, userAddress, tezos],
   )
 
   useEffect(() => {
@@ -190,12 +209,12 @@ export default function CampaignPage() {
     await burnBatchForCampaign(
       tezos,
       userAddress,
-      campaignId,
+      state.campaignId,
       burns.map(b => ({ tokenId: Number(b.tokenId), amount: b.amount })),
       state.campaignData.burn_token_contract,
     )
-    const newData = await loadCampaign({ silent: true })
-    if (newData) await loadUserData(newData)
+    const loaded = await loadCampaign({ silent: true })
+    if (loaded) await loadUserData(loaded)
   }
 
   const handleRedeem = async (quantity: number = 1) => {
@@ -203,9 +222,9 @@ export default function CampaignPage() {
       throw new Error('Wallet not connected')
     }
     const redeemFeeMutez = state.campaignData.redeem_fee ?? 0
-    await redeemForCampaign(tezos, campaignId, redeemFeeMutez, quantity)
-    const newData = await loadCampaign({ silent: true })
-    if (newData) await loadUserData(newData)
+    await redeemForCampaign(tezos, state.campaignId, redeemFeeMutez, quantity)
+    const loaded = await loadCampaign({ silent: true })
+    if (loaded) await loadUserData(loaded)
   }
 
   const handleRefresh = () => {
@@ -216,9 +235,7 @@ export default function CampaignPage() {
   if (state.status === 'loading') {
     return (
       <AppChrome fillViewport>
-        <PageLoadingState
-          message={`Loading campaign #${isNaN(campaignId) ? '?' : campaignId}…`}
-        />
+        <PageLoadingState message={`Loading campaign ${routeParam || '…'}…`} />
       </AppChrome>
     )
   }
@@ -229,7 +246,7 @@ export default function CampaignPage() {
         <div className="flex h-full items-center justify-center font-mono text-[#65ff63]">
           <div className="flex flex-col items-center gap-4 text-center">
             <p className="text-4xl">404</p>
-            <p>Campaign #{isNaN(campaignId) ? rawId : campaignId} not found.</p>
+            <p>Campaign “{routeParam}” not found.</p>
             <a href="/" className="underline hover:text-white">
               Back to home
             </a>
@@ -256,12 +273,12 @@ export default function CampaignPage() {
   }
 
   const campaignProps: CampaignProps = {
-    campaignId,
+    campaignId: state.campaignId,
     campaignData: state.campaignData,
     burnTokens: userBurnTokens,
     rewardToken: rewardToken ?? {
       id: String(state.campaignData.reward_token_id),
-      name: `Reward #${state.campaignData.reward_token_id}`,
+      name: state.campaignData.name || `Reward #${state.campaignData.reward_token_id}`,
       image: FALLBACK_REWARD_IMAGE,
     },
     redeemCredits,

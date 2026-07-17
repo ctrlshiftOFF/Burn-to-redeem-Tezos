@@ -82,13 +82,13 @@ export function AdminCampaignsTab({ campaigns, filter, onFilter }: AdminCampaign
               <p className={`text-sm ${adminHint}`}>None right now.</p>
             ) : (
               <div className="flex flex-wrap gap-2">
-                {liveCampaigns.map(({ campaignId }) => (
+                {liveCampaigns.map(({ campaignId, data }) => (
                   <Link
                     key={campaignId}
-                    href={`/burn/${campaignId}`}
+                    href={`/burn/${data.slug || campaignId}`}
                     className="border border-[#65ff63]/45 px-3 py-1.5 text-sm font-medium text-[#65ff63] transition-colors hover:border-[#65ff63] hover:bg-[#65ff63]/10"
                   >
-                    #{campaignId}
+                    {data.name?.trim() || `#${campaignId}`}
                   </Link>
                 ))}
               </div>
@@ -148,10 +148,10 @@ export function AdminCampaignsTab({ campaigns, filter, onFilter }: AdminCampaign
                     >
                       <td className="px-4 py-2.5">
                         <Link
-                          href={`/burn/${campaignId}`}
+                          href={`/burn/${data.slug || campaignId}`}
                           className="font-bold text-[#65ff63] hover:text-white"
                         >
-                          #{campaignId}
+                          {data.name?.trim() || `#${campaignId}`}
                         </Link>
                       </td>
                       <td className="px-4 py-2.5">
@@ -187,7 +187,7 @@ export function AdminCampaignsTab({ campaigns, filter, onFilter }: AdminCampaign
                       <td className="px-4 py-2.5 text-xs text-zinc-400">{formatTimestamp(data.end_time)}</td>
                       <td className="px-4 py-2.5">
                         <Link
-                          href={`/burn/${campaignId}`}
+                          href={`/burn/${data.slug || campaignId}`}
                           className="text-xs font-semibold text-[#65ff63] underline hover:text-white"
                         >
                           Open

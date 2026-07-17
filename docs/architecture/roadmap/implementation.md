@@ -8,8 +8,8 @@ Product delivery is organized by **horizons** (A–D), not the old three-phase S
 
 | Horizon | Focus | Status |
 |---------|--------|--------|
-| **A** — App core | MVP on-chain, docs sync, slug, mobile, polish | In progress (A1 done) |
-| **B** — Visibility | Per-campaign leaderboard (no DB), TzKT analytics, slug routes | Planned |
+| **A** — App core | MVP on-chain, docs sync, slug, burn UI, mobile | In progress (A1–A2, A4, D-05 done) |
+| **B** — Visibility | Per-campaign leaderboard (no DB), TzKT analytics, slug routes | Planned (B5 done with A4) |
 | **C** — Ecosystem | Token, staking, FA2 credits, DAO | Long-term |
 | **D** — Technical | LCD quality, dependency upgrades, audit reconciliation | Parallel |
 
@@ -22,9 +22,10 @@ Product delivery is organized by **horizons** (A–D), not the old three-phase S
 | A1 | MVP on-chain (`/burn/[campaign_id]`) | **Done** | [phase-1.md](phase-1.md) |
 | A2 | Documentation sync (remove simulation, add `burn/`) | **Done** | Consolidation §13–15; [decisions.md](../decisions.md) |
 | A3 | Manual E2E + production env (Session 06) | Planned | [session-06-report.md](../../production-review/findings/session-06-report.md) |
-| A4 | Campaign name + on-chain slug | Planned | [campaign-name-slug.md](../../updates/campaign-name-slug.md) |
+| A4 | Campaign name + on-chain slug | **Done** (Shadownet) | [campaign-name-slug.md](../../updates/campaign-name-slug.md) |
 | A5 | Mobile shell (guided flow) | Planned | [mobile-strategy.md](../../updates/mobile-strategy.md) Phases C–E |
 | A6 | Burn UI polish (credit labels) | Planned | [burn-recipes-future-plan.md](../../updates/burn-recipes-future-plan.md) |
+| — | Burn selection grid + confirm carousel (D-05) | **Done** | [burn-terminal-selection-ui.md](../../updates/burn-terminal-selection-ui.md) |
 
 ---
 
@@ -34,9 +35,9 @@ Product delivery is organized by **horizons** (A–D), not the old three-phase S
 |----|------|--------|--------------|
 | B1 | Leaderboard v1 (candidate addresses + batch RPC / TzKT ops) | Planned | Per-campaign only; no DB ([leaderboard.md](../../updates/leaderboard.md)) |
 | B2 | Contract view `get_redeems` | Planned | Same |
-| B3 | Minimal off-chain read DB (indexer) | **Deferred** | [ADR-003](../decisions.md#adr-003-minimal-off-chain-read-database-for-leaderboard) |
-| B4 | Creator/campaign analytics from on-chain ops (TzKT) | Planned | Not page-view analytics |
-| B5 | `/campaigns` and share links use slug | Blocked on A4 | [campaign-name-slug.md](../../updates/campaign-name-slug.md) |
+| B3 | Minimal off-chain read DB (indexer) | **Deferred** | [ADR-003](../decisions.md#adr-003) |
+| B4 | Creator/campaign analytics from on-chain ops (TzKT) | Planned | [campaign-revenue-analytics.md](../../updates/campaign-revenue-analytics.md) |
+| B5 | `/campaigns` and share links use slug | **Done** | Part of A4 — [campaign-name-slug.md](../../updates/campaign-name-slug.md) |
 
 ---
 
@@ -51,7 +52,7 @@ Product delivery is organized by **horizons** (A–D), not the old three-phase S
 | C5 | Full leaderboard via TzKT token balances | After C4 |
 | C6 | DAO | Planned |
 
-Do **not** promote a separate `ecosystem-roadmap.md` until platform token scope is committed ([ADR / D-11](../decisions.md)).
+Do **not** promote a separate `ecosystem-roadmap.md` until platform token scope is committed ([D-11](../decisions.md#d-ids)).
 
 ---
 
@@ -67,14 +68,14 @@ Do **not** promote a separate `ecosystem-roadmap.md` until platform token scope 
 
 ## Rejected: old Phase 2–3 (Supabase)
 
-> **Status: Rejected** — see [ADR-001](../decisions.md#adr-001-on-chain-campaign-source-of-truth) and [ADR-002](../decisions.md#adr-002-on-chain-slug-for-shareable-urls).
+> **Status: Rejected** — see [ADR-001](../decisions.md#adr-001) and [ADR-002](../decisions.md#adr-002).
 
 The previous roadmap described:
 
 | Old phase | What it proposed | Replacement |
 |-----------|------------------|-------------|
 | **Phase 2** — UX with Supabase | `campaigns` table mapping slug → `campaign_id` | **A4** on-chain `name` / `slug` / `slug_index` |
-| **Phase 3** — Analytics DB | `analytics_events` table, creator dashboards from SQL | **B4** TzKT / on-chain ops; optional Plausible later for page views (D-10); **not** product state |
+| **Phase 3** — Analytics DB | `analytics_events` table, creator dashboards from SQL | **B4** TzKT / on-chain ops; optional Plausible later for page views ([D-10](../decisions.md#d-ids)); **not** product state |
 
 Historical detail of the rejected plan is preserved below for context only. Do not implement it.
 
@@ -100,9 +101,10 @@ Platform fee on `create_and_deposit` (`get_platform_fee`) and per-redeem fee wit
 
 | Item | Decision |
 |------|----------|
-| **Model** | Factory (one contract, many campaigns); link = `/burn/[campaign_id]` today; on-chain slug next (A4). |
+| **Model** | Factory (one contract, many campaigns); share link = `/burn/{slug}` with numeric id fallback. |
 | **Horizon A1** | Done — no app DB for campaign truth. |
-| **Slug** | On-chain (ADR-002), not Supabase. |
+| **Slug (A4 / B5)** | Done on Shadownet — on-chain slug (ADR-002). |
+| **Burn UI (D-05)** | Desktop selection grid + confirm carousel — done. |
 | **Leaderboard** | Per-campaign v1 without DB; indexer deferred (ADR-003); TzKT preferred after FA2 (ADR-004). |
 | **Analytics** | On-chain / TzKT for campaign activity; skip page-view analytics until post–release gate. |
 

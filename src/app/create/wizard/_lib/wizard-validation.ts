@@ -1,3 +1,8 @@
+import {
+  validateCampaignName,
+  validateSlugBase,
+} from '@/lib/campaign-slug';
+
 export const MAX_BURN_TOKENS = 20;
 
 interface NormalizeNatOptions {
@@ -34,6 +39,8 @@ interface SubmitValidationInput {
   startTime: string;
   endTime: string;
   platformFee: number | null;
+  campaignName?: string;
+  slugBase?: string;
 }
 
 export function getSubmitValidationError(input: SubmitValidationInput): string | null {
@@ -60,6 +67,14 @@ export function getSubmitValidationError(input: SubmitValidationInput): string |
   }
   const timeWindowError = getTimeWindowError(input.startTime, input.endTime);
   if (timeWindowError) return timeWindowError;
+  if (input.campaignName !== undefined) {
+    const nameError = validateCampaignName(input.campaignName);
+    if (nameError) return nameError;
+  }
+  if (input.slugBase !== undefined) {
+    const slugError = validateSlugBase(input.slugBase);
+    if (slugError) return slugError;
+  }
   if (input.platformFee === null) {
     return 'Platform fee not loaded yet. Please wait.';
   }

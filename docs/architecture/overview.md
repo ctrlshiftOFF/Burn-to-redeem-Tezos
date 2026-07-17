@@ -18,7 +18,7 @@
 
 - **Global Tezos/wallet state:** React Context (`TezosProvider`) with Beacon singleton to avoid double init.
 - **Collection/token data:** GraphQL client in `src/lib/objkt.ts` (mainnet and Shadownet Objkt endpoints via `src/lib/objkt-endpoint.ts`); API routes in `/api/created/*` and `/api/wallet/[address]/tokens`. When Objkt returns empty holder lists (e.g. indexing gaps), the app uses RPC fallback (`src/lib/fa2-rpc.ts`) on the burn page and wizard. See [External references](../resources/references.md).
-- **Campaign source of truth:** Factory on-chain ([ADR-001](decisions.md)). No app DB for campaigns or slugs.
+- **Campaign source of truth:** Factory on-chain ([ADR-001](decisions.md#adr-001)). No app DB for campaigns or slugs.
 - **UI shell:** `CampaignInterface` + `LcdTerminalLayout` ([burn-redeem-structure.md](../reference/burn-redeem-structure.md)).
 - **Layout and routes:** Root layout with providers; shared chrome in `src/components/layout/`.
 - **Images:** Next/Image with `unoptimized` for external URLs; fixed-height containers and `sizes` where `fill` is used.
