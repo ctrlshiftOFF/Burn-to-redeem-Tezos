@@ -120,7 +120,7 @@ Platform fee on `create_and_deposit` (`get_platform_fee`) and per-redeem fee wit
 | **v1 build order** | B4 (verify blocked) → **A5 in progress** → A3 (release gate). See [v1-production-scope.md](../../updates/v1-production-scope.md). |
 | **Leaderboard** | Undecided for v1; global platform vision may replace per-campaign draft (ADR-003, ADR-004). |
 | **Analytics (B4)** | App shipped; verification blocked — overlapping wallets + Shadownet stall ([campaign-revenue-analytics.md](../../updates/campaign-revenue-analytics.md) §14). |
-| **Wizard preview** | First pass shipped; polish / QA unfinished ([campaign-wizard-preview.md](../../updates/campaign-wizard-preview.md)). |
+| **Wizard preview** | Polish chunk landed (restore/banner/empty); Shadownet E2E + mobile re-test open ([campaign-wizard-preview.md](../../updates/campaign-wizard-preview.md)). |
 | **Mobile (A5)** | Phases C–D implemented; Phase E + device review pending. |
 | **A6 polish** | Deferred to post-production update. |
 

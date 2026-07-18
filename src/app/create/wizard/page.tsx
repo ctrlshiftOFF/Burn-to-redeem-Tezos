@@ -54,8 +54,13 @@ import {
   normalizeNat,
 } from './_lib/wizard-validation';
 import {
+  clearCampaignPreviewDraft,
+  loadCampaignPreviewDraft,
   objktTokenToPreviewToken,
+  previewTokenToObjktToken,
+  PREVIEW_RESTORE_WIZARD_STEP,
   saveCampaignPreviewDraft,
+  stubCollectionFromDraft,
   type CampaignPreviewDraft,
 } from '@/lib/campaign-preview-draft';
 
@@ -195,6 +200,50 @@ export default function CreateWizardPage() {
   const collectionsRequestIdRef = useRef(0);
   const burnTokensRequestIdRef = useRef(0);
   const redeemTokensRequestIdRef = useRef(0);
+  const draftRestoredRef = useRef(false);
+  /** After preview restore, reload token lists once wallet + collections are ready. */
+  const tokenReloadPendingRef = useRef(false);
+
+  // -----------------------------------------------------------------------
+  // Restore form from preview draft (sessionStorage) after Preview → Wizard
+  // -----------------------------------------------------------------------
+  useEffect(() => {
+    if (draftRestoredRef.current) return;
+    const draft = loadCampaignPreviewDraft();
+    if (!draft?.form.burnContract) return;
+
+    draftRestoredRef.current = true;
+    tokenReloadPendingRef.current = true;
+
+    setFormData({ ...draft.form });
+    setStep(PREVIEW_RESTORE_WIZARD_STEP);
+    if (draft.form.slugBase) setSlugBaseTouched(true);
+    if (draft.redeemFeeDefaultMutez != null) {
+      setRedeemFeeDefaultMutez(draft.redeemFeeDefaultMutez);
+    }
+
+    setBurnTokens(
+      draft.burnTokens.map(t => previewTokenToObjktToken(t, draft.form.burnContract)),
+    );
+    if (draft.rewardToken) {
+      setRedeemTokens([
+        previewTokenToObjktToken(draft.rewardToken, draft.form.redeemContract),
+      ]);
+    }
+
+    const burnName = draft.burnTokens[0]?.collectionName ?? null;
+    const rewardName = draft.rewardToken?.collectionName ?? null;
+    if (draft.form.burnContract) {
+      setSelectedBurnCollection(
+        stubCollectionFromDraft(draft.form.burnContract, burnName),
+      );
+    }
+    if (draft.form.redeemContract) {
+      setSelectedRewardCollection(
+        stubCollectionFromDraft(draft.form.redeemContract, rewardName),
+      );
+    }
+  }, []);
 
   // -----------------------------------------------------------------------
   // Load collections when wallet connects
@@ -368,6 +417,43 @@ export default function CreateWizardPage() {
       setLoading(false);
     }
   }
+
+  // After preview restore: upgrade stub collections and reload full token lists once
+  useEffect(() => {
+    if (!tokenReloadPendingRef.current || !userAddress) return;
+    if (!formData.burnContract) return;
+
+    const burnMatch = collections.find(c => c.contract === formData.burnContract);
+    const rewardMatch = formData.redeemContract
+      ? collections.find(c => c.contract === formData.redeemContract)
+      : undefined;
+
+    // Wait for Objkt collections when the wallet has finished loading them
+    if (isLoadingCollections) return;
+    if (collections.length > 0 && !burnMatch) {
+      // Collections loaded but contract missing from list — still reload tokens
+    }
+
+    tokenReloadPendingRef.current = false;
+
+    if (burnMatch) setSelectedBurnCollection(burnMatch);
+    if (rewardMatch) setSelectedRewardCollection(rewardMatch);
+
+    void loadTokensForContract(formData.burnContract, 'burn', {
+      burnCollection: burnMatch ?? selectedBurnCollection ?? undefined,
+    });
+    if (formData.redeemContract) {
+      void loadTokensForContract(formData.redeemContract, 'redeem');
+    }
+    // Once after restore when wallet/collections settle
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    userAddress,
+    collections,
+    isLoadingCollections,
+    formData.burnContract,
+    formData.redeemContract,
+  ]);
 
   // -----------------------------------------------------------------------
   // Step handlers
@@ -632,6 +718,7 @@ export default function CreateWizardPage() {
 
       setCreatedCampaignId(campaignId);
       setCreatedCampaignSlug(slug);
+      clearCampaignPreviewDraft();
     } catch (err: unknown) {
       console.error('Create campaign error:', err);
       const message = err instanceof Error ? err.message : String(err);

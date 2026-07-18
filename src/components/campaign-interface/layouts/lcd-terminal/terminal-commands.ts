@@ -30,7 +30,7 @@ import {
   redeemLimitExceededLines,
 } from './terminal-messages'
 import { buildStatusLines } from './terminal-status'
-import { getNextStepHint, type GuideState } from './terminal-guide'
+import { getNextStepHint, type GuideState, type GuideSurface } from './terminal-guide'
 
 /** Immutable snapshot of everything a command needs to decide what to do. */
 export interface TerminalSession {
@@ -58,6 +58,11 @@ export interface TerminalSession {
 export interface TerminalMode {
   pendingConfirm: string | null
   isAwaitingBatchValue: boolean
+  /**
+   * `typed` — desktop DOS prompt (echo `> cmd`, keyboard copy).
+   * `tap` — mobile action chips (no command echo; tap-oriented GUIDE).
+   */
+  surface?: GuideSurface
 }
 
 /** Side effects the interpreter is allowed to trigger. */
@@ -197,8 +202,12 @@ function toGuideState(s: TerminalSession): GuideState {
 }
 
 /** Guide line after a successful batch entry (uses the new redeem count, not stale session state). */
-export function redeemGuideAfterBatch(session: TerminalSession, batchCount: number): string {
-  return getNextStepHint({ ...toGuideState(session), redeemCount: batchCount })
+export function redeemGuideAfterBatch(
+  session: TerminalSession,
+  batchCount: number,
+  surface: GuideSurface = 'typed',
+): string {
+  return getNextStepHint({ ...toGuideState(session), redeemCount: batchCount }, surface)
 }
 
 function printStatus(session: TerminalSession, actions: TerminalActions) {
@@ -268,6 +277,8 @@ export function runTerminalCommand(
   actions: TerminalActions,
 ): void {
   const raw = rawInput.trim().toLowerCase()
+  const surface: GuideSurface = mode.surface ?? 'typed'
+  const isTap = surface === 'tap'
 
   // 1) Pending Y/N confirmation takes priority.
   if (mode.pendingConfirm) {
@@ -283,7 +294,8 @@ export function runTerminalCommand(
 
   if (!raw) return
 
-  actions.print(`> ${raw}`)
+  // Desktop DOS echo only — mobile chips are not a typed shell.
+  if (!isTap) actions.print(`> ${raw}`)
 
   // 2) Batch entry mode (after BATCH / the BATCH button).
   if (mode.isAwaitingBatchValue) {
@@ -301,7 +313,7 @@ export function runTerminalCommand(
       if (result.ok && result.count != null) {
         actions.setRedeemCount(result.count)
         actions.setAwaitingBatch(false)
-        actions.print(redeemGuideAfterBatch(session, result.count))
+        actions.print(redeemGuideAfterBatch(session, result.count, surface))
       }
       return
     }
@@ -327,17 +339,33 @@ export function runTerminalCommand(
   }
 
   if (raw === 'help') {
+    if (isTap) {
+      actions.print('Use STATUS, GUIDE, or BATCH — or the Burn / Redeem steps.')
+      return
+    }
     actions.print(buildHelpText())
     return
   }
 
   if (raw === 'tutorial') {
+    if (isTap) {
+      actions.print(
+        [
+          'TUTORIAL',
+          '1: Power on.',
+          '2: Tap CONNECT to link your wallet.',
+          '3: On Burn, select tokens → CONTINUE → BURN.',
+          '4: On Redeem, tap REDEEM (or BATCH for more than one).',
+        ].join('\n'),
+      )
+      return
+    }
     actions.print(buildTutorialText())
     return
   }
 
   if (raw === 'guide' || raw === 'next') {
-    actions.print(getNextStepHint(toGuideState(session)))
+    actions.print(getNextStepHint(toGuideState(session), surface))
     return
   }
 
@@ -390,5 +418,9 @@ export function runTerminalCommand(
     return
   }
 
-  actions.print(`Unknown command: ${raw}. Type 'help' for commands.`)
+  actions.print(
+    isTap
+      ? `Unknown action: ${raw}.`
+      : `Unknown command: ${raw}. Type 'help' for commands.`,
+  )
 }

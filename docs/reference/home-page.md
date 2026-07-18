@@ -6,9 +6,9 @@ Simulation mode (localStorage scheme) was removed ([ADR-006](../architecture/dec
 
 ## Layout
 
-- **Root:** `src/app/page.tsx` — `AppChrome` + `Suspense` around `<CampaignInterface />`.
+- **Root:** `src/app/page.tsx` — `AppChrome` (`showBrackets={false}`) + `Suspense` around `<CampaignInterface />`.
 - **Component:** `src/components/campaign-interface/` → `LcdTerminalLayout` (three LCD panels on desktop).
-- **Chrome:** Shared header/footer via `src/components/layout/app-chrome.tsx`.
+- **Chrome:** Shared HUD via `src/components/layout/app-chrome.tsx`. Corner brackets are off on `/`, `/burn/[id]`, and `/create/preview` (kept on wizard / campaigns). Live campaigns pass `chromeTitle` (campaign name) in a HUD capsule at chrome height, left-aligned with the OPERATOR panel on `/burn/[id]` (desktop). On mobile the name lives in the guided shell, not the HUD capsule.
 
 ## Interface blocks
 
@@ -28,6 +28,7 @@ On home (no campaign), the terminal runs landing attract content (`landing-attra
 
 When `CampaignInterface` receives campaign props (from `/burn/[campaign_id]`):
 
+- AppChrome shows on-chain campaign `name` at chrome height, left-aligned with the panels (`chromeTitle`); footer links match home (`showFooter`).
 - Burn panel: grid select → carousel confirm → BURN → `factory.burn_batch`.
 - Redeem panel: credits + REDEEM / BATCH → `factory.redeem`.
 

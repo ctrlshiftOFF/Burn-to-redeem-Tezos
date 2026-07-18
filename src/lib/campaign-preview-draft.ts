@@ -5,12 +5,14 @@
 
 import type { NFTToken } from '@/context/tezos-context'
 import type { CampaignData } from '@/lib/factory'
-import type { ObjktToken } from '@/lib/objkt'
+import type { ObjktCollection, ObjktToken } from '@/lib/objkt'
 import { tokenImageCandidates } from '@/lib/objkt'
 import { FALLBACK_REWARD_IMAGE } from '@/lib/reward-media-url'
 
 export const CAMPAIGN_PREVIEW_DRAFT_KEY = 'campaign-preview-draft'
 export const PREVIEW_CAMPAIGN_ID = 0
+/** Wizard step index (1-based) for the review screen — restore lands here. */
+export const PREVIEW_RESTORE_WIZARD_STEP = 6
 
 export interface CampaignPreviewFormData {
   campaignName: string
@@ -71,6 +73,46 @@ export function previewTokenToNftToken(token: CampaignPreviewToken): NFTToken {
     quantity: token.quantity,
     supply: token.supply,
     collectionName: token.collectionName,
+  }
+}
+
+/** Rebuild a minimal ObjktToken so the wizard can show review / re-fetch lists after restore. */
+export function previewTokenToObjktToken(
+  token: CampaignPreviewToken,
+  faContract: string,
+): ObjktToken {
+  return {
+    pk: 0,
+    tokenId: token.id,
+    name: token.name,
+    thumbnailUri: token.imageCandidates[0] ?? null,
+    displayUri: token.imageCandidates[1] ?? null,
+    artifactUri: token.imageCandidates[2] ?? null,
+    supply: token.supply ?? 0,
+    availableEditions: token.supply ?? 0,
+    faContract,
+    collectionName: token.collectionName ?? null,
+    creatorAddresses: [],
+  }
+}
+
+/** Stub collection row until Objkt collections reload after restore. */
+export function stubCollectionFromDraft(
+  contract: string,
+  name: string | null | undefined,
+): ObjktCollection {
+  return {
+    contract,
+    name: name ?? null,
+    logo: null,
+    items: 0,
+    editions: 0,
+    collectionType: null,
+    type: 'fa2',
+    floorPrice: null,
+    creatorAddress: null,
+    timestamp: null,
+    previewUri: null,
   }
 }
 

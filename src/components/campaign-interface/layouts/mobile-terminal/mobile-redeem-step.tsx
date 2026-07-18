@@ -78,6 +78,14 @@ export function MobileRedeemStep({ campaign, state }: MobileRedeemStepProps) {
     setRewardMediaLoaded(false)
   }, [rewardMediaKey])
 
+  if (!state.systemPowered) {
+    return (
+      <div className="flex h-full min-h-[240px] items-center justify-center bg-[#0a290a] font-mono text-xs text-[#0a290a]">
+        OFF
+      </div>
+    )
+  }
+
   if (!state.redeemDisplayBooted) {
     return (
       <div className="flex h-full min-h-[240px] flex-col items-center justify-center p-6 text-center font-mono text-xs text-[#65ff63]">

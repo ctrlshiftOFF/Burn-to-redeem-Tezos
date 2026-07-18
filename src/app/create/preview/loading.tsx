@@ -3,7 +3,7 @@ import { PageLoadingState } from '@/components/layout/page-loading-state'
 
 export default function PreviewLoading() {
   return (
-    <AppChrome fillViewport>
+    <AppChrome fillViewport showBrackets={false}>
       <PageLoadingState message="Loading preview…" />
     </AppChrome>
   )

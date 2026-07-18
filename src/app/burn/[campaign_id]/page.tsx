@@ -234,7 +234,7 @@ export default function CampaignPage() {
 
   if (state.status === 'loading') {
     return (
-      <AppChrome fillViewport>
+      <AppChrome fillViewport showFooter showBrackets={false}>
         <PageLoadingState message={`Loading campaign ${routeParam || '…'}…`} />
       </AppChrome>
     )
@@ -242,7 +242,7 @@ export default function CampaignPage() {
 
   if (state.status === 'not_found') {
     return (
-      <AppChrome fillViewport>
+      <AppChrome fillViewport showFooter showBrackets={false}>
         <div className="flex h-full items-center justify-center font-mono text-[#65ff63]">
           <div className="flex flex-col items-center gap-4 text-center">
             <p className="text-4xl">404</p>
@@ -258,7 +258,7 @@ export default function CampaignPage() {
 
   if (state.status === 'error') {
     return (
-      <AppChrome fillViewport>
+      <AppChrome fillViewport showFooter showBrackets={false}>
         <div className="flex h-full items-center justify-center font-mono text-[#65ff63]">
           <div className="flex flex-col items-center gap-4 text-center">
             <p className="text-xl text-red-400">Error</p>
@@ -289,7 +289,12 @@ export default function CampaignPage() {
   }
 
   return (
-    <AppChrome fillViewport>
+    <AppChrome
+      fillViewport
+      showFooter
+      showBrackets={false}
+      chromeTitle={state.campaignData.name}
+    >
       <Suspense fallback={<PageLoadingState message="Loading…" />}>
         <CampaignInterface campaign={campaignProps} />
       </Suspense>

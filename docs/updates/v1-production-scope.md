@@ -42,7 +42,7 @@ Deliverables: `tzkt-endpoint.ts`, `campaign-revenue.ts`, `GET /api/campaigns/[id
 
 ### A5 — in progress
 
-Mobile burn/redeem shell (**Phases C–D**) landed in a first pass on 2026-07-17: `MobileTerminalLayout`, guided steps, activity feed, action chips, batch sheet, and touch-friendly burn grid. **Phase E** (polish) and **manual device review** remain before A5 is closed ([D-17](../architecture/decisions.md#d-ids)).
+Mobile burn/redeem shell (**Phases C–D**) landed in a first pass on 2026-07-17. **Phase E** in progress (2026-07-18): mobile campaign title, power-off UX (hide steps / OFF module), fixed activity scroll. **Manual device review** still open before A5 is closed ([D-17](../architecture/decisions.md#d-ids)).
 
 See [mobile-strategy.md](mobile-strategy.md) §2.2 and §8 for file list and open items.
 
@@ -66,7 +66,7 @@ Execute in this order. Steps are **sequential priorities**, not calendar estimat
 
 | Item | Status | Spec |
 |------|--------|------|
-| Wizard `/create/preview` polish + QA | First pass shipped; unfinished | [campaign-wizard-preview.md](campaign-wizard-preview.md) |
+| Wizard `/create/preview` polish + QA | Polish chunk landed; Shadownet E2E + mobile re-test open | [campaign-wizard-preview.md](campaign-wizard-preview.md) |
 | Factory nomenclature redeploy (ADR-007) | Compiled; **Shadownet did not confirm** (~2026-07-17) | [decisions.md](../architecture/decisions.md#adr-007), [deploy-shadownet.md](../guides/deploy-shadownet.md) |
 | Refresh consolidation doc §2 / §5 / §6 / §13.3 | **Queued** — not started | [documentation-and-roadmap-consolidation.md](../architecture/documentation-and-roadmap-consolidation.md) (banner at top) |
 
@@ -107,7 +107,7 @@ Before running the full Session 06 gate:
 - [x] Redeem with credits and fee
 - [ ] `/campaigns` → **Status** with TEZ revenue breakdown (B4) — **UI shipped; verify blocked** ([campaign-revenue-analytics.md](campaign-revenue-analytics.md) §14)
 - [ ] `/admin` revenue columns (B4) — **UI shipped; verify blocked**
-- [ ] Wizard preview polish / QA — [campaign-wizard-preview.md](campaign-wizard-preview.md)
+- [ ] Wizard preview polish / QA — polish chunk landed; Shadownet E2E open — [campaign-wizard-preview.md](campaign-wizard-preview.md)
 - [ ] Mobile guided burn/redeem flow (A5) — **first pass in code; review + Phase E pending**
 - [ ] Manual E2E on Shadownet (A3)
 

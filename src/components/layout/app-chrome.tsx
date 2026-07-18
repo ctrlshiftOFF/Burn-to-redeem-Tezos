@@ -1,15 +1,18 @@
 'use client'
 
 import { getObjktApiDocsUrl, SITE_LINKS } from '@/lib/site-links'
+import { useLayoutVariant } from '@/hooks/use-layout-variant'
 import {
   LCD_CHROME_BRACKET,
   LCD_CHROME_FOOTER_STACK,
   LCD_CHROME_FOOTER_POSITION,
   LCD_CHROME_HUD_HEADER,
+  LCD_CHROME_HUD_TITLE,
   LCD_CHROME_HUD_LOGO,
   LCD_CHROME_HUD_LOGO_SLOT,
   LCD_CHROME_HUD_LOGO_SPACER,
   LCD_CHROME_HEADER_SIDE,
+  LCD_CHROME_HEADER_TEXT,
   LCD_CHROME_LINK,
   formatHudAbbr,
 } from '@/lib/lcd-chrome'
@@ -18,8 +21,18 @@ interface AppChromeProps {
   children: React.ReactNode
   /** Terminal pages: middle area fills remaining viewport height without scroll. */
   fillViewport?: boolean
-  /** HUD footer links — home page only. */
+  /** HUD footer links — home and live campaign pages. */
   showFooter?: boolean
+  /**
+   * Corner L-brackets around the viewport.
+   * Off on burn/home/preview terminals (clashes with preview banner / machine UI).
+   */
+  showBrackets?: boolean
+  /**
+   * Campaign name at chrome height, left-aligned with the terminal panels —
+   * live `/burn/[id]` (desktop only; mobile shows the name in the shell).
+   */
+  chromeTitle?: string
 }
 
 function CornerBrackets() {
@@ -49,8 +62,13 @@ export function AppChrome({
   children,
   fillViewport = false,
   showFooter = false,
+  showBrackets = true,
+  chromeTitle,
 }: AppChromeProps) {
   const objktApiDocsUrl = getObjktApiDocsUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL)
+  const layoutVariant = useLayoutVariant()
+  const title = chromeTitle?.trim() || ''
+  const showChromeTitle = Boolean(title) && layoutVariant === 'desktop'
 
   return (
     <div
@@ -69,7 +87,20 @@ export function AppChrome({
       </div>
 
       <div className="pointer-events-none fixed inset-0 z-40">
-        <CornerBrackets />
+        {showBrackets ? <CornerBrackets /> : null}
+
+        {showChromeTitle ? (
+          <div className="pointer-events-auto absolute top-4 z-50 max-w-[min(18rem,calc(50%-9rem))] left-[max(0.75rem,calc(50%-86vh))] sm:top-5">
+            <div className={LCD_CHROME_HUD_TITLE}>
+              <h1
+                className={`${LCD_CHROME_HEADER_TEXT} min-w-0 truncate text-zinc-400`}
+                title={title}
+              >
+                {title}
+              </h1>
+            </div>
+          </div>
+        ) : null}
 
         <header className="pointer-events-auto absolute left-1/2 top-4 z-50 -translate-x-1/2 sm:top-5">
           <div className={LCD_CHROME_HUD_HEADER}>
@@ -92,7 +123,9 @@ export function AppChrome({
               {formatHudAbbr('RDM')}
             </span>
 
-            <h1 className="sr-only">Burn to Redeem</h1>
+            {!showChromeTitle ? (
+              <h1 className="sr-only">{title || 'Burn to Redeem'}</h1>
+            ) : null}
           </div>
         </header>
 

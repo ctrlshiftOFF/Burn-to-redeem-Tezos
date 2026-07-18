@@ -17,9 +17,11 @@ function resolveLayoutVariant(): LayoutVariant {
 /**
  * Chooses between the 3-panel desktop layout and the guided mobile shell.
  * Breakpoints follow docs/updates/mobile-strategy.md §4.
+ *
+ * Initial state resolves on the client immediately (not after a desktop flash).
  */
 export function useLayoutVariant(): LayoutVariant {
-  const [variant, setVariant] = useState<LayoutVariant>('desktop')
+  const [variant, setVariant] = useState<LayoutVariant>(resolveLayoutVariant)
 
   useEffect(() => {
     const update = () => setVariant(resolveLayoutVariant())

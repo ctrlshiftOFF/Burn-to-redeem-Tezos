@@ -1,11 +1,11 @@
 # Mobile strategy — burn/redeem and app-wide responsive plan
 
-**Status:** In progress — Phases **C–D implemented** (first pass); **Phase E** polish and **device review** pending  
+**Status:** In progress — Phases **C–D** done; **Phase E** in progress (power-off UX + activity height + mobile title); **device review** still open  
 **Scope:** app (responsive layouts for `/`, `/burn/[campaign_id]`, related UX)  
 **Depends on:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) — **complete**; [campaign-revenue-analytics.md](campaign-revenue-analytics.md) — **complete** (B4)  
 **Related:** Horizon A5; [v1-production-scope.md](v1-production-scope.md)  
 **ADR:** D-04  
-**Last updated:** 2026-07-17
+**Last updated:** 2026-07-18
 
 The burn-to-redeem **core experience** (`CampaignInterface`) now switches between `LcdTerminalLayout` (desktop / tablet landscape) and `MobileTerminalLayout` (phone portrait and narrow viewports). Desktop still uses three side-by-side panels sized with `vh` units; mobile uses a single-panel guided flow.
 
@@ -60,6 +60,15 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | Batch sheet | `batch-redeem-sheet.tsx` | Stepper instead of typed `BATCH` |
 | Touch targets | `burn-token-cell.tsx`, `burn-selection-grid.tsx` | `touchFriendly` prop — 44px steppers |
 
+**Phase E progress (2026-07-18):**
+
+| Item | Notes |
+| ---- | ----- |
+| Mobile campaign title | Replaces static “Burn / Redeem”; `AppChrome` `chromeTitle` desktop-only |
+| Power-off shell | Hide `GuidedStepHeader` until powered; burn/redeem modules show OFF (no initializing spinner) |
+| Activity feed | Fixed height (`h-[5.5rem]`) + internal scroll; More/Less expand removed |
+| Tap surface (plan B) | Chips use `surface: 'tap'` — no `>` echo; tap-oriented GUIDE copy |
+
 **Not yet done / deferred:**
 
 | Item | Phase | Notes |
@@ -80,7 +89,7 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | `/create` (wizard) | `max-w-4xl`, vertical scroll, responsive token grids (`sm:`, `md:`) |
 | `/campaigns`       | List + scroll, `max-w-4xl`                                          |
 | `/admin`           | Responsive grids                                                    |
-| `AppChrome`        | HUD header; some `sm:` spacing on corner brackets                   |
+| `AppChrome`        | HUD header; corner brackets off on burn/home/preview terminals      |
 | Wallet (Beacon)    | Mobile wallet apps via deep link                                    |
 
 
@@ -198,19 +207,20 @@ On mobile, a full operator terminal is poor UX (keyboard covers half the screen;
 | Desktop (today)                       | Mobile (target)                                                                       |
 | ------------------------------------- | ------------------------------------------------------------------------------------- |
 | Scrolling log in control panel        | **Activity feed** — monospace, green on dark; collapsible strip or section above CTA  |
-| Typed commands                        | **Action chips** — `STATUS`, `GUIDE`, `BATCH` trigger same `runTerminalCommand` paths |
-| `BATCH` via terminal prompt           | Bottom sheet or modal: “How many redeems?” with stepper                               |
+| Typed commands                        | **Action chips** — `STATUS`, `GUIDE`, `BATCH` via `runTerminalCommand` with `surface: 'tap'` |
+| `BATCH` via terminal prompt           | Bottom sheet + stepper (no typed `batch N`)                                           |
 | Boot sequence (`VERIFYING HARDWARE…`) | Keep — short scripted sequence works on any screen                                    |
 | Physical ON/OFF knob                  | Header toggle or first-run “Power on” — less literal hardware                         |
 | `ERROR:` / `ACTION:` lines            | Inline banner or toast — same copy from `terminal-errors.ts`                          |
 | Y/N confirm prompts                   | Native-style dialog or sheet                                                          |
 
+**Tap surface (plan B, 2026-07-18):** mobile `action-chips.tsx` does **not** call `runTerminalCommand`. GUIDE uses `getNextStepHint(..., 'tap')` directly; STATUS prints a compact snapshot; CONNECT opens the wallet — no `> command` echo and no typed HELP list. Desktop control panel stays on `runTerminalCommand` (`surface: 'typed'`).
 
-**Advanced / power users:** icon `>_` or “Advanced” opens a **bottom sheet** with full log + optional text input for commands not exposed as chips.
+**Advanced / power users:** icon `>_` or “Advanced” opens a **bottom sheet** with full log + optional text input — **still deferred**.
 
-**What stays shared:** `terminal-commands.ts`, `terminal-messages.ts`, `terminal-status.ts`, `terminal-guide.ts`, `terminal-errors.ts` — only the **invocation surface** changes (tap vs type).
+**What stays shared:** `terminal-commands.ts`, `terminal-messages.ts`, `terminal-status.ts`, `terminal-guide.ts`, `terminal-errors.ts` — invocation + copy surface differ (tap vs type).
 
-Casual users complete burn/redeem with **buttons only** (as today on desktop, except batch). Batch on mobile uses sheet + stepper, not typed `BATCH`.
+Casual users complete burn/redeem with **buttons only**. Batch on mobile uses sheet + stepper, not typed `BATCH`.
 
 ---
 
@@ -320,11 +330,11 @@ Phase D — Adapt burn/redeem to mobile shell  ✅ DONE (first pass)
   tablet landscape → LcdTerminalLayout
 
 Phase E — Polish + review  ← CURRENT
-  touch targets (partial), dvh/safe-area, cables perf, wizard xs grids
-  manual test matrix; UX fixes from device review
+  ✅ mobile title + power-off UX + fixed activity scroll
+  remaining: dvh/safe-area, cables perf, wizard xs, §9 device matrix
 ```
 
-**Next session:** run §9 manual tests, fix issues found, complete Phase E polish.
+**Next session:** run §9 manual tests, fix issues found, finish Phase E polish.
 
 ---
 

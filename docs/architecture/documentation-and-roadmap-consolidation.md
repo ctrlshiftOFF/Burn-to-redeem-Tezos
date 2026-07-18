@@ -203,7 +203,7 @@ Document **D-08** as Level A + v1 without DB; defer Level-A minimal read DB unle
 | `burnBatchForCampaign`, hook credits math | Done                | `src/lib/factory.ts`, `src/hooks/use-burn-redeem-state.ts`     |
 | Burn grid + carousel (Phase A)            | Done                | `src/components/campaign-interface/layouts/lcd-terminal/burn/` |
 | Home landing (no simulation)              | Done                | `src/app/page.tsx` → `CampaignInterface` without campaign      |
-| Preview draft                             | **In progress** (first pass) | `src/app/create/preview/`; [campaign-wizard-preview.md](../../updates/campaign-wizard-preview.md) |
+| Preview draft                             | **In progress** (polish chunk; E2E open) | `src/app/create/preview/`; [campaign-wizard-preview.md](../../updates/campaign-wizard-preview.md) |
 | Creator campaigns list                    | Done                | `src/app/campaigns/`; `/my-campaigns` → redirect               |
 | Slug routes / `campaign-slug.ts`          | **Not implemented** |                                                                |
 | Leaderboard UI / API                      | **Not implemented** |                                                                |

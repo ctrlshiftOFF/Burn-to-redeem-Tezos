@@ -5,7 +5,7 @@ import { Suspense } from 'react'
 
 export default function Home() {
   return (
-    <AppChrome fillViewport showFooter>
+    <AppChrome fillViewport showFooter showBrackets={false}>
       <Suspense fallback={<PageLoadingState message="Loading…" />}>
         <CampaignInterface />
       </Suspense>

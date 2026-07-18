@@ -152,14 +152,21 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
       />
 
       <div className="relative z-20 flex min-h-0 flex-1 flex-col px-3 pt-14 pb-[env(safe-area-inset-bottom)]">
-        <div className="flex items-center justify-between py-2">
-          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#65ff63]/80">
-            Burn / Redeem
+        <div className="flex items-center justify-between gap-3 py-2">
+          <span
+            className="min-w-0 flex-1 truncate font-mono text-[10px] uppercase tracking-[0.2em] text-[#65ff63]/80"
+            title={
+              campaign?.campaignData.name?.trim() ||
+              (campaign ? 'Campaign' : 'Burn to Redeem')
+            }
+          >
+            {campaign?.campaignData.name?.trim() ||
+              (campaign ? 'Campaign' : 'Burn to Redeem')}
           </span>
           <button
             type="button"
             onClick={state.toggleSystemPower}
-            className={`min-h-9 rounded-full border px-3 font-mono text-[10px] uppercase tracking-wider transition-colors ${
+            className={`min-h-9 shrink-0 rounded-full border px-3 font-mono text-[10px] uppercase tracking-wider transition-colors ${
               state.systemPowered
                 ? 'border-[#39ff14] text-[#39ff14]'
                 : 'border-red-500/80 text-red-400'
@@ -169,12 +176,14 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           </button>
         </div>
 
-        <GuidedStepHeader
-          step={guidedStep}
-          burnSubPhase={state.burnSelectionPhase}
-          canJumpToRedeem={canJumpToRedeem}
-          onStepChange={setGuidedStep}
-        />
+        {state.systemPowered ? (
+          <GuidedStepHeader
+            step={guidedStep}
+            burnSubPhase={state.burnSelectionPhase}
+            canJumpToRedeem={canJumpToRedeem}
+            onStepChange={setGuidedStep}
+          />
+        ) : null}
 
         <ActivityFeed
           displayLog={state.displayLog}

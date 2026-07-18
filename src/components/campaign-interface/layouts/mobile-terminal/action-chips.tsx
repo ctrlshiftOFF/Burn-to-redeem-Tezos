@@ -1,11 +1,7 @@
 "use client"
 
-import { useRouter } from 'next/navigation'
-import {
-  runTerminalCommand,
-  type TerminalSession,
-  type TerminalActions,
-} from '../lcd-terminal/terminal-commands'
+import { getNextStepHint } from '../lcd-terminal/terminal-guide'
+import { buildStatusLines } from '../lcd-terminal/terminal-status'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
 import type { useBurnRedeemState } from '@/hooks/use-burn-redeem-state'
 
@@ -17,57 +13,78 @@ interface ActionChipsProps {
   onOpenBatch: () => void
 }
 
-function buildSession(state: BurnRedeemState, campaign: CampaignProps | null): TerminalSession {
-  return {
-    isCampaignMode: state.isCampaignMode,
-    campaign,
-    isConnected: state.isConnected,
-    isConnecting: state.isConnecting,
-    userAddress: state.userAddress,
-    redeemCredits: campaign?.redeemCredits ?? 0,
-    creditsPerRedeem: state.creditsPerRedeem,
-    maxRedeemable: state.maxRedeemable,
-    redeemsRemaining: state.redeemsRemaining,
-    redeemStatus: state.redeemStatus,
-    redeemCount: state.redeemCount,
-    effectiveRedeemTokensCount: state.effectiveRedeemTokens.length,
-    effectiveBurnTokensCount: state.effectiveBurnTokens.length,
-    hasRewardAvailable: state.hasRewardAvailable,
-    canRedeem: state.canRedeem,
-    burnedDisplayPhase: state.burnedDisplayPhase,
-    selectedBurnCount: state.selectedBurnTokens.length,
-    burnSelectionPhase: state.burnSelectionPhase,
-  }
-}
-
+/**
+ * Mobile action chips — tap surface only.
+ * Does NOT go through `runTerminalCommand` (no `> cmd` echo, no typed HELP).
+ */
 export function ActionChips({ state, campaign, onOpenBatch }: ActionChipsProps) {
-  const router = useRouter()
-
   if (!state.systemPowered) return null
 
-  const session = buildSession(state, campaign)
+  const print = state.addToDisplay
 
-  const actions: TerminalActions = {
-    print: state.addToDisplay,
-    setPendingConfirm: () => {},
-    setAwaitingBatch: () => {},
-    setTerminalInput: () => {},
-    focusInput: () => {},
-    setRedeemCount: state.setRedeemCount,
-    navigate: (path) => router.push(path),
-    startProcess: state.startProcess,
-    doRedeem: state.doRedeem,
-    toggleSystemPower: state.toggleSystemPower,
-    connectWallet: state.connectWallet,
+  function runGuide() {
+    const hint = getNextStepHint(
+      {
+        systemPowered: state.systemPowered,
+        isConnected: state.isConnected,
+        isConnecting: state.isConnecting,
+        isCampaignMode: state.isCampaignMode,
+        selectedBurnCount: state.selectedBurnTokens.length,
+        burnSelectionPhase: state.burnSelectionPhase,
+        burnedDisplayPhase: state.burnedDisplayPhase,
+        redeemCount: state.redeemCount,
+        maxRedeemable: state.maxRedeemable,
+        effectiveBurnTokensCount: state.effectiveBurnTokens.length,
+        hasRewardAvailable: state.hasRewardAvailable,
+      },
+      'tap',
+    )
+    print(hint)
   }
 
-  function run(command: string) {
-    runTerminalCommand(command, session, { pendingConfirm: null, isAwaitingBatchValue: false }, actions)
+  function runStatus() {
+    if (!campaign?.campaignData) {
+      print('No campaign loaded')
+      return
+    }
+    const lines = buildStatusLines({
+      campaign,
+      isCampaignMode: state.isCampaignMode,
+      userAddress: state.userAddress,
+      isConnected: state.isConnected,
+      redeemCredits: campaign.redeemCredits ?? 0,
+      maxRedeemable: state.maxRedeemable,
+      redeemCount: state.redeemCount,
+      redeemsRemaining: state.redeemsRemaining,
+      effectiveBurnTokensCount: state.effectiveBurnTokens.length,
+      hasRewardAvailable: state.hasRewardAvailable,
+    })
+    // Compact mobile dump — skip factory/creator noise; keep session facts.
+    const skip = /^(Factory contract:|Campaign creator:|Network:|Start:|End:|Closed:)/
+    const compact = lines.filter((line) => !skip.test(line))
+    print(compact.join('\n'))
+  }
+
+  async function runConnect() {
+    if (state.isConnecting) {
+      print('Connection already in progress — check your wallet.')
+      return
+    }
+    if (state.isConnected) {
+      print('Wallet already connected.')
+      return
+    }
+    print('Opening wallet…')
+    try {
+      await state.connectWallet()
+    } catch {
+      // Wallet errors map through the shared error effect.
+    }
   }
 
   const chips: { label: string; onClick: () => void; disabled?: boolean }[] = [
-    { label: 'STATUS', onClick: () => run('status') },
-    { label: 'GUIDE', onClick: () => run('guide') },
+    { label: 'STATUS', onClick: runStatus },
+    { label: 'GUIDE', onClick: runGuide },
     {
       label: 'BATCH',
       onClick: onOpenBatch,
@@ -78,7 +95,7 @@ export function ActionChips({ state, campaign, onOpenBatch }: ActionChipsProps) 
   if (!state.isConnected) {
     chips.unshift({
       label: state.isConnecting ? 'CONNECTING…' : 'CONNECT',
-      onClick: () => run('connect'),
+      onClick: () => void runConnect(),
       disabled: state.isConnecting,
     })
   }

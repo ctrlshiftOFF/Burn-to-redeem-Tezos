@@ -9,6 +9,15 @@ export const LCD_CHROME_HUD_BADGE =
 export const LCD_CHROME_HUD_HEADER =
   'inline-flex flex-nowrap items-center gap-4 overflow-visible border border-[#65ff63]/20 bg-black/50 px-4 py-1.5 backdrop-blur-sm sm:gap-5 sm:px-5'
 
+/**
+ * Campaign-name capsule (live burn) — same surface/padding language as
+ * `LCD_CHROME_HUD_HEADER`, separate element (not stacked into the brand row).
+ * Positioned at chrome height, left-aligned with the OPERATOR panel
+ * (`left: max(…, calc(50% - 86vh))` — three 52vh panels + two 8vh gaps).
+ */
+export const LCD_CHROME_HUD_TITLE =
+  'inline-flex max-w-full items-center border border-[#65ff63]/20 bg-black/50 px-4 py-1.5 backdrop-blur-sm sm:px-5'
+
 /** Width reserves horizontal space; 1px height keeps badge size driven by text only. */
 export const LCD_CHROME_HUD_LOGO_SLOT = 'relative shrink-0 self-center'
 

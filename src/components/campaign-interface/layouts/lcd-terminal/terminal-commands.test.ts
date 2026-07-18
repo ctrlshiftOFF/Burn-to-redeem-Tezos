@@ -218,6 +218,20 @@ describe('runTerminalCommand', () => {
     expect(actions.print).toHaveBeenCalledWith(expect.stringContaining('NEXT:'))
   })
 
+  it('tap surface skips command echo and uses tap GUIDE copy', () => {
+    const actions = makeActions()
+    runTerminalCommand(
+      'guide',
+      makeSession({ selectedBurnCount: 0, maxRedeemable: 0 }),
+      { pendingConfirm: null, isAwaitingBatchValue: false, surface: 'tap' },
+      actions,
+    )
+    expect(actions.print).not.toHaveBeenCalledWith('> guide')
+    expect(actions.print).toHaveBeenCalledWith(
+      expect.stringContaining('On the Burn step, select tokens'),
+    )
+  })
+
   it('refreshes on-chain data for STATUS REFRESH command', () => {
     const actions = makeActions()
     runTerminalCommand(
