@@ -12,7 +12,7 @@ interface GuidedStepHeaderProps {
 }
 
 /**
- * Mobile step nav — rectangular chrome chips (Burn / Redeem).
+ * Mobile step nav — pill chips (Burn / Redeem). HUD bezel stays rectangular.
  * Select vs confirm stays on the primary CTA, not in these labels.
  */
 export function GuidedStepHeader({
@@ -28,7 +28,7 @@ export function GuidedStepHeader({
   const lit = systemPowered
 
   const chipBase =
-    'min-h-9 shrink-0 border px-3 font-mono text-[10px] uppercase tracking-wider transition-colors'
+    'min-h-9 shrink-0 rounded-full border px-3 font-mono text-[10px] uppercase tracking-wider transition-colors'
 
   return (
     <nav

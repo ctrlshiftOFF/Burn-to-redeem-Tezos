@@ -64,7 +64,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           disabled
           tabIndex={-1}
           aria-hidden
-          className="w-full min-h-12 cursor-default border border-[#65ff63]/15 font-mono text-sm uppercase tracking-widest text-[#65ff63]/20"
+          className="w-full min-h-12 cursor-default rounded-full border border-[#65ff63]/15 font-mono text-sm uppercase tracking-widest text-[#65ff63]/20"
         >
           Connect wallet
         </button>
@@ -77,7 +77,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           type="button"
           onClick={() => void state.connectWallet()}
           disabled={state.isConnecting}
-          className="w-full min-h-12 border border-[#65ff63] font-mono text-sm uppercase tracking-widest text-[#65ff63] hover:bg-[#1a5f1a]/40 disabled:opacity-50"
+          className="w-full min-h-12 rounded-full border border-[#65ff63] font-mono text-sm uppercase tracking-widest text-[#65ff63] hover:bg-[#1a5f1a]/40 disabled:opacity-50"
         >
           {state.isConnecting ? 'Connecting…' : 'Connect wallet'}
         </button>
@@ -90,7 +90,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           type="button"
           onClick={state.doRedeem}
           disabled={!state.canRedeem || state.redeemStatus === 'redeeming'}
-          className="w-full min-h-12 bg-[#1a5f1a] font-mono text-sm uppercase tracking-widest text-[#65ff63] shadow-lg enabled:hover:bg-[#227022] disabled:cursor-not-allowed disabled:opacity-40"
+          className="w-full min-h-12 rounded-full bg-[#1a5f1a] font-mono text-sm uppercase tracking-widest text-[#65ff63] shadow-lg enabled:hover:bg-[#227022] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {state.redeemStatus === 'redeeming' ? 'Redeeming…' : 'Redeem'}
         </button>
@@ -102,7 +102,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
         <button
           type="button"
           onClick={() => setGuidedStep('redeem')}
-          className="w-full min-h-12 bg-[#1a5f1a] font-mono text-sm uppercase tracking-widest text-[#65ff63] shadow-lg hover:bg-[#227022]"
+          className="w-full min-h-12 rounded-full bg-[#1a5f1a] font-mono text-sm uppercase tracking-widest text-[#65ff63] shadow-lg hover:bg-[#227022]"
         >
           Go to redeem
         </button>
@@ -115,7 +115,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           type="button"
           onClick={() => state.setBurnSelectionPhase('confirm')}
           disabled={state.selectedBurnTokens.length === 0}
-          className="w-full min-h-12 bg-[#1a5f1a] font-mono text-sm uppercase tracking-widest text-[#65ff63] shadow-lg enabled:hover:bg-[#227022] disabled:cursor-not-allowed disabled:opacity-40"
+          className="w-full min-h-12 rounded-full bg-[#1a5f1a] font-mono text-sm uppercase tracking-widest text-[#65ff63] shadow-lg enabled:hover:bg-[#227022] disabled:cursor-not-allowed disabled:opacity-40"
         >
           Continue
         </button>
@@ -133,7 +133,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
               state.setBurnSelectionPhase('select')
             }
           }}
-          className="min-h-12 flex-1 border border-[#65ff63]/60 font-mono text-sm uppercase tracking-widest text-[#65ff63] hover:bg-[#1a5f1a]/30"
+          className="min-h-12 flex-1 rounded-full border border-[#65ff63]/60 font-mono text-sm uppercase tracking-widest text-[#65ff63] hover:bg-[#1a5f1a]/30"
         >
           Back
         </button>
@@ -141,7 +141,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           type="button"
           onClick={handleBurnClick}
           disabled={!canBurn || state.burnedDisplayPhase === 'fragmenting'}
-          className="min-h-12 flex-[2] bg-[#1a5f1a] font-mono text-sm uppercase tracking-widest text-[#65ff63] shadow-lg enabled:hover:bg-[#227022] disabled:cursor-not-allowed disabled:opacity-40"
+          className="min-h-12 flex-[2] rounded-full bg-[#1a5f1a] font-mono text-sm uppercase tracking-widest text-[#65ff63] shadow-lg enabled:hover:bg-[#227022] disabled:cursor-not-allowed disabled:opacity-40"
         >
           Burn
         </button>

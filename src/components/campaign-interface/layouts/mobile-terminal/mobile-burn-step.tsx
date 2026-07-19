@@ -54,7 +54,7 @@ export function MobileBurnStep({ campaign, state }: MobileBurnStepProps) {
           type="button"
           onClick={() => void state.connectWallet()}
           disabled={state.isConnecting}
-          className="mt-4 min-h-11 border border-[#65ff63] px-4 font-mono text-xs uppercase tracking-widest text-[#65ff63] hover:bg-[#1a5f1a]"
+          className="mt-4 min-h-11 rounded-full border border-[#65ff63] px-4 font-mono text-xs uppercase tracking-widest text-[#65ff63] hover:bg-[#1a5f1a]"
         >
           {state.isConnecting ? 'Connecting…' : 'Connect wallet'}
         </button>

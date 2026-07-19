@@ -66,9 +66,9 @@ function buildSession(state: BurnRedeemState, campaign: CampaignProps | null): T
 /**
  * Mobile action chips — tap surface only.
  * Order: DEPLOY · INDEX · BATCH · STATUS · GUIDE (horizontal scroll).
- * Rectangular chrome chips (no rounded-full). Equal mt/mb vs displays.
- * No CONNECT — wallet uses the primary CTA + panel status.
- * Powered off: faint ghost chips (same footprint, inert).
+ * Pill action chips. HUD bezel (menu / ON-OFF) stays rectangular.
+ * Equal mt/mb vs displays. No CONNECT — primary CTA + panel.
+ * Powered off: faint ghost pills (same footprint, inert).
  */
 export function ActionChips({
   state,
@@ -169,7 +169,7 @@ export function ActionChips({
               onClick={chip.onClick}
               disabled={!lit || chip.disabled}
               tabIndex={lit ? undefined : -1}
-              className={`min-h-9 shrink-0 border px-3 font-mono text-[10px] uppercase tracking-wider transition-colors disabled:cursor-not-allowed ${
+              className={`min-h-9 shrink-0 rounded-full border px-3 font-mono text-[10px] uppercase tracking-wider transition-colors disabled:cursor-not-allowed ${
                 lit
                   ? 'border-[#65ff63]/50 text-[#65ff63] enabled:hover:bg-[#1a5f1a]/60 disabled:opacity-40'
                   : 'border-[#65ff63]/15 text-[#65ff63]/20'

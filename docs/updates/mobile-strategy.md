@@ -53,10 +53,10 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | Layout switch | `campaign-interface.tsx` | `MobileTerminalLayout` vs `LcdTerminalLayout` |
 | Shell | `layouts/mobile-terminal/index.tsx` | Step state, CTA (when powered), over-burn warning, `TxConfirmDialog` |
 | Power pill | `mobile-power-pill.tsx` | Fixed chrome-right ON/OFF (red OFF); menu left |
-| Step header | `guided-step-header.tsx` | Rectangular **Burn / Redeem** nav chips; redeem gated on credits |
+| Step header | `guided-step-header.tsx` | Pill **Burn / Redeem** nav; redeem gated on credits |
 | Chrome menu | `layout/mobile-chrome-menu.tsx` | Mobile-only top-right menu; desktop footer unchanged |
 | Activity feed | `activity-feed.tsx` | Collapsible terminal log strip |
-| Action chips | `action-chips.tsx` | Rectangular chrome chips, centered scroll row, equal `mt-2 mb-2` vs displays; **DEPLOY · INDEX · BATCH · STATUS · GUIDE** |
+| Action chips | `action-chips.tsx` | Pill chips, centered scroll, equal `mt-2 mb-2`; **DEPLOY · INDEX · BATCH · STATUS · GUIDE** |
 | Burn steps | `mobile-burn-step.tsx` | Reuses `BurnSelectionGrid` + `BurnConfirmCarousel` |
 | Redeem step | `mobile-redeem-step.tsx` | Reward preview + credits |
 | Batch sheet | `batch-redeem-sheet.tsx` | Stepper instead of typed `BATCH` |
@@ -68,9 +68,9 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | ---- | ----- |
 | Mobile campaign title | Centered in shell; `AppChrome` `chromeTitle` desktop-only |
 | Mobile chrome menu sizing | Same HUD surface as brand chrome (`border` / `bg-black/50` / `py-1.5`) |
-| Power-off shell | Activity panel stays (label/log hidden). Ghost rectangular chips + ghost CTA (“Connect wallet”). Displays `bg-[#0a290a]/55` / `#126d12/55` |
+| Power-off shell | Activity panel stays (label/log hidden). Ghost pills + ghost pill CTA. Displays `/55` green |
 | Loading copy | Burn route loading shows `Loading campaign…` (no slug in spinner message) |
-| Confirms / CTA | `MobileConfirmDialog` matches `TxConfirmDialog` chrome (glass + Yes/No); primary CTAs sharp |
+| Shape hybrid | HUD / menu / ON-OFF = sharp; Burn·Redeem, action chips, CTAs = `rounded-full`; confirms stay sharp LCD glass |
 | Power pill | Chrome-right **ON/OFF** (fixed `h-9 w-12`, OFF red); menu chrome-left; shared `LCD_CHROME_MOBILE_SIDE_*` |
 | Footer / chrome | Desktop footer unchanged. On mobile: footer hidden; menu top-left + power top-right (matched size) |
 | Activity feed | Fixed height (`h-[5.5rem]`) + internal scroll; More/Less expand removed; off state keeps empty feed body |
