@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTezos } from '@/context/tezos-context';
 import {
   fetchAllUserCollections,
@@ -10,13 +12,20 @@ import {
   type ObjktToken,
   type ObjktHeldToken,
 } from '@/lib/objkt';
-import { isShadownet } from '@/lib/objkt-endpoint';
-import { fetchFa2TokensFromRpc } from '@/lib/fa2-rpc';
+import { getRpcUrl, isShadownet } from '@/lib/objkt-endpoint';
+import { isFa2CollectionEmpty, fetchFa2TokensFromRpc } from '@/lib/fa2-rpc';
 import {
   getPlatformFee,
   getRedeemFeeDefault,
   createAndDeposit,
+  getNextCampaignId,
 } from '@/lib/factory';
+import {
+  buildProjectedSlug,
+  slugifyBase,
+  validateCampaignName,
+  validateSlugBase,
+} from '@/lib/campaign-slug';
 
 import { StepBurnCollection } from './_components/step-burn-collection';
 import { StepBurnTokens } from './_components/step-burn-tokens';
@@ -24,12 +33,42 @@ import { StepRewardCollection } from './_components/step-reward-collection';
 import { StepRewardToken } from './_components/step-reward-token';
 import { StepLimits } from './_components/step-limits';
 import { StepReview } from './_components/step-review';
+import { TxConfirmDialog } from '@/components/ui/tx-confirm-dialog';
+import { AppChrome } from '@/components/layout/app-chrome';
+import { ChromeBar } from '@/components/layout/chrome-bar';
+import { SubpageToolbar } from '@/components/layout/subpage-toolbar';
+import {
+  LCD_BUTTON_PRIMARY,
+  LCD_BUTTON_SECONDARY,
+  LCD_CHROME_HEADER_TEXT,
+  LCD_SURFACE_BORDER,
+  LCD_SURFACE_GLASS,
+  LCD_SCROLLBAR,
+  LCD_CHROME_BOTTOM_INSET,
+} from '@/lib/lcd-chrome';
+import {
+  getSubmitValidationError,
+  getPreviewValidationError,
+  getTimeWindowError,
+  MAX_BURN_TOKENS,
+  normalizeNat,
+} from './_lib/wizard-validation';
+import {
+  clearCampaignPreviewDraft,
+  loadCampaignPreviewDraft,
+  objktTokenToPreviewToken,
+  previewTokenToObjktToken,
+  PREVIEW_RESTORE_WIZARD_STEP,
+  saveCampaignPreviewDraft,
+  stubCollectionFromDraft,
+  type CampaignPreviewDraft,
+} from '@/lib/campaign-preview-draft';
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
+const TOTAL_STEPS = 6;
 
 interface WizardFormData {
+  campaignName: string;
+  slugBase: string;
   burnContract: string;
   burnTokenIds: string[];
   burnAmountByTokenId: Record<string, number>;
@@ -44,16 +83,7 @@ interface WizardFormData {
   perAddressMax: number;
 }
 
-const TOTAL_STEPS = 6;
-
-const STEP_LABELS = [
-  'Burn Collection',
-  'Burn Tokens',
-  'Reward Collection',
-  'Reward Token',
-  'Limits',
-  'Review',
-];
+const APP_RPC_URL = getRpcUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL);
 
 // ---------------------------------------------------------------------------
 // Progress bar
@@ -62,32 +92,34 @@ const STEP_LABELS = [
 function ProgressBar({ currentStep, onStepClick }: { currentStep: number; onStepClick?: (step: number) => void }) {
   return (
     <div className="flex items-center gap-1 w-full">
-      {STEP_LABELS.map((label, i) => {
+      {Array.from({ length: TOTAL_STEPS }, (_, i) => {
         const stepNum = i + 1;
         const isActive = stepNum === currentStep;
         const isDone = stepNum < currentStep;
         return (
           <button
-            key={label}
+            key={stepNum}
             type="button"
             onClick={() => onStepClick?.(stepNum)}
-            className="flex-1 flex flex-col items-center gap-1 cursor-pointer hover:opacity-90 transition-opacity"
+            aria-label={`Step ${stepNum}`}
+            aria-current={isActive ? 'step' : undefined}
+            className="flex-1 flex flex-col items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
           >
             <div
-              className={`w-full h-1.5 rounded-full transition-colors ${
+              className={`w-full h-1 transition-colors ${
                 isDone
                   ? 'bg-[#65ff63]'
                   : isActive
-                    ? 'bg-[#3d9b3d]'
-                    : 'bg-[#14532d]'
+                    ? 'bg-[#65ff63]/60'
+                    : 'bg-[#65ff63]/15'
               }`}
             />
             <span
-              className={`text-[10px] leading-tight text-center hidden sm:block ${
-                isActive ? 'text-[#65ff63]' : isDone ? 'text-[#3d9b3d]' : 'text-[#2d7a2d]'
+              className={`${LCD_CHROME_HEADER_TEXT} tabular-nums ${
+                isActive ? 'text-[#65ff63]' : isDone ? 'text-zinc-400' : 'text-zinc-600'
               }`}
             >
-              {label}
+              {String(stepNum).padStart(2, '0')}
             </span>
           </button>
         );
@@ -101,6 +133,7 @@ function ProgressBar({ currentStep, onStepClick }: { currentStep: number; onStep
 // ---------------------------------------------------------------------------
 
 export default function CreateWizardPage() {
+  const router = useRouter();
   const { tezos, userAddress, isConnected, isConnecting, connectWallet, disconnectWallet } = useTezos();
 
   // Current step (1-based)
@@ -108,6 +141,8 @@ export default function CreateWizardPage() {
 
   // Form data
   const [formData, setFormData] = useState<WizardFormData>({
+    campaignName: '',
+    slugBase: '',
     burnContract: '',
     burnTokenIds: [],
     burnAmountByTokenId: {},
@@ -121,10 +156,15 @@ export default function CreateWizardPage() {
     endTime: '',
     perAddressMax: 0,
   });
+  const [slugBaseTouched, setSlugBaseTouched] = useState(false);
+  const [projectedSlug, setProjectedSlug] = useState<string | null>(null);
 
   // Platform fee
   const [platformFee, setPlatformFee] = useState<number | null>(null);
   const [isLoadingFee, setIsLoadingFee] = useState(false);
+
+  // Pre-signature cost-preview dialog for campaign creation.
+  const [createConfirmOpen, setCreateConfirmOpen] = useState(false);
 
   // Redeem fee min (when creator chooses 0)
   const [redeemFeeDefaultMutez, setRedeemFeeDefaultMutez] = useState<number | null>(null);
@@ -134,45 +174,116 @@ export default function CreateWizardPage() {
   const [heldTokens, setHeldTokens] = useState<ObjktHeldToken[]>([]);
   const [ownedContractAddresses, setOwnedContractAddresses] = useState<Set<string>>(new Set());
   const [isLoadingCollections, setIsLoadingCollections] = useState(false);
+  const [collectionsError, setCollectionsError] = useState<string | null>(null);
 
   // Burn tokens
   const [burnTokens, setBurnTokens] = useState<ObjktToken[]>([]);
   const [isLoadingBurnTokens, setIsLoadingBurnTokens] = useState(false);
+  const [burnTokensError, setBurnTokensError] = useState<string | null>(null);
+  const [burnCollectionEmpty, setBurnCollectionEmpty] = useState(false);
+  const [burnSelectionWarning, setBurnSelectionWarning] = useState<string | null>(null);
 
   // Redeem tokens
   const [redeemTokens, setRedeemTokens] = useState<ObjktToken[]>([]);
   const [isLoadingRedeemTokens, setIsLoadingRedeemTokens] = useState(false);
+  const [redeemTokensError, setRedeemTokensError] = useState<string | null>(null);
+  const [redeemCollectionEmpty, setRedeemCollectionEmpty] = useState(false);
 
   // Submit state
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdCampaignId, setCreatedCampaignId] = useState<number | null>(null);
+  const [createdCampaignSlug, setCreatedCampaignSlug] = useState<string | null>(null);
 
   // Track selected collection objects for name display
   const [selectedBurnCollection, setSelectedBurnCollection] = useState<ObjktCollection | null>(null);
   const [selectedRewardCollection, setSelectedRewardCollection] = useState<ObjktCollection | null>(null);
+  const collectionsRequestIdRef = useRef(0);
+  const burnTokensRequestIdRef = useRef(0);
+  const redeemTokensRequestIdRef = useRef(0);
+  const draftRestoredRef = useRef(false);
+  /** After preview restore, reload token lists once wallet + collections are ready. */
+  const tokenReloadPendingRef = useRef(false);
+
+  // -----------------------------------------------------------------------
+  // Restore form from preview draft (sessionStorage) after Preview → Wizard
+  // -----------------------------------------------------------------------
+  useEffect(() => {
+    if (draftRestoredRef.current) return;
+    const draft = loadCampaignPreviewDraft();
+    if (!draft?.form.burnContract) return;
+
+    draftRestoredRef.current = true;
+    tokenReloadPendingRef.current = true;
+
+    setFormData({ ...draft.form });
+    setStep(PREVIEW_RESTORE_WIZARD_STEP);
+    if (draft.form.slugBase) setSlugBaseTouched(true);
+    if (draft.redeemFeeDefaultMutez != null) {
+      setRedeemFeeDefaultMutez(draft.redeemFeeDefaultMutez);
+    }
+
+    setBurnTokens(
+      draft.burnTokens.map(t => previewTokenToObjktToken(t, draft.form.burnContract)),
+    );
+    if (draft.rewardToken) {
+      setRedeemTokens([
+        previewTokenToObjktToken(draft.rewardToken, draft.form.redeemContract),
+      ]);
+    }
+
+    const burnName = draft.burnTokens[0]?.collectionName ?? null;
+    const rewardName = draft.rewardToken?.collectionName ?? null;
+    if (draft.form.burnContract) {
+      setSelectedBurnCollection(
+        stubCollectionFromDraft(draft.form.burnContract, burnName),
+      );
+    }
+    if (draft.form.redeemContract) {
+      setSelectedRewardCollection(
+        stubCollectionFromDraft(draft.form.redeemContract, rewardName),
+      );
+    }
+  }, []);
 
   // -----------------------------------------------------------------------
   // Load collections when wallet connects
   // -----------------------------------------------------------------------
   const loadCollections = useCallback(async (address: string) => {
+    const requestId = collectionsRequestIdRef.current + 1;
+    collectionsRequestIdRef.current = requestId;
     setIsLoadingCollections(true);
+    setCollectionsError(null);
     try {
       const [cols, held] = await Promise.all([
         fetchAllUserCollections(address),
         fetchHeldTokens(address),
       ]);
+      if (requestId !== collectionsRequestIdRef.current) return;
       setCollections(cols);
       setHeldTokens(held);
       setOwnedContractAddresses(new Set(held.map(h => h.faContract)));
     } catch (err) {
+      if (requestId !== collectionsRequestIdRef.current) return;
       console.error('Error loading collections from objkt:', err);
+      setCollections([]);
+      setHeldTokens([]);
+      setOwnedContractAddresses(new Set());
+      setCollectionsError('Could not load collections from Objkt. Please retry.');
     } finally {
+      if (requestId !== collectionsRequestIdRef.current) return;
       setIsLoadingCollections(false);
     }
   }, []);
 
   useEffect(() => {
-    if (userAddress) loadCollections(userAddress);
+    if (!userAddress) {
+      setCollections([]);
+      setHeldTokens([]);
+      setOwnedContractAddresses(new Set());
+      setCollectionsError(null);
+      return;
+    }
+    loadCollections(userAddress);
   }, [userAddress, loadCollections]);
 
   // Load platform fee and redeem fee min
@@ -190,6 +301,25 @@ export default function CreateWizardPage() {
       .catch(err => console.warn('Could not load fees:', err))
       .finally(() => setIsLoadingFee(false));
   }, [tezos]);
+
+  // Projected slug estimate from next_campaign_id (authoritative slug is on-chain after create)
+  useEffect(() => {
+    if (!tezos || !formData.slugBase || validateSlugBase(formData.slugBase)) {
+      setProjectedSlug(null);
+      return;
+    }
+    let cancelled = false;
+    getNextCampaignId(tezos)
+      .then(nextId => {
+        if (!cancelled) setProjectedSlug(buildProjectedSlug(formData.slugBase, nextId));
+      })
+      .catch(() => {
+        if (!cancelled) setProjectedSlug(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tezos, formData.slugBase, step]);
 
   // -----------------------------------------------------------------------
   // Derived data
@@ -216,7 +346,7 @@ export default function CreateWizardPage() {
     return h ? h.quantity : undefined;
   }
 
-  // On Shadownet heldTokens is empty (TzKT doesn't index balances); redeemTokens are loaded via RPC so show them all
+  // Filter reward tokens by Objkt-held balance when we have indexer rows; otherwise show full list (e.g. FA2 RPC fallback).
   const hasIndexedBalancesForReward = formData.redeemContract
     ? heldTokens.some(h => h.faContract === formData.redeemContract)
     : false;
@@ -232,6 +362,7 @@ export default function CreateWizardPage() {
     formData.burnContract && formData.redeemContract && formData.burnContract === formData.redeemContract
       ? formData.burnTokenIds.map(id => String(id))
       : [];
+  const timeWindowError = getTimeWindowError(formData.startTime, formData.endTime);
 
   // -----------------------------------------------------------------------
   // Token loading helpers
@@ -243,13 +374,25 @@ export default function CreateWizardPage() {
   ) {
     const setTokens = target === 'burn' ? setBurnTokens : setRedeemTokens;
     const setLoading = target === 'burn' ? setIsLoadingBurnTokens : setIsLoadingRedeemTokens;
+    const setError = target === 'burn' ? setBurnTokensError : setRedeemTokensError;
+    const setCollectionEmpty = target === 'burn' ? setBurnCollectionEmpty : setRedeemCollectionEmpty;
+    const requestRef = target === 'burn' ? burnTokensRequestIdRef : redeemTokensRequestIdRef;
+    const requestId = requestRef.current + 1;
+    requestRef.current = requestId;
     setLoading(true);
+    setError(null);
+    setCollectionEmpty(false);
     try {
       let tokens = await fetchCollectionTokens(contract, 500, userAddress ?? undefined);
-      // Shadownet TzKT does not index token balances; read from contract via RPC when empty
-      if (tokens.length === 0 && tezos && userAddress && isShadownet(process.env.NEXT_PUBLIC_TEZOS_RPC_URL)) {
+      let collectionEmpty = false;
+      // Shadownet: if Objkt returns no tokens, check on-chain before scanning balances.
+      if (tokens.length === 0 && tezos && userAddress && isShadownet(APP_RPC_URL)) {
         try {
-          tokens = await fetchFa2TokensFromRpc(tezos, contract, userAddress);
+          if (await isFa2CollectionEmpty(tezos, contract)) {
+            collectionEmpty = true;
+          } else {
+            tokens = await fetchFa2TokensFromRpc(tezos, contract, userAddress);
+          }
         } catch (rpcErr) {
           console.error('FA2 RPC fallback:', rpcErr);
         }
@@ -261,14 +404,56 @@ export default function CreateWizardPage() {
           tokens = tokens.filter(t => t.creatorAddresses?.includes(userAddress) ?? false);
         }
       }
+      if (requestId !== requestRef.current) return;
+      setCollectionEmpty(collectionEmpty);
       setTokens(tokens);
     } catch (err) {
+      if (requestId !== requestRef.current) return;
       console.error(`Error loading ${target} tokens:`, err);
       setTokens([]);
+      setError(`Could not load ${target} tokens. Please retry.`);
     } finally {
+      if (requestId !== requestRef.current) return;
       setLoading(false);
     }
   }
+
+  // After preview restore: upgrade stub collections and reload full token lists once
+  useEffect(() => {
+    if (!tokenReloadPendingRef.current || !userAddress) return;
+    if (!formData.burnContract) return;
+
+    const burnMatch = collections.find(c => c.contract === formData.burnContract);
+    const rewardMatch = formData.redeemContract
+      ? collections.find(c => c.contract === formData.redeemContract)
+      : undefined;
+
+    // Wait for Objkt collections when the wallet has finished loading them
+    if (isLoadingCollections) return;
+    if (collections.length > 0 && !burnMatch) {
+      // Collections loaded but contract missing from list — still reload tokens
+    }
+
+    tokenReloadPendingRef.current = false;
+
+    if (burnMatch) setSelectedBurnCollection(burnMatch);
+    if (rewardMatch) setSelectedRewardCollection(rewardMatch);
+
+    void loadTokensForContract(formData.burnContract, 'burn', {
+      burnCollection: burnMatch ?? selectedBurnCollection ?? undefined,
+    });
+    if (formData.redeemContract) {
+      void loadTokensForContract(formData.redeemContract, 'redeem');
+    }
+    // Once after restore when wallet/collections settle
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    userAddress,
+    collections,
+    isLoadingCollections,
+    formData.burnContract,
+    formData.redeemContract,
+  ]);
 
   // -----------------------------------------------------------------------
   // Step handlers
@@ -277,10 +462,14 @@ export default function CreateWizardPage() {
     if (formData.burnContract === col.contract) {
       setFormData(prev => ({ ...prev, burnContract: '', burnTokenIds: [], burnAmountByTokenId: {} }));
       setBurnTokens([]);
+      setBurnTokensError(null);
+      setBurnCollectionEmpty(false);
+      setBurnSelectionWarning(null);
       setSelectedBurnCollection(null);
       return;
     }
     setFormData(prev => ({ ...prev, burnContract: col.contract, burnTokenIds: [], burnAmountByTokenId: {} }));
+    setBurnSelectionWarning(null);
     setSelectedBurnCollection(col);
     loadTokensForContract(col.contract, 'burn', { burnCollection: col });
   }
@@ -289,6 +478,8 @@ export default function CreateWizardPage() {
     if (formData.redeemContract === col.contract) {
       setFormData(prev => ({ ...prev, redeemContract: '', redeemTokenId: '' }));
       setRedeemTokens([]);
+      setRedeemTokensError(null);
+      setRedeemCollectionEmpty(false);
       setSelectedRewardCollection(null);
       return;
     }
@@ -298,8 +489,13 @@ export default function CreateWizardPage() {
   }
 
   function selectBurnToken(token: ObjktToken) {
+    const isSelected = formData.burnTokenIds.includes(token.tokenId);
+    if (!isSelected && formData.burnTokenIds.length >= MAX_BURN_TOKENS) {
+      setBurnSelectionWarning(`You can select up to ${MAX_BURN_TOKENS} burn tokens.`);
+      return;
+    }
     setFormData(prev => {
-      const ids = prev.burnTokenIds.includes(token.tokenId)
+      const ids = isSelected
         ? prev.burnTokenIds.filter(id => id !== token.tokenId)
         : [...prev.burnTokenIds, token.tokenId];
       const nextByToken = { ...prev.burnAmountByTokenId };
@@ -309,23 +505,33 @@ export default function CreateWizardPage() {
       if (!ids.includes(token.tokenId)) delete nextByToken[token.tokenId];
       return { ...prev, burnTokenIds: ids, burnAmountByTokenId: nextByToken };
     });
+    setBurnSelectionWarning(null);
   }
 
   function setBurnAmountForToken(tokenId: string, amount: number) {
     setFormData(prev => ({
       ...prev,
-      burnAmountByTokenId: { ...prev.burnAmountByTokenId, [tokenId]: Math.max(1, amount) },
+      burnAmountByTokenId: {
+        ...prev.burnAmountByTokenId,
+        [tokenId]: normalizeNat(amount, { min: 1, fallback: 1 }),
+      },
     }));
   }
 
   function selectAllBurnTokens(deselect: boolean) {
     if (deselect) {
       setFormData(prev => ({ ...prev, burnTokenIds: [], burnAmountByTokenId: {} }));
+      setBurnSelectionWarning(null);
       return;
     }
-    const allIds = burnTokens.map(t => t.tokenId);
+    const allIds = burnTokens.slice(0, MAX_BURN_TOKENS).map(t => t.tokenId);
     const byToken: Record<string, number> = {};
     allIds.forEach(id => { byToken[id] = 1; });
+    if (burnTokens.length > MAX_BURN_TOKENS) {
+      setBurnSelectionWarning(`Selected first ${MAX_BURN_TOKENS} tokens (contract limit).`);
+    } else {
+      setBurnSelectionWarning(null);
+    }
     setFormData(prev => ({ ...prev, burnTokenIds: allIds, burnAmountByTokenId: byToken }));
   }
 
@@ -337,7 +543,7 @@ export default function CreateWizardPage() {
       }
       const qty = getUserQuantity(prev.redeemContract, token.tokenId);
       const maxDeposit = qty ?? Infinity;
-      const minDeposit = prev.redeemAmount || 1;
+      const minDeposit = normalizeNat(prev.redeemAmount, { min: 1, fallback: 1 });
       const clampedDeposit = Math.min(Math.max(prev.rewardDeposit, minDeposit), maxDeposit);
       return {
         ...prev,
@@ -355,7 +561,7 @@ export default function CreateWizardPage() {
       case 1:
         return !!formData.burnContract;
       case 2:
-        return formData.burnTokenIds.length > 0;
+        return formData.burnTokenIds.length > 0 && formData.burnTokenIds.length <= MAX_BURN_TOKENS;
       case 3:
         return !!formData.redeemContract;
       case 4:
@@ -365,12 +571,18 @@ export default function CreateWizardPage() {
         const depositWithinLimit = rewardQty == null || formData.rewardDeposit <= rewardQty;
         return (
           !!formData.redeemTokenId &&
+          formData.redeemAmount >= 1 &&
           formData.rewardDeposit >= formData.redeemAmount &&
+          formData.rewardDeposit % formData.redeemAmount === 0 &&
           depositWithinLimit &&
           !rewardStepDisabledTokenIds.includes(formData.redeemTokenId)
         );
       case 5:
-        return true;
+        return (
+          !timeWindowError &&
+          !validateCampaignName(formData.campaignName) &&
+          !validateSlugBase(formData.slugBase)
+        );
       case 6:
         return true;
       default:
@@ -381,6 +593,8 @@ export default function CreateWizardPage() {
   // -----------------------------------------------------------------------
   // Submit
   // -----------------------------------------------------------------------
+  // Validate inputs, then open the cost-preview dialog. The wallet only opens
+  // after the user confirms in executeCreate().
   async function handleSubmit() {
     if (!isConnected) {
       await connectWallet();
@@ -390,24 +604,79 @@ export default function CreateWizardPage() {
       alert('Wallet not connected.');
       return;
     }
-    if (!formData.burnContract || !formData.redeemContract || !formData.redeemTokenId) {
-      alert('Fill in all required fields.');
+    const validationError = getSubmitValidationError({
+      burnContract: formData.burnContract,
+      redeemContract: formData.redeemContract,
+      redeemTokenId: formData.redeemTokenId,
+      burnTokenCount: formData.burnTokenIds.length,
+      rewardAmount: formData.redeemAmount,
+      rewardDeposit: formData.rewardDeposit,
+      startTime: formData.startTime,
+      endTime: formData.endTime,
+      platformFee,
+      campaignName: formData.campaignName,
+      slugBase: formData.slugBase,
+    });
+    if (validationError) {
+      alert(validationError);
       return;
     }
-    if (formData.rewardDeposit < formData.redeemAmount) {
-      alert(`Reward deposit (${formData.rewardDeposit}) must be >= reward amount (${formData.redeemAmount}).`);
+
+    setCreateConfirmOpen(true);
+  }
+
+  function handlePreview() {
+    const validationError = getPreviewValidationError({
+      burnContract: formData.burnContract,
+      redeemContract: formData.redeemContract,
+      redeemTokenId: formData.redeemTokenId,
+      burnTokenCount: formData.burnTokenIds.length,
+      rewardAmount: formData.redeemAmount,
+      rewardDeposit: formData.rewardDeposit,
+      startTime: formData.startTime,
+      endTime: formData.endTime,
+      campaignName: formData.campaignName,
+      slugBase: formData.slugBase,
+    });
+    if (validationError) {
+      alert(validationError);
       return;
     }
-    if (platformFee === null) {
-      alert('Platform fee not loaded yet. Please wait.');
+
+    const selectedBurnTokens = burnTokens.filter(t => formData.burnTokenIds.includes(t.tokenId));
+    if (!rewardToken) {
+      alert('Reward token not found. Go back and select a reward token.');
       return;
     }
+
+    const draft: CampaignPreviewDraft = {
+      version: 1,
+      savedAt: new Date().toISOString(),
+      form: { ...formData },
+      redeemFeeDefaultMutez,
+      burnTokens: selectedBurnTokens.map(t =>
+        objktTokenToPreviewToken(t, getUserQuantity(formData.burnContract, t.tokenId)),
+      ),
+      rewardToken: objktTokenToPreviewToken(
+        rewardToken,
+        getUserQuantity(formData.redeemContract, formData.redeemTokenId),
+      ),
+    };
+
+    saveCampaignPreviewDraft(draft);
+    router.push('/create/preview');
+  }
+
+  async function executeCreate() {
+    setCreateConfirmOpen(false);
+    if (!tezos || !userAddress || platformFee === null) return;
 
     setIsSubmitting(true);
     setCreatedCampaignId(null);
+    setCreatedCampaignSlug(null);
 
     try {
-      const burn_tokens: [number, number][] = formData.burnTokenIds.slice(0, 20).map((tid) => [
+      const burn_tokens: [number, number][] = formData.burnTokenIds.map((tid) => [
         Number(tid),
         formData.burnAmountByTokenId[tid] ?? 1,
       ]);
@@ -417,13 +686,20 @@ export default function CreateWizardPage() {
         setIsSubmitting(false);
         return;
       }
+      if (burn_tokens.length > MAX_BURN_TOKENS) {
+        alert(`You can select up to ${MAX_BURN_TOKENS} burn tokens.`);
+        setIsSubmitting(false);
+        return;
+      }
 
       const totalMax = Math.floor(formData.rewardDeposit / formData.redeemAmount);
 
-      const { campaignId } = await createAndDeposit(
+      const { campaignId, slug } = await createAndDeposit(
         tezos,
         userAddress,
         {
+          name: formData.campaignName.trim(),
+          slug_base: formData.slugBase,
           burn_token_contract: formData.burnContract,
           burn_tokens,
           credits_per_redeem: formData.creditsPerRedeem,
@@ -441,9 +717,12 @@ export default function CreateWizardPage() {
       );
 
       setCreatedCampaignId(campaignId);
-    } catch (err: any) {
+      setCreatedCampaignSlug(slug);
+      clearCampaignPreviewDraft();
+    } catch (err: unknown) {
       console.error('Create campaign error:', err);
-      alert(`Failed to create campaign: ${err?.message ?? err}`);
+      const message = err instanceof Error ? err.message : String(err);
+      alert(`Failed to create campaign: ${message}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -461,6 +740,7 @@ export default function CreateWizardPage() {
             isLoading={isLoadingCollections}
             isConnected={isConnected}
             selectedContract={formData.burnContract}
+            errorMessage={collectionsError}
             onSelectCollection={selectBurnCollection}
           />
         );
@@ -472,6 +752,9 @@ export default function CreateWizardPage() {
             burnAmountByTokenId={formData.burnAmountByTokenId}
             burnTokens={burnTokens}
             isLoadingBurnTokens={isLoadingBurnTokens}
+            collectionEmpty={burnCollectionEmpty}
+            errorMessage={burnTokensError}
+            selectionWarning={burnSelectionWarning}
             onSelectBurnToken={selectBurnToken}
             onSelectAllBurnTokens={selectAllBurnTokens}
             onSetBurnAmountForToken={setBurnAmountForToken}
@@ -485,6 +768,7 @@ export default function CreateWizardPage() {
             isLoading={isLoadingCollections}
             isConnected={isConnected}
             selectedContract={formData.redeemContract}
+            errorMessage={collectionsError}
             onSelectCollection={selectRedeemCollection}
           />
         );
@@ -500,11 +784,44 @@ export default function CreateWizardPage() {
             redeemFeeDefaultTez={redeemFeeDefaultMutez != null ? redeemFeeDefaultMutez / 1_000_000 : null}
             redeemTokens={displayedRedeemTokens}
             isLoadingRedeemTokens={isLoadingRedeemTokens}
+            collectionEmpty={redeemCollectionEmpty}
+            errorMessage={redeemTokensError}
             disabledTokenIds={rewardStepDisabledTokenIds}
             onSelectRedeemToken={selectRedeemToken}
-            onSetRedeemAmount={val => setFormData(prev => ({ ...prev, redeemAmount: val }))}
-            onSetCreditsPerRedeem={val => setFormData(prev => ({ ...prev, creditsPerRedeem: val }))}
-            onSetRewardDeposit={val => setFormData(prev => ({ ...prev, rewardDeposit: val }))}
+            onSetRedeemAmount={val => setFormData(prev => {
+              const nextRedeemAmount = normalizeNat(val, { min: 1, fallback: 1 });
+              const qty = prev.redeemTokenId
+                ? getUserQuantity(prev.redeemContract, prev.redeemTokenId)
+                : undefined;
+              const maxDeposit = qty ?? Infinity;
+              const nextRewardDeposit = Math.min(
+                Math.max(prev.rewardDeposit, nextRedeemAmount),
+                maxDeposit,
+              );
+              return {
+                ...prev,
+                redeemAmount: nextRedeemAmount,
+                rewardDeposit: nextRewardDeposit,
+              };
+            })}
+            onSetCreditsPerRedeem={val => setFormData(prev => ({
+              ...prev,
+              creditsPerRedeem: normalizeNat(val, { min: 1, fallback: 1 }),
+            }))}
+            onSetRewardDeposit={val => setFormData(prev => {
+              const qty = prev.redeemTokenId
+                ? getUserQuantity(prev.redeemContract, prev.redeemTokenId)
+                : undefined;
+              const maxDeposit = qty ?? Infinity;
+              const nextRewardDeposit = Math.min(
+                Math.max(
+                  normalizeNat(val, { min: 1, fallback: 1 }),
+                  prev.redeemAmount,
+                ),
+                maxDeposit,
+              );
+              return { ...prev, rewardDeposit: nextRewardDeposit };
+            })}
             onSetRedeemFeeTez={val => setFormData(prev => ({ ...prev, redeemFeeTez: Math.max(0, val) }))}
             getUserQuantity={getUserQuantity}
           />
@@ -512,17 +829,38 @@ export default function CreateWizardPage() {
       case 5:
         return (
           <StepLimits
+            campaignName={formData.campaignName}
+            slugBase={formData.slugBase}
+            slugBaseTouched={slugBaseTouched}
             startTime={formData.startTime}
             endTime={formData.endTime}
             perAddressMax={formData.perAddressMax}
+            timeWindowError={timeWindowError}
+            onSetCampaignName={val => {
+              setFormData(prev => ({
+                ...prev,
+                campaignName: val,
+                slugBase: slugBaseTouched ? prev.slugBase : slugifyBase(val),
+              }));
+            }}
+            onSetSlugBase={val => {
+              setSlugBaseTouched(true);
+              setFormData(prev => ({ ...prev, slugBase: val.toLowerCase() }));
+            }}
             onSetStartTime={val => setFormData(prev => ({ ...prev, startTime: val }))}
             onSetEndTime={val => setFormData(prev => ({ ...prev, endTime: val }))}
-            onSetPerAddressMax={val => setFormData(prev => ({ ...prev, perAddressMax: val }))}
+            onSetPerAddressMax={val => setFormData(prev => ({
+              ...prev,
+              perAddressMax: normalizeNat(val, { min: 0, fallback: 0 }),
+            }))}
           />
         );
       case 6:
         return (
           <StepReview
+            campaignName={formData.campaignName}
+            slugBase={formData.slugBase}
+            projectedSlug={projectedSlug}
             burnContract={formData.burnContract}
             burnTokenIds={formData.burnTokenIds}
             burnAmountByTokenId={formData.burnAmountByTokenId}
@@ -544,7 +882,7 @@ export default function CreateWizardPage() {
             isLoadingFee={isLoadingFee}
             isSubmitting={isSubmitting}
             createdCampaignId={createdCampaignId}
-            onSubmit={handleSubmit}
+            createdCampaignSlug={createdCampaignSlug}
           />
         );
       default:
@@ -556,55 +894,43 @@ export default function CreateWizardPage() {
   // Render
   // -----------------------------------------------------------------------
   return (
-    <div className="h-screen bg-black flex flex-col text-[#65ff63] font-mono min-h-0">
-      {/* Header */}
-      <header className="shrink-0 w-full max-w-4xl mx-auto px-4 py-4 flex justify-between items-center border-b border-[#14532d]">
-        <h1 className="text-2xl sm:text-3xl">Create Campaign</h1>
-        <div>
-          {!isConnected ? (
-            <button
-              onClick={connectWallet}
-              className="px-6 py-2 bg-green-800 hover:bg-green-700 rounded"
-              disabled={isConnecting}
-            >
-              {isConnecting ? 'Connecting...' : 'Connect Wallet'}
-            </button>
-          ) : (
-            <div className="flex items-center gap-4">
-              <span className="text-sm truncate max-w-[140px] sm:max-w-none">{userAddress}</span>
-              <button
-                onClick={disconnectWallet}
-                className="px-4 py-1 bg-red-800 hover:bg-red-700 rounded text-sm shrink-0"
-              >
-                Disconnect
-              </button>
+    <AppChrome fillViewport>
+      <div className={`flex h-full min-h-0 flex-col pt-14 ${LCD_CHROME_BOTTOM_INSET} font-mono text-zinc-300`}>
+        <SubpageToolbar
+          isConnected={isConnected}
+          isConnecting={isConnecting}
+          userAddress={userAddress}
+          onConnect={connectWallet}
+          onDisconnect={disconnectWallet}
+          center={
+            <span className={`${LCD_CHROME_HEADER_TEXT} text-[#65ff63]`}>
+              DEPLOY · WIZARD
+            </span>
+          }
+        />
+
+        <div className="mx-auto flex w-full max-w-4xl min-h-0 flex-1 flex-col px-4">
+          <div className="shrink-0 pt-4 pb-2">
+            <ProgressBar currentStep={step} onStepClick={setStep} />
+          </div>
+
+          <div className={`min-h-0 flex-1 overflow-y-auto py-4 ${LCD_SCROLLBAR}`}>
+            <div className={`border p-6 ${LCD_SURFACE_BORDER} ${LCD_SURFACE_GLASS}`}>
+              {renderStep()}
             </div>
-          )}
-        </div>
-      </header>
-
-      {/* Progress bar */}
-      <div className="shrink-0 w-full max-w-4xl mx-auto px-4 pt-4 pb-2">
-        <ProgressBar currentStep={step} onStepClick={setStep} />
-      </div>
-
-      {/* Step content */}
-      <div className="flex-1 min-h-0 overflow-y-auto w-full">
-        <div className="max-w-4xl mx-auto px-4 py-6">
-          <div className="bg-[#0a290a] p-6 rounded-xl">
-            {renderStep()}
           </div>
         </div>
-      </div>
 
-      {/* Navigation buttons */}
-      <div className="shrink-0 border-t border-[#14532d] bg-black">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
+        <ChromeBar
+          inset
+          position="bottom"
+          innerClassName="flex items-center justify-between gap-3 px-4"
+        >
           <button
             type="button"
             onClick={() => setStep(s => Math.max(1, s - 1))}
             disabled={step === 1}
-            className="px-5 py-2.5 border border-[#14532d] hover:border-[#3d9b3d] rounded-lg text-sm font-medium transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            className={`${LCD_BUTTON_SECONDARY} px-5 py-2.5 text-sm disabled:opacity-30`}
           >
             Back
           </button>
@@ -614,15 +940,50 @@ export default function CreateWizardPage() {
               type="button"
               onClick={() => setStep(s => Math.min(TOTAL_STEPS, s + 1))}
               disabled={!canProceed()}
-              className="px-5 py-2.5 bg-[#14532d] hover:bg-[#166534] border border-[#65ff63] rounded-lg text-sm font-semibold text-[#65ff63] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className={`${LCD_BUTTON_PRIMARY} px-5 py-2.5 text-sm disabled:opacity-40`}
             >
               Next
             </button>
+          ) : createdCampaignSlug !== null ? (
+            <Link
+              href={`/burn/${createdCampaignSlug}`}
+              className={`${LCD_BUTTON_PRIMARY} px-5 py-2.5 text-sm`}
+            >
+              Open campaign
+            </Link>
           ) : (
-            <span className="text-xs text-[#2d7a2d]">Use the button above to submit</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handlePreview}
+                disabled={isSubmitting}
+                className={`${LCD_BUTTON_SECONDARY} px-5 py-2.5 text-sm disabled:opacity-40`}
+              >
+                Preview
+              </button>
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={isSubmitting || platformFee === null}
+                className={`${LCD_BUTTON_PRIMARY} px-5 py-2.5 text-sm disabled:opacity-40`}
+              >
+                {isSubmitting ? 'Creating…' : 'Create campaign'}
+              </button>
+            </div>
           )}
-        </div>
+        </ChromeBar>
+
+        <TxConfirmDialog
+          open={createConfirmOpen}
+          title="Confirm campaign creation"
+          payTez={(platformFee ?? 0) / 1_000_000}
+          payLabel="Platform fee"
+          confirmLabel="Create campaign"
+          busy={isSubmitting}
+          onConfirm={executeCreate}
+          onCancel={() => setCreateConfirmOpen(false)}
+        />
       </div>
-    </div>
+    </AppChrome>
   );
 }

@@ -1,66 +1,55 @@
 # Home page structure
 
-The home page (`/`) is the **Burn-to-Redeem** interface: the user turns the “system” on, chooses a token to burn and triggers the process (burn → reward). The main component is `BurnRedeemInterface` (`src/components/burn-redeem-interface.tsx`).
+The home page (`/`) is the **landing / attract** surface for Burn-to-Redeem. It renders `CampaignInterface` **without** a campaign. Real burn and redeem happen on `/burn/[campaign_id]`.
+
+Simulation mode (localStorage scheme) was removed ([ADR-006](../architecture/decisions.md#adr-006)).
 
 ## Layout
 
-- **Root:** `src/app/page.tsx` — `<main>` with black background and `<Suspense>` around `<BurnRedeemInterface />`. No navbar; minimal header.
-- **Background:** Background image (`/toxic-img.jpg`) with dark overlay; content in `z-20` with `max-w-7xl`, centred.
+- **Root:** `src/app/page.tsx` — `AppChrome` (`showBrackets={false}`) + `Suspense` around `<CampaignInterface />`.
+- **Component:** `src/components/campaign-interface/` → `LcdTerminalLayout` (three LCD panels on desktop).
+- **Chrome:** Shared HUD via `src/components/layout/app-chrome.tsx`. Corner brackets are off on `/`, `/burn/[id]`, and `/create/preview` (kept on wizard / campaigns). Live campaigns pass `chromeTitle` (campaign name) in a HUD capsule at chrome height, left-aligned with the OPERATOR panel on `/burn/[id]` (desktop). On mobile the name lives in the guided shell, not the HUD capsule.
 
-## Interface blocks (top to bottom)
+## Interface blocks
 
-### 1. Simulation bar (when there is a simulation scheme)
+### Main area: three panels (desktop)
 
-- **Condition:** `simulationScheme` exists (localStorage, from `/create` form → “Simulate Burn-to-Redeem page”).
-- **Content:** Badge “Simulation mode — real token data, mock process” and link “Exit simulation” (clears scheme and navigates to `/create`).
+Layout owned by `LcdTerminalLayout` (`layouts/lcd-terminal/`):
 
-### 2. Scheme banner
+| Panel | Role |
+|-------|------|
+| **Control** | Terminal log, ON/OFF, typed commands (`HELP`, `STATUS`, …) |
+| **Burn** | Attract / empty state on home; on campaign pages: selection grid + confirm carousel |
+| **Redeem** | Reward / status panel |
 
-- **Image:** Scheme URL (create metadata) or placeholder (placekitten). If `data:` (file preview), uses `<img>`; otherwise Next.js `<Image>`.
-- **Text:** Scheme name and description (when present).
+On home (no campaign), the terminal runs landing attract content (`landing-attract.ts` / `landing-attract-display.tsx`). Wallet connection is available; there is no factory burn/redeem without a campaign id.
 
-### 3. Scheme info (simulation only)
+### Campaign mode (not home)
 
-- Time window (start / end).
-- **Total max:** Maximum total redeems (0 = unlimited).
-- **Max per address:** Maximum redeems per wallet (0 = unlimited).
+When `CampaignInterface` receives campaign props (from `/burn/[campaign_id]`):
 
-### 4. Main area: three panels in a row
+- AppChrome shows on-chain campaign `name` at chrome height, left-aligned with the panels (`chromeTitle`); footer links match home (`showFooter`).
+- Burn panel: grid select → carousel confirm → BURN → `factory.burn_batch`.
+- Redeem panel: credits + REDEEM / BATCH → `factory.redeem`.
 
-Layout `flex flex-row`, three equal-width columns (`w-1/3`), fixed height `h-[450px]`, `gap-8`.
-
-#### Left panel — Control (LCD + buttons)
-
-- **LCD display** (green terminal style): header “LCD_TERMINAL”, state indicator, log area with real-time messages (boot, wallet connection, token selection, burn process). Effects: scanline, glitch, typewriter.
-- **Buttons:** **ON/OFF (green)** — turns “system” on/off; on turn-on runs boot and may request wallet (Beacon). **BURN (red)** — starts burn for the selected token. In simulation mode it does not call the contract (mock); without simulation it calls context `burnToken`.
-
-#### Centre panel — Burn (token to burn)
-
-- **LCD “BURN_SELECTION”:** **Dropdown** of tokens available to burn. In simulation = `simulationScheme.burnTokens` (real objkt images); without simulation = context `burnableTokens` or example NFTs (placekitten). **Preview** when a token is selected (200×200px image, green overlay, glitch during process). Wallet required when not in simulation.
-
-#### Right panel — Redeem (reward token)
-
-- **LCD “REDEEM_TOKEN”:** Status “READY TO RECEIVE” or “WAITING FOR CONNECTION” (simulation treated as ready). Content: without burn token selected: “SELECT A TOKEN IN THE BURN PANEL”; with selection and reward available: **reward token** image (simulation = `simulationScheme.rewardToken`; otherwise context `redeemableTokens`). 200×200px container, overlay and glitch effects.
+See [Burn-redeem structure](burn-redeem-structure.md) and [UI ↔ Factory flow](../architecture/flow-ui-factory.md).
 
 ## Data flow
 
-| Mode | Tokens to burn | Reward token | Wallet required | “Burn” action |
-|------|----------------|--------------|-----------------|----------------|
-| Simulation | `simulationScheme.burnTokens` | `simulationScheme.rewardToken` | No | Mock (messages only) |
-| Normal (home) | Context `burnableTokens` or exampleNFTs | Context `redeemableTokens` | Yes | `burnToken(id)` (context) |
-| **By campaign** (`/burn/[campaign_id]`) | Factory burn_token_ids + burn_amount_by_token_id; TzKT or RPC | get_campaign + get_redeem_credits | Yes | **factory.burn_batch** and **factory.redeem** |
-
-## LCD displays (mock vs real)
-
-The LCD terminals in the three panels currently show **mocked** messages in the burn/redeem flow. The same UI can show **real** data when integrated with the factory (views, op hashes, confirmation state). See [Architecture — UI ↔ Factory flow](../architecture/flow-ui-factory.md).
+| Surface | Tokens / reward | Wallet | Burn / redeem |
+|---------|-----------------|--------|----------------|
+| Home `/` | Attract / empty | Optional | None (no campaign) |
+| `/create/preview` | Draft preview | Optional | None (preview only) |
+| `/burn/[campaign_id]` | Factory + balances | Required for txs | **factory.burn_batch** / **factory.redeem** |
 
 ## Files involved
 
-- **Page:** `src/app/page.tsx` — renders `BurnRedeemInterface` in Suspense.
-- **Component:** `src/components/burn-redeem-interface.tsx` — full UI (banner, 3 panels, animations, TypewriterText, simulation logic).
-- **Simulation:** `src/lib/simulation-scheme.ts` — `SimulationScheme` type, `getSimulationScheme()`, `saveSimulationScheme()`, `clearSimulationScheme()` (localStorage).
-- **Context:** `src/context/tezos-context.tsx` — `useTezos()`, `burnableTokens`, `redeemableTokens`, `burnToken`, `connectWallet`, etc.
+- **Page:** `src/app/page.tsx`
+- **Shell:** `src/components/campaign-interface/campaign-interface.tsx`
+- **Layout:** `src/components/campaign-interface/layouts/lcd-terminal/`
+- **State:** `src/hooks/use-burn-redeem-state.ts`
+- **Context:** `src/context/tezos-context.tsx`
 
 ---
 
-*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*
+*Burn-to-Redeem Tezos documentation · 2026-07-17*

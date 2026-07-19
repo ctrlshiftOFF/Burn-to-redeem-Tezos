@@ -3,10 +3,11 @@
  * Used for factory and operation links (TzKT).
  */
 
-const RPC_URL =
-  typeof process !== 'undefined'
-    ? process.env.NEXT_PUBLIC_TEZOS_RPC_URL ?? 'https://mainnet.api.tez.ie'
-    : 'https://mainnet.api.tez.ie';
+import { getRpcUrl } from './objkt-endpoint';
+
+const RPC_URL = getRpcUrl(
+  typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_TEZOS_RPC_URL : undefined,
+);
 
 export function getExplorerBaseUrl(): string {
   if (!RPC_URL) return 'https://tzkt.io';

@@ -1,28 +1,70 @@
 /**
- * objkt.com public API v3 – GraphQL client (mainnet).
- * Shadownet: listagem via TzKT (api.shadownet.tzkt.io); mainnet: Objkt (data.objkt.com).
+ * objkt.com public API v3 – GraphQL client (mainnet and Shadownet via getObjktGraphqlUrl).
  * Limits: 120 req/min (Objkt), max 500 results per query (paginate by last pk/id)
  */
 
-import { getObjktGraphqlUrl, getTzktApiBase } from './objkt-endpoint'
-import {
-  fetchAllUserCollectionsTzkt,
-  fetchCollectionTokensTzkt,
-  fetchHeldTokensTzkt,
-} from './tzkt'
+import { getObjktGraphqlUrl, getRpcUrl, isShadownet } from './objkt-endpoint'
 
-const RPC_URL = typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_TEZOS_RPC_URL : undefined
+const RPC_URL = getRpcUrl(
+  typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_TEZOS_RPC_URL : undefined,
+)
 
 function objktGraphql(): string {
   return getObjktGraphqlUrl(RPC_URL)
 }
 
-function useTzkt(): boolean {
-  return !!getTzktApiBase(RPC_URL)
+/** Burn wallet address used by Objkt to attribute burned editions (mainnet). If Shadownet totals look wrong, verify in Objkt explorer/docs. */
+const BURN_ADDRESS = 'tz1burnburnburnburnburnburnburjAYjjX'
+
+interface ApiCollectionResponse {
+  contract: string
+  name: string | null
+  logo: string | null
+  items: number | null
+  editions: number | null
+  collectionType: string | null
 }
 
-/** Tezos mainnet burn address */
-const BURN_ADDRESS = 'tz1burnburnburnburnburnburjAYjjX'
+interface ApiTokenResponse {
+  pk?: string | number
+  tokenId: string | number
+  name: string | null
+  thumbnailUri?: string | null
+  displayUri?: string | null
+  artifactUri?: string | null
+  supply?: number
+  availableEditions?: number
+  faContract?: string
+  /** Wallet tokens API shape (`/api/wallet/.../tokens`). */
+  contractAddress?: string
+  collectionName: string | null
+  creators?: string[]
+  balance?: number
+}
+
+function resolveFaContract(token: ApiTokenResponse): string {
+  return (token.faContract ?? token.contractAddress ?? '').trim()
+}
+
+function mapHeldTokenFromApi(token: ApiTokenResponse): ObjktHeldToken {
+  const quantity = Number(token.balance ?? 0)
+  const supply = Number(token.supply ?? quantity)
+  const tokenId = String(token.tokenId ?? '')
+  return {
+    pk: Number(token.pk ?? tokenId) || 0,
+    tokenId,
+    name: token.name ?? null,
+    thumbnailUri: ipfsToHttp(token.thumbnailUri) ?? null,
+    displayUri: ipfsToHttp(token.displayUri) ?? null,
+    artifactUri: ipfsToHttp(token.artifactUri) ?? null,
+    supply,
+    availableEditions: Number(token.availableEditions ?? supply),
+    faContract: resolveFaContract(token),
+    collectionName: token.collectionName ?? null,
+    creatorAddresses: token.creators ?? [],
+    quantity,
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Types
@@ -76,10 +118,32 @@ export function ipfsToHttp(uri: string | null | undefined): string | null {
   return uri
 }
 
+/**
+ * objkt media CDN for Shadownet. The original IPFS CIDs of testnet tokens are
+ * NOT pinned on public IPFS gateways (ipfs.io/dweb.link time out), but objkt
+ * serves them from its own CDN at this host.
+ */
+const OBJKT_SHADOWNET_CDN = 'https://assets.shadownet.objkt.media/file/assets-shadownet'
+
+/** Extract the IPFS CID from an `ipfs://` URI, gateway URL, or objkt Shadownet CDN path. */
+function ipfsCid(uri: string | null | undefined): string | null {
+  if (!uri) return null
+  if (uri.startsWith('ipfs://')) return uri.slice(7).replace(/^ipfs\//, '').split('/')[0]
+  const ipfsMatch = uri.match(/\/ipfs\/([^/?#]+)/)
+  if (ipfsMatch) return ipfsMatch[1]
+  const objktMatch = uri.match(/\/assets-shadownet\/([^/?#]+)/)
+  return objktMatch ? objktMatch[1] : null
+}
+
+/** Build an objkt Shadownet CDN URL for a CID + variant (e.g. display, artifact, thumb288). */
+function objktShadownetUrl(cid: string, variant: 'display' | 'artifact' | 'thumb288'): string {
+  return `${OBJKT_SHADOWNET_CDN}/${cid}/${variant}`
+}
+
 /** Placeholder when token has no image (e.g. Shadownet FA2 without metadata). */
-export const PLACEHOLDER_TOKEN_IMAGE = '/placeholder-token.png'
+export const PLACEHOLDER_TOKEN_IMAGE = '/flame-svgrepo-com.svg'
 /** Second placeholder for alternate token (e.g. token #1). */
-export const PLACEHOLDER_TOKEN_IMAGE_2 = '/placeholder-token-2.png'
+export const PLACEHOLDER_TOKEN_IMAGE_2 = '/flame-svgrepo-com.svg'
 
 /** Placeholder by token index (0 = first image, 1 = second, 2+ = alternate). */
 export function getPlaceholderForTokenId(tokenId: string | number): string {
@@ -87,9 +151,44 @@ export function getPlaceholderForTokenId(tokenId: string | number): string {
   return Number.isNaN(id) || id % 2 === 0 ? PLACEHOLDER_TOKEN_IMAGE : PLACEHOLDER_TOKEN_IMAGE_2
 }
 
+/**
+ * Ordered list of candidate image URLs for a token, best first.
+ * On Shadownet, objkt's CDN is tried first (public IPFS gateways don't have
+ * testnet content); on mainnet, public IPFS gateways are used. The last
+ * candidate is always a local placeholder so something always renders.
+ */
+export function tokenImageCandidates(token: {
+  tokenId?: string | number
+  thumbnailUri?: string | null
+  displayUri?: string | null
+  artifactUri?: string | null
+}): string[] {
+  const out: string[] = []
+  const push = (url: string | null | undefined) => {
+    if (url && !out.includes(url)) out.push(url)
+  }
+
+  if (isShadownet(RPC_URL)) {
+    const displayCid = ipfsCid(token.displayUri)
+    const artifactCid = ipfsCid(token.artifactUri)
+    const thumbCid = ipfsCid(token.thumbnailUri)
+    if (displayCid) push(objktShadownetUrl(displayCid, 'display'))
+    if (artifactCid) push(objktShadownetUrl(artifactCid, 'artifact'))
+    if (thumbCid) push(objktShadownetUrl(thumbCid, 'thumb288'))
+  }
+
+  // Public IPFS gateways (primary on mainnet, last-resort on Shadownet).
+  push(ipfsToHttp(token.thumbnailUri))
+  push(ipfsToHttp(token.displayUri))
+  push(ipfsToHttp(token.artifactUri))
+
+  push(getPlaceholderForTokenId(token.tokenId ?? 0))
+  return out
+}
+
 /** Pick the best image URI for display; falls back to placeholder if none. */
-export function pickImageUri(token: { thumbnailUri?: string | null; displayUri?: string | null; artifactUri?: string | null }): string {
-  return ipfsToHttp(token.thumbnailUri) ?? ipfsToHttp(token.displayUri) ?? ipfsToHttp(token.artifactUri) ?? PLACEHOLDER_TOKEN_IMAGE
+export function pickImageUri(token: { thumbnailUri?: string | null; displayUri?: string | null; artifactUri?: string | null; tokenId?: string | number }): string {
+  return tokenImageCandidates(token)[0] ?? PLACEHOLDER_TOKEN_IMAGE
 }
 
 async function gql<T = any>(query: string, variables: Record<string, any> = {}): Promise<T> {
@@ -111,6 +210,40 @@ async function gql<T = any>(query: string, variables: Record<string, any> = {}):
   return json.data
 }
 
+async function fetchApiJson<T>(input: string): Promise<T> {
+  const res = await fetch(input, { cache: 'no-store' })
+  if (!res.ok) {
+    let message = `API responded ${res.status}`
+    try {
+      const payload = (await res.json()) as { error?: string }
+      if (payload?.error) message = payload.error
+    } catch {
+      // Keep default message when response isn't JSON.
+    }
+    throw new Error(message)
+  }
+  return (await res.json()) as T
+}
+
+async function fetchCollectionsFromApi(address: string): Promise<ObjktCollection[]> {
+  const collections = await fetchApiJson<ApiCollectionResponse[]>(
+    `/api/created/contracts?creator=${encodeURIComponent(address)}`,
+  )
+  return collections.map((collection) => ({
+    contract: collection.contract,
+    name: collection.name ?? null,
+    logo: ipfsToHttp(collection.logo) ?? null,
+    items: Number(collection.items ?? 0),
+    editions: Number(collection.editions ?? 0),
+    collectionType: collection.collectionType ?? null,
+    type: 'fa2',
+    floorPrice: null,
+    creatorAddress: null,
+    timestamp: null,
+    previewUri: ipfsToHttp(collection.logo) ?? null,
+  }))
+}
+
 // ---------------------------------------------------------------------------
 // Queries
 // ---------------------------------------------------------------------------
@@ -120,28 +253,7 @@ async function gql<T = any>(query: string, variables: Record<string, any> = {}):
  * Uses the `fa` entity with `creator_address` filter.
  */
 export async function fetchCreatedCollections(address: string): Promise<ObjktCollection[]> {
-  const query = `
-    query CreatedCollections($address: String!) {
-      fa(where: { creator_address: { _eq: $address }, type: { _eq: "fa2" } }, order_by: { timestamp: desc }, limit: 500) {
-        contract
-        name
-        logo
-        items
-        editions
-        collection_type
-        type
-        floor_price
-        creator_address
-        timestamp
-        tokens(limit: 1, order_by: { pk: asc }) {
-          thumbnail_uri
-          display_uri
-        }
-      }
-    }
-  `
-  const data = await gql<{ fa: any[] }>(query, { address })
-  return (data.fa ?? []).map(mapCollection)
+  return fetchCollectionsFromApi(address)
 }
 
 /**
@@ -149,147 +261,54 @@ export async function fetchCreatedCollections(address: string): Promise<ObjktCol
  * Useful when the user minted tokens in a shared/open collection.
  */
 export async function fetchCreatorCollections(address: string): Promise<ObjktCollection[]> {
-  const query = `
-    query CreatorCollections($address: String!) {
-      token_creator(where: { creator_address: { _eq: $address } }, limit: 500) {
-        token {
-          fa_contract
-          fa {
-            contract
-            name
-            logo
-            items
-            editions
-            collection_type
-            type
-            floor_price
-            creator_address
-            timestamp
-            tokens(limit: 1, order_by: { pk: asc }) {
-              thumbnail_uri
-              display_uri
-            }
-          }
-        }
-      }
-    }
-  `
-  const data = await gql<{ token_creator: any[] }>(query, { address })
-
-  // Deduplicate by contract
-  const seen = new Set<string>()
-  const collections: ObjktCollection[] = []
-  for (const tc of data.token_creator ?? []) {
-    const fa = tc.token?.fa
-    if (!fa || seen.has(fa.contract)) continue
-    seen.add(fa.contract)
-    collections.push(mapCollection(fa))
-  }
-  return collections
+  return fetchCollectionsFromApi(address)
 }
 
 /**
  * Merge both sources – collections created AND collections where user is token creator.
  * Deduplicated by contract address.
- * On Shadownet uses TzKT instead of Objkt.
  */
 export async function fetchAllUserCollections(address: string): Promise<ObjktCollection[]> {
-  if (useTzkt()) return fetchAllUserCollectionsTzkt(address)
-
-  const [created, creator] = await Promise.all([
-    fetchCreatedCollections(address),
-    fetchCreatorCollections(address),
-  ])
-
-  const map = new Map<string, ObjktCollection>()
-  for (const c of [...created, ...creator]) {
-    if (!map.has(c.contract)) map.set(c.contract, c)
-  }
-  return Array.from(map.values())
+  return fetchCollectionsFromApi(address)
 }
 
 /**
  * Tokens in a specific collection/contract.
  * Includes burn-address holders to compute available editions
  * and excludes tokens that are 100% burned.
- * On Shadownet uses TzKT instead of Objkt.
  */
 export async function fetchCollectionTokens(
   contract: string,
   limit = 500,
   userAddress?: string | null,
 ): Promise<ObjktToken[]> {
-  if (useTzkt()) return fetchCollectionTokensTzkt(contract, limit, userAddress)
-
-  const query = `
-    query CollectionTokens($contract: String!, $burnAddress: String!, $limit: Int!) {
-      token(where: { fa_contract: { _eq: $contract } }, order_by: { token_id: asc }, limit: $limit) {
-        pk
-        token_id
-        name
-        thumbnail_uri
-        display_uri
-        artifact_uri
-        supply
-        fa_contract
-        fa {
-          name
-        }
-        creators {
-          creator_address
-        }
-        holders(where: { holder_address: { _eq: $burnAddress }, quantity: { _gt: "0" } }) {
-          quantity
-        }
-      }
-    }
-  `
-  const data = await gql<{ token: any[] }>(query, { contract, burnAddress: BURN_ADDRESS, limit })
-
-  return (data.token ?? [])
-    .map(t => {
-      const burned = Number(t.holders?.[0]?.quantity ?? 0)
-      return mapToken(t, burned)
-    })
-    // Hide tokens where all editions are burned
-    .filter(t => t.availableEditions > 0)
+  void userAddress
+  const tokens = await fetchApiJson<ApiTokenResponse[]>(
+    `/api/created/tokens?contract=${encodeURIComponent(contract)}`,
+  )
+  return tokens.slice(0, limit).map((token) => ({
+    pk: Number(token.pk),
+    tokenId: String(token.tokenId ?? ''),
+    name: token.name ?? null,
+    thumbnailUri: ipfsToHttp(token.thumbnailUri) ?? null,
+    displayUri: ipfsToHttp(token.displayUri) ?? null,
+    artifactUri: ipfsToHttp(token.artifactUri) ?? null,
+    supply: Number(token.supply ?? 0),
+    availableEditions: Number(token.availableEditions ?? 0),
+    faContract: token.faContract ?? '',
+    collectionName: token.collectionName ?? null,
+    creatorAddresses: token.creators ?? [],
+  }))
 }
 
 /**
  * Tokens held by an address (with quantity > 0).
- * On Shadownet uses TzKT instead of Objkt.
  */
 export async function fetchHeldTokens(address: string, limit = 500): Promise<ObjktHeldToken[]> {
-  if (useTzkt()) return fetchHeldTokensTzkt(address, limit)
-
-  const query = `
-    query HeldTokens($address: String!, $limit: Int!) {
-      token_holder(where: { holder_address: { _eq: $address }, quantity: { _gt: "0" } }, order_by: { last_incremented_at: desc }, limit: $limit) {
-        quantity
-        token {
-          pk
-          token_id
-          name
-          thumbnail_uri
-          display_uri
-          artifact_uri
-          supply
-          fa_contract
-          fa {
-            name
-          }
-          creators {
-            creator_address
-          }
-        }
-      }
-    }
-  `
-  const data = await gql<{ token_holder: any[] }>(query, { address, limit })
-  return (data.token_holder ?? []).map((th: any) => ({
-    ...mapToken(th.token, 0),
-    quantity: Number(th.quantity ?? 0),
-  }))
+  const tokens = await fetchApiJson<ApiTokenResponse[]>(
+    `/api/wallet/${encodeURIComponent(address)}/tokens`,
+  )
+  return tokens.slice(0, limit).map(mapHeldTokenFromApi)
 }
 
 // ---------------------------------------------------------------------------
@@ -298,6 +317,12 @@ export async function fetchHeldTokens(address: string, limit = 500): Promise<Obj
 
 function mapCollection(fa: any): ObjktCollection {
   const firstToken = fa.tokens?.[0]
+  const preview = firstToken
+    ? pickImageUri({
+        thumbnailUri: firstToken.thumbnail_uri ?? null,
+        displayUri: firstToken.display_uri ?? null,
+      })
+    : null
   return {
     contract: fa.contract,
     name: fa.name ?? null,
@@ -309,9 +334,7 @@ function mapCollection(fa: any): ObjktCollection {
     floorPrice: fa.floor_price ?? null,
     creatorAddress: fa.creator_address ?? null,
     timestamp: fa.timestamp ?? null,
-    previewUri: firstToken
-      ? (ipfsToHttp(firstToken.thumbnail_uri) ?? ipfsToHttp(firstToken.display_uri))
-      : null,
+    previewUri: preview,
   }
 }
 

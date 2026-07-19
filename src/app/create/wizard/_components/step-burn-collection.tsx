@@ -2,6 +2,7 @@
 
 import { CollectionCard, SectionLoader } from '@/components/forms/shared-cards';
 import { StepHeader, DetailsHelp } from './step-layout';
+import { LCD_HINT_TEXT } from '@/lib/lcd-chrome';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
 import type { ObjktCollection } from '@/lib/objkt';
 
@@ -10,6 +11,7 @@ interface StepBurnCollectionProps {
   isLoading: boolean;
   isConnected: boolean;
   selectedContract: string;
+  errorMessage?: string | null;
   onSelectCollection: (col: ObjktCollection) => void;
 }
 
@@ -18,6 +20,7 @@ export function StepBurnCollection({
   isLoading,
   isConnected,
   selectedContract,
+  errorMessage,
   onSelectCollection,
 }: StepBurnCollectionProps) {
   return (
@@ -29,13 +32,17 @@ export function StepBurnCollection({
 
       {isLoading && <SectionLoader text="Loading your collections..." />}
 
+      {errorMessage && (
+        <p className="text-sm text-amber-400 py-1">{errorMessage}</p>
+      )}
+
       {!isConnected && (
-        <p className="text-sm text-[#3d9b3d] py-2">Connect your wallet above to load collections.</p>
+        <p className={`${LCD_HINT_TEXT} py-2`}>Connect your wallet above to load collections.</p>
       )}
 
       {!isLoading && collections.length === 0 && isConnected && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm text-[#2d7a2d]">No collections found for this wallet.</p>
+          <p className={LCD_HINT_TEXT}>No collections found for this wallet.</p>
           <DetailsHelp summary="Why no collections?">
             <p>Collections appear only when your wallet is linked to them. Use the wallet that created the collection or holds the tokens. If you have no collections yet, create or acquire NFTs with that wallet and try again.</p>
           </DetailsHelp>
@@ -54,7 +61,7 @@ export function StepBurnCollection({
       </div>
 
       {selectedContract && (
-        <p className="text-xs text-[#3d9b3d]">
+        <p className={LCD_HINT_TEXT}>
           Selected: <span className="text-[#65ff63]">{selectedContract}</span>
         </p>
       )}

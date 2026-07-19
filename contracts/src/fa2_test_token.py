@@ -25,12 +25,12 @@ def fa2_test():
         to_=sp.address,
         token_id=t_token_id,
         amount=t_balance,
-    )
+    ).layout(("to_", ("token_id", "amount")))
 
     t_transfer_param: type = sp.record(
         from_=sp.address,
         txs=sp.list[t_transfer_tx],
-    )
+    ).layout(("from_", "txs"))
 
     t_transfer_params: type = sp.list[t_transfer_param]
 

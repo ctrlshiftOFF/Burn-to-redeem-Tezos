@@ -6,6 +6,7 @@ import { CablesCanvas } from './cables-canvas'
 import { ControlPanel } from './control-panel'
 import { BurnPanel } from './burn-panel'
 import { RedeemPanel } from './redeem-panel'
+import { TxConfirmDialog } from '@/components/ui/tx-confirm-dialog'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
 import type { useBurnRedeemState } from '@/hooks/use-burn-redeem-state'
 
@@ -40,7 +41,7 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
   }, [state.burnSignatureAccepted])
 
   return (
-    <div className="h-screen w-full bg-[#03622c] relative overflow-hidden flex flex-col select-none">
+    <div className="relative flex h-full w-full flex-col overflow-hidden bg-[#03622c] select-none">
       <Background
         systemPowered={state.systemPowered}
         overlayCrescendo={state.overlayCrescendo}
@@ -71,17 +72,29 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             isCampaignMode={state.isCampaignMode}
             campaign={campaign}
             redeemCredits={state.isCampaignMode ? (campaign?.redeemCredits ?? 0) : 0}
-            hasRewardAvailable={
-              !campaign?.campaignData || campaign.campaignData.reward_balance >= campaign.campaignData.reward_amount
-            }
-            simulationScheme={state.simulationScheme}
+            hasRewardAvailable={state.hasRewardAvailable}
+            isAdmin={state.isAdmin}
+            isPendingAdmin={state.isPendingAdmin}
             applyTextGlitch={state.applyTextGlitch}
             toggleSystemPower={state.toggleSystemPower}
-            clearSimulation={state.clearSimulation}
             startProcess={state.startProcess}
             doRedeem={state.doRedeem}
             burnedDisplayPhase={state.burnedDisplayPhase}
+            burnSelectionPhase={state.burnSelectionPhase}
+            selectedBurnCount={state.selectedBurnTokens.length}
+            effectiveBurnTokensCount={state.effectiveBurnTokens.length}
+            canRedeem={state.canRedeem}
             addToDisplay={state.addToDisplay}
+            setRedeemCount={state.setRedeemCount}
+            redeemCount={state.redeemCount}
+            maxRedeemable={state.maxRedeemable}
+            redeemsRemaining={state.redeemsRemaining}
+            redeemStatus={state.redeemStatus}
+            creditsPerRedeem={state.creditsPerRedeem}
+            effectiveRedeemTokensCount={state.effectiveRedeemTokens.length}
+            connectWallet={state.connectWallet}
+            isConnecting={state.isConnecting}
+            batchPromptSignal={state.batchPromptSignal}
           />
           <BurnPanel
             systemPowered={state.systemPowered}
@@ -98,15 +111,11 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             burnedDisplayPhase={state.burnedDisplayPhase}
             effectiveBurnTokens={state.effectiveBurnTokens}
             isCampaignMode={state.isCampaignMode}
-            hasRewardAvailable={
-              !campaign?.campaignData || campaign.campaignData.reward_balance >= campaign.campaignData.reward_amount
-            }
+            hasRewardAvailable={state.hasRewardAvailable}
             burnAmount={state.burnAmount}
             burnAmountByTokenId={state.burnAmountByTokenId}
             totalCreditsFromSelection={state.totalCreditsFromSelection}
-            simulationScheme={state.simulationScheme}
             isConnected={state.isConnected}
-            applyTextGlitch={state.applyTextGlitch}
             addToDisplay={state.addToDisplay}
             toggleBurnToken={state.toggleBurnToken}
             updateBurnTokenAmount={state.updateBurnTokenAmount}
@@ -130,20 +139,45 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             isCampaignMode={state.isCampaignMode}
             campaign={campaign}
             creditsPerRedeem={state.creditsPerRedeem}
-            simulationScheme={state.simulationScheme}
             isConnected={state.isConnected}
             hasRedeemCredits={state.hasRedeemCredits}
             canRedeem={state.canRedeem}
             redeemStatus={state.redeemStatus}
             redeemCount={state.redeemCount}
-            setRedeemCount={state.setRedeemCount}
-            maxRedeemable={state.maxRedeemable}
             redeemsRemaining={state.redeemsRemaining}
-            applyTextGlitch={state.applyTextGlitch}
+            maxRedeemable={state.maxRedeemable}
             doRedeem={state.doRedeem}
+            requestBatchPrompt={state.requestBatchPrompt}
           />
         </div>
       </div>
+
+      {state.redeemConfirm && campaign && (() => {
+        const reward = state.effectiveRedeemTokens[0]
+        const qty = state.redeemConfirm.qty
+        const editions = qty * (campaign.campaignData.reward_amount || 1)
+        return (
+          <TxConfirmDialog
+            open
+            title="Confirm redeem"
+            receive={
+              reward
+                ? {
+                    label: `${editions} × ${reward.name}`,
+                    imageCandidates: reward.image ? [reward.image] : undefined,
+                    sub: `Token #${reward.id}`,
+                  }
+                : undefined
+            }
+            payTez={(campaign.campaignData.redeem_fee || 0) / 1_000_000}
+            payLabel="Redeem fee"
+            confirmLabel="Redeem"
+            busy={state.redeemStatus === 'redeeming'}
+            onConfirm={state.confirmRedeem}
+            onCancel={state.cancelRedeem}
+          />
+        )
+      })()}
     </div>
   )
 }

@@ -1,22 +1,14 @@
 /**
- * End-to-end test of the Burn-to-Redeem Factory on Shadownet.
+ * End-to-end Factory flow test on Shadownet.
  *
- * Flow: deploy FA2 token (if needed) → mint → create_campaign → deposit_reward
- *       → burn → redeem. Uses the same key as deployer (creator = user).
+ * Current contract flow:
+ *   create_and_deposit -> burn_batch -> redeem
  *
  * Prerequisites:
  *   1. Factory already deployed (NEXT_PUBLIC_FACTORY_ADDRESS or FACTORY_ADDRESS in .env).
- *   2. FA2 token compiled: in WSL, run
- *        cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy/deploy_fa2.py
- *      so that contracts/output/fa2_deploy/step_001_cont_0_contract.json and
- *      step_001_cont_0_storage.json exist.
- *   3. .env has TEZOS_RPC_URL and DEPLOYER_PRIVATE_KEY (key with tez).
- *
- * Usage:
- *   node scripts/test-factory-shadownet.js
- *
- * Optional env:
- *   FA2_TOKEN_ADDRESS — if set, skip FA2 origination and use this token (must have mint, transfer, update_operators).
+ *   2. .env has TEZOS_RPC_URL and DEPLOYER_PRIVATE_KEY.
+ *   3. Optional: set FA2_TOKEN_ADDRESS to use an existing FA2 test contract.
+ *      If not provided, this script originates FA2 from contracts/output/fa2_deploy.
  */
 
 const fs = require('fs');
@@ -24,9 +16,6 @@ const path = require('path');
 const { InMemorySigner } = require('@taquito/signer');
 const { TezosToolkit } = require('@taquito/taquito');
 
-// ---------------------------------------------------------------------------
-// .env loader
-// ---------------------------------------------------------------------------
 const envPath = path.join(__dirname, '..', '.env');
 if (fs.existsSync(envPath)) {
   fs.readFileSync(envPath, 'utf8')
@@ -56,14 +45,25 @@ const FA2_TOKEN_ADDRESS = process.env.FA2_TOKEN_ADDRESS;
 
 const FA2_DEPLOY_DIR = path.join(__dirname, '..', 'contracts', 'output', 'fa2_deploy');
 const PLACEHOLDER_ADMIN = 'tz1burnburnburnburnburnburnburjAYjjX';
+const BURN_TOKEN_ID = 0;
+const REWARD_TOKEN_ID = 1;
 
-// ---------------------------------------------------------------------------
-// RPC helpers (for origination, same as deploy-factory)
-// ---------------------------------------------------------------------------
+function asNumber(val) {
+  if (val == null) return 0;
+  if (typeof val === 'number') return val;
+  if (typeof val === 'bigint') return Number(val);
+  if (typeof val.toNumber === 'function') return val.toNumber();
+  return Number(val);
+}
+
 async function rpcFetch(urlPath, body) {
   const url = RPC_URL.replace(/\/+$/, '') + urlPath;
   const opts = body
-    ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+    ? {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }
     : {};
   const res = await fetch(url, opts);
   const text = await res.text();
@@ -72,7 +72,7 @@ async function rpcFetch(urlPath, body) {
 }
 
 function sleep(ms) {
-  return new Promise((r) => setTimeout(r, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function originateContract(signer, code, init, label = 'Contract') {
@@ -80,14 +80,19 @@ async function originateContract(signer, code, init, label = 'Contract') {
   const pk = await signer.publicKey();
   const head = await rpcFetch('/chains/main/blocks/head/header');
   const branch = head.hash;
-  const counter = await rpcFetch('/chains/main/blocks/head/context/contracts/' + pkh + '/counter');
-  let nextCounter = parseInt(counter) + 1;
+  const counter = await rpcFetch(
+    '/chains/main/blocks/head/context/contracts/' + pkh + '/counter',
+  );
+  let nextCounter = parseInt(counter, 10) + 1;
   let managerKey;
   try {
-    managerKey = await rpcFetch('/chains/main/blocks/head/context/contracts/' + pkh + '/manager_key');
+    managerKey = await rpcFetch(
+      '/chains/main/blocks/head/context/contracts/' + pkh + '/manager_key',
+    );
   } catch {
     managerKey = null;
   }
+
   const contents = [];
   if (!managerKey) {
     contents.push({
@@ -100,6 +105,7 @@ async function originateContract(signer, code, init, label = 'Contract') {
       public_key: pk,
     });
   }
+
   contents.push({
     kind: 'origination',
     source: pkh,
@@ -110,6 +116,7 @@ async function originateContract(signer, code, init, label = 'Contract') {
     balance: '0',
     script: { code, storage: init },
   });
+
   const forgedHex = await rpcFetch('/chains/main/blocks/head/helpers/forge/operations', {
     branch,
     contents,
@@ -117,30 +124,34 @@ async function originateContract(signer, code, init, label = 'Contract') {
   const signed = await signer.sign(forgedHex, new Uint8Array([3]));
   const opHash = await rpcFetch('/injection/operation', signed.sbytes);
   console.log(label, 'origination injected:', opHash);
+
   for (let i = 0; i < 24; i++) {
     await sleep(5000);
     for (let offset = 0; offset <= 3; offset++) {
       try {
         const ops = await rpcFetch('/chains/main/blocks/head~' + offset + '/operations/3');
         for (const group of ops) {
-          if (group.hash === opHash) {
-            for (const c of group.contents) {
-              const res = c.metadata?.operation_result;
-              if (c.kind === 'origination' && res?.status === 'applied' && res.originated_contracts?.length) {
-                return res.originated_contracts[0];
-              }
+          if (group.hash !== opHash) continue;
+          for (const content of group.contents) {
+            const result = content.metadata?.operation_result;
+            if (
+              content.kind === 'origination' &&
+              result?.status === 'applied' &&
+              result.originated_contracts?.length
+            ) {
+              return result.originated_contracts[0];
             }
           }
         }
-      } catch (_) {}
+      } catch {
+        // Ignore temporary block lookup failures.
+      }
     }
   }
+
   throw new Error('Origination timeout. Check explorer for ' + opHash);
 }
 
-// ---------------------------------------------------------------------------
-// Main
-// ---------------------------------------------------------------------------
 async function main() {
   if (!PRIVATE_KEY) {
     console.error('Missing DEPLOYER_PRIVATE_KEY in .env');
@@ -157,14 +168,15 @@ async function main() {
   const pkh = await signer.publicKeyHash();
 
   let fa2Address = FA2_TOKEN_ADDRESS;
-
   if (!fa2Address) {
     const contractPath = path.join(FA2_DEPLOY_DIR, 'step_001_cont_0_contract.json');
     const storagePath = path.join(FA2_DEPLOY_DIR, 'step_001_cont_0_storage.json');
     if (!fs.existsSync(contractPath) || !fs.existsSync(storagePath)) {
       console.error('FA2 token not compiled. Run in WSL:');
-      console.error('  cd contracts && SMARTPY_OUTPUT_DIR=./output python deploy/deploy_fa2.py');
-      console.error('Then run this script again. Or set FA2_TOKEN_ADDRESS to an existing FA2 contract.');
+      console.error(
+        '  cd contracts && SMARTPY_OUTPUT_DIR=./output python3 deploy/deploy_fa2.py',
+      );
+      console.error('Or set FA2_TOKEN_ADDRESS to an existing compatible FA2.');
       process.exit(1);
     }
     const code = JSON.parse(fs.readFileSync(contractPath, 'utf8'));
@@ -181,66 +193,99 @@ async function main() {
   const factory = await tezos.contract.at(FACTORY_ADDRESS);
   const fa2 = await tezos.contract.at(fa2Address);
 
-  // Mint token 0 and 1 to deployer (we use token 0 for burn, token 1 for reward)
-  // FA2 mint: pair (nat %amount) (address %to_). Use raw Michelson (avoids encoding issues).
-  console.log('Minting token 0 and 1...');
-  const mintParam = (amount, to) => ({ prim: 'Pair', args: [{ int: String(amount) }, { string: to }] });
-  let op = await tezos.contract.transfer({ to: fa2Address, amount: 0, parameter: { entrypoint: 'mint', value: mintParam(1, pkh) } });
-  await op.confirmation();
-  op = await tezos.contract.transfer({ to: fa2Address, amount: 0, parameter: { entrypoint: 'mint', value: mintParam(1, pkh) } });
-  await op.confirmation();
+  console.log('RPC:', RPC_URL);
+  console.log('Signer:', pkh);
+  console.log('Factory:', FACTORY_ADDRESS);
 
-  // Creator approves factory for reward token (token_id 1)
+  // Mint token 0 and token 1 for the signer.
+  console.log('Minting burn/reward test tokens...');
+  const mintParam = (amount, to) => ({
+    prim: 'Pair',
+    args: [{ int: String(amount) }, { string: to }],
+  });
+
+  let op = await tezos.contract.transfer({
+    to: fa2Address,
+    amount: 0,
+    parameter: { entrypoint: 'mint', value: mintParam(1, pkh) },
+  });
+  await op.confirmation(1);
+
+  op = await tezos.contract.transfer({
+    to: fa2Address,
+    amount: 0,
+    parameter: { entrypoint: 'mint', value: mintParam(1, pkh) },
+  });
+  await op.confirmation(1);
+
+  // Approve factory for reward token transfers required by create_and_deposit.
   op = await fa2.methodsObject
     .update_operators([
-      { add_operator: { owner: pkh, operator: FACTORY_ADDRESS, token_id: 1 } },
+      { add_operator: { owner: pkh, operator: FACTORY_ADDRESS, token_id: REWARD_TOKEN_ID } },
     ])
     .send();
-  await op.confirmation();
+  await op.confirmation(1);
 
-  // create_campaign: burn_token_ids [] = all accepted; we'll burn token 0
-  console.log('Creating campaign...');
+  const storageBefore = await factory.storage();
+  const campaignId = asNumber(storageBefore.next_campaign_id);
+  const platformFeeMutez = asNumber(storageBefore.platform_fee);
+
+  console.log('Creating campaign with create_and_deposit...');
   op = await factory.methodsObject
-    .create_campaign({
+    .create_and_deposit({
+      name: 'E2E Test Campaign',
+      slug_base: 'e2e-test-campaign',
       burn_token_contract: fa2Address,
-      burn_token_ids: [],
-      burn_amount: 1,
+      burn_items: [[BURN_TOKEN_ID, 1]],
+      credits_per_redeem: 1,
       reward_token_contract: fa2Address,
-      reward_token_id: 1,
+      reward_token_id: REWARD_TOKEN_ID,
       reward_amount: 1,
+      reward_deposit: 1,
       start_time: null,
       end_time: null,
       total_max: 0,
       per_address_max: 0,
+      redeem_fee: 0,
     })
-    .send({ amount: 0, mutez: true });
-  await op.confirmation();
+    .send({ amount: platformFeeMutez, mutez: true });
+  await op.confirmation(1);
 
-  // deposit_reward: activate campaign with 1 reward token
-  console.log('Depositing reward...');
-  op = await factory.methodsObject.deposit_reward(1).send();
-  await op.confirmation();
+  console.log(`Campaign created: #${campaignId} slug=e2e-test-campaign-id${campaignId} (platform fee: ${platformFeeMutez} mutez)`);
 
-  // Approve factory for burn token (token_id 0)
+  // Approve factory for burn token transfer.
   op = await fa2.methodsObject
     .update_operators([
-      { add_operator: { owner: pkh, operator: FACTORY_ADDRESS, token_id: 0 } },
+      { add_operator: { owner: pkh, operator: FACTORY_ADDRESS, token_id: BURN_TOKEN_ID } },
     ])
     .send();
-  await op.confirmation();
+  await op.confirmation(1);
 
-  // burn: campaign_id 0, token_id 0
-  console.log('Burning token (campaign 0, token 0)...');
-  op = await factory.methodsObject.burn({ campaign_id: 0, token_id: 0 }).send();
-  await op.confirmation();
+  console.log('Burning one token through burn_batch...');
+  op = await factory.methodsObject
+    .burn_batch({
+      campaign_id: campaignId,
+      burn_items: [[BURN_TOKEN_ID, 1]],
+    })
+    .send();
+  await op.confirmation(1);
 
-  // redeem
-  console.log('Redeeming...');
-  op = await factory.methodsObject.redeem(0).send();
-  await op.confirmation();
+  const storageAfterBurn = await factory.storage();
+  const campaignAfterBurn = await storageAfterBurn.campaigns.get(campaignId);
+  if (!campaignAfterBurn) {
+    throw new Error(`Campaign ${campaignId} not found after burn`);
+  }
+  const redeemFeeMutez = asNumber(campaignAfterBurn.redeem_fee);
+
+  console.log('Redeeming one reward...');
+  op = await factory.methodsObject
+    .redeem({ campaign_id: campaignId, quantity: 1 })
+    .send({ amount: redeemFeeMutez, mutez: true });
+  await op.confirmation(1);
 
   console.log('');
-  console.log('E2E test passed: create_campaign → deposit_reward → burn → redeem.');
+  console.log('E2E test passed: create_and_deposit -> burn_batch -> redeem.');
+  console.log('Campaign ID:', campaignId);
   console.log('Factory:', FACTORY_ADDRESS);
   console.log('FA2 token:', fa2Address);
 }
@@ -248,7 +293,7 @@ async function main() {
 main().catch((err) => {
   console.error('Test failed:', err.message);
   if (err.message?.includes('invalid_signature') || err.message?.includes('gas_limit')) {
-    console.error('Tip: Taquito may have protocol 024 issues; see docs/setup/deploy-shadownet.md');
+    console.error('Tip: use RPC forging deploy scripts for protocol compatibility.');
   }
   process.exit(1);
 });

@@ -1,0 +1,68 @@
+# Campaign wizard preview (`/create/preview`)
+
+**Status:** In progress — polish chunk landed (restore + banner + empty state); Shadownet E2E + mobile re-test still open  
+**Scope:** App only (`/create/wizard` → `/create/preview`); no contract changes  
+**Depends on:** Wizard form data + `sessionStorage` draft  
+**Related:** [campaign-name-slug.md](campaign-name-slug.md) (name/slug in draft); [v1-production-scope.md](v1-production-scope.md)  
+**Last updated:** 2026-07-18
+
+Lets the creator **see the full burn/redeem UI** with the real tokens and settings chosen in the wizard **before** paying the platform fee and calling `create_and_deposit`. Preview is local only — **not** a shareable live link.
+
+---
+
+## 1. Closed decisions
+
+| Topic | Decision |
+|-------|----------|
+| Where | Dedicated route `/create/preview` (full viewport, same `CampaignInterface` as `/burn/[id]`) — not an in-wizard modal |
+| Data | Real wizard selections (burn tokens, reward, limits, fee, name/slug) — no mock placeholders |
+| Share | No public link while draft-only; share X/Twitter only after on-chain create |
+| On-chain | Burn/redeem actions blocked in preview mode |
+| Return to wizard | Draft in `sessionStorage` restores form on `/create/wizard` mount (lands on review) |
+| Redeem UI in preview | Simulated credits (`credits_per_redeem`) so the redeem panel is explorable; txs still blocked |
+
+---
+
+## 2. What is implemented
+
+| Piece | Path |
+|-------|------|
+| Draft lib | `src/lib/campaign-preview-draft.ts` (`sessionStorage`, restore helpers) |
+| Preview page | `src/app/create/preview/page.tsx` |
+| Banner | `src/components/campaign-preview-banner.tsx` — campaign name + **Ready to create** → wizard |
+| Chrome | Preview uses `AppChrome showBrackets={false}` (same as home / burn) |
+| Wizard entry | Review step → **Preview** button |
+| Wizard restore | Mount hydrates form + stubs from draft; reloads token lists when wallet/collections ready |
+| Draft clear | `clearCampaignPreviewDraft()` after successful `create_and_deposit` |
+| Props | `CampaignProps.isPreview` — blocks on-chain burn/redeem |
+
+---
+
+## 3. Still open
+
+| Item | Notes |
+|------|-------|
+| End-to-end QA | Full pass: wizard → Preview → Ready to create → Create on Shadownet (**blocked** while network stalled) |
+| Mobile | Re-test preview + restore on phone once A5 Phase E is stable |
+| Share to X after create | Optional post-create CTA — still TBD; not part of draft preview |
+
+---
+
+## 4. Manual check (local, no chain)
+
+1. Fill wizard through review → **Preview**
+2. Confirm banner shows campaign name; burn/redeem show preview-only messages
+3. **Ready to create** → wizard review with form intact → **Preview** again
+4. Open `/create/preview` in a fresh tab with no draft → empty state → **Go to wizard**
+
+---
+
+## 5. Related
+
+- [product/README.md](../product/README.md) — create flow overview
+- [flow-ui-factory.md](../architecture/flow-ui-factory.md) — `/create/preview` row
+- [session-03-wizard.md](../production-review/session-03-wizard.md) — production-review audit (separate from this feature)
+
+---
+
+*Burn-to-Redeem Tezos documentation · 2026-07-18*

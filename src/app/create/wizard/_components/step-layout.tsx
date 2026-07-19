@@ -1,5 +1,7 @@
 "use client";
 
+import { LCD_CHROME_HEADER_TEXT, LCD_SURFACE_BORDER } from '@/lib/lcd-chrome';
+
 interface StepHeaderProps {
   title: string;
   description: string;
@@ -7,9 +9,9 @@ interface StepHeaderProps {
 
 export function StepHeader({ title, description }: StepHeaderProps) {
   return (
-    <div className="flex flex-col gap-1">
-      <h2 className="text-2xl font-semibold">{title}</h2>
-      <p className="text-sm text-[#3d9b3d]">{description}</p>
+    <div className="flex flex-col gap-1.5">
+      <h2 className="text-base font-semibold uppercase tracking-[0.18em] text-[#65ff63]">{title}</h2>
+      <p className="text-sm text-zinc-400">{description}</p>
     </div>
   );
 }
@@ -21,12 +23,12 @@ interface DetailsHelpProps {
 
 export function DetailsHelp({ summary = "Learn more", children }: DetailsHelpProps) {
   return (
-    <details className="mt-4">
-      <summary className="cursor-pointer text-sm text-[#3d9b3d] hover:text-[#65ff63] transition-colors list-none flex items-center gap-2 [&::-webkit-details-marker]:hidden">
+    <details className={`mt-4 border px-3 py-2 ${LCD_SURFACE_BORDER} bg-black/40 backdrop-blur-sm`}>
+      <summary className={`cursor-pointer text-zinc-400 hover:text-[#65ff63] transition-colors list-none flex items-center gap-2 [&::-webkit-details-marker]:hidden ${LCD_CHROME_HEADER_TEXT}`}>
         <span className="text-[#65ff63] shrink-0" aria-hidden>(?)</span>
         {summary}
       </summary>
-      <div className="mt-2 pl-4 border-l-2 border-[#14532d] text-xs text-[#2d7a2d] space-y-1.5 [&>p]:leading-relaxed [&_a]:text-[#65ff63] [&_a]:underline [&_a:hover]:opacity-90">
+      <div className="mt-2 border border-[#65ff63]/15 bg-black/35 p-3 text-xs text-zinc-400 space-y-1.5 [&>p]:leading-relaxed [&_a]:text-[#65ff63] [&_a]:underline [&_a:hover]:opacity-90">
         {children}
       </div>
     </details>

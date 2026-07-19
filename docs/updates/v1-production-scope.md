@@ -1,0 +1,129 @@
+# v1 production scope (Shadownet → release)
+
+**Status:** Active — governs what ships in the first production release  
+**Network:** Shadownet until Session 06 gate passes; then mainnet  
+**Decided:** 2026-07-17  
+**Related:** [implementation.md](../architecture/roadmap/implementation.md), [decisions.md](../architecture/decisions.md#d-ids)
+
+This document records **scope and build order** for the first production release. Horizons A–D remain the long-term model; here we narrow what is **in**, **out**, or **undecided** for v1.
+
+---
+
+## Context
+
+The app is in **final development on Shadownet** before production. Core flows (create, slug URLs, burn batch, redeem) are implemented. Remaining work is feature completion and the Session 06 release gate — not a Supabase or app-DB layer ([ADR-001](../architecture/decisions.md#adr-001)).
+
+---
+
+## v1 scope decisions
+
+| ID | Item | v1 decision | Spec |
+|----|------|-------------|------|
+| — | MVP on-chain, slug, desktop burn UI | **In** — done | [phase-1.md](../architecture/roadmap/phase-1.md), [campaign-name-slug.md](campaign-name-slug.md), [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) |
+| **B4** | Campaign revenue analytics (TzKT) | **In** — app shipped; verification **blocked** (wallets + Shadownet) | [campaign-revenue-analytics.md](campaign-revenue-analytics.md) §14 |
+| **A5** | Mobile shell (guided flow) | **In** — in progress (C–D done; E + review pending) | [mobile-strategy.md](mobile-strategy.md) |
+| **A3** | Manual E2E + production env | **In** — after features | [session-06-release-gate.md](../production-review/session-06-release-gate.md) |
+| **A6** | Burn UI polish (credit labels) | **Out** — post-production | [burn-recipes-future-plan.md](burn-recipes-future-plan.md) §6–7 |
+| **B1/B2** | Leaderboard | **Undecided** for v1 | See [Leaderboard](#leaderboard-undecided) below |
+| **D3** | Audit reconciliation | **Before mainnet**, not blocking Shadownet feature work | [D-14](../architecture/decisions.md#d-ids) |
+| **D2** | Next 16 / Taquito 25 | **Deferred** during feature sprint | Dependency triage doc |
+
+### A6 — deferred (post-production)
+
+Per-token credit labels (“X editions = 1 credit”) and extra redeem copy add cognitive load for creators and users. The burn/redeem **logic** is already shipped; polish is a follow-up update after release ([D-15](../architecture/decisions.md#d-ids)).
+
+### B4 — required for v1 (verification unfinished)
+
+Creators and admins need per-campaign TEZ revenue (creator / community / platform) derived from on-chain ops via TzKT — no product DB ([ADR-004](../architecture/decisions.md#adr-004)). This replaces the rejected Supabase analytics phase ([D-16](../architecture/decisions.md#d-ids)).
+
+Deliverables: `tzkt-endpoint.ts`, `campaign-revenue.ts`, `GET /api/campaigns/[id]/revenue`, **Status** dropdown on `/campaigns`, admin revenue columns — **in code**.
+
+**Not closed:** overlapping wallet double-count in Method A + Shadownet stall blocked manual verify. Details: [campaign-revenue-analytics.md](campaign-revenue-analytics.md) §14.
+
+### A5 — in progress
+
+Mobile burn/redeem shell (**Phases C–D**) landed in a first pass on 2026-07-17. **Phase E** in progress (2026-07-18): mobile campaign title, power-off UX (hide steps / OFF module), fixed activity scroll. **Manual device review** still open before A5 is closed ([D-17](../architecture/decisions.md#d-ids)).
+
+See [mobile-strategy.md](mobile-strategy.md) §2.2 and §8 for file list and open items.
+
+---
+
+## Build order (current)
+
+Execute in this order. Steps are **sequential priorities**, not calendar estimates.
+
+```text
+1. B4  Campaign revenue analytics     ← code done; verify blocked (§ below + analytics §14)
+2. A5  Mobile shell (Phases C → D → E)  ← current focus (C–D done; E + review)
+3. A3  Session 06 release gate (E2E + env)
+─── post-production ───
+4. A6  Burn UI credit-label polish
+─── TBD ───
+5. B1/B2  Leaderboard (scope TBD)
+```
+
+### Parallel open work (not in critical path order)
+
+| Item | Status | Spec |
+|------|--------|------|
+| Wizard `/create/preview` polish + QA | Polish chunk landed; Shadownet E2E + mobile re-test open | [campaign-wizard-preview.md](campaign-wizard-preview.md) |
+| Factory nomenclature redeploy (ADR-007) | Compiled; **Shadownet did not confirm** (~2026-07-17) | [decisions.md](../architecture/decisions.md#adr-007), [deploy-shadownet.md](../guides/deploy-shadownet.md) |
+| Refresh consolidation doc §2 / §5 / §6 / §13.3 | **Queued** — not started | [documentation-and-roadmap-consolidation.md](../architecture/documentation-and-roadmap-consolidation.md) (banner at top) |
+
+### B4 verification blockers (detail)
+
+1. **Overlapping wallets** — deploy config uses the same address for platform and community; Method A double-counts TEZ buckets when creator/community/platform share a key. See [campaign-revenue-analytics.md](campaign-revenue-analytics.md) §14.1.
+2. **Shadownet stalled** — network not producing/confirming blocks reliably; cannot finish create → redeem → Status checks or admin wallet ops. See §14.2 in the same doc.
+
+Do **not** treat B4 as closed until §14 checklist items are done.
+
+### Parallel: factory nomenclature redeploy
+
+Covered in the table above. On-chain renames (ADR-007) are in source + app; Shadownet KT1 not updated until a successful deploy.
+
+---
+
+## Leaderboard (undecided)
+
+The draft spec [leaderboard.md](leaderboard.md) describes **per-campaign** ranking only. Product direction may prefer a **global platform leaderboard** instead:
+
+| Aspect | Draft spec (`leaderboard.md`) | Product direction under review |
+|--------|------------------------------|--------------------------------|
+| Scope | Top participants per `campaign_id` | Global rank across all platform users |
+| Creators | Not ranked | Creators included (separate or combined view) |
+| Future | FA2 credits via TzKT | Integrate platform token + community rewards (Horizon C) |
+
+**Do not implement per-campaign leaderboard** until scope is confirmed. If v1 includes ranking, write a new **global** spec first ([D-18](../architecture/decisions.md#d-ids)). ADR-003 (no custom indexer by default) and ADR-004 (TzKT) still apply.
+
+---
+
+## Shadownet feature-complete checklist
+
+Before running the full Session 06 gate:
+
+- [x] Create campaign with slug, multi-token burn, `credits_per_redeem`
+- [x] Share `/burn/{slug}`; resolve by slug or numeric id
+- [x] Desktop burn: selection grid → confirm carousel → `burn_batch`
+- [x] Redeem with credits and fee
+- [ ] `/campaigns` → **Status** with TEZ revenue breakdown (B4) — **UI shipped; verify blocked** ([campaign-revenue-analytics.md](campaign-revenue-analytics.md) §14)
+- [ ] `/admin` revenue columns (B4) — **UI shipped; verify blocked**
+- [ ] Wizard preview polish / QA — polish chunk landed; Shadownet E2E open — [campaign-wizard-preview.md](campaign-wizard-preview.md)
+- [ ] Mobile guided burn/redeem flow (A5) — **first pass in code; review + Phase E pending**
+- [ ] Manual E2E on Shadownet (A3)
+
+---
+
+## Related documents
+
+| Document | Role |
+|----------|------|
+| [campaign-revenue-analytics.md](campaign-revenue-analytics.md) | B4 — open blockers §14 |
+| [campaign-wizard-preview.md](campaign-wizard-preview.md) | Wizard preview status |
+| [mobile-strategy.md](mobile-strategy.md) | A5 layout and phases |
+| [leaderboard.md](leaderboard.md) | Draft per-campaign spec — **superseded pending global decision** |
+| [implementation.md](../architecture/roadmap/implementation.md) | Horizons A–D overview |
+| [README.md](README.md) | Updates index |
+
+---
+
+*Burn-to-Redeem Tezos documentation · 2026-07-17*

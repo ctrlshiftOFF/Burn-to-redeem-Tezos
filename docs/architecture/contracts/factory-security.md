@@ -8,7 +8,7 @@ Security documentation for the **Burn-to-Redeem Factory** contract (`contracts/s
 
 ## 1. Executive summary
 
-The contract follows good design practices (checks-effects-interactions, use of `sp.as_nat`, explicit authorizations) and has no known critical flaws. Campaign creation is **atomic** (`create_and_deposit`): validation and fee are applied only when the whole operation succeeds; insufficient deposit is rejected (`INSUFFICIENT_REWARD_DEPOSIT`). The contract requires **exact fee** (`sp.amount == platform_fee`) — over or under is rejected (`WRONG_FEE_AMOUNT`). The `withdraw_excess_tez` entrypoint allows the admin to withdraw any stuck tez. The `withdraw_stuck_tokens` entrypoint allows the admin to recover FA2 tokens sent to the contract by mistake. The admin can change the fee and admin address via `set_platform_fee` and `set_platform_wallet`. The `burn_tokens` list is limited to at most 20 elements (`BURN_TOKENS_MAX_20`). Some design points remain to document (trust in FA2).
+The contract follows good design practices (checks-effects-interactions, use of `sp.as_nat`, explicit authorizations) and has no known critical flaws. Campaign creation is **atomic** (`create_and_deposit`): validation and fee are applied only when the whole operation succeeds; insufficient deposit is rejected (`INSUFFICIENT_REWARD_DEPOSIT`). The contract requires **exact fee** (`sp.amount == platform_fee`) — over or under is rejected (`WRONG_FEE_AMOUNT`). The `recover_tez` entrypoint allows the `platform_wallet` to withdraw any stuck tez. The `recover_tokens` entrypoint allows the `platform_wallet` to recover FA2 tokens sent to the contract by mistake, while preserving `locked_tokens` commitments. The `platform_wallet` role transfers in two steps via `propose_platform_wallet` and `accept_platform_wallet`. The `burn_items` list is limited to at most 20 elements (`BURN_TOKENS_MAX_20`). Some design points remain to document (trust in FA2).
 
 ---
 
@@ -25,7 +25,8 @@ Subtractions use `sp.as_nat` (e.g. redeem credits, `reward_balance`). Negative v
 ### 2.3 Explicit authorization
 
 - **withdraw:** only the campaign creator (`sp.sender == campaign.creator`).
-- **set_platform_fee**, **set_platform_wallet**, **set_community_wallet**, **set_redeem_fee_split**, **set_redeem_fee_min**, **set_redeem_platform_only_split**, **withdraw_excess_tez**, **withdraw_stuck_tokens:** only `platform_wallet` (admin).
+- **set_platform_fee**, **propose_platform_wallet**, **set_community_wallet**, **set_redeem_fee_split**, **set_redeem_fee_default**, **set_redeem_min_fee_split**, **recover_tez**, **recover_tokens:** only `platform_wallet`.
+- **accept_platform_wallet:** only the `pending_platform_wallet` address.
 - There is no generic “admin” beyond what is defined in storage.
 
 ### 2.4 Self-burn blocked
@@ -59,7 +60,7 @@ Only one of `withdraw` or `claim_expired` can succeed per campaign: the first se
 
 **Previous issue:** The contract required `sp.amount >= platform_fee` and sent only `platform_fee` to `platform_wallet`. Any extra tez stayed stuck in the contract.
 
-**Current state:** The contract now requires **exact amount** (`assert sp.amount == platform_fee, "WRONG_FEE_AMOUNT"`). Any other value is rejected. The **`withdraw_excess_tez`** entrypoint (admin-only) allows withdrawing any tez that might be stuck (e.g. from direct on-chain calls).
+**Current state:** The contract now requires **exact amount** (`assert sp.amount == platform_fee, "WRONG_FEE_AMOUNT"`). Any other value is rejected. The **`recover_tez`** entrypoint (admin-only) allows withdrawing any tez that might be stuck (e.g. from direct on-chain calls).
 
 ### 3.3 Trust in FA2 contracts — **Informational**
 
@@ -71,11 +72,11 @@ Only one of `withdraw` or `claim_expired` can succeed per campaign: the first se
 
 **Current state:** Creation flow was replaced by atomic **`create_and_deposit`**. There is no `pending_campaigns`; the campaign is created only when the whole transaction succeeds. No risk of overwriting pending or losing fee on “second click”.
 
-### 3.5 withdraw_stuck_tokens balance check — **Resolved**
+### 3.5 recover_tokens balance and lock guard — **Resolved**
 
 **Previous note:** The entrypoint did not verify balance before transferring; the FA2 would fail with a generic error if insufficient.
 
-**Current state:** The contract calls the target FA2's `get_balance(owner, token_id)` view before transferring. If the view is not supported, it fails with `BALANCE_VIEW_NOT_SUPPORTED`. If balance is insufficient, it fails with `INSUFFICIENT_CONTRACT_BALANCE`. The target FA2 must implement this view (common pattern in many FA2 implementations).
+**Current state:** The contract calls the target FA2's `get_balance(owner, token_id)` view before transferring. If the view is not supported, it fails with `BALANCE_VIEW_NOT_SUPPORTED`. It also enforces `locked_tokens` and fails with `AMOUNT_EXCEEDS_UNLOCKED_BALANCE` when trying to recover tokens committed to active campaigns. The target FA2 must implement this view (common pattern in many FA2 implementations).
 
 ---
 

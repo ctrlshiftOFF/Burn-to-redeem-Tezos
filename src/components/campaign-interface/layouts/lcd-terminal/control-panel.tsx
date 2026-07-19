@@ -1,14 +1,28 @@
 "use client"
 
-import React, { useState, useCallback } from 'react'
+import React, { useState, useCallback, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
-import { TypewriterText } from './typewriter-text'
 import { LcdDisplayPanel } from './lcd-display-panel'
-import type { DisplayLogItem } from '@/hooks/use-burn-redeem-state'
-import type { BurnedDisplayPhase } from '@/hooks/use-burn-redeem-state'
+import {
+  runTerminalCommand,
+  tryOpenBatchPrompt,
+  requestActionConfirm,
+  type TerminalSession,
+  type TerminalActions,
+} from './terminal-commands'
+import type {
+  DisplayLogItem,
+  BurnedDisplayPhase,
+  BurnSelectionPhase,
+} from '@/hooks/use-burn-redeem-state'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
+import {
+  campaignLifecycleLabel,
+  getCampaignLifecycleStatus,
+} from '@/lib/campaign-lifecycle'
+import { PANEL_TITLE_OPERATOR } from './terminal-messages'
 
 interface ControlPanelProps {
   systemPowered: boolean
@@ -28,15 +42,29 @@ interface ControlPanelProps {
   campaign: CampaignProps | null
   redeemCredits?: number
   hasRewardAvailable?: boolean
-  simulationScheme: { burnTokens?: unknown[] } | null
+  isAdmin: boolean
+  isPendingAdmin: boolean
   applyTextGlitch: (text: string) => string
   toggleSystemPower: () => void
-  clearSimulation: () => void
   startProcess: () => void
   doRedeem: () => void
   burnedDisplayPhase: BurnedDisplayPhase
+  burnSelectionPhase: BurnSelectionPhase
+  selectedBurnCount: number
+  effectiveBurnTokensCount: number
+  canRedeem: boolean
   addToDisplay: (message: string) => void
   isCollapsed?: boolean
+  setRedeemCount?: (n: number) => void
+  redeemCount?: number
+  maxRedeemable?: number
+  redeemsRemaining?: number
+  redeemStatus?: string
+  creditsPerRedeem?: number
+  effectiveRedeemTokensCount?: number
+  connectWallet: () => Promise<unknown>
+  isConnecting: boolean
+  batchPromptSignal: number
 }
 
 export function ControlPanel({
@@ -58,146 +86,268 @@ export function ControlPanel({
   campaign,
   redeemCredits = 0,
   hasRewardAvailable = true,
-  simulationScheme,
+  isAdmin,
+  isPendingAdmin,
   applyTextGlitch,
   toggleSystemPower,
-  clearSimulation,
   startProcess,
   doRedeem,
   burnedDisplayPhase,
+  burnSelectionPhase,
+  selectedBurnCount,
+  effectiveBurnTokensCount = 0,
+  canRedeem,
   addToDisplay,
+  setRedeemCount,
+  redeemCount = 1,
+  maxRedeemable = 1,
+  redeemsRemaining = Infinity,
+  redeemStatus = '',
+  creditsPerRedeem = 1,
+  effectiveRedeemTokensCount = 0,
+  connectWallet,
+  isConnecting,
+  batchPromptSignal,
 }: ControlPanelProps) {
   const router = useRouter()
   const [terminalInput, setTerminalInput] = useState('')
   const [pendingConfirm, setPendingConfirm] = useState<string | null>(null)
+  const [isAwaitingBatchValue, setIsAwaitingBatchValue] = useState(false)
+  const terminalInputRef = useRef<HTMLInputElement | null>(null)
+  const terminalInputValueRef = useRef('')
+
+  const terminalReady =
+    systemPowered &&
+    controlDisplayBooted &&
+    (isCampaignMode || isConnected)
+
+  useEffect(() => {
+    terminalInputValueRef.current = terminalInput
+  }, [terminalInput])
 
   const glitchClass = severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''
 
-  const executeCommand = useCallback(
-    (cmd: string) => {
-      if (cmd === 'create') {
-        router.push('/create')
-      } else if (cmd === 'view') {
-        router.push('/minhas-campanhas')
-      } else if (cmd === 'burn') {
-        startProcess()
-      } else if (cmd === 'redeem') {
-        doRedeem()
-      } else if (cmd === 'exit') {
-        toggleSystemPower()
-      }
-    },
-    [router, startProcess, doRedeem, toggleSystemPower]
-  )
+  /** True when focus should stay on a field other than the terminal prompt. */
+  function isExternalTextInput(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) return false
+    if (target.closest('[role="dialog"]')) return true
+    if (target === terminalInputRef.current) return false
+    const tag = target.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
+    if (target.isContentEditable) return true
+    return false
+  }
 
-  const handleTerminalSubmit = useCallback(
-    (e: React.FormEvent) => {
-      e.preventDefault()
-      const raw = terminalInput.trim().toLowerCase()
-      setTerminalInput('')
+  function isModalOpen(): boolean {
+    return Boolean(document.querySelector('[role="dialog"][aria-modal="true"]'))
+  }
 
-      if (pendingConfirm) {
-        const isYes = raw === 'y' || raw === 'yes'
-        const isNo = raw === 'n' || raw === 'no'
-        if (isYes || isNo) {
-          if (isYes) executeCommand(pendingConfirm)
-          else addToDisplay('Cancelled')
-          setPendingConfirm(null)
+  /** After React commits `terminalInput`, move focus here (e.g. after BATCH button on redeem panel). */
+  const scheduleFocusTerminalInput = useCallback(() => {
+    if (!terminalReady) return
+    if (isModalOpen()) return
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const el = terminalInputRef.current
+        if (!el) return
+        if (isExternalTextInput(document.activeElement)) return
+        el.focus({ preventScroll: true })
+        const len = el.value.length
+        try {
+          el.setSelectionRange(len, len)
+        } catch {
+          /* selection unsupported on exotic inputs */
         }
-        return
-      }
+      })
+    })
+  }, [terminalReady])
 
-      if (!raw) return
-
-      addToDisplay(`> ${raw}`)
-
-      if (raw === 'help') {
-        addToDisplay('Commands: create, view, burn, redeem, status, exit')
-        addToDisplay('Type command then confirm with Y/N (except status)')
-        return
-      }
-
-      if (raw === 'status') {
-        if (!campaign?.campaignData) {
-          addToDisplay('No campaign loaded')
-          return
-        }
-        const d = campaign.campaignData
-        addToDisplay(`CAMPAIGN #${campaign.campaignId}`)
-        addToDisplay(`Status: ${hasRewardAvailable ? 'ACTIVE' : 'ENDED'}`)
-        addToDisplay(`Creator: ${d.creator}`)
-        addToDisplay(`Burn tokens: ${d.burn_token_ids.length ? d.burn_token_ids.join(', ') : 'all'}`)
-        const burnMap = Object.entries(d.burn_amount_by_token_id ?? {})
-        if (burnMap.length) {
-          addToDisplay(`Burn amounts: ${burnMap.map(([k, v]) => `#${k}:${v}`).join(', ')}`)
-        }
-        addToDisplay(`Credits per redeem: ${d.credits_per_redeem}`)
-        addToDisplay(`Reward: #${d.reward_token_id} x${d.reward_amount}`)
-        addToDisplay(`Balance: ${d.reward_balance} | Redeems: ${d.total_redeems}/${d.total_max || '∞'}`)
-        addToDisplay(`Per address max: ${d.per_address_max || '∞'}`)
-        if (isCampaignMode) {
-          addToDisplay(`Your credits: ${redeemCredits}`)
-        }
-        if (d.start_time) addToDisplay(`Start: ${d.start_time}`)
-        if (d.end_time) addToDisplay(`End: ${d.end_time}`)
-        if (d.ended_at) addToDisplay(`Closed: ${d.ended_at}`)
-        return
-      }
-
-      if (['create', 'view', 'burn', 'redeem', 'exit'].includes(raw)) {
-        if (raw === 'redeem' && burnedDisplayPhase !== 'gone') {
-          addToDisplay('ERROR: BURN MUST OCCUR FIRST')
-          return
-        }
-        if (raw === 'burn' && !hasRewardAvailable) {
-          addToDisplay('ERROR: NO REWARD AVAILABLE')
-          return
-        }
-        const prompts: Record<string, string> = {
-          create: 'Navigate to /create? (Y/N)',
-          view: 'Navigate to /minhas-campanhas? (Y/N)',
-          burn: 'Execute burn? (Y/N)',
-          redeem: 'Execute redeem? (Y/N)',
-          exit: 'Shutdown system? (Y/N)',
-        }
-        addToDisplay(prompts[raw])
-        setPendingConfirm(raw)
-      } else {
-        addToDisplay(`Unknown command: ${raw}. Type 'help' for commands.`)
-      }
-    },
+  /**
+   * Effects bridge React state/props to the dependency-free command interpreter.
+   * The shell owns only transient UI state (input string, pending confirm,
+   * batch mode); all command logic lives in `terminal-commands.ts`.
+   */
+  const buildActions = useCallback(
+    (): TerminalActions => ({
+      print: addToDisplay,
+      setPendingConfirm,
+      setAwaitingBatch: setIsAwaitingBatchValue,
+      setTerminalInput,
+      focusInput: scheduleFocusTerminalInput,
+      setRedeemCount: n => setRedeemCount?.(n),
+      navigate: path => router.push(path),
+      startProcess,
+      doRedeem,
+      toggleSystemPower,
+      connectWallet,
+      refreshOnChain: campaign?.onRefresh,
+    }),
     [
-      terminalInput,
-      pendingConfirm,
       addToDisplay,
-      executeCommand,
-      burnedDisplayPhase,
-      hasRewardAvailable,
+      scheduleFocusTerminalInput,
+      setRedeemCount,
+      router,
+      startProcess,
+      doRedeem,
+      toggleSystemPower,
+      connectWallet,
       campaign,
-      redeemCredits,
-      isCampaignMode,
-    ]
+    ],
   )
-  const hasPlatformWallet =
-    typeof process.env.NEXT_PUBLIC_PLATFORM_WALLET === 'string' &&
-    process.env.NEXT_PUBLIC_PLATFORM_WALLET.length > 0
-  const isAdmin = hasPlatformWallet && isConnected && userAddress === process.env.NEXT_PUBLIC_PLATFORM_WALLET
+
+  // Plain builder (not memoized): captures fresh props/state on every call, so
+  // the interpreter never sees stale values from a captured closure.
+  const buildSession = (): TerminalSession => ({
+    isCampaignMode,
+    campaign,
+    isConnected,
+    isConnecting,
+    userAddress,
+    redeemCredits,
+    creditsPerRedeem,
+    maxRedeemable,
+    redeemsRemaining,
+    redeemStatus,
+    redeemCount,
+    effectiveRedeemTokensCount,
+    effectiveBurnTokensCount,
+    hasRewardAvailable,
+    canRedeem,
+    burnedDisplayPhase,
+    selectedBurnCount,
+    burnSelectionPhase,
+  })
+
+  // The BATCH button (redeem panel) increments `batchPromptSignal`. React only
+  // to a genuine increment — depending on `buildActions`/`buildSession` would
+  // re-fire on unrelated re-renders and loop the "Enter how many credits" line.
+  const lastBatchSignalRef = useRef(0)
+  useEffect(() => {
+    if (batchPromptSignal <= lastBatchSignalRef.current) return
+    lastBatchSignalRef.current = batchPromptSignal
+    tryOpenBatchPrompt(buildSession(), buildActions())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [batchPromptSignal])
+
+  // Plain function (not memoized): reads fresh props/state on every submit, so
+  // there are no stale-closure or dependency-array hazards in the interpreter.
+  const submitTerminalInput = (raw: string) => {
+    runTerminalCommand(
+      raw,
+      buildSession(),
+      { pendingConfirm, isAwaitingBatchValue },
+      buildActions(),
+    )
+  }
+
+  const handleTerminalSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const raw = terminalInput
+    setTerminalInput('')
+    submitTerminalInput(raw)
+    scheduleFocusTerminalInput()
+  }
+
+  // Keep the command prompt focused so typing works without clicking the LCD first.
+  useEffect(() => {
+    if (!terminalReady) return
+    scheduleFocusTerminalInput()
+  }, [terminalReady, controlDisplayBooted, scheduleFocusTerminalInput])
+
+  useEffect(() => {
+    if (!terminalReady) return
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.altKey || e.metaKey) return
+      if (isModalOpen()) return
+
+      const active = document.activeElement
+      if (active === terminalInputRef.current) return
+      if (isExternalTextInput(active)) return
+
+      const isEnter = e.key === 'Enter'
+      const isBackspace = e.key === 'Backspace'
+      const isPrintable = e.key.length === 1
+
+      if (!isEnter && !isBackspace && !isPrintable) return
+
+      e.preventDefault()
+      e.stopPropagation()
+      terminalInputRef.current?.focus({ preventScroll: true })
+
+      if (isEnter) {
+        const raw = terminalInputValueRef.current
+        setTerminalInput('')
+        submitTerminalInput(raw)
+        scheduleFocusTerminalInput()
+        return
+      }
+
+      if (isBackspace) {
+        setTerminalInput(prev => prev.slice(0, -1))
+        return
+      }
+
+      setTerminalInput(prev => prev + e.key)
+    }
+
+    // Capture phase so keys reach the terminal before focused buttons handle them.
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+    // buildSession / buildActions / submitTerminalInput intentionally omitted — read fresh each keypress
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [terminalReady, scheduleFocusTerminalInput])
+
+  // Return focus to the prompt after panel clicks (burn/redeem buttons, etc.).
+  useEffect(() => {
+    if (!terminalReady) return
+
+    const onPointerUp = () => {
+      scheduleFocusTerminalInput()
+    }
+
+    window.addEventListener('pointerup', onPointerUp)
+    return () => window.removeEventListener('pointerup', onPointerUp)
+  }, [terminalReady, scheduleFocusTerminalInput])
+
+  const handleTerminalBlur = () => {
+    setTimeout(() => {
+      if (!terminalReady) return
+      if (isModalOpen()) return
+      if (isExternalTextInput(document.activeElement)) return
+      terminalInputRef.current?.focus({ preventScroll: true })
+    }, 0)
+  }
+
+  const campaignStatusLabel =
+    campaign?.campaignData != null
+      ? campaignLifecycleLabel(getCampaignLifecycleStatus(campaign.campaignData))
+      : null
 
   const title = (
-    <div className="text-xs text-[#6bd865] flex justify-between items-center">
+    <div className="text-xs text-[#6bd865] flex justify-between items-center gap-2">
       <span className={`font-bold tracking-widest ${!systemPowered ? 'opacity-0' : ''} ${glitchClass}`}>
-        {systemPowered ? (
-          <TypewriterText
-            text="LCD_TERMINAL"
-            glitched={severeGlitchMode || textGlitchEffect}
-            applyGlitch={applyTextGlitch}
-            speed="fast"
-          />
-        ) : null}
+        {systemPowered ? PANEL_TITLE_OPERATOR : null}
       </span>
-      <span
-        className={`h-2 w-2 rounded-full ${systemPowered ? 'bg-green-400 animate-pulse' : 'bg-red-500'} ${severeGlitchMode ? 'animate-pulse' : ''}`}
-      />
+      <div className="flex items-center gap-2 ml-auto shrink-0">
+        {systemPowered && controlDisplayBooted && campaign && (
+          <span
+            className={`flex items-center gap-1.5 text-xs font-mono leading-tight uppercase border border-amber-700 px-1.5 py-0.5 ${
+              hasRewardAvailable ? 'text-amber-400' : 'text-amber-500/90'
+            }`}
+          >
+            <span>CAMPAIGN #{campaign.campaignId}</span>
+            <span>{campaignStatusLabel ?? (hasRewardAvailable ? 'ACTIVE' : 'ENDED')}</span>
+          </span>
+        )}
+        <span
+          className={`h-2 w-2 rounded-full flex-shrink-0 ${
+            systemPowered
+              ? 'bg-[#39ff14] shadow-[0_0_6px_rgba(57,255,20,0.9)]'
+              : 'bg-red-500'
+          }`}
+        />
+      </div>
     </div>
   )
 
@@ -227,44 +377,37 @@ export function ControlPanel({
           {systemPowered && controlDisplayBooted && (
             <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href="/create"
-                  className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
+                <button
+                  type="button"
+                  onClick={() => requestActionConfirm('deploy', buildActions())}
+                  className="font-mono text-xs uppercase border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
                 >
-                  CREATE
-                </Link>
-                <Link
-                  href="/minhas-campanhas"
-                  className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
+                  DEPLOY
+                </button>
+                <button
+                  type="button"
+                  onClick={() => requestActionConfirm('index', buildActions())}
+                  className="font-mono text-xs uppercase border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
                 >
-                  VIEW
-                </Link>
+                  INDEX
+                </button>
                 {isAdmin && (
                   <Link
                     href="/admin"
-                    className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
+                    className="font-mono text-xs uppercase border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
                   >
                     ADMIN
                   </Link>
                 )}
-                {!isCampaignMode && simulationScheme && (
+                {isPendingAdmin && !isAdmin && (
                   <Link
-                    href="/create"
-                    onClick={clearSimulation}
-                    className="font-mono text-xs border border-[#65ff63] text-[#65ff63] px-2 py-1 hover:bg-[#1a5f1a] transition-colors"
+                    href="/admin"
+                    className="font-mono text-xs uppercase border border-amber-400 text-amber-300 px-2 py-1 hover:bg-amber-900/40 transition-colors shadow-[0_0_8px_rgba(251,191,36,0.25)]"
                   >
-                    EXIT
+                    ACCEPT ADMIN
                   </Link>
                 )}
               </div>
-              {campaign && (
-                <span className="font-mono text-xs text-[#65ff63]">
-                  CAMPAIGN #{campaign.campaignId} ·{' '}
-                  <span className={hasRewardAvailable ? 'text-[#65ff63]' : 'text-amber-400'}>
-                    {hasRewardAvailable ? 'ACTIVE' : 'ENDED'}
-                  </span>
-                </span>
-              )}
             </div>
           )}
           <div
@@ -274,7 +417,7 @@ export function ControlPanel({
               textShadow: systemPowered && controlDisplayBooted ? '0 0 6px rgba(101, 255, 99, 0.8)' : 'none',
               fontFamily: 'monospace',
               letterSpacing: '0.06em',
-              lineHeight: '1.5',
+              lineHeight: '1.2',
               fontWeight: '500',
               maxHeight: '100%',
               display: 'flex',
@@ -290,36 +433,22 @@ export function ControlPanel({
             )}
             <div
               ref={displayRef}
-              className={`w-full flex-1 min-h-0 overflow-y-auto scrollbar-hidden ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
+              className={`w-full flex-1 min-h-0 overflow-y-auto scrollbar-hidden select-text ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
             >
-              {displayLog.map((logItem, index) => (
-                <div key={`line-${index}-${logItem.text}`} className="mb-2 flex items-start">
+              {displayLog.map((logItem) => (
+                <div key={logItem.id} className="mb-0.5 flex items-start leading-[1.2]">
                   <span className={`text-[#8eff8c] mr-2 inline-block animate-pulse ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}>
                     {'>'}
                   </span>
                   <div
-                    className={`relative inline-block ${textGlitchEffect || severeGlitchMode ? 'animate-glitch' : ''} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}
+                    className={`relative inline-block select-text ${textGlitchEffect || severeGlitchMode ? 'animate-glitch' : ''} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}
                   >
-                    {logItem.isTyping ? (
-                      <TypewriterText
-                        text={logItem.text}
-                        glitched={textGlitchEffect || severeGlitchMode}
-                        applyGlitch={applyTextGlitch}
-                        speed="normal"
-                      />
-                    ) : (
-                      <span>{applyTextGlitch(logItem.text)}</span>
-                    )}
-                    {logItem.isTyping && (
-                      <span
-                        className={`inline-block h-[10px] w-[6px] bg-[#65ff63] ml-1 animate-pulse opacity-80 ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}
-                      />
-                    )}
+                    <span className="whitespace-pre-line">{applyTextGlitch(logItem.text)}</span>
                   </div>
                 </div>
               ))}
-              {systemPowered && controlDisplayBooted && (isCampaignMode || !!simulationScheme || isConnected) && (
-                <form onSubmit={handleTerminalSubmit} className="mb-2 flex items-center flex-shrink-0">
+              {systemPowered && controlDisplayBooted && (isCampaignMode || isConnected) && (
+                <form onSubmit={handleTerminalSubmit} className="mb-0.5 mt-0.5 flex items-center flex-shrink-0">
                   <span className={`text-[#8eff8c] mr-2 inline-block flex-shrink-0 ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}>
                     {'>'}
                   </span>
@@ -332,9 +461,11 @@ export function ControlPanel({
                     </span>
                     <span className="terminal-input-cursor ml-0.5 flex-shrink-0" aria-hidden />
                     <input
+                      ref={terminalInputRef}
                       type="text"
                       value={terminalInput}
                       onChange={e => setTerminalInput(e.target.value)}
+                      onBlur={handleTerminalBlur}
                       className="absolute inset-0 w-full bg-transparent border-none outline-none text-transparent caret-transparent font-mono text-[10px] sm:text-xs cursor-text"
                       style={{
                         fontFamily: 'monospace',

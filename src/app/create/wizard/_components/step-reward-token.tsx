@@ -2,6 +2,8 @@
 
 import { TokenCard, SectionLoader } from '@/components/forms/shared-cards';
 import { StepHeader, DetailsHelp } from './step-layout';
+import { LCD_HINT_TEXT, LCD_INPUT } from '@/lib/lcd-chrome';
+import { formatTez } from '@/lib/format-tez';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
 import type { ObjktToken } from '@/lib/objkt';
 
@@ -15,6 +17,8 @@ interface StepRewardTokenProps {
   redeemFeeDefaultTez: number | null;
   redeemTokens: ObjktToken[];
   isLoadingRedeemTokens: boolean;
+  collectionEmpty?: boolean;
+  errorMessage?: string | null;
   disabledTokenIds?: string[];
   onSelectRedeemToken: (token: ObjktToken) => void;
   onSetRedeemAmount: (amount: number) => void;
@@ -34,6 +38,8 @@ export function StepRewardToken({
   redeemFeeDefaultTez,
   redeemTokens,
   isLoadingRedeemTokens,
+  collectionEmpty = false,
+  errorMessage,
   disabledTokenIds = [],
   onSelectRedeemToken,
   onSetRedeemAmount,
@@ -52,10 +58,17 @@ export function StepRewardToken({
       />
 
       {isLoadingRedeemTokens && <SectionLoader text="Loading tokens..." />}
+      {errorMessage && (
+        <p className="text-sm text-amber-400 py-1">{errorMessage}</p>
+      )}
       {!isLoadingRedeemTokens && redeemContract && (
         <>
-          {redeemTokens.length === 0 ? (
-            <p className="text-sm text-[#2d7a2d]">No tokens you own in this collection.</p>
+          {collectionEmpty ? (
+            <p className={LCD_HINT_TEXT}>
+              This collection has no tokens yet. Mint tokens in this contract or choose another collection.
+            </p>
+          ) : redeemTokens.length === 0 ? (
+            <p className={LCD_HINT_TEXT}>No tokens you own in this collection.</p>
           ) : (
             <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
               {redeemTokens.map(token => (
@@ -78,7 +91,7 @@ export function StepRewardToken({
       )}
 
       {redeemTokenId && (
-        <p className="text-xs text-[#3d9b3d]">
+        <p className={LCD_HINT_TEXT}>
           Selected: <span className="text-[#65ff63]">{redeemTokenId}</span>. Set deposit in the card above.
         </p>
       )}
@@ -91,18 +104,18 @@ export function StepRewardToken({
 
       <div className="flex flex-wrap gap-4">
         <label className="flex flex-col text-sm" title="Fee users pay per redeem (tez)">
-          <span className="font-medium">Redeem fee (tez)</span>
+          <span className="font-medium">Redeem fee (TEZ)</span>
           <input
             type="number"
             value={redeemFeeTez}
             onChange={e => onSetRedeemFeeTez(Number(e.target.value) || 0)}
             min={0}
             step={0.01}
-            className="mt-1 bg-[#071507] border border-[#14532d] rounded px-3 py-2 text-[#65ff63] w-32"
+            className={`mt-1 w-32 ${LCD_INPUT}`}
           />
           {redeemFeeDefaultTez != null && redeemFeeDefaultTez > 0 && (
-            <span className="text-xs text-[#3d9b3d] mt-1">
-              0 = platform min ({redeemFeeDefaultTez.toFixed(2)} tez); creator gets no split
+            <span className={`mt-1 text-xs text-zinc-500`}>
+              0 = platform min ({formatTez(redeemFeeDefaultTez)} TEZ); creator gets no split
             </span>
           )}
         </label>
@@ -113,7 +126,7 @@ export function StepRewardToken({
             value={creditsPerRedeem}
             onChange={e => onSetCreditsPerRedeem(Math.max(1, Number(e.target.value) || 1))}
             min={1}
-            className="mt-1 bg-[#071507] border border-[#14532d] rounded px-3 py-2 text-[#65ff63] w-32"
+            className={`mt-1 w-32 ${LCD_INPUT}`}
           />
         </label>
         <label className="flex flex-col text-sm" title="Editions received per redeem">
@@ -123,7 +136,7 @@ export function StepRewardToken({
             value={redeemAmount}
             onChange={e => onSetRedeemAmount(Number(e.target.value) || 1)}
             min={1}
-            className="mt-1 bg-[#071507] border border-[#14532d] rounded px-3 py-2 text-[#65ff63] w-32"
+            className={`mt-1 w-32 ${LCD_INPUT}`}
           />
         </label>
       </div>

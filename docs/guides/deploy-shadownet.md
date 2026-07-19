@@ -61,16 +61,17 @@ From the repository directory:
 cd contracts
 ```
 
-Set output directory (optional; SmartPy may use another by default):
+Set output directory and compile in **WSL Ubuntu**:
 
 ```bash
-# Linux/macOS
 export SMARTPY_OUTPUT_DIR=./output
-python deploy/deploy_factory.py
+python3 deploy/deploy_factory.py
+```
 
-# Windows (PowerShell)
-$env:SMARTPY_OUTPUT_DIR = ".\output"
-python deploy/deploy_factory.py
+From Windows, invoke WSL explicitly:
+
+```powershell
+wsl -d Ubuntu-24.04 -- bash -lc "cd /mnt/c/Users/OFF/Documents/GitHub/Burn-to-redeem-Tezos/contracts && SMARTPY_OUTPUT_DIR=./output python3 deploy/deploy_factory.py"
 ```
 
 Expected output:
@@ -203,14 +204,14 @@ The script `scripts/deploy-factory.js` uses **Taquito** and **RPC forging**: the
 
 ## 11. After deploy (save address and configure app)
 
-- **Save the factory address (KT1...)** — use it in the app as `NEXT_PUBLIC_FACTORY_ADDRESS`.
+- **Save the factory address (KT1...)** — use it in the app as `NEXT_PUBLIC_FACTORY_ADDRESS`. If you deploy a **new** factory after a breaking storage or entrypoint change (for example a new `redeem` argument layout), update this variable to the new KT1; campaigns created on the previous factory remain on that contract.
 - **Configure the app** for Shadownet:
   - `NEXT_PUBLIC_FACTORY_ADDRESS=<KT1 factory address>`
   - `NEXT_PUBLIC_TEZOS_RPC_URL=https://rpc.shadownet.teztnets.com`
   - Beacon (or other wallet) must be configured for **Shadownet** (check wallet support).
 - **Shadownet explorer:** https://shadownet.tzkt.io/ — search for the KT1... address to see the contract, storage and operations.
 
-**Example (reference deploy):** Factory on Shadownet: `KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL`. Explorer: https://shadownet.tzkt.io/KT1WcjAZmLhNqFp68QHApH71uTXir1XHXRCL. Platform fee can be set with the script `scripts/set-platform-fee.js` (e.g. 5 tez = 5000000 mutez).
+**Example (reference deploy):** Factory on Shadownet (name/slug): `KT19scHPrWx6wXaM1kdFkoFV5qx5BxL4PLcC`. Explorer: https://shadownet.tzkt.io/KT19scHPrWx6wXaM1kdFkoFV5qx5BxL4PLcC. Platform fee can be set with the script `scripts/set-platform-fee.js` (e.g. 5 tez = 5000000 mutez).
 
 ---
 
@@ -248,4 +249,20 @@ Detailed guide: [Test the factory on Shadownet](test-factory-shadownet.md).
 
 ---
 
-*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*
+## 14. Known network issues (Shadownet)
+
+**As of ~2026-07-17:** Shadownet intermittently **stopped advancing / confirming** blocks. Effects observed in this project:
+
+| Effect | Notes |
+|--------|--------|
+| Factory redeploy timeout | Operation injected but never confirmed (ADR-007 rename deploy) |
+| Wallet ops fail | Stale branch / `async_injection_failed` / WalletConnect “Proposal expired” |
+| B4 analytics verify blocked | Cannot create → redeem → Status check with distinct wallets |
+
+**Before any on-chain work:** check [status.teztnets.com](https://status.teztnets.com/). Prefer RPC `https://rpc.shadownet.teztnets.com` (app `.env` and Temple custom RPC) over a frozen `rpc.tzkt.io/shadownet` head.
+
+Related: [campaign-revenue-analytics.md](../updates/campaign-revenue-analytics.md) §14.2, [v1-production-scope.md](../updates/v1-production-scope.md).
+
+---
+
+*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-07-17*

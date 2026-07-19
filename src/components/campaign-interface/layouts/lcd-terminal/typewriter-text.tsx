@@ -1,13 +1,15 @@
 "use client"
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
+import { useIdleGlitchPulse } from '@/hooks/use-idle-glitch-pulse'
+import { applyTextGlitch as applyLetterGlitch } from '@/lib/glitch-utils'
 
 export interface TypewriterTextProps {
   text: string
   delay?: number
   speed?: 'normal' | 'slow' | 'fast'
-  glitched?: boolean
-  applyGlitch?: (text: string) => string
+  /** Heavy corruption (burn / severe system glitch). Light LCD pulses use idle glitch after typing completes. */
+  severeGlitch?: boolean
   className?: string
   onComplete?: () => void
 }
@@ -22,44 +24,81 @@ export function TypewriterText({
   text,
   delay = 0,
   speed = 'normal',
-  glitched = false,
-  applyGlitch,
+  severeGlitch = false,
   className = '',
   onComplete,
 }: TypewriterTextProps) {
   const [displayedText, setDisplayedText] = useState('')
   const [isAnimating, setIsAnimating] = useState(true)
+  const onCompleteRef = useRef(onComplete)
+  onCompleteRef.current = onComplete
+
+  const isComplete = Boolean(text) && !isAnimating
+  const idlePulse = useIdleGlitchPulse(isComplete && !severeGlitch)
 
   useEffect(() => {
-    if (!text) return
+    if (!text) {
+      setDisplayedText('')
+      setIsAnimating(false)
+      return
+    }
+
     setDisplayedText('')
     setIsAnimating(true)
+    const timeoutIds: ReturnType<typeof setTimeout>[] = []
+    let cancelled = false
+
     const delayTimeout = setTimeout(() => {
+      if (cancelled) return
       const charTime = getCharTime(speed)
       let index = 0
       const textArray = text.split('')
       const typeCharacter = () => {
+        if (cancelled) return
         if (index < textArray.length) {
           setDisplayedText(prev => prev + textArray[index])
           index++
-          setTimeout(typeCharacter, charTime)
+          timeoutIds.push(setTimeout(typeCharacter, charTime))
         } else {
           setIsAnimating(false)
-          onComplete?.()
+          onCompleteRef.current?.()
         }
       }
       typeCharacter()
     }, delay)
-    return () => clearTimeout(delayTimeout)
-  }, [text, delay, speed, onComplete])
+    timeoutIds.push(delayTimeout)
 
-  const finalText =
-    glitched && applyGlitch && displayedText ? applyGlitch(displayedText) : displayedText || ''
-  const safeText = finalText.replace(/undefined$/, '')
+    return () => {
+      cancelled = true
+      timeoutIds.forEach(clearTimeout)
+    }
+  }, [text, delay, speed])
+
+  let visibleText: string
+  if (isAnimating) {
+    visibleText = displayedText
+  } else if (text) {
+    if (severeGlitch) {
+      visibleText = applyLetterGlitch(text, { severe: true, textGlitch: false })
+    } else if (idlePulse) {
+      visibleText = applyLetterGlitch(text, { severe: false, textGlitch: true })
+    } else {
+      visibleText = text
+    }
+  } else {
+    visibleText = ''
+  }
+
+  const spanClass =
+    severeGlitch && isComplete
+      ? `typewriter-container ${className} animate-glitch-severe`
+      : idlePulse && isComplete && !severeGlitch
+        ? `typewriter-container ${className} animate-glitch`
+        : `typewriter-container ${className}`
 
   return (
-    <span className={`typewriter-container ${className} ${glitched ? 'animate-glitch' : ''}`}>
-      {safeText}
+    <span className={spanClass}>
+      {visibleText.replace(/undefined$/, '')}
       {isAnimating ? <span className="typewriter-cursor" /> : null}
     </span>
   )

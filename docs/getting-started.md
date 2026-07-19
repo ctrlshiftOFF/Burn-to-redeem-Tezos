@@ -24,11 +24,11 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-- **Home (`/`)** — Burn-to-Redeem interface (three panels). With a simulation scheme (from `/create`), it shows real tokens and a mock process.
-- **Create (`/create`)** — Wizard to create a campaign (Factory `create_and_deposit`) or to simulate (localStorage).
+- **Home (`/`)** — Burn-to-Redeem campaign interface (three panels).
+- **Create (`/create`)** — Wizard to create a campaign (Factory `create_and_deposit`).
 - **Burn by campaign (`/burn/[campaign_id]`)** — Burn/redeem page for a campaign (data from Factory; TzKT or RPC for tokens).
-
-For **front-end only** (no Factory), you can use the app in simulation mode: go to `/create`, fill the form, and click “Simulate Burn-to-Redeem page” to be redirected to `/` with mock burn/redeem.
+- **Admin (`/admin`)** — Platform admin dashboard (fees/config/recovery operations).
+- **My campaigns (`/my-campaigns`)** — Creator dashboard for campaign management and close/withdraw actions.
 
 ## 3. (Optional) Use the Factory on Shadownet
 

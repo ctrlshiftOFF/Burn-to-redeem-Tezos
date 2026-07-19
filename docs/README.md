@@ -11,18 +11,20 @@ Project documentation: overview, architecture, features, code structure, APIs, a
 | Section | Content |
 |--------|---------|
 | [**guides**](guides/README.md) | How-to: [Setup](guides/setup.md), [Deploy Factory on Shadownet](guides/deploy-shadownet.md), [Test factory on Shadownet](guides/test-factory-shadownet.md), [Set platform fee](guides/set-platform-fee.md) |
-| [**architecture**](architecture/README.md) | System vision, stack, flows, [Factory contract](architecture/contracts/README.md), [Roadmap](architecture/roadmap/README.md), [Shareable schemas and links](architecture/schemas-shareable-links.md), [UI ↔ Factory flow](architecture/flow-ui-factory.md) |
-| [**reference**](reference/README.md) | [API routes](reference/api-routes.md), [Code structure](reference/code-structure.md), [Home page structure](reference/home-page.md), [Repository layout](reference/repository.md), [Environment variables](reference/environment-variables.md) |
-| [**product**](product/README.md) | Features: Home, Simulation, Create (collections/tokens, limits, metadata), Wallet |
-| [**updates**](updates/README.md) | Future plans and deferred work (e.g. [Burn recipes](updates/burn-recipes-future-plan.md)) |
+| [**architecture**](architecture/README.md) | System vision, stack, flows, [Decisions](architecture/decisions.md), [Documentation consolidation](architecture/documentation-and-roadmap-consolidation.md), [Factory contract](architecture/contracts/README.md), [Roadmap](architecture/roadmap/README.md), [Shareable schemas and links](architecture/schemas-shareable-links.md), [UI ↔ Factory flow](architecture/flow-ui-factory.md) |
+| [**reference**](reference/README.md) | [API routes](reference/api-routes.md), [Code structure](reference/code-structure.md), [Home page structure](reference/home-page.md), [Burn-redeem structure](reference/burn-redeem-structure.md), [Repository layout](reference/repository.md), [Environment variables](reference/environment-variables.md) |
+| [**product**](product/README.md) | Features: Home, Create, Burn by campaign, Wallet, Creator campaigns |
+| [**updates**](updates/README.md) | Feature specs by status (implemented / planned) — e.g. [Burn terminal UI](updates/burn-terminal-selection-ui.md), [Campaign name & slug](updates/campaign-name-slug.md), [Leaderboard](updates/leaderboard.md) |
+| [**production-review**](production-review/README.md) | Pre-production audit plan (6 sessions, incremental validation) |
 | [**resources**](resources/references.md) | External links — Tezos testnets (Shadownet; Ghostnet deprecated), Objkt mainnet and Shadownet GraphQL, official docs |
 
 ## Quick links
 
 - [Project root README](../README.md)
-- [Home page structure](reference/home-page.md)
+- [Architecture decisions](architecture/decisions.md)
+- [Documentation consolidation](architecture/documentation-and-roadmap-consolidation.md)
 - [Deploy Factory on Shadownet](guides/deploy-shadownet.md) · [Test the factory](guides/test-factory-shadownet.md)
 
 ---
 
-*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-28*
+*Burn-to-Redeem Tezos documentation · 2026-07-17*

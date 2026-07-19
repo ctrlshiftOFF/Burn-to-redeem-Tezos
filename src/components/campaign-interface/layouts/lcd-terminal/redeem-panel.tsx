@@ -4,6 +4,7 @@ import React from 'react'
 import { motion } from 'framer-motion'
 import { TypewriterText } from './typewriter-text'
 import { LcdDisplayPanel } from './lcd-display-panel'
+import { formatTezFromMutez } from '@/lib/format-tez'
 import type { NFTToken } from '@/context/tezos-context'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
 import type { SelectedBurnItem } from '@/hooks/use-burn-redeem-state'
@@ -11,6 +12,12 @@ import {
   normalizeRewardMediaUrl,
   FALLBACK_REWARD_IMAGE,
 } from '@/lib/reward-media-url'
+import { applyTextGlitch as applyLetterGlitch } from '@/lib/glitch-utils'
+import { useIdleGlitchPulse } from '@/hooks/use-idle-glitch-pulse'
+import { useAttractPhrase } from '@/hooks/use-attract-phrase'
+import { REDEEM_ATTRACT_PHRASES } from './landing-attract'
+import { LandingAttractDisplay } from './landing-attract-display'
+import { PANEL_TITLE_REDEEM_MODULE } from './terminal-messages'
 
 interface RedeemPanelProps {
   systemPowered: boolean
@@ -25,17 +32,15 @@ interface RedeemPanelProps {
   isCampaignMode: boolean
   campaign: CampaignProps | null
   creditsPerRedeem: number
-  simulationScheme: unknown
   isConnected: boolean
   hasRedeemCredits: boolean
   canRedeem: boolean
   redeemStatus: string
   redeemCount: number
-  setRedeemCount: (n: number) => void
-  maxRedeemable: number
   redeemsRemaining: number
-  applyTextGlitch: (text: string) => string
+  maxRedeemable: number
   doRedeem: () => void
+  requestBatchPrompt: () => void
   isCollapsed?: boolean
 }
 
@@ -53,29 +58,30 @@ export function RedeemPanel({
   isCampaignMode,
   campaign,
   creditsPerRedeem,
-  simulationScheme,
   isConnected,
   hasRedeemCredits,
   canRedeem,
   redeemStatus,
   redeemCount,
-  setRedeemCount,
-  maxRedeemable,
   redeemsRemaining,
-  applyTextGlitch,
+  maxRedeemable,
   doRedeem,
+  requestBatchPrompt,
 }: RedeemPanelProps) {
   const glitchClass = severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''
-  const isReady = isCampaignMode || !!simulationScheme || isConnected
+  const showLandingAttract = systemPowered && redeemDisplayBooted && isConnected && !isCampaignMode
+  const showAwaitingWallet = systemPowered && redeemDisplayBooted && !isConnected
+  const attractPhrase = useAttractPhrase(REDEEM_ATTRACT_PHRASES, showLandingAttract, 1)
+  // Batch only helps for 2+ redeems; mirrors canUseBatch in terminal-commands.
+  const canBatch = maxRedeemable >= 2
+  const showRedeemMainContent =
+    systemPowered &&
+    redeemDisplayBooted &&
+    isCampaignMode &&
+    isConnected
   const limitReached = isCampaignMode && redeemsRemaining === 0
 
-  const perAddressMax = campaign?.campaignData.per_address_max ?? 0
-  const userRedeemsCount = campaign?.userRedeems ?? 0
   const rewardBalance = campaign?.campaignData.reward_balance ?? 0
-  const redeemFeeTez =
-    isCampaignMode && campaign
-      ? (campaign.campaignData.redeem_fee ?? 0) / 1_000_000
-      : null
 
   const showRewardPreview = effectiveRedeemTokens.length > 0
   /** Campaign mode: dim preview until user has enough credits or redeem is blocked (limit / sold out). */
@@ -85,37 +91,62 @@ export function RedeemPanel({
       limitReached ||
       rewardBalance <= 0)
 
-  const creditsNeeded = campaign ? Math.max(0, creditsPerRedeem - (campaign.redeemCredits ?? 0)) : 0
+  const creditsCost = redeemCount * creditsPerRedeem
+  const creditsNeeded = campaign
+    ? Math.max(0, creditsCost - (campaign.redeemCredits ?? 0))
+    : 0
 
-  // Status bar: credits + per_address_max info
+  const redeemFeeMutez =
+    isCampaignMode && campaign?.campaignData
+      ? (campaign.campaignData.redeem_fee ?? 0)
+      : 0
 
-  const creditStatusText = isCampaignMode && campaign
-    ? `CREDITS: ${campaign.redeemCredits}`
-    : null
-  const limitStatusText = isCampaignMode && campaign
-    ? (perAddressMax > 0 ? `DONE: ${userRedeemsCount} / ${perAddressMax}` : 'NO LIMIT')
-    : null
+  const idleGlitchRedeemTitle = useIdleGlitchPulse(
+    Boolean(showRewardPreview && showRedeemMainContent && redeemDisplayBooted && systemPowered),
+  )
+
+  const rewardToken = effectiveRedeemTokens[0]
+  const rewardMediaSrc = rewardToken
+    ? normalizeRewardMediaUrl(rewardToken.image)
+    : ''
+  const rewardMediaKey = rewardToken ? `${rewardToken.id}-${rewardMediaSrc}` : ''
+
+  const redeemTitleRendered =
+    severeGlitchMode || idleGlitchRedeemTitle
+      ? applyLetterGlitch(rewardToken?.name ?? '', {
+          severe: severeGlitchMode,
+          textGlitch: idleGlitchRedeemTitle && !severeGlitchMode,
+        })
+      : (rewardToken?.name ?? '')
+
+  const [rewardMediaLoaded, setRewardMediaLoaded] = React.useState(false)
+
+  React.useEffect(() => {
+    setRewardMediaLoaded(false)
+  }, [rewardMediaKey])
+
+  /** Same visibility rule as Burn panel `showBar` — keeps stats strip height aligned with burn. */
+  const showRedeemBar = systemPowered && redeemDisplayBooted
 
   const title = (
     <div className="text-xs text-[#6bd865] flex justify-between items-center gap-2">
       <span className={`font-bold tracking-widest ${!systemPowered ? 'opacity-0' : ''} ${glitchClass}`}>
         {systemPowered && redeemDisplayBooted ? (
-          <TypewriterText
-            text="REDEEM_TOKEN"
-            glitched={severeGlitchMode || textGlitchEffect}
-            applyGlitch={applyTextGlitch}
-            speed="fast"
-          />
+          <TypewriterText text={PANEL_TITLE_REDEEM_MODULE} severeGlitch={severeGlitchMode} speed="fast" />
         ) : null}
       </span>
       <div className="flex items-center gap-2 ml-auto">
-        {systemPowered && redeemDisplayBooted && isCampaignMode && rewardBalance > 0 && (
-          <span className="text-[10px] font-mono text-amber-400 border border-amber-700 px-1">
+        {systemPowered && redeemDisplayBooted && showRedeemMainContent && isCampaignMode && rewardBalance > 0 && (
+          <span className="text-xs font-mono leading-tight text-amber-400 border border-amber-700 px-1.5 py-0.5 uppercase">
             {rewardBalance} LEFT
           </span>
         )}
         <span
-          className={`h-2 w-2 rounded-full flex-shrink-0 ${systemPowered ? 'bg-green-400 animate-pulse' : 'bg-red-500'} ${severeGlitchMode ? 'animate-pulse' : ''}`}
+          className={`h-2 w-2 rounded-full flex-shrink-0 ${
+            systemPowered
+              ? 'bg-[#39ff14] shadow-[0_0_6px_rgba(57,255,20,0.9)]'
+              : 'bg-red-500'
+          }`}
         />
       </div>
     </div>
@@ -148,34 +179,38 @@ export function RedeemPanel({
           displayShake={displayShake}
           displayOffset={displayOffset}
         >
-          {/* Status bar — credits + limit */}
-          {systemPowered && redeemDisplayBooted && isCampaignMode && (
-            <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0">
-              <div
-                className={`${severeGlitchMode ? 'animate-screen-glitch glitch-effect-container' : ''} ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''}`}
-              >
-                <div
-                  className={`font-mono text-xs ${systemPowered ? 'text-[#65ff63]' : 'text-[#2a5f2a]'} ${glitchClass} flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1`}
-                >
-                  <div className="flex flex-wrap items-center gap-3 min-w-0">
-                    {creditStatusText && <span>{creditStatusText}</span>}
-                    {creditStatusText && limitStatusText && <span className="opacity-40">│</span>}
-                    {limitStatusText && (
-                      <span className={limitReached ? 'text-red-400' : ''}>
-                        {limitReached ? 'LIMIT REACHED' : limitStatusText}
-                      </span>
-                    )}
-                  </div>
-                  {redeemFeeTez != null && (
-                    <span
-                      className="ml-auto shrink-0 tabular-nums text-amber-400"
-                      title="Tez sent with redeem (per redeem)"
-                    >
-                      FEE: {redeemFeeTez.toFixed(2)} tez
-                    </span>
-                  )}
-                </div>
-              </div>
+          {showRedeemBar && (
+            <div className="px-3 py-2 border-b border-zinc-800 bg-[#0a330a] z-10 flex-shrink-0 flex items-center min-h-[2.25rem]">
+              {showAwaitingWallet ? (
+                <p className="font-mono text-xs text-[#65ff63] leading-snug w-full min-w-0 uppercase">
+                  AWAITING WALLET
+                </p>
+              ) : showLandingAttract ? (
+                <p className="font-mono text-xs text-[#65ff63] leading-snug w-full min-w-0 uppercase">
+                  OUTPUT: STANDBY
+                </p>
+              ) : isCampaignMode && campaign ? (
+                <>
+                  <span className="font-mono text-xs text-[#65ff63] shrink-0 uppercase">
+                    CREDITS {campaign.redeemCredits ?? 0}
+                  </span>
+                  <span className="flex-1 min-w-[8px]" aria-hidden />
+                  <span className="font-mono text-xs text-[#65ff63] shrink-0 uppercase tabular-nums">
+                    {redeemFeeMutez > 0
+                      ? `FEE ${formatTezFromMutez(redeemFeeMutez)} TEZ`
+                      : 'NO FEE'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={requestBatchPrompt}
+                    disabled={!canBatch}
+                    title={canBatch ? 'Set redeem batch size' : 'Need at least 2 credits to batch'}
+                    className="ml-2 font-mono text-xs uppercase border border-[#65ff63] text-[#65ff63] px-2 py-1 transition-colors enabled:hover:bg-[#1a5f1a] disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    BATCH
+                  </button>
+                </>
+              ) : null}
             </div>
           )}
           <div
@@ -188,22 +223,39 @@ export function RedeemPanel({
               ) : !redeemDisplayBooted ? (
                 <div className="text-[#65ff63] text-center p-4 font-mono text-xs flex flex-col items-center justify-center animate-fadeIn">
                   <div className={`mb-4 ${glitchClass} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}>
-                    <TypewriterText
-                      text="INITIALIZING REDEEM MODULE..."
-                      glitched={severeGlitchMode || textGlitchEffect}
-                      applyGlitch={applyTextGlitch}
-                    />
+                    <TypewriterText text="INITIALIZING REDEEM MODULE..." severeGlitch={severeGlitchMode} />
                   </div>
                   <div className="w-16 h-16 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin" />
                 </div>
-              ) : !isReady ? (
+              ) : showAwaitingWallet ? (
                 <div className="text-[#65ff63] text-center font-mono text-xs">
                   <span className={glitchClass}>
+                    <TypewriterText text="AWAITING WALLET CONNECTION" severeGlitch={severeGlitchMode} />
+                  </span>
+                  <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin mx-auto" />
+                </div>
+              ) : showLandingAttract ? (
+                <LandingAttractDisplay
+                  variant="redeem"
+                  phrase={attractPhrase}
+                  severeGlitchMode={severeGlitchMode}
+                  glitchClass={glitchClass}
+                />
+              ) : redeemStatus === 'redeeming' ? (
+                <div className="text-[#65ff63] text-center p-4 font-mono text-xs flex flex-col items-center justify-center">
+                  <span className={`${glitchClass} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}>
                     <TypewriterText
-                      text="AWAITING WALLET CONNECTION"
-                      glitched={severeGlitchMode || textGlitchEffect}
-                      applyGlitch={applyTextGlitch}
+                      text="AWAITING WALLET CONFIRMATION"
+                      severeGlitch={severeGlitchMode}
                     />
+                  </span>
+                  <p className="mt-2 text-[10px] text-[#65ff63]/85 uppercase tracking-wide">Signing redeem</p>
+                  <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin mx-auto" />
+                </div>
+              ) : !showRedeemMainContent ? (
+                <div className="text-[#65ff63] text-center font-mono text-xs">
+                  <span className={glitchClass}>
+                    <TypewriterText text="AWAITING WALLET CONNECTION" severeGlitch={severeGlitchMode} />
                   </span>
                   <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin mx-auto" />
                 </div>
@@ -212,27 +264,36 @@ export function RedeemPanel({
                   <span className={glitchClass}>
                     <TypewriterText
                       text="NO TOKEN AVAILABLE FOR REDEEM"
-                      glitched={severeGlitchMode || textGlitchEffect}
-                      applyGlitch={applyTextGlitch}
+                      severeGlitch={severeGlitchMode}
                     />
                   </span>
                 </div>
               ) : (
-                /* Reward preview: full color when redeemable; grayscale overlay when locked */
+                /* Reward preview: title above artwork; intrinsic aspect ratio from asset */
                 <div
-                  className={`w-full h-full flex flex-col items-center justify-between animate-fadeIn transition-[filter,opacity] duration-300 ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
+                  className={`w-full flex flex-col items-center gap-2 animate-fadeIn transition-[filter,opacity] duration-300 ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
                 >
+                  <p
+                    className={`text-[10px] font-mono text-center px-2 max-w-full break-words ${redeemPreviewLocked ? 'text-zinc-400' : 'text-[#65ff63]'} ${severeGlitchMode || idleGlitchRedeemTitle ? 'animate-glitch' : ''}`}
+                  >
+                    {redeemTitleRendered}
+                  </p>
                   <div
-                    className={`relative w-full flex-1 min-h-[min(42vh,280px)] mx-auto transition-[filter,opacity] duration-300 ${redeemPreviewLocked ? 'grayscale opacity-[0.72]' : ''}`}
+                    className={`relative inline-flex max-w-full mx-auto rounded overflow-hidden transition-[filter,opacity] duration-300 ${
+                      redeemPreviewLocked ? 'grayscale opacity-[0.72]' : ''
+                    } ${!rewardMediaLoaded ? 'min-h-[min(26vh,200px)] min-w-[112px] bg-[#0c3d0c]/80' : ''}`}
                   >
                     {/* Avoid animate-screen-glitch / severe overlays here — they draw a full-height vertical line and distort artwork during burn */}
                     <img
-                      key={`${effectiveRedeemTokens[0].id}-${effectiveRedeemTokens[0].image}`}
-                      src={normalizeRewardMediaUrl(effectiveRedeemTokens[0].image)}
+                      key={rewardMediaKey}
+                      src={rewardMediaSrc}
                       alt=""
-                      className="absolute inset-0 z-[1] m-auto h-full max-h-full w-full max-w-full rounded object-contain"
+                      className={`relative z-[1] block max-h-[min(34vh,260px)] max-w-[min(34vh,260px)] w-auto h-auto rounded object-contain ${
+                        rewardMediaLoaded ? 'opacity-100' : 'opacity-0'
+                      }`}
                       loading="lazy"
                       decoding="async"
+                      onLoad={() => setRewardMediaLoaded(true)}
                       onError={(e) => {
                         const el = e.currentTarget
                         const src = el.currentSrc || el.src
@@ -241,6 +302,7 @@ export function RedeemPanel({
                         if (el.dataset.ipfsGatewayRetry !== '1' && match?.[1]) {
                           const hash = decodeURIComponent(match[1])
                           el.dataset.ipfsGatewayRetry = '1'
+                          setRewardMediaLoaded(false)
                           if (src.includes('cloudflare-ipfs.com')) {
                             el.src = `https://ipfs.io/ipfs/${hash}`
                             return
@@ -251,10 +313,18 @@ export function RedeemPanel({
                           }
                         }
                         if (!src.includes('placekitten.com')) {
+                          setRewardMediaLoaded(false)
                           el.src = FALLBACK_REWARD_IMAGE
+                          return
                         }
+                        setRewardMediaLoaded(true)
                       }}
                     />
+                    {redeemCount > 1 && (
+                      <div className="pointer-events-none absolute top-1 right-1 z-[5] bg-[#0a290a] border border-[#65ff63] text-[#65ff63] font-mono text-[10px] px-1.5 py-0.5 rounded">
+                        x{redeemCount}
+                      </div>
+                    )}
                     <div className="pointer-events-none absolute inset-0 z-[2] rounded bg-[#126d12]/15" />
                     <div className="pointer-events-none absolute inset-0 z-[2] bg-[linear-gradient(rgba(0,20,0,0.1)_1px,transparent_1px)] bg-[length:2px_2px]" />
                     {redeemPreviewLocked && (
@@ -281,34 +351,7 @@ export function RedeemPanel({
                         Rewards sold out
                       </p>
                     )}
-                    <p className={`${redeemPreviewLocked ? 'text-zinc-400' : 'text-[#65ff63]'} text-[10px] font-mono truncate w-full text-center ${glitchClass}`}>
-                      {effectiveRedeemTokens[0].name}
-                      {creditsPerRedeem > 1 && (
-                        <span className="opacity-60 ml-1">· {creditsPerRedeem} CR</span>
-                      )}
-                    </p>
 
-                    {maxRedeemable > 1 && canRedeem && (
-                      <div className="flex items-center gap-2 font-mono text-xs mt-1">
-                        <button
-                          type="button"
-                          onClick={() => setRedeemCount(Math.max(1, redeemCount - 1))}
-                          disabled={redeemCount <= 1 || redeemStatus === 'redeeming'}
-                          className="w-6 h-6 flex items-center justify-center border border-[#65ff63] text-[#65ff63] hover:bg-[#1a5f1a] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                        >
-                          −
-                        </button>
-                        <span className="w-6 text-center text-[#65ff63] font-bold">{redeemCount}</span>
-                        <button
-                          type="button"
-                          onClick={() => setRedeemCount(Math.min(maxRedeemable, redeemCount + 1))}
-                          disabled={redeemCount >= maxRedeemable || redeemStatus === 'redeeming'}
-                          className="w-6 h-6 flex items-center justify-center border border-[#65ff63] text-[#65ff63] hover:bg-[#1a5f1a] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                        >
-                          +
-                        </button>
-                      </div>
-                    )}
                   </div>
                 </div>
               )}
@@ -327,6 +370,7 @@ export function RedeemPanel({
               whileTap={canRedeem ? { scale: 0.92 } : {}}
               transition={{ type: 'spring', stiffness: 500, damping: 15 }}
               disabled={!canRedeem || redeemStatus === 'redeeming'}
+              title={showLandingAttract ? 'No campaign loaded' : undefined}
             >
               <div className="absolute top-1/4 left-1/4 w-1/4 h-1/4 bg-white opacity-20 rounded-full" />
               <svg className="w-8 h-8 text-white opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -344,9 +388,6 @@ export function RedeemPanel({
               <span className="mt-1">REDEEM</span>
             </div>
           </div>
-        </div>
-        <div className="absolute left-[-8px] top-1/2 transform -translate-y-1/2 w-6 h-10 bg-zinc-700 border-2 border-zinc-600 rounded-l flex items-center justify-center">
-          <div className="w-4 h-4 bg-yellow-500 rounded-full animate-pulse opacity-60" />
         </div>
       </div>
     </motion.div>

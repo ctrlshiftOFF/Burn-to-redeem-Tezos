@@ -1,70 +1,110 @@
 # Burn-Redeem Interface Structure
 
-This document describes the modular structure of the burn-redeem feature, refactored from the original 1742-line monolithic component.
+This document describes the modular structure of the burn-redeem feature. The
+UI is a real burn-to-redeem tool on Tezos wearing an MS-DOS "installation" skin.
+
+Canonical shell name: **`CampaignInterface`** ([ADR-005](../architecture/decisions.md#adr-005)).
+
+## Fiction vs reality
+
+Two layers with clear boundaries:
+
+- **Transaction layer (actuators):** `burn-panel` and `redeem-panel`. The
+  physical buttons trigger `startProcess` / `doRedeem` → wallet signature →
+  `campaign.onBurn` / `campaign.onRedeem`. The standard flow is completable with
+  buttons alone — except batch redeem.
+- **Terminal / HUD layer:** `control-panel` + the `terminal-*` modules. Real
+  information and diagnostics with a DOS aesthetic. The **only** scripted
+  theatre is the boot sequence (e.g. `VERIFYING HARDWARE`). Every command is
+  real, and on-chain failures always surface a specific, actionable error.
+
+`batch` is the deliberate exception to "buttons alone": the BATCH button on the
+redeem panel opens a prompt, and the quantity is typed in the terminal.
 
 ## Directory Layout
 
 ```
 src/
 ├── components/
-│   ├── burn-redeem/                    # Feature folder
-│   │   ├── index.ts                    # Re-exports
-│   │   ├── burn-redeem-interface.tsx   # Slim orchestrator (~150 lines)
-│   │   ├── control-panel.tsx           # Left: terminal log + ON/OFF button
-│   │   ├── burn-panel.tsx              # Center: token select + burn button
-│   │   ├── redeem-panel.tsx           # Right: reward display + redeem button
-│   │   ├── lcd-display-panel.tsx       # Reusable LCD shell
-│   │   ├── cables-svg.tsx              # SVG cable layer
-│   │   ├── burn-redeem-background.tsx  # Background + overlays
-│   │   └── typewriter-text.tsx         # Letter-by-letter text effect
+│   └── campaign-interface/
+│       ├── campaign-interface.tsx          # Shell: picks layout, owns state hook
+│       ├── index.ts
+│       └── layouts/
+│           ├── index.ts
+│           ├── lcd-terminal/
+│           │   ├── index.tsx               # Orchestrator: composes the 3 panels
+│           │   ├── control-panel.tsx       # Left: terminal shell (input, log, ON/OFF)
+│           │   ├── burn-panel.tsx          # Center: select/confirm + BURN
+│           │   ├── burn/                   # Selection grid + confirm carousel
+│           │   │   ├── burn-selection-grid.tsx
+│           │   │   ├── burn-confirm-carousel.tsx
+│           │   │   ├── burn-token-cell.tsx
+│           │   │   └── burn-grid-layout.ts
+│           │   ├── redeem-panel.tsx        # Right: reward + REDEEM + BATCH trigger
+│           │   └── …                         # terminal-*, background, cables, etc.
+│           └── mobile-terminal/            # Guided mobile shell (A5)
+│               ├── index.tsx               # MobileTerminalLayout
+│               ├── guided-step-header.tsx
+│               ├── activity-feed.tsx
+│               ├── action-chips.tsx
+│               ├── mobile-burn-step.tsx
+│               ├── mobile-redeem-step.tsx
+│               └── batch-redeem-sheet.tsx
 ├── hooks/
-│   └── use-burn-redeem-state.ts        # State + boot/burn/redeem logic
+│   ├── use-burn-redeem-state.ts            # State + boot/burn/redeem timelines
+│   └── use-layout-variant.ts               # desktop vs mobile breakpoint
 └── lib/
-    └── glitch-utils.ts                 # applyTextGlitch, leetMap, errorMessages
+    ├── burn-redeem-types.ts                # CampaignProps
+    ├── redeem-math.ts                       # Pure redeem-limit math (unit-tested)
+    └── glitch-utils.ts                      # applyTextGlitch, leetMap, errorMessages
 ```
 
-## Component Responsibilities
+Simulation helpers (`simulation-scheme.ts`) were removed from the product path.
 
-| File | Role |
-|------|------|
-| `burn-redeem-interface.tsx` | Orchestrator: uses hook, composes background, cables, and three panels |
-| `control-panel.tsx` | Left panel: LCD terminal log, campaign links, ON/OFF power button |
-| `burn-panel.tsx` | Center panel: token dropdown, NFT preview, Burn button |
-| `redeem-panel.tsx` | Right panel: reward token display, Redeem button |
-| `lcd-display-panel.tsx` | Reusable LCD shell (green LCD layers, scanlines, glitch overlays) |
-| `cables-svg.tsx` | Animated SVG cables (energy flow when powered, glow during burn) |
-| `burn-redeem-background.tsx` | Background image, overlays, dark overlays when off |
-| `typewriter-text.tsx` | Letter-by-letter typing effect with optional glitch |
+## Terminal modules
+
+The control panel is a thin visual shell. All command logic lives in pure,
+dependency-light modules that are unit-testable and reusable by a future
+single-panel mobile layout:
+
+| Module | Role |
+|--------|------|
+| `terminal-commands.ts` | `runTerminalCommand(raw, session, mode, actions)` — parses input and dispatches effects through injected actions. Also `validateBatchValue`, `redeemUnavailableReason`, `openBatchPrompt`. |
+| `terminal-messages.ts` | All user-facing copy (HELP, TUTORIAL, Y/N prompts, batch/error blocks) in one place. |
+| `terminal-status.ts` | `buildStatusLines(...)` — formats campaign + wallet + session snapshot. `STATUS REFRESH` reloads on-chain first. |
+| `terminal-guide.ts` | `getNextStepHint(state)` — the `GUIDE` / `NEXT` command. |
+| `terminal-errors.ts` | `mapTxError(err, context)` — normalises Taquito/Beacon/contract errors into `ERROR:` + `ACTION:` lines. |
+
+## Burn module (desktop Phase A)
+
+Under `lcd-terminal/burn/`: Instagram-style **selection grid** and swipe **confirm carousel** — **implemented** (desktop Phase A). Spec: [burn-terminal-selection-ui.md](../updates/burn-terminal-selection-ui.md).
 
 ## Hook: useBurnRedeemState
 
 `use-burn-redeem-state.ts` consolidates:
-- System state: `systemPowered`, `displayLog`, boot states, glitch flags
-- Token state: `selectedBurnToken`, `burnedDisplayPhase`
-- Actions: `toggleSystemPower`, `startProcess`, `doRedeem`, `addToDisplay`, `performShutdown`
-- Boot and burn sequences (scheduleBoot/scheduleBurn logic)
-- useEffects for connection feedback and glitch intervals
-
-## Utilities: glitch-utils
-
-- `applyTextGlitch(text, { severe, textGlitch })` — leet speak and error message insertion for terminal aesthetic
-- `leetMap`, `ERROR_MESSAGES` — constants used by applyTextGlitch
+- System state: `systemPowered`, `displayLog`, boot states, glitch flags.
+- Token state: `selectedBurnTokens`, `burnSelectionPhase`, `burnedDisplayPhase`.
+- Actions: `toggleSystemPower`, `startProcess`, `doRedeem`, `addToDisplay`,
+  `performShutdown`, `requestBatchPrompt`.
+- Boot and burn **timelines** via `runTimeline(steps, …)`.
+- Redeem limits delegated to `lib/redeem-math.ts`.
 
 ## Data Flow
 
 ```
-BurnRedeemInterface (campaign?)
+CampaignInterface (campaign?)
   → useBurnRedeemState(campaign)
-  → BurnRedeemBackground
-  → CablesSvg
-  → ControlPanel (displayLog, toggleSystemPower, ...)
-  → BurnPanel (selectedBurnToken, startProcess, ...)
-  → RedeemPanel (effectiveRedeemTokens, doRedeem, ...)
+  → useLayoutVariant() → desktop | mobile
+  → LcdTerminalLayout (lg+ / tablet landscape)
+      → Background, CablesCanvas, ControlPanel, BurnPanel, RedeemPanel
+  → MobileTerminalLayout (< lg, phone portrait)
+      → Background, GuidedStepHeader, ActivityFeed, ActionChips
+      → MobileBurnStep / MobileRedeemStep, primary CTA bar
 ```
 
-## Backward Compatibility
+Without `campaign` (home): landing attract. With `campaign` (`/burn/[campaign_id]`): full on-chain burn/redeem. Both routes use the same layout switch.
 
-`src/components/burn-redeem-interface.tsx` re-exports from `./burn-redeem`, so imports in `app/page.tsx` and `app/burn/[campaign_id]/page.tsx` remain unchanged.
+Mobile guided layout: [mobile-strategy.md](../updates/mobile-strategy.md) — **Phases C–D implemented**; Phase E + review pending.
 
 ---
 

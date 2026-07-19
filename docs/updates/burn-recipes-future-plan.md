@@ -10,7 +10,11 @@ isProject: false
 
 # Per-Token Burn Amounts and Credits-per-Redeem
 
-**Implementation status:** The contract already implements `burn_tokens`, `burn_amount_by_token_id`, `credits_per_redeem`, and the `burn_batch` entrypoint. The "future" scope of this document is about recipes/combinations and any remaining app-layer integration, not the basic contract structure.
+**Status:** Implemented — contract + app core + burn terminal grid/carousel done; **A6 credit-label polish deferred** to post-production ([v1-production-scope.md](v1-production-scope.md))  
+**Scope:** contract | app  
+**Depends on:** Factory v2 storage (`burn_amount_by_token_id`, `credits_per_redeem`)  
+**Related:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md)  
+**ADR:** —
 
 ## Model
 
@@ -145,7 +149,9 @@ params: record(campaign_id, burns: list[(token_id, amount)])
 
 ---
 
-## 6. Burn Panel UI
+## 6. Burn Panel UI (deferred — post-production, A6)
+
+> **Status:** Not required for v1. Per-token credit labels add UX complexity; core burn flow is shipped. See [v1-production-scope.md](v1-production-scope.md).
 
 **File:** [src/components/campaign-interface/layouts/lcd-terminal/burn-panel.tsx](src/components/campaign-interface/layouts/lcd-terminal/burn-panel.tsx)
 
@@ -156,7 +162,9 @@ params: record(campaign_id, burns: list[(token_id, amount)])
 
 ---
 
-## 7. Redeem Panel
+## 7. Redeem Panel (deferred — post-production, A6)
+
+> **Status:** Not required for v1. See [v1-production-scope.md](v1-production-scope.md).
 
 **File:** [src/components/campaign-interface/layouts/lcd-terminal/redeem-panel.tsx](src/components/campaign-interface/layouts/lcd-terminal/redeem-panel.tsx)
 

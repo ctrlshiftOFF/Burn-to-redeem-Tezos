@@ -1,10 +1,10 @@
 # API routes (Route Handlers)
 
-All routes live under `src/app/api/`. They use the **public objkt.com API (v3, GraphQL)** for collection and token data.
+All routes live under `src/app/api/`. They use the **public Objkt GraphQL API (v3)**; the URL is chosen by `getObjktGraphqlUrl` from `NEXT_PUBLIC_TEZOS_RPC_URL` (mainnet vs Shadownet) or optional `NEXT_PUBLIC_OBJKT_GRAPHQL_URL`.
 
 ## Data source: objkt.com
 
-- **GraphQL endpoint:** `https://data.objkt.com/v3/graphql`
+- **GraphQL endpoints:** Mainnet `https://data.objkt.com/v3/graphql`; Shadownet `https://data.shadownet.objkt.com/v3/graphql` (see `src/lib/objkt-endpoint.ts`).
 - **Documentation:** [https://data.objkt.com/docs/](https://data.objkt.com/docs/)
 - **Explorer:** [https://data.objkt.com/explore/](https://data.objkt.com/explore/)
 - **Limits:** 120 req/min, max 500 results per query (paginate by pk/id)
@@ -24,9 +24,8 @@ All routes live under `src/app/api/`. They use the **public objkt.com API (v3, G
 | Method | Route | Description |
 |--------|-------|-------------|
 | GET | `/api/created/contracts?creator=<address>` | Collections (FA2) created by the address (objkt). |
-| GET | `/api/created/tokens?contract=<addr>` | Tokens of a collection (objkt); excludes 100% burned tokens. |
-| POST | `/api/redeem` | Body: `{ redeemContract, userAddress, tokenId }`. FA2 transfer from creator to user (Taquito). |
-| GET | `/api/wallet/[address]/tokens` | Tokens (NFTs) held by the address. On networks where TzKT returns empty lists (e.g. Shadownet), the app uses **RPC fallback** (`src/lib/fa2-rpc.ts`, `src/lib/tzkt.ts`) to get FA2 contract balances. |
+| GET | `/api/created/tokens?contract=<addr>` | Tokens of a collection (objkt); excludes 100% burned tokens and returns `availableEditions`. |
+| GET | `/api/wallet/[address]/tokens` | Tokens (NFTs) held by the address via Objkt GraphQL (`getObjktGraphqlUrl`). Client-side burn flows may still use **RPC fallback** (`src/lib/fa2-rpc.ts`) when Objkt returns no balances for the wallet. |
 
 ## Client-side: `src/lib/objkt.ts`
 
@@ -43,22 +42,24 @@ The `/create` form uses the GraphQL client in `src/lib/objkt.ts` directly:
 
 Exported types: `ObjktCollection`, `ObjktToken` (with `creatorAddresses`, `availableEditions`), `ObjktHeldToken`.
 
-## Simulation (no API)
+## Notes on usage
 
-The **simulation** flow (Create → Home) does not use these APIs for the scheme: `SimulationScheme` is built on the client and stored in **localStorage** (`src/lib/simulation-scheme.ts`). The home reads the scheme on load and displays the tokens (real images already in the scheme).
+- API routes are primarily Objkt proxy endpoints.
+- The campaign creation flow uses on-chain Factory interactions (`create_and_deposit`) and does not depend on a server-side simulation route.
 
-## Environment variables (backend)
+## Environment variables
 
 | Variable | Use |
 |----------|-----|
-| `CREATOR_PRIVATE_KEY` | Signer (InMemorySigner) for the redeem API. |
-| `CREATOR_ADDRESS` | “From” address in redeem transfers. |
-| `TEZOS_RPC_URL` | (Optional) Tezos RPC; default used for redeem. |
+| `NEXT_PUBLIC_TEZOS_RPC_URL` | Selects mainnet vs Shadownet Objkt endpoint via `getObjktGraphqlUrl`. |
+| `NEXT_PUBLIC_OBJKT_GRAPHQL_URL` | Optional explicit override for Objkt GraphQL endpoint. |
 
 ## Dynamic behaviour
 
 - API routes that depend on params/request export `dynamic = 'force-dynamic'`.
-- Redeem uses Taquito + InMemorySigner on the server; without `CREATOR_PRIVATE_KEY` redeem fails.
+- API params are validated as Tezos addresses (`tz1`/`tz2`/`tz3`/`tz4`/`KT1`) before calling Objkt.
+- Lightweight per-IP rate limit is applied on Objkt proxy routes (30 req/min per route).
+- Successful responses use short in-memory cache (15s) with `Cache-Control` and `X-Cache` headers.
 
 ---
 

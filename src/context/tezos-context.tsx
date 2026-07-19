@@ -3,13 +3,48 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import { TezosToolkit } from '@taquito/taquito'
 import { BeaconWallet } from '@taquito/beacon-wallet'
-import { NetworkType, BeaconEvent } from '@airgap/beacon-sdk'
+import { NetworkType, BeaconEvent, getDAppClientInstance } from '@airgap/beacon-dapp'
+import { Origin, Regions } from '@airgap/beacon-types'
+import { getRpcUrl } from '@/lib/objkt-endpoint'
+import { installBeaconWalletConnectNoiseGuard } from '@/lib/beacon-wc-noise'
+
+/**
+ * Default Beacon Matrix list still includes `beacon-server-{1..4}.papers.tech`,
+ * which no longer resolve (ERR_NAME_NOT_RESOLVED → Axios Network Error →
+ * "No server responded"). Pin to known-good EU hosts only.
+ */
+const BEACON_MATRIX_NODES = {
+  [Regions.EUROPE_WEST]: [
+    'beacon-node-1.diamond.papers.tech',
+    'beacon-node-1.sky.papers.tech',
+    'beacon-node-2.sky.papers.tech',
+    'beacon-node-1.hope.papers.tech',
+    'beacon-node-1.hope-2.papers.tech',
+    'beacon-node-1.hope-3.papers.tech',
+    'beacon-node-1.hope-4.papers.tech',
+    'beacon-node-1.hope-5.papers.tech',
+  ],
+}
+import {
+  clearWalletConnecting,
+  clearWalletSession,
+  hasWalletSession,
+  isWalletConnecting,
+  markWalletConnecting,
+  markWalletSessionActive,
+} from '@/lib/wallet-session'
 
 let sharedTezos: TezosToolkit | null = null
 let sharedWallet: BeaconWallet | null = null
 let sharedRpcUrl: string | null = null
+let sharedAppOrigin: string | null = null
+/** Avoid clearing Beacon twice on React Strict Mode remount before connect. */
+let didClearStaleBeaconSession = false
 
-const DEFAULT_RPC = process.env.NEXT_PUBLIC_TEZOS_RPC_URL ?? 'https://mainnet.api.tez.ie'
+/** Beacon default WC projectId (also overridable via env). */
+const DEFAULT_WC_PROJECT_ID = '24469fd0a06df227b6e5f7dc7de0ff4f'
+
+const DEFAULT_RPC = getRpcUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL)
 
 function isCustomNetwork(rpcUrl: string): boolean {
   return rpcUrl.includes('shadownet') || rpcUrl.includes('teztnets')
@@ -28,22 +63,83 @@ function walletAppName(rpcUrl: string): string {
   return base
 }
 
-/** Config de rede para o Beacon: deve ser passada no construtor e no requestPermissions. */
+/** Beacon network config; pass it in constructor and requestPermissions. */
 function beaconNetwork(rpcUrl: string) {
   return isCustomNetwork(rpcUrl)
     ? { type: NetworkType.CUSTOM as const, name: networkName(rpcUrl), rpcUrl }
     : { type: NetworkType.MAINNET as const }
 }
 
+/**
+ * Build Beacon options the way production dApps (e.g. Objkt) do:
+ * absolute appUrl + iconUrl so WalletConnect / deep links have a real origin.
+ *
+ * `getDAppClientInstance` ignores config after the first create unless `reset` is true —
+ * always reset when we intentionally rebuild.
+ */
+function createBeaconWallet(rpcUrl: string): BeaconWallet {
+  const origin = window.location.origin
+  const projectId =
+    process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID?.trim() || DEFAULT_WC_PROJECT_ID
+
+  const options = {
+    name: walletAppName(rpcUrl),
+    description: 'Burn-to-Redeem campaigns on Tezos',
+    appUrl: origin,
+    iconUrl: `${origin}/tezos-logo.svg`,
+    network: beaconNetwork(rpcUrl),
+    featuredWallets: ['temple'],
+    matrixNodes: BEACON_MATRIX_NODES,
+    walletConnectOptions: { projectId },
+  }
+
+  getDAppClientInstance(options as any, true)
+  return new BeaconWallet(options as any)
+}
+
+async function clearBeaconAccount(wallet: BeaconWallet): Promise<void> {
+  try {
+    await wallet.clearActiveAccount()
+  } catch (err) {
+    console.warn('Could not clear Beacon account:', err)
+  }
+}
+
+/**
+ * After Temple *extension* (or other non-WC) success, Beacon often still has an
+ * open WalletConnect pairing proposal. Disconnect that transport so it cannot
+ * later throw unhandled `Proposal expired`.
+ */
+async function abortOrphanWalletConnectTransport(wallet: BeaconWallet): Promise<void> {
+  try {
+    const account = await wallet.client.getActiveAccount()
+    if (!account) return
+    if (account.origin?.type === Origin.WALLETCONNECT) return
+
+    const transport = (
+      wallet.client as unknown as {
+        walletConnectTransport?: { disconnect?: () => Promise<void> }
+      }
+    ).walletConnectTransport
+    if (transport?.disconnect) {
+      await transport.disconnect()
+    }
+  } catch (err) {
+    console.warn('[beacon-wc] could not abort orphan WC transport:', err)
+  }
+}
+
 export interface NFTToken {
   id: string
   name: string
   image: string
-  /** Edições que o usuário possui (campaign mode) */
+  /** Ordered image URL fallbacks (objkt CDN, IPFS gateways, placeholder). */
+  imageCandidates?: string[]
+  /** Editions owned by the user (campaign mode). */
   quantity?: number
-  /** Total de edições do token */
+  /** Total token editions. */
   supply?: number
-  /** Nome da coleção */
+  /** Collection name. */
   collectionName?: string | null
 }
 
@@ -84,21 +180,26 @@ export function TezosProvider({
   const [isConnecting, setIsConnecting] = useState<boolean>(false)
   const [error, setError] = useState<string | null>(null)
 
+  useEffect(() => installBeaconWalletConnectNoiseGuard(), [])
+
   useEffect(() => {
     const initTezos = async () => {
       try {
+        const origin = window.location.origin
         let tezosInstance = sharedTezos
         let walletInstance = sharedWallet
-        if (!walletInstance || sharedRpcUrl !== rpcUrl) {
+        const needsNewWallet =
+          !walletInstance || sharedRpcUrl !== rpcUrl || sharedAppOrigin !== origin
+
+        if (needsNewWallet) {
           tezosInstance = new TezosToolkit(rpcUrl)
-          walletInstance = new BeaconWallet({
-            name: walletAppName(rpcUrl),
-            network: beaconNetwork(rpcUrl),
-          })
+          walletInstance = createBeaconWallet(rpcUrl)
           tezosInstance.setWalletProvider(walletInstance)
           sharedTezos = tezosInstance
           sharedWallet = walletInstance
           sharedRpcUrl = rpcUrl
+          sharedAppOrigin = origin
+          didClearStaleBeaconSession = false
         }
         setTezos(tezosInstance)
         setWallet(walletInstance)
@@ -107,25 +208,68 @@ export function TezosProvider({
         await walletInstance.client.subscribeToEvent(
           BeaconEvent.ACTIVE_ACCOUNT_SET,
           (account) => {
-            setUserAddress(account?.address ?? null)
-            setIsConnected(!!account)
+            if (!account) {
+              setUserAddress(null)
+              setIsConnected(false)
+              return
+            }
+            // Accept accounts during connect handshake (mobile Temple return) or restored session.
+            if (hasWalletSession() || isWalletConnecting()) {
+              markWalletSessionActive()
+              setUserAddress(account.address)
+              setIsConnected(true)
+              setIsConnecting(false)
+              void abortOrphanWalletConnectTransport(walletInstance!)
+            }
           }
         )
 
-        // Initial state: account already connected on page load
+        // In-flight mobile connect — do not wipe Beacon pairing mid-handshake.
+        if (isWalletConnecting()) {
+          setIsConnecting(true)
+          try {
+            const activeAccount = await walletInstance.client.getActiveAccount()
+            if (activeAccount) {
+              markWalletSessionActive()
+              setUserAddress(activeAccount.address)
+              setIsConnected(true)
+              setIsConnecting(false)
+              void abortOrphanWalletConnectTransport(walletInstance)
+            }
+          } catch (initErr) {
+            console.warn('Could not restore account while connecting:', initErr)
+          }
+          return
+        }
+
+        // Fresh tab visit: drop Beacon's persisted account once (not on every remount).
+        if (!hasWalletSession()) {
+          if (!didClearStaleBeaconSession) {
+            didClearStaleBeaconSession = true
+            await clearBeaconAccount(walletInstance)
+          }
+          setUserAddress(null)
+          setIsConnected(false)
+          return
+        }
+
         try {
           const activeAccount = await walletInstance.client.getActiveAccount()
           if (activeAccount) {
             setUserAddress(activeAccount.address)
             setIsConnected(true)
+            void abortOrphanWalletConnectTransport(walletInstance)
           }
         } catch (initErr) {
-          // WalletConnect "Proposal expired" or stale session can throw here; don't break the app
-          console.warn("Could not restore active account:", initErr)
+          console.warn('Could not restore active account:', initErr)
+          clearWalletSession()
+          await clearBeaconAccount(walletInstance)
+          setUserAddress(null)
+          setIsConnected(false)
         }
       } catch (err) {
-        console.error("Error initializing Tezos:", err)
-        setError("Failed to initialize Tezos connection")
+        console.error('Error initializing Tezos:', err)
+        setError('Failed to initialize Tezos connection')
       }
     }
     initTezos()
@@ -133,25 +277,45 @@ export function TezosProvider({
 
   const connectWallet = async () => {
     if (!wallet || !tezos) {
-      setError("Tezos not initialized")
+      setError('Tezos not initialized')
       return
     }
 
     try {
       setIsConnecting(true)
       setError(null)
-      await wallet.requestPermissions({ network: beaconNetwork(rpcUrl) })
+      markWalletConnecting()
+
+      // Ensure transports are up before the pairing UI (helps WC deep link on mobile).
+      await wallet.client.init()
+
+      await wallet.requestPermissions({ network: beaconNetwork(rpcUrl) as any })
+
+      markWalletSessionActive()
 
       const userAddr = await wallet.getPKH()
       setUserAddress(userAddr)
       setIsConnected(true)
+      // Extension path: kill orphan WC proposal so it cannot expire minutes later.
+      void abortOrphanWalletConnectTransport(wallet)
     } catch (err: unknown) {
-      console.error("Wallet connection error:", err)
+      console.error('Wallet connection error:', err)
+      clearWalletConnecting()
       const msg = err instanceof Error ? err.message : String(err)
-      if (msg.includes("Proposal expired") || msg.includes("expired")) {
-        setError("Connection expired. Close the wallet popup and try connecting again.")
+      if (msg.includes('Proposal expired') || msg.includes('expired')) {
+        setError('Connection expired. Close the wallet popup and try connecting again.')
+      } else if (/no server responded/i.test(msg)) {
+        setError(
+          'Beacon relay timed out. Close the alert, hard-refresh the HTTPS tunnel tab, then CONNECT again and pick Temple (keep the browser tab open).'
+        )
+      } else if (/relayer|walletconnect/i.test(msg)) {
+        setError(
+          'WalletConnect relay failed. Check network, hard-refresh, and try CONNECT again.'
+        )
+      } else if (/aborted|rejected|closed/i.test(msg)) {
+        setError('Wallet connection was cancelled.')
       } else {
-        setError("Failed to connect wallet. Please try again.")
+        setError('Failed to connect wallet. Please try again.')
       }
     } finally {
       setIsConnecting(false)
@@ -162,12 +326,13 @@ export function TezosProvider({
     if (!wallet) return
 
     try {
+      clearWalletSession()
       await wallet.clearActiveAccount()
       setUserAddress(null)
       setIsConnected(false)
     } catch (err) {
-      console.error("Wallet disconnect error:", err)
-      setError("Failed to disconnect wallet")
+      console.error('Wallet disconnect error:', err)
+      setError('Failed to disconnect wallet')
     }
   }
 
