@@ -30,7 +30,7 @@ export function getNextStepHint(s: GuideState, surface: GuideSurface = 'typed'):
 
   if (!s.systemPowered) {
     return tap
-      ? 'NEXT: Tap Power on to begin.'
+      ? 'NEXT: Tap OFF in the top-right to power on.'
       : 'NEXT: Power on with the switch below.'
   }
 

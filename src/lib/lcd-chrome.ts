@@ -10,6 +10,17 @@ export const LCD_CHROME_HUD_HEADER =
   'inline-flex flex-nowrap items-center gap-4 overflow-visible border border-[#65ff63]/20 bg-black/50 px-4 py-1.5 backdrop-blur-sm sm:gap-5 sm:px-5'
 
 /**
+ * Mobile chrome side controls (menu left, power right) — fixed box so ON/OFF
+ * text length does not resize the hit target. Aligns with HUD `top-4` / `sm:top-5`.
+ */
+export const LCD_CHROME_MOBILE_SIDE_BTN =
+  'pointer-events-auto z-50 inline-flex h-9 w-12 shrink-0 items-center justify-center border bg-black/50 backdrop-blur-sm transition-colors'
+
+export const LCD_CHROME_MOBILE_SIDE_TOP = 'top-4 sm:top-5'
+export const LCD_CHROME_MOBILE_SIDE_LEFT = `left-3 sm:left-4 ${LCD_CHROME_MOBILE_SIDE_TOP}`
+export const LCD_CHROME_MOBILE_SIDE_RIGHT = `right-3 sm:right-4 ${LCD_CHROME_MOBILE_SIDE_TOP}`
+
+/**
  * Campaign-name capsule (live burn) — same surface/padding language as
  * `LCD_CHROME_HUD_HEADER`, separate element (not stacked into the brand row).
  * Positioned at chrome height, left-aligned with the OPERATOR panel

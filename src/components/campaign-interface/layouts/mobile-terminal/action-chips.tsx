@@ -147,7 +147,7 @@ export function ActionChips({
         }`}
         aria-hidden={!lit}
       >
-        <div className="flex w-max flex-nowrap gap-2">
+        <div className="mx-auto flex w-max min-w-full flex-nowrap justify-center gap-2">
           {chips.map((chip) => (
             <button
               key={chip.label}

@@ -51,7 +51,8 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | ----- | ---- | ----- |
 | Breakpoint hook | `src/hooks/use-layout-variant.ts` | `lg` 1024px; tablet landscape 768px → desktop |
 | Layout switch | `campaign-interface.tsx` | `MobileTerminalLayout` vs `LcdTerminalLayout` |
-| Shell | `layouts/mobile-terminal/index.tsx` | Power toggle, step state, primary CTA bar, over-burn warning, `TxConfirmDialog` |
+| Shell | `layouts/mobile-terminal/index.tsx` | Step state, CTA (when powered), over-burn warning, `TxConfirmDialog` |
+| Power pill | `mobile-power-pill.tsx` | Fixed chrome-right ON/OFF (red OFF); menu left |
 | Step header | `guided-step-header.tsx` | **BURN ── REDEEM** only (active = brighter label, no ●); jump to redeem when credits exist |
 | Chrome menu | `layout/mobile-chrome-menu.tsx` | Mobile-only top-right menu; desktop footer unchanged |
 | Activity feed | `activity-feed.tsx` | Collapsible terminal log strip |
@@ -67,8 +68,9 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | ---- | ----- |
 | Mobile campaign title | Centered in shell; `AppChrome` `chromeTitle` desktop-only |
 | Mobile chrome menu sizing | Same HUD surface as brand chrome (`border` / `bg-black/50` / `py-1.5`) |
-| Power-off shell | Activity **panel** stays; only the “Activity” label + log text hidden while off. Chips invisible (space reserved). Empty module frame. Bottom “Power on” only |
-| Footer / chrome | Desktop footer unchanged. On mobile (`layoutVariant === 'mobile'`), footer hidden; same links in top-right hamburger (`MobileChromeMenu`) |
+| Power-off shell | Activity **panel** stays; “Activity” label + log hidden while off. Chips invisible (space reserved). Empty module frame. No bottom Power CTA |
+| Power pill | Chrome-right **ON/OFF** (fixed `h-9 w-12`, OFF red); menu chrome-left; shared `LCD_CHROME_MOBILE_SIDE_*` |
+| Footer / chrome | Desktop footer unchanged. On mobile: footer hidden; menu top-left + power top-right (matched size) |
 | Activity feed | Fixed height (`h-[5.5rem]`) + internal scroll; More/Less expand removed; off state keeps empty feed body |
 | Tap surface (plan B) | Chips use `surface: 'tap'` — no `>` echo; tap-oriented GUIDE copy |
 | Hydration / wallet session | `useLayoutVariant` returns `null` until mount (`useLayoutEffect`); bootstrap shell — no desktop flash / no hydration mismatch; no `pagehide` Beacon clear |
@@ -214,7 +216,7 @@ On mobile, a full operator terminal is poor UX (keyboard covers half the screen;
 | Typed commands                        | **Action chips** — `DEPLOY`, `INDEX`, `BATCH`, `STATUS`, `GUIDE` (swipe row; no CONNECT) |
 | `BATCH` via terminal prompt           | Bottom sheet + stepper (no typed `batch N`)                                           |
 | Boot sequence (`VERIFYING HARDWARE…`) | Keep — short scripted sequence works on any screen                                    |
-| Physical ON/OFF knob                  | Header toggle or first-run “Power on” — less literal hardware                         |
+| Physical ON/OFF knob                  | Chrome-right **ON/OFF** pill (tap toggles); menu left; no bottom Power CTA               |
 | `ERROR:` / `ACTION:` lines            | Inline banner or toast — same copy from `terminal-errors.ts`                          |
 | Y/N confirm prompts                   | Native-style dialog or sheet                                                          |
 
@@ -334,8 +336,8 @@ Phase D — Adapt burn/redeem to mobile shell  ✅ DONE (first pass)
   tablet landscape → LcdTerminalLayout
 
 Phase E — Polish + review  ← CURRENT
-  ✅ mobile campaign title (name only) + same-shell power-off + BURN/REDEEM tabs + mobile chrome menu (footer hidden)
-  remaining: dvh/safe-area, cables perf, wizard xs, §9 device matrix; no mobile power-off control yet (pill removed)
+  ✅ mobile campaign title + ON/OFF chrome pill + BURN/REDEEM tabs + chrome menu + chip row
+  remaining: dvh/safe-area, cables perf, wizard xs, §9 device matrix
 ```
 
 **Next session:** run §9 manual tests (incl. power off/on layout parity), fix issues found, finish Phase E polish.

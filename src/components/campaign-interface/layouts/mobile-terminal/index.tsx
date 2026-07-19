@@ -10,6 +10,7 @@ import { ActionChips } from './action-chips'
 import { MobileBurnStep } from './mobile-burn-step'
 import { MobileRedeemStep } from './mobile-redeem-step'
 import { BatchRedeemSheet } from './batch-redeem-sheet'
+import { MobilePowerPill } from './mobile-power-pill'
 
 export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
   const [guidedStep, setGuidedStep] = React.useState<GuidedStep>('burn')
@@ -54,17 +55,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
   ])
 
   function renderPrimaryCta() {
-    if (!state.systemPowered) {
-      return (
-        <button
-          type="button"
-          onClick={state.toggleSystemPower}
-          className="w-full min-h-12 rounded-lg bg-[#1a5f1a] font-mono text-sm uppercase tracking-widest text-[#65ff63] shadow-lg hover:bg-[#227022]"
-        >
-          Power on
-        </button>
-      )
-    }
+    if (!state.systemPowered) return null
 
     if (!state.isConnected) {
       return (
@@ -144,12 +135,19 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
     )
   }
 
+  const primaryCta = renderPrimaryCta()
+
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden bg-[#03622c] select-none">
       <Background
         systemPowered={state.systemPowered}
         overlayCrescendo={state.overlayCrescendo}
         severeGlitchMode={state.severeGlitchMode}
+      />
+
+      <MobilePowerPill
+        systemPowered={state.systemPowered}
+        onToggle={state.toggleSystemPower}
       />
 
       <div className="relative z-20 flex min-h-0 flex-1 flex-col px-3 pt-14 pb-[env(safe-area-inset-bottom)]">
@@ -194,9 +192,11 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           )}
         </div>
 
-        <div className="flex-shrink-0 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          {renderPrimaryCta()}
-        </div>
+        {primaryCta ? (
+          <div className="flex-shrink-0 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            {primaryCta}
+          </div>
+        ) : null}
       </div>
 
       <BatchRedeemSheet

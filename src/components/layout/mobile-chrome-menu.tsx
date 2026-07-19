@@ -2,10 +2,14 @@
 
 import { useEffect, useId, useState } from 'react'
 import { getObjktApiDocsUrl, SITE_LINKS } from '@/lib/site-links'
-import { LCD_CHROME_LINK } from '@/lib/lcd-chrome'
+import {
+  LCD_CHROME_LINK,
+  LCD_CHROME_MOBILE_SIDE_BTN,
+  LCD_CHROME_MOBILE_SIDE_LEFT,
+} from '@/lib/lcd-chrome'
 
 /**
- * Mobile-only chrome menu (top-right). Holds secondary links that live in the
+ * Mobile-only chrome menu (top-left). Holds secondary links that live in the
  * desktop footer — never shown on desktop layouts.
  */
 export function MobileChromeMenu() {
@@ -30,7 +34,7 @@ export function MobileChromeMenu() {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
-        className="pointer-events-auto absolute right-3 top-4 z-50 inline-flex items-center justify-center border border-[#65ff63]/20 bg-black/50 px-3 py-1.5 text-[#65ff63]/80 backdrop-blur-sm transition-colors hover:border-[#65ff63]/40 hover:text-[#65ff63] sm:right-4 sm:top-5"
+        className={`absolute ${LCD_CHROME_MOBILE_SIDE_BTN} ${LCD_CHROME_MOBILE_SIDE_LEFT} border-[#65ff63]/20 text-[#65ff63]/80 hover:border-[#65ff63]/40 hover:text-[#65ff63]`}
       >
         <span aria-hidden className="flex flex-col items-center gap-[5px]">
           <span className="block h-px w-3.5 bg-current" />
@@ -52,7 +56,7 @@ export function MobileChromeMenu() {
             role="dialog"
             aria-modal="true"
             aria-label="Site links"
-            className="absolute right-3 top-[max(3.75rem,calc(env(safe-area-inset-top)+3rem))] w-[min(16rem,calc(100vw-1.5rem))] border border-[#65ff63]/25 bg-black/90 p-3 backdrop-blur-sm sm:right-4"
+            className="absolute left-3 top-14 w-[min(16rem,calc(100vw-1.5rem))] border border-[#65ff63]/25 bg-black/90 p-3 backdrop-blur-sm sm:left-4 sm:top-[3.75rem]"
           >
             <nav className="flex flex-col gap-3 font-mono text-[11px] uppercase tracking-[0.15em]">
               <a
