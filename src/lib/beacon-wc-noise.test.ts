@@ -16,8 +16,19 @@ describe('isBeaconWalletConnectNoise', () => {
     expect(isBeaconWalletConnectNoise(err)).toBe(true)
   })
 
+  it('matches Axios Network Error against dead Beacon Matrix hosts', () => {
+    const err = Object.assign(new Error('Network Error'), {
+      config: { url: 'https://beacon-node-1.beacon-server-3.papers.tech/_matrix/client/r0/versions' },
+    })
+    expect(isBeaconWalletConnectNoise(err)).toBe(true)
+  })
+
   it('does not match unrelated errors', () => {
     expect(isBeaconWalletConnectNoise(new Error('Failed to fetch campaign'))).toBe(false)
     expect(isBeaconWalletConnectNoise(new Error('Network request failed'))).toBe(false)
+    const unrelatedAxios = Object.assign(new Error('Network Error'), {
+      config: { url: 'https://data.shadownet.objkt.com/v3/graphql' },
+    })
+    expect(isBeaconWalletConnectNoise(unrelatedAxios)).toBe(false)
   })
 })

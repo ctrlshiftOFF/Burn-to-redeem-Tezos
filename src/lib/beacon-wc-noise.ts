@@ -22,18 +22,32 @@ function errorStack(reason: unknown): string {
   return ''
 }
 
+function axiosRequestUrl(reason: unknown): string {
+  if (!reason || typeof reason !== 'object') return ''
+  const config = (reason as { config?: { url?: string } }).config
+  return typeof config?.url === 'string' ? config.url : ''
+}
+
 /** True for WC/Beacon rejections that must not surface as Next runtime overlays. */
 export function isBeaconWalletConnectNoise(reason: unknown): boolean {
   const msg = errorMessage(reason).toLowerCase()
   const stack = errorStack(reason).toLowerCase()
+  const url = axiosRequestUrl(reason).toLowerCase()
   const fromWc =
     stack.includes('@walletconnect') ||
     stack.includes('walletconnect') ||
     stack.includes('beacon-transport-walletconnect')
+  const fromBeaconMatrix =
+    url.includes('papers.tech') ||
+    url.includes('beacon-node') ||
+    stack.includes('papers.tech') ||
+    stack.includes('beacon-node')
 
   if (msg.includes('proposal expired')) return true
   if (msg.includes('no server responded')) return true
   if (msg.includes('the connection timed out')) return true
+  // Dead Matrix hosts → Axios Network Error / ERR_NAME_NOT_RESOLVED noise
+  if (msg.includes('network error') && (fromBeaconMatrix || fromWc)) return true
   // Second Next overlay: bare `Error` with empty message from the same WC util
   if (fromWc && (msg === '' || msg === 'error')) return true
   if (fromWc && msg.includes('expir')) return true

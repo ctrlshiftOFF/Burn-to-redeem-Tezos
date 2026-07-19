@@ -4,9 +4,27 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { TezosToolkit } from '@taquito/taquito'
 import { BeaconWallet } from '@taquito/beacon-wallet'
 import { NetworkType, BeaconEvent, getDAppClientInstance } from '@airgap/beacon-dapp'
-import { Origin } from '@airgap/beacon-types'
+import { Origin, Regions } from '@airgap/beacon-types'
 import { getRpcUrl } from '@/lib/objkt-endpoint'
 import { installBeaconWalletConnectNoiseGuard } from '@/lib/beacon-wc-noise'
+
+/**
+ * Default Beacon Matrix list still includes `beacon-server-{1..4}.papers.tech`,
+ * which no longer resolve (ERR_NAME_NOT_RESOLVED → Axios Network Error →
+ * "No server responded"). Pin to known-good EU hosts only.
+ */
+const BEACON_MATRIX_NODES = {
+  [Regions.EUROPE_WEST]: [
+    'beacon-node-1.diamond.papers.tech',
+    'beacon-node-1.sky.papers.tech',
+    'beacon-node-2.sky.papers.tech',
+    'beacon-node-1.hope.papers.tech',
+    'beacon-node-1.hope-2.papers.tech',
+    'beacon-node-1.hope-3.papers.tech',
+    'beacon-node-1.hope-4.papers.tech',
+    'beacon-node-1.hope-5.papers.tech',
+  ],
+}
 import {
   clearWalletConnecting,
   clearWalletSession,
@@ -71,6 +89,7 @@ function createBeaconWallet(rpcUrl: string): BeaconWallet {
     iconUrl: `${origin}/tezos-logo.svg`,
     network: beaconNetwork(rpcUrl),
     featuredWallets: ['temple'],
+    matrixNodes: BEACON_MATRIX_NODES,
     walletConnectOptions: { projectId },
   }
 
