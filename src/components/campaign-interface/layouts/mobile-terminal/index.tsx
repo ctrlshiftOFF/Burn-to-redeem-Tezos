@@ -184,7 +184,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           onGoToRedeem={() => setGuidedStep('redeem')}
         />
 
-        <div className="mt-2 min-h-0 flex-1 overflow-hidden rounded-lg border border-zinc-700 bg-zinc-900/80 shadow-inner">
+        <div className="mt-2 min-h-0 flex-1 overflow-hidden rounded-lg border border-[#65ff63]/20 bg-[#0a290a] shadow-inner">
           {guidedStep === 'burn' ? (
             <MobileBurnStep campaign={campaign} state={state} />
           ) : (
@@ -192,11 +192,12 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           )}
         </div>
 
-        {primaryCta ? (
-          <div className="flex-shrink-0 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            {primaryCta}
-          </div>
-        ) : null}
+        {/* Always reserve CTA height so the module panel does not jump on power. */}
+        <div className="flex-shrink-0 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {primaryCta ?? (
+            <div className="min-h-12 w-full" aria-hidden />
+          )}
+        </div>
       </div>
 
       <BatchRedeemSheet

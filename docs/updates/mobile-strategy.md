@@ -68,7 +68,7 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | ---- | ----- |
 | Mobile campaign title | Centered in shell; `AppChrome` `chromeTitle` desktop-only |
 | Mobile chrome menu sizing | Same HUD surface as brand chrome (`border` / `bg-black/50` / `py-1.5`) |
-| Power-off shell | Activity **panel** stays; “Activity” label + log hidden while off. Chips invisible (space reserved). Empty module frame. No bottom Power CTA |
+| Power-off shell | Activity panel stays (label/log hidden). Chips as **ghost pills**. Module + boot states always `bg-[#0a290a]` (never zinc black). CTA slot height always reserved (empty when off) |
 | Power pill | Chrome-right **ON/OFF** (fixed `h-9 w-12`, OFF red); menu chrome-left; shared `LCD_CHROME_MOBILE_SIDE_*` |
 | Footer / chrome | Desktop footer unchanged. On mobile: footer hidden; menu top-left + power top-right (matched size) |
 | Activity feed | Fixed height (`h-[5.5rem]`) + internal scroll; More/Less expand removed; off state keeps empty feed body |

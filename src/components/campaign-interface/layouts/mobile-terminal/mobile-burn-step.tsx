@@ -39,7 +39,7 @@ export function MobileBurnStep({ campaign, state }: MobileBurnStepProps) {
 
   if (!state.burnDisplayBooted) {
     return (
-      <div className="flex h-full min-h-[240px] flex-col items-center justify-center p-6 text-center font-mono text-xs text-[#65ff63]">
+      <div className="flex h-full min-h-[240px] flex-col items-center justify-center bg-[#0a290a] p-6 text-center font-mono text-xs text-[#65ff63]">
         <TypewriterText text="INITIALIZING BURN MODULE..." severeGlitch={state.severeGlitchMode} />
         <div className="mt-4 h-12 w-12 animate-spin rounded-full border-4 border-[#65ff63] border-t-transparent" />
       </div>
@@ -48,7 +48,7 @@ export function MobileBurnStep({ campaign, state }: MobileBurnStepProps) {
 
   if (showAwaitingWallet) {
     return (
-      <div className="flex h-full min-h-[240px] flex-col items-center justify-center p-6 text-center font-mono text-xs text-[#65ff63]">
+      <div className="flex h-full min-h-[240px] flex-col items-center justify-center bg-[#0a290a] p-6 text-center font-mono text-xs text-[#65ff63]">
         <TypewriterText text="AWAITING WALLET CONNECTION" severeGlitch={state.severeGlitchMode} />
         <button
           type="button"
@@ -64,7 +64,7 @@ export function MobileBurnStep({ campaign, state }: MobileBurnStepProps) {
 
   if (showLandingAttract) {
     return (
-      <div className="flex h-full min-h-[240px] items-center justify-center p-4">
+      <div className="flex h-full min-h-[240px] items-center justify-center bg-[#0a290a] p-4">
         <LandingAttractDisplay
           variant="burn"
           phrase={attractPhrase}

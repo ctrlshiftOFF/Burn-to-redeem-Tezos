@@ -53,6 +53,7 @@ function buildSession(state: BurnRedeemState, campaign: CampaignProps | null): T
  * Mobile action chips — tap surface only.
  * Order: DEPLOY · INDEX · BATCH · STATUS · GUIDE (horizontal scroll).
  * No CONNECT — wallet uses the primary CTA + panel status.
+ * Powered off: faint ghost pills (same footprint, inert).
  */
 export function ActionChips({
   state,
@@ -142,9 +143,7 @@ export function ActionChips({
   return (
     <>
       <div
-        className={`-mx-1 overflow-x-auto overscroll-x-contain px-1 py-2 [scrollbar-width:thin] [scrollbar-color:rgba(101,255,99,0.35)_transparent] ${
-          lit ? '' : 'invisible'
-        }`}
+        className="-mx-1 overflow-x-auto overscroll-x-contain px-1 py-2 [scrollbar-width:thin] [scrollbar-color:rgba(101,255,99,0.35)_transparent]"
         aria-hidden={!lit}
       >
         <div className="mx-auto flex w-max min-w-full flex-nowrap justify-center gap-2">
@@ -155,7 +154,11 @@ export function ActionChips({
               onClick={chip.onClick}
               disabled={!lit || chip.disabled}
               tabIndex={lit ? undefined : -1}
-              className="min-h-9 shrink-0 rounded-full border border-[#65ff63]/50 px-3 font-mono text-[10px] uppercase tracking-wider text-[#65ff63] transition-colors enabled:hover:bg-[#1a5f1a]/60 disabled:cursor-not-allowed disabled:opacity-40"
+              className={`min-h-9 shrink-0 rounded-full border px-3 font-mono text-[10px] uppercase tracking-wider transition-colors disabled:cursor-not-allowed ${
+                lit
+                  ? 'border-[#65ff63]/50 text-[#65ff63] enabled:hover:bg-[#1a5f1a]/60 disabled:opacity-40'
+                  : 'border-[#65ff63]/15 text-[#65ff63]/20'
+              }`}
             >
               {chip.label}
             </button>
