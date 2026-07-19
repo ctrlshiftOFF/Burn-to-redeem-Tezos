@@ -235,7 +235,7 @@ export default function CampaignPage() {
   if (state.status === 'loading') {
     return (
       <AppChrome fillViewport showFooter showBrackets={false}>
-        <PageLoadingState message={`Loading campaign ${routeParam || '…'}…`} />
+        <PageLoadingState message="Loading campaign…" />
       </AppChrome>
     )
   }

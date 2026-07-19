@@ -79,12 +79,12 @@ export function MobileRedeemStep({ campaign, state }: MobileRedeemStepProps) {
   }, [rewardMediaKey])
 
   if (!state.systemPowered) {
-    return <div className="h-full min-h-[240px] bg-[#0a290a]" aria-hidden />
+    return <div className="h-full min-h-[240px] bg-[#0a290a]/55" aria-hidden />
   }
 
   if (!state.redeemDisplayBooted) {
     return (
-      <div className="flex h-full min-h-[240px] flex-col items-center justify-center bg-[#0a290a] p-6 text-center font-mono text-xs text-[#65ff63]">
+      <div className="flex h-full min-h-[240px] flex-col items-center justify-center bg-[#0a290a]/55 p-6 text-center font-mono text-xs text-[#65ff63]">
         <TypewriterText text="INITIALIZING REDEEM MODULE..." severeGlitch={state.severeGlitchMode} />
         <div className="mt-4 h-12 w-12 animate-spin rounded-full border-4 border-[#65ff63] border-t-transparent" />
       </div>
@@ -93,13 +93,13 @@ export function MobileRedeemStep({ campaign, state }: MobileRedeemStepProps) {
 
   if (showAwaitingWallet) {
     return (
-      <div className="flex h-full min-h-[240px] flex-col items-center justify-center bg-[#0a290a] p-6 text-center font-mono text-xs text-[#65ff63]">
+      <div className="flex h-full min-h-[240px] flex-col items-center justify-center bg-[#0a290a]/55 p-6 text-center font-mono text-xs text-[#65ff63]">
         <TypewriterText text="AWAITING WALLET CONNECTION" severeGlitch={state.severeGlitchMode} />
         <button
           type="button"
           onClick={() => void state.connectWallet()}
           disabled={state.isConnecting}
-          className="mt-4 min-h-11 rounded-lg border border-[#65ff63] px-4 font-mono text-xs uppercase tracking-widest text-[#65ff63] hover:bg-[#1a5f1a]"
+          className="mt-4 min-h-11 border border-[#65ff63] px-4 font-mono text-xs uppercase tracking-widest text-[#65ff63] hover:bg-[#1a5f1a]"
         >
           {state.isConnecting ? 'Connecting…' : 'Connect wallet'}
         </button>
@@ -109,7 +109,7 @@ export function MobileRedeemStep({ campaign, state }: MobileRedeemStepProps) {
 
   if (showLandingAttract) {
     return (
-      <div className="flex h-full min-h-[240px] items-center justify-center bg-[#0a290a] p-4">
+      <div className="flex h-full min-h-[240px] items-center justify-center bg-[#0a290a]/55 p-4">
         <LandingAttractDisplay
           variant="redeem"
           phrase={attractPhrase}
@@ -122,7 +122,7 @@ export function MobileRedeemStep({ campaign, state }: MobileRedeemStepProps) {
 
   if (state.redeemStatus === 'redeeming') {
     return (
-      <div className="flex h-full min-h-[240px] flex-col items-center justify-center bg-[#0a290a] p-6 text-center font-mono text-xs text-[#65ff63]">
+      <div className="flex h-full min-h-[240px] flex-col items-center justify-center bg-[#0a290a]/55 p-6 text-center font-mono text-xs text-[#65ff63]">
         <TypewriterText text="AWAITING WALLET CONFIRMATION" severeGlitch={state.severeGlitchMode} />
         <p className="mt-2 text-[10px] uppercase tracking-wide text-[#65ff63]/85">Signing redeem</p>
         <div className="mt-4 h-12 w-12 animate-spin rounded-full border-4 border-[#65ff63] border-t-transparent" />
@@ -132,7 +132,7 @@ export function MobileRedeemStep({ campaign, state }: MobileRedeemStepProps) {
 
   if (!showRedeemMainContent) {
     return (
-      <div className="flex h-full min-h-[240px] items-center justify-center bg-[#0a290a] p-6 font-mono text-xs text-[#65ff63]">
+      <div className="flex h-full min-h-[240px] items-center justify-center bg-[#0a290a]/55 p-6 font-mono text-xs text-[#65ff63]">
         <TypewriterText text="AWAITING WALLET CONNECTION" severeGlitch={state.severeGlitchMode} />
       </div>
     )
@@ -147,7 +147,7 @@ export function MobileRedeemStep({ campaign, state }: MobileRedeemStepProps) {
   }
 
   return (
-    <div className="flex h-full min-h-[280px] flex-col bg-[#126d12]">
+    <div className="flex h-full min-h-[280px] flex-col bg-[#126d12]/55">
       <div className="flex items-center justify-between border-b border-zinc-800 bg-[#0a330a] px-3 py-2 font-mono text-[10px] uppercase text-[#65ff63]">
         <span>Credits {campaign?.redeemCredits ?? 0}</span>
         <span>
@@ -195,7 +195,7 @@ export function MobileRedeemStep({ campaign, state }: MobileRedeemStepProps) {
             }}
           />
           {state.redeemCount > 1 && (
-            <div className="pointer-events-none absolute right-1 top-1 rounded border border-[#65ff63] bg-[#0a290a] px-1.5 py-0.5 font-mono text-[10px] text-[#65ff63]">
+            <div className="pointer-events-none absolute right-1 top-1 rounded border border-[#65ff63] bg-[#0a290a]/55 px-1.5 py-0.5 font-mono text-[10px] text-[#65ff63]">
               x{state.redeemCount}
             </div>
           )}

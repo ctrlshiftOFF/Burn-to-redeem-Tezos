@@ -12,9 +12,8 @@ interface GuidedStepHeaderProps {
 }
 
 /**
- * Mobile step indicator — two steps only (BURN / REDEEM).
- * Select vs confirm is handled by the primary CTA, not by tab labels.
- * `burnSubPhase` is accepted for call-site compatibility; unused in the label.
+ * Mobile step nav — rectangular chrome chips (Burn / Redeem).
+ * Select vs confirm stays on the primary CTA, not in these labels.
  */
 export function GuidedStepHeader({
   step,
@@ -28,9 +27,12 @@ export function GuidedStepHeader({
   const redeemActive = step === 'redeem'
   const lit = systemPowered
 
+  const chipBase =
+    'min-h-9 shrink-0 border px-3 font-mono text-[10px] uppercase tracking-wider transition-colors'
+
   return (
     <nav
-      className="flex items-center justify-center gap-3 py-2"
+      className="flex items-center justify-center gap-2 py-2"
       aria-label="Burn and redeem steps"
       aria-disabled={!lit}
     >
@@ -38,33 +40,29 @@ export function GuidedStepHeader({
         type="button"
         onClick={() => lit && onStepChange('burn')}
         disabled={!lit}
-        className={`font-mono text-xs uppercase tracking-[0.2em] transition-colors ${
+        className={`${chipBase} ${
           !lit
-            ? 'cursor-default text-[#65ff63]/45'
+            ? 'cursor-default border-[#65ff63]/15 text-[#65ff63]/20'
             : burnActive
-              ? 'text-[#65ff63]'
-              : 'text-[#65ff63]/50 hover:text-[#65ff63]/80'
+              ? 'border-[#65ff63] bg-[#1a5f1a]/40 text-[#65ff63]'
+              : 'border-[#65ff63]/50 text-[#65ff63]/70 hover:border-[#65ff63] hover:bg-[#1a5f1a]/30'
         }`}
       >
         Burn
       </button>
 
-      <span className="select-none text-[#65ff63]/30" aria-hidden>
-        ──
-      </span>
-
       <button
         type="button"
         onClick={() => lit && canJumpToRedeem && onStepChange('redeem')}
         disabled={!lit || !canJumpToRedeem}
-        className={`font-mono text-xs uppercase tracking-[0.2em] transition-colors ${
+        className={`${chipBase} ${
           !lit
-            ? 'cursor-default text-[#65ff63]/35'
+            ? 'cursor-default border-[#65ff63]/15 text-[#65ff63]/20'
             : redeemActive
-              ? 'text-[#65ff63]'
+              ? 'border-[#65ff63] bg-[#1a5f1a]/40 text-[#65ff63]'
               : canJumpToRedeem
-                ? 'text-[#65ff63]/50 hover:text-[#65ff63]/80'
-                : 'cursor-not-allowed text-[#65ff63]/25'
+                ? 'border-[#65ff63]/50 text-[#65ff63]/70 hover:border-[#65ff63] hover:bg-[#1a5f1a]/30'
+                : 'cursor-not-allowed border-[#65ff63]/20 text-[#65ff63]/25'
         }`}
       >
         Redeem

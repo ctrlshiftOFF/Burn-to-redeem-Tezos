@@ -1,6 +1,6 @@
 # Mobile strategy — burn/redeem and app-wide responsive plan
 
-**Status:** In progress — Phases **C–D** done; **Phase E** in progress (same-shell power-off, no top pill + activity height + campaign title); **device review** still open  
+**Status:** In progress — Phases **C–D** done; **Phase E** in progress (rect chips, translucent green displays, loading copy); **device review** still open  
 **Scope:** app (responsive layouts for `/`, `/burn/[campaign_id]`, related UX)  
 **Depends on:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) — **complete**; [campaign-revenue-analytics.md](campaign-revenue-analytics.md) — **complete** (B4)  
 **Related:** Horizon A5; [v1-production-scope.md](v1-production-scope.md)  
@@ -53,10 +53,10 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | Layout switch | `campaign-interface.tsx` | `MobileTerminalLayout` vs `LcdTerminalLayout` |
 | Shell | `layouts/mobile-terminal/index.tsx` | Step state, CTA (when powered), over-burn warning, `TxConfirmDialog` |
 | Power pill | `mobile-power-pill.tsx` | Fixed chrome-right ON/OFF (red OFF); menu left |
-| Step header | `guided-step-header.tsx` | **BURN ── REDEEM** only (active = brighter label, no ●); jump to redeem when credits exist |
+| Step header | `guided-step-header.tsx` | Rectangular **Burn / Redeem** nav chips; redeem gated on credits |
 | Chrome menu | `layout/mobile-chrome-menu.tsx` | Mobile-only top-right menu; desktop footer unchanged |
 | Activity feed | `activity-feed.tsx` | Collapsible terminal log strip |
-| Action chips | `action-chips.tsx` | Horizontal scroll: **DEPLOY · INDEX · BATCH · STATUS · GUIDE** (no CONNECT; Y/N dialog for deploy/index) |
+| Action chips | `action-chips.tsx` | Rectangular chrome chips, centered scroll row, equal `mt-2 mb-2` vs displays; **DEPLOY · INDEX · BATCH · STATUS · GUIDE** |
 | Burn steps | `mobile-burn-step.tsx` | Reuses `BurnSelectionGrid` + `BurnConfirmCarousel` |
 | Redeem step | `mobile-redeem-step.tsx` | Reward preview + credits |
 | Batch sheet | `batch-redeem-sheet.tsx` | Stepper instead of typed `BATCH` |
@@ -68,7 +68,9 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | ---- | ----- |
 | Mobile campaign title | Centered in shell; `AppChrome` `chromeTitle` desktop-only |
 | Mobile chrome menu sizing | Same HUD surface as brand chrome (`border` / `bg-black/50` / `py-1.5`) |
-| Power-off shell | Activity panel stays (label/log hidden). Chips as **ghost pills**. Module + boot states always `bg-[#0a290a]` (never zinc black). CTA slot height always reserved (empty when off) |
+| Power-off shell | Activity panel stays (label/log hidden). Ghost rectangular chips + ghost CTA (“Connect wallet”). Displays `bg-[#0a290a]/55` / `#126d12/55` |
+| Loading copy | Burn route loading shows `Loading campaign…` (no slug in spinner message) |
+| Confirms / CTA | `MobileConfirmDialog` matches `TxConfirmDialog` chrome (glass + Yes/No); primary CTAs sharp |
 | Power pill | Chrome-right **ON/OFF** (fixed `h-9 w-12`, OFF red); menu chrome-left; shared `LCD_CHROME_MOBILE_SIDE_*` |
 | Footer / chrome | Desktop footer unchanged. On mobile: footer hidden; menu top-left + power top-right (matched size) |
 | Activity feed | Fixed height (`h-[5.5rem]`) + internal scroll; More/Less expand removed; off state keeps empty feed body |
@@ -336,7 +338,8 @@ Phase D — Adapt burn/redeem to mobile shell  ✅ DONE (first pass)
   tablet landscape → LcdTerminalLayout
 
 Phase E — Polish + review  ← CURRENT
-  ✅ mobile campaign title + ON/OFF chrome pill + BURN/REDEEM tabs + chrome menu + chip row
+  ✅ title hierarchy, rectangular Burn/Redeem + action chips, equal chip gaps
+  ✅ green translucent displays (/55), loading without slug, ON/OFF chrome
   remaining: dvh/safe-area, cables perf, wizard xs, §9 device matrix
 ```
 
