@@ -68,6 +68,7 @@ export function AppChrome({
   const objktApiDocsUrl = getObjktApiDocsUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL)
   const layoutVariant = useLayoutVariant()
   const title = chromeTitle?.trim() || ''
+  // Wait until breakpoint is known — avoid flashing desktop title on phone.
   const showChromeTitle = Boolean(title) && layoutVariant === 'desktop'
 
   return (

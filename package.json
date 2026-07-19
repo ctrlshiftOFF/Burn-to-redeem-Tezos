@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:lan": "next dev -H 0.0.0.0 -p 3000",
+    "dev:tunnel": "npx --yes cloudflared tunnel --url http://localhost:3000",
     "build": "node scripts/build-stable.js",
     "start": "next start",
     "lint": "next lint",

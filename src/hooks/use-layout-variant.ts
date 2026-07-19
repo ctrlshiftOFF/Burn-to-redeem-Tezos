@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 
 export type LayoutVariant = 'desktop' | 'mobile'
 
@@ -18,12 +18,14 @@ function resolveLayoutVariant(): LayoutVariant {
  * Chooses between the 3-panel desktop layout and the guided mobile shell.
  * Breakpoints follow docs/updates/mobile-strategy.md §4.
  *
- * Initial state resolves on the client immediately (not after a desktop flash).
+ * Returns `null` until after mount so SSR and the first client paint match
+ * (no hydration mismatch, no desktop→mobile flash). Resolved in
+ * `useLayoutEffect` before the browser paints.
  */
-export function useLayoutVariant(): LayoutVariant {
-  const [variant, setVariant] = useState<LayoutVariant>(resolveLayoutVariant)
+export function useLayoutVariant(): LayoutVariant | null {
+  const [variant, setVariant] = useState<LayoutVariant | null>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const update = () => setVariant(resolveLayoutVariant())
     update()
 

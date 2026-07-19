@@ -68,6 +68,7 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | Power-off shell | Hide `GuidedStepHeader` until powered; burn/redeem modules show OFF (no initializing spinner) |
 | Activity feed | Fixed height (`h-[5.5rem]`) + internal scroll; More/Less expand removed |
 | Tap surface (plan B) | Chips use `surface: 'tap'` — no `>` echo; tap-oriented GUIDE copy |
+| Hydration / wallet session | `useLayoutVariant` returns `null` until mount (`useLayoutEffect`); bootstrap shell — no desktop flash / no hydration mismatch; no `pagehide` Beacon clear |
 
 **Not yet done / deferred:**
 
@@ -343,6 +344,46 @@ Phase E — Polish + review  ← CURRENT
 ## 9. Manual test matrix (mobile)
 
 
+
+### LAN access from a phone
+
+PC and phone on the **same Wi‑Fi**. From the repo root:
+
+```bash
+npm run dev:lan
+```
+
+On the phone open `http://<PC-LAN-IPv4>:3000` (Windows: `ipconfig` → Wi‑Fi IPv4). Allow Node.js through the **private** firewall if Windows prompts. Guest Wi‑Fi / AP isolation blocks device-to-device traffic.
+
+Layout/shell review works on LAN IP. Beacon wallet on phone usually needs HTTPS — use the tunnel below.
+
+`useLayoutVariant` is `null` until `useLayoutEffect` (neutral bootstrap shell — no hydration error, no desktop→mobile flash). Wallet session is **not** cleared on `pagehide` (that broke Temple return-to-browser).
+
+### HTTPS tunnel (wallet on phone)
+
+1. Start the app: `npm run dev` or `npm run dev:lan` (port **3000**).
+2. In a second terminal:
+
+```bash
+npm run dev:tunnel
+```
+
+3. Copy the `https://….trycloudflare.com` URL from the cloudflared output and open it on the phone.
+4. Connect Temple from that HTTPS origin (not the LAN IP).
+
+Quick tunnel is free (no Cloudflare account). The URL changes each run. Do not commit tunnel URLs or treat them as production.
+
+**Temple mobile checklist (Shadownet):**
+
+1. Open the app only via the **HTTPS tunnel** URL. After wallet code changes: **close the tab** and open a fresh one (Beacon’s `getDAppClientInstance` caches the first config in that JS realm).
+2. In Temple → Settings → add **custom network** Shadownet with RPC `https://rpc.shadownet.teztnets.com` (same as `.env`).
+3. Tap CONNECT → pick **Temple** (featured). Keep the browser tab open.
+4. If Temple shows “Operation is loading”, switch to the browser ~2s, then return to Temple.
+5. If Beacon shows “No server responded”, that is the Matrix P2P relay — Close → CONNECT again (WC deep link often succeeds on the second try).
+
+App Beacon config now mirrors production dApps: `appUrl` / `iconUrl` from `window.location.origin`, explicit WalletConnect `projectId`, and `getDAppClientInstance(..., true)` when rebuilding so tunnel origin is not stuck empty. Handshake no longer clears Beacon on `pagehide` / remount mid-connect (`btr-wallet-connecting`).
+
+**WalletConnect `Proposal expired` (desktop):** after a successful Temple *extension* connect, Beacon still leaves a WC pairing proposal open; ~minutes later `@walletconnect/utils` rejects and Next shows Unhandled Runtime Error (often 2 overlays — one named, one empty). Mitigations in `beacon-wc-noise.ts` + `tezos-context.tsx`: global rejection/error guard suppresses that noise; after non-WC success we `disconnect()` the orphan WC transport. The Next.js “outdated” badge is unrelated.
 
 ### Guided flow
 

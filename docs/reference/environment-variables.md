@@ -9,6 +9,7 @@ Single reference for frontend and backend environment variables.
 | `NEXT_PUBLIC_FACTORY_ADDRESS` | Factory contract address (KT1...) deployed on the testnet. See [Deploy on Shadownet](../guides/deploy-shadownet.md). |
 | `NEXT_PUBLIC_TEZOS_RPC_URL` | Network RPC (e.g. `https://rpc.shadownet.teztnets.com`). Used by Taquito/Beacon in the browser. |
 | `NEXT_PUBLIC_OBJKT_GRAPHQL_URL` | (Optional) Override Objkt GraphQL endpoint for testing/experiments. When omitted, endpoint is chosen from network RPC (mainnet vs Shadownet). |
+| `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | (Optional) WalletConnect Cloud projectId. Beacon includes a default; set this to use your own project from [cloud.walletconnect.com](https://cloud.walletconnect.com/). |
 
 For **front + simulation only**, these are optional. For on-chain factory usage, both should be set.
 
@@ -38,7 +39,8 @@ For **front + simulation only**, these are optional. For on-chain factory usage,
 | Tezos RPC origin | Wallet/client reads and on-chain interactions | `NEXT_PUBLIC_TEZOS_RPC_URL` (and `TEZOS_RPC_URL` for script-side parity) |
 | Objkt GraphQL | Collection/token metadata queries | `NEXT_PUBLIC_OBJKT_GRAPHQL_URL` override or Objkt defaults |
 | Beacon transport | Wallet pairing/session transport | `https://*.walletbeacon.io`, `wss://*.walletbeacon.io` |
-| WalletConnect transport (if wallet uses it) | Wallet interoperability fallback path | `https://*.walletconnect.com`, `wss://*.walletconnect.com` |
+| Beacon Matrix P2P nodes | “No server responded” path hosts | `*.papers.tech` / `*.*.papers.tech` variants listed in `next.config.js` |
+| WalletConnect transport | Mobile Temple deep link / WC relay | `https://*.walletconnect.com`, `wss://*.walletconnect.com`, `https://*.walletconnect.org`, `wss://*.walletconnect.org` |
 
 If you change RPC/provider domains, update environment variables so the correct origin is included in the CSP at build time.
 
