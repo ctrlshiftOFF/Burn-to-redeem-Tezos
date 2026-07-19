@@ -7,24 +7,6 @@ import { NetworkType, BeaconEvent, getDAppClientInstance } from '@airgap/beacon-
 import { Origin, Regions } from '@airgap/beacon-types'
 import { getRpcUrl } from '@/lib/objkt-endpoint'
 import { installBeaconWalletConnectNoiseGuard } from '@/lib/beacon-wc-noise'
-
-/**
- * Default Beacon Matrix list still includes `beacon-server-{1..4}.papers.tech`,
- * which no longer resolve (ERR_NAME_NOT_RESOLVED → Axios Network Error →
- * "No server responded"). Pin to known-good EU hosts only.
- */
-const BEACON_MATRIX_NODES = {
-  [Regions.EUROPE_WEST]: [
-    'beacon-node-1.diamond.papers.tech',
-    'beacon-node-1.sky.papers.tech',
-    'beacon-node-2.sky.papers.tech',
-    'beacon-node-1.hope.papers.tech',
-    'beacon-node-1.hope-2.papers.tech',
-    'beacon-node-1.hope-3.papers.tech',
-    'beacon-node-1.hope-4.papers.tech',
-    'beacon-node-1.hope-5.papers.tech',
-  ],
-}
 import {
   clearWalletConnecting,
   clearWalletSession,
@@ -33,6 +15,37 @@ import {
   markWalletConnecting,
   markWalletSessionActive,
 } from '@/lib/wallet-session'
+
+/**
+ * Some default Beacon Matrix hosts no longer resolve (beacon-server-{1..4}),
+ * causing `ERR_NAME_NOT_RESOLVED` and "No server responded".
+ *
+ * Beacon merges custom `matrixNodes` with defaults per region. To fully avoid
+ * dead defaults, override every region with a known-good relay list.
+ */
+const ACTIVE_BEACON_RELAYS = [
+  'beacon-node-1.diamond.papers.tech',
+  'beacon-node-1.sky.papers.tech',
+  'beacon-node-2.sky.papers.tech',
+  'beacon-node-1.hope.papers.tech',
+  'beacon-node-1.hope-2.papers.tech',
+  'beacon-node-1.hope-3.papers.tech',
+  'beacon-node-1.hope-4.papers.tech',
+  'beacon-node-1.hope-5.papers.tech',
+]
+
+const BEACON_MATRIX_NODES: Record<Regions, string[]> = {
+  [Regions.EUROPE_EAST]: [...ACTIVE_BEACON_RELAYS],
+  [Regions.EUROPE_WEST]: [...ACTIVE_BEACON_RELAYS],
+  [Regions.NORTH_AMERICA_EAST]: [...ACTIVE_BEACON_RELAYS],
+  [Regions.NORTH_AMERICA_WEST]: [...ACTIVE_BEACON_RELAYS],
+  [Regions.CENTRAL_AMERICA]: [...ACTIVE_BEACON_RELAYS],
+  [Regions.SOUTH_AMERICA]: [...ACTIVE_BEACON_RELAYS],
+  [Regions.ASIA_EAST]: [...ACTIVE_BEACON_RELAYS],
+  [Regions.ASIA_WEST]: [...ACTIVE_BEACON_RELAYS],
+  [Regions.AFRICA]: [...ACTIVE_BEACON_RELAYS],
+  [Regions.AUSTRALIA]: [...ACTIVE_BEACON_RELAYS],
+}
 
 let sharedTezos: TezosToolkit | null = null
 let sharedWallet: BeaconWallet | null = null

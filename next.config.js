@@ -60,11 +60,19 @@ for (const origin of envConnectOrigins) {
   if (origin) connectSrcAllowed.add(origin)
 }
 
+const frameSrcAllowed = [
+  "'self'",
+  'https://verify.walletconnect.org',
+  'https://*.walletconnect.com',
+  'https://*.walletconnect.org',
+]
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
   "frame-ancestors 'self'",
+  `frame-src ${frameSrcAllowed.join(' ')}`,
   "form-action 'self'",
   // Next.js still emits inline bootstrapping scripts unless a nonce-based CSP is wired through middleware.
   // Keep eval blocked in production; allow only same-origin and inline scripts needed for hydration.
@@ -73,7 +81,7 @@ const contentSecurityPolicy = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   `connect-src ${Array.from(connectSrcAllowed).join(' ')}`,
-  "media-src 'self' https: blob:",
+  "media-src 'self' https: blob: data:",
   "worker-src 'self' blob:",
   "upgrade-insecure-requests",
 ].join('; ')

@@ -385,7 +385,9 @@ App Beacon config now mirrors production dApps: `appUrl` / `iconUrl` from `windo
 
 **WalletConnect `Proposal expired` (desktop):** after a successful Temple *extension* connect, Beacon still leaves a WC pairing proposal open; ~minutes later `@walletconnect/utils` rejects and Next shows Unhandled Runtime Error (often 2 overlays — one named, one empty). Mitigations in `beacon-wc-noise.ts` + `tezos-context.tsx`: global rejection/error guard suppresses that noise; after non-WC success we `disconnect()` the orphan WC transport. The Next.js “outdated” badge is unrelated.
 
-**Beacon Matrix DNS (2026-07-19):** default SDK nodes `beacon-server-{1..4}.papers.tech` no longer resolve (`ERR_NAME_NOT_RESOLVED` → `AxiosError: Network Error` → UI “No server responded”). App pins `matrixNodes` to working EU hosts (`diamond` / `sky` / `hope*`) in `tezos-context.tsx`.
+**Beacon Matrix DNS (2026-07-19):** default SDK nodes `beacon-server-{1..4}.papers.tech` no longer resolve (`ERR_NAME_NOT_RESOLVED` → `AxiosError: Network Error` → UI “No server responded”). Because Beacon **merges** matrix config per region, the app now overrides **all** regions with known-good relays (`diamond` / `sky` / `hope*`) in `tezos-context.tsx` so dead defaults are never selected.
+
+**Vercel CSP + WalletConnect:** production CSP must include `frame-src` for `verify.walletconnect.org` / WalletConnect domains; without it, WC verification iframe is blocked and pairing fails even when relay hosts are healthy.
 
 ### Guided flow
 
