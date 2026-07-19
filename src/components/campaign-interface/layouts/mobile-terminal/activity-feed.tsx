@@ -20,32 +20,19 @@ export function ActivityFeed({ displayLog, displayRef, systemPowered }: Activity
     el.scrollTop = el.scrollHeight
   }, [displayLog, displayRef, systemPowered])
 
-  if (!systemPowered) {
-    return (
-      <div className="rounded border border-zinc-700/80 bg-[#0a290a]/90">
-        <div className="flex items-center border-b border-zinc-800 px-3 py-1.5">
-          <span className="font-mono text-[10px] uppercase tracking-widest text-[#65ff63]/40">
-            Activity
-          </span>
-        </div>
-        <div className="flex h-[5.5rem] items-center px-3 py-2">
-          <p className="font-mono text-[10px] uppercase tracking-wide text-[#65ff63]/50">
-            System offline — power on to begin
-          </p>
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div className="rounded border border-zinc-700/80 bg-[#0a290a]/90">
       <div className="flex items-center justify-between border-b border-zinc-800 px-3 py-1.5">
-        <span className="font-mono text-[10px] uppercase tracking-widest text-[#65ff63]/70">
+        <span
+          className={`font-mono text-[10px] uppercase tracking-widest text-[#65ff63]/70 ${
+            systemPowered ? '' : 'invisible'
+          }`}
+        >
           Activity
         </span>
       </div>
       <div ref={displayRef} className={FEED_BODY_CLASS}>
-        {displayLog.length === 0 ? (
+        {!systemPowered ? null : displayLog.length === 0 ? (
           <p className="text-[#65ff63]/40">Awaiting activity…</p>
         ) : (
           displayLog.map((line) => (

@@ -38,18 +38,18 @@ export function getNextStepHint(s: GuideState, surface: GuideSurface = 'typed'):
     if (!s.isConnected) {
       if (s.isConnecting) return 'NEXT: Approve the connection request in your wallet.'
       return tap
-        ? 'NEXT: Tap CONNECT to link your wallet.'
+        ? 'NEXT: Tap Connect wallet to link your wallet.'
         : 'NEXT: Type CONNECT to link your wallet.'
     }
     return tap
-      ? 'NEXT: Open Deploy to start a campaign, or Index to browse.'
+      ? 'NEXT: Tap DEPLOY to start a campaign, or INDEX to browse.'
       : 'NEXT: Type DEPLOY to start a campaign or INDEX to browse campaigns.'
   }
 
   if (!s.isConnected) {
     if (s.isConnecting) return 'NEXT: Approve the connection request in your wallet.'
     return tap
-      ? 'NEXT: Tap CONNECT to link your wallet.'
+      ? 'NEXT: Tap Connect wallet to link your wallet.'
       : 'NEXT: Type CONNECT to link your wallet.'
   }
 

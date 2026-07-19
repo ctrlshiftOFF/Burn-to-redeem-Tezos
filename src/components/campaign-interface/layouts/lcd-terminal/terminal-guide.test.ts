@@ -23,8 +23,8 @@ describe('getNextStepHint', () => {
     expect(getNextStepHint(base({ isConnected: false }), 'typed')).toContain('Type CONNECT')
   })
 
-  it('tap surface asks to tap CONNECT when disconnected', () => {
-    expect(getNextStepHint(base({ isConnected: false }), 'tap')).toContain('Tap CONNECT')
+  it('tap surface asks to tap Connect wallet when disconnected', () => {
+    expect(getNextStepHint(base({ isConnected: false }), 'tap')).toContain('Tap Connect wallet')
     expect(getNextStepHint(base({ isConnected: false }), 'tap')).not.toContain('Type')
   })
 

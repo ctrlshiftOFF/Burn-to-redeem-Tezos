@@ -340,7 +340,7 @@ export function runTerminalCommand(
 
   if (raw === 'help') {
     if (isTap) {
-      actions.print('Use STATUS, GUIDE, or BATCH — or the Burn / Redeem steps.')
+      actions.print('Use DEPLOY, INDEX, BATCH, STATUS, or GUIDE — or the Burn / Redeem steps.')
       return
     }
     actions.print(buildHelpText())

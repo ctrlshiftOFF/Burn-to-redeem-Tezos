@@ -1,11 +1,11 @@
 # Mobile strategy — burn/redeem and app-wide responsive plan
 
-**Status:** In progress — Phases **C–D** done; **Phase E** in progress (power-off UX + activity height + mobile title); **device review** still open  
+**Status:** In progress — Phases **C–D** done; **Phase E** in progress (same-shell power-off, no top pill + activity height + campaign title); **device review** still open  
 **Scope:** app (responsive layouts for `/`, `/burn/[campaign_id]`, related UX)  
 **Depends on:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) — **complete**; [campaign-revenue-analytics.md](campaign-revenue-analytics.md) — **complete** (B4)  
 **Related:** Horizon A5; [v1-production-scope.md](v1-production-scope.md)  
 **ADR:** D-04  
-**Last updated:** 2026-07-18
+**Last updated:** 2026-07-19 (tabs + mobile chrome menu)
 
 The burn-to-redeem **core experience** (`CampaignInterface`) now switches between `LcdTerminalLayout` (desktop / tablet landscape) and `MobileTerminalLayout` (phone portrait and narrow viewports). Desktop still uses three side-by-side panels sized with `vh` units; mobile uses a single-panel guided flow.
 
@@ -52,21 +52,24 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | Breakpoint hook | `src/hooks/use-layout-variant.ts` | `lg` 1024px; tablet landscape 768px → desktop |
 | Layout switch | `campaign-interface.tsx` | `MobileTerminalLayout` vs `LcdTerminalLayout` |
 | Shell | `layouts/mobile-terminal/index.tsx` | Power toggle, step state, primary CTA bar, over-burn warning, `TxConfirmDialog` |
-| Step header | `guided-step-header.tsx` | BURN ● REDEEM; jump to redeem when credits exist |
+| Step header | `guided-step-header.tsx` | **BURN ── REDEEM** only (active = brighter label, no ●); jump to redeem when credits exist |
+| Chrome menu | `layout/mobile-chrome-menu.tsx` | Mobile-only top-right menu; desktop footer unchanged |
 | Activity feed | `activity-feed.tsx` | Collapsible terminal log strip |
-| Action chips | `action-chips.tsx` | STATUS, GUIDE, BATCH, CONNECT → `runTerminalCommand` |
+| Action chips | `action-chips.tsx` | Horizontal scroll: **DEPLOY · INDEX · BATCH · STATUS · GUIDE** (no CONNECT; Y/N dialog for deploy/index) |
 | Burn steps | `mobile-burn-step.tsx` | Reuses `BurnSelectionGrid` + `BurnConfirmCarousel` |
 | Redeem step | `mobile-redeem-step.tsx` | Reward preview + credits |
 | Batch sheet | `batch-redeem-sheet.tsx` | Stepper instead of typed `BATCH` |
 | Touch targets | `burn-token-cell.tsx`, `burn-selection-grid.tsx` | `touchFriendly` prop — 44px steppers |
 
-**Phase E progress (2026-07-18):**
+**Phase E progress (2026-07-18 → 2026-07-19):**
 
 | Item | Notes |
 | ---- | ----- |
-| Mobile campaign title | Replaces static “Burn / Redeem”; `AppChrome` `chromeTitle` desktop-only |
-| Power-off shell | Hide `GuidedStepHeader` until powered; burn/redeem modules show OFF (no initializing spinner) |
-| Activity feed | Fixed height (`h-[5.5rem]`) + internal scroll; More/Less expand removed |
+| Mobile campaign title | Centered in shell; `AppChrome` `chromeTitle` desktop-only |
+| Mobile chrome menu sizing | Same HUD surface as brand chrome (`border` / `bg-black/50` / `py-1.5`) |
+| Power-off shell | Activity **panel** stays; only the “Activity” label + log text hidden while off. Chips invisible (space reserved). Empty module frame. Bottom “Power on” only |
+| Footer / chrome | Desktop footer unchanged. On mobile (`layoutVariant === 'mobile'`), footer hidden; same links in top-right hamburger (`MobileChromeMenu`) |
+| Activity feed | Fixed height (`h-[5.5rem]`) + internal scroll; More/Less expand removed; off state keeps empty feed body |
 | Tap surface (plan B) | Chips use `surface: 'tap'` — no `>` echo; tap-oriented GUIDE copy |
 | Hydration / wallet session | `useLayoutVariant` returns `null` until mount (`useLayoutEffect`); bootstrap shell — no desktop flash / no hydration mismatch; no `pagehide` Beacon clear |
 
@@ -168,7 +171,7 @@ Suggested starting breakpoint: `lg` **(1024px)** for three panels, with optional
 ┌─────────────────────────┐
 │  BRN    [logo]    RDM   │  AppChrome HUD
 ├─────────────────────────┤
-│  BURN ──●── REDEEM      │  step indicator (not 3 equal tabs)
+│  BURN ── REDEEM         │  step indicator (active = brighter; no ●)
 ├─────────────────────────┤
 │                         │
 │   active step content   │
@@ -208,14 +211,14 @@ On mobile, a full operator terminal is poor UX (keyboard covers half the screen;
 | Desktop (today)                       | Mobile (target)                                                                       |
 | ------------------------------------- | ------------------------------------------------------------------------------------- |
 | Scrolling log in control panel        | **Activity feed** — monospace, green on dark; collapsible strip or section above CTA  |
-| Typed commands                        | **Action chips** — `STATUS`, `GUIDE`, `BATCH` via `runTerminalCommand` with `surface: 'tap'` |
+| Typed commands                        | **Action chips** — `DEPLOY`, `INDEX`, `BATCH`, `STATUS`, `GUIDE` (swipe row; no CONNECT) |
 | `BATCH` via terminal prompt           | Bottom sheet + stepper (no typed `batch N`)                                           |
 | Boot sequence (`VERIFYING HARDWARE…`) | Keep — short scripted sequence works on any screen                                    |
 | Physical ON/OFF knob                  | Header toggle or first-run “Power on” — less literal hardware                         |
 | `ERROR:` / `ACTION:` lines            | Inline banner or toast — same copy from `terminal-errors.ts`                          |
 | Y/N confirm prompts                   | Native-style dialog or sheet                                                          |
 
-**Tap surface (plan B, 2026-07-18):** mobile `action-chips.tsx` does **not** call `runTerminalCommand`. GUIDE uses `getNextStepHint(..., 'tap')` directly; STATUS prints a compact snapshot; CONNECT opens the wallet — no `> command` echo and no typed HELP list. Desktop control panel stays on `runTerminalCommand` (`surface: 'typed'`).
+**Tap surface (plan B → chip hierarchy 2026-07-19):** mobile chips do **not** call `runTerminalCommand`. Order **DEPLOY · INDEX · BATCH · STATUS · GUIDE** (horizontal scroll). DEPLOY/INDEX use a Yes/No dialog then `router.push`. BATCH opens the sheet (jumps to Redeem if needed). No CONNECT chip — primary CTA + panel. Desktop typed shell unchanged.
 
 **Advanced / power users:** icon `>_` or “Advanced” opens a **bottom sheet** with full log + optional text input — **still deferred**.
 
@@ -293,7 +296,7 @@ src/components/campaign-interface/
         ├── index.tsx               # MobileTerminalLayout
         ├── guided-step-header.tsx  # BURN ● REDEEM indicator
         ├── activity-feed.tsx       # log strip / collapsible
-        ├── action-chips.tsx        # STATUS, GUIDE, BATCH, CONNECT
+        ├── action-chips.tsx        # DEPLOY, INDEX, BATCH, STATUS, GUIDE (scroll)
         ├── mobile-burn-step.tsx    # grid + carousel steps
         ├── mobile-redeem-step.tsx  # reward preview
         └── batch-redeem-sheet.tsx  # batch stepper sheet
@@ -331,11 +334,11 @@ Phase D — Adapt burn/redeem to mobile shell  ✅ DONE (first pass)
   tablet landscape → LcdTerminalLayout
 
 Phase E — Polish + review  ← CURRENT
-  ✅ mobile title + power-off UX + fixed activity scroll
-  remaining: dvh/safe-area, cables perf, wizard xs, §9 device matrix
+  ✅ mobile campaign title (name only) + same-shell power-off + BURN/REDEEM tabs + mobile chrome menu (footer hidden)
+  remaining: dvh/safe-area, cables perf, wizard xs, §9 device matrix; no mobile power-off control yet (pill removed)
 ```
 
-**Next session:** run §9 manual tests, fix issues found, finish Phase E polish.
+**Next session:** run §9 manual tests (incl. power off/on layout parity), fix issues found, finish Phase E polish.
 
 ---
 

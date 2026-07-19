@@ -7,52 +7,67 @@ interface GuidedStepHeaderProps {
   burnSubPhase: 'select' | 'confirm'
   canJumpToRedeem: boolean
   onStepChange: (step: GuidedStep) => void
+  /** When false, steps stay in the shell but are non-interactive. */
+  systemPowered?: boolean
 }
 
+/**
+ * Mobile step indicator — two steps only (BURN / REDEEM).
+ * Select vs confirm is handled by the primary CTA, not by tab labels.
+ * `burnSubPhase` is accepted for call-site compatibility; unused in the label.
+ */
 export function GuidedStepHeader({
   step,
-  burnSubPhase,
+  burnSubPhase: _burnSubPhase,
   canJumpToRedeem,
   onStepChange,
+  systemPowered = true,
 }: GuidedStepHeaderProps) {
+  void _burnSubPhase
   const burnActive = step === 'burn'
   const redeemActive = step === 'redeem'
-  const burnLabel = burnSubPhase === 'confirm' ? 'BURN · CONFIRM' : 'BURN · SELECT'
+  const lit = systemPowered
 
   return (
     <nav
       className="flex items-center justify-center gap-3 py-2"
       aria-label="Burn and redeem steps"
+      aria-disabled={!lit}
     >
       <button
         type="button"
-        onClick={() => onStepChange('burn')}
-        className={`font-mono text-xs uppercase tracking-widest transition-colors ${
-          burnActive ? 'text-[#65ff63]' : 'text-[#65ff63]/50 hover:text-[#65ff63]/80'
+        onClick={() => lit && onStepChange('burn')}
+        disabled={!lit}
+        className={`font-mono text-xs uppercase tracking-[0.2em] transition-colors ${
+          !lit
+            ? 'cursor-default text-[#65ff63]/45'
+            : burnActive
+              ? 'text-[#65ff63]'
+              : 'text-[#65ff63]/50 hover:text-[#65ff63]/80'
         }`}
       >
-        {burnLabel}
-        {burnActive && <span className="ml-1 text-[#39ff14]">●</span>}
+        Burn
       </button>
 
-      <span className="text-[#65ff63]/30" aria-hidden>
-        ─
+      <span className="select-none text-[#65ff63]/30" aria-hidden>
+        ──
       </span>
 
       <button
         type="button"
-        onClick={() => canJumpToRedeem && onStepChange('redeem')}
-        disabled={!canJumpToRedeem}
-        className={`font-mono text-xs uppercase tracking-widest transition-colors ${
-          redeemActive
-            ? 'text-[#65ff63]'
-            : canJumpToRedeem
-              ? 'text-[#65ff63]/50 hover:text-[#65ff63]/80'
-              : 'text-[#65ff63]/25 cursor-not-allowed'
+        onClick={() => lit && canJumpToRedeem && onStepChange('redeem')}
+        disabled={!lit || !canJumpToRedeem}
+        className={`font-mono text-xs uppercase tracking-[0.2em] transition-colors ${
+          !lit
+            ? 'cursor-default text-[#65ff63]/35'
+            : redeemActive
+              ? 'text-[#65ff63]'
+              : canJumpToRedeem
+                ? 'text-[#65ff63]/50 hover:text-[#65ff63]/80'
+                : 'cursor-not-allowed text-[#65ff63]/25'
         }`}
       >
-        REDEEM
-        {redeemActive && <span className="ml-1 text-[#39ff14]">●</span>}
+        Redeem
       </button>
     </nav>
   )

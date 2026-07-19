@@ -34,11 +34,7 @@ export function MobileBurnStep({ campaign, state }: MobileBurnStepProps) {
     state.burnSelectionPhase === 'confirm' && state.selectedBurnTokens.length > 0
 
   if (!state.systemPowered) {
-    return (
-      <div className="flex h-full min-h-[240px] items-center justify-center bg-[#0a290a] font-mono text-xs text-[#0a290a]">
-        OFF
-      </div>
-    )
+    return <div className="h-full min-h-[240px] bg-[#0a290a]" aria-hidden />
   }
 
   if (!state.burnDisplayBooted) {

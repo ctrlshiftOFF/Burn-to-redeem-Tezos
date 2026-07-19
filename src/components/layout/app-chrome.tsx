@@ -2,6 +2,7 @@
 
 import { getObjktApiDocsUrl, SITE_LINKS } from '@/lib/site-links'
 import { useLayoutVariant } from '@/hooks/use-layout-variant'
+import { MobileChromeMenu } from '@/components/layout/mobile-chrome-menu'
 import {
   LCD_CHROME_BRACKET,
   LCD_CHROME_FOOTER_STACK,
@@ -70,6 +71,9 @@ export function AppChrome({
   const title = chromeTitle?.trim() || ''
   // Wait until breakpoint is known — avoid flashing desktop title on phone.
   const showChromeTitle = Boolean(title) && layoutVariant === 'desktop'
+  // Footer stays desktop-only; mobile uses the top-right chrome menu instead.
+  const showDesktopFooter = showFooter && layoutVariant === 'desktop'
+  const showMobileMenu = showFooter && layoutVariant === 'mobile'
 
   return (
     <div
@@ -130,7 +134,7 @@ export function AppChrome({
           </div>
         </header>
 
-        {showFooter && (
+        {showDesktopFooter ? (
           <footer className={LCD_CHROME_FOOTER_POSITION}>
             <div className={LCD_CHROME_FOOTER_STACK}>
               <a
@@ -159,7 +163,9 @@ export function AppChrome({
               </a>
             </div>
           </footer>
-        )}
+        ) : null}
+
+        {showMobileMenu ? <MobileChromeMenu /> : null}
       </div>
     </div>
   )
