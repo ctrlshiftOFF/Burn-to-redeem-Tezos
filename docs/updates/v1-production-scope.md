@@ -42,7 +42,7 @@ Deliverables: `tzkt-endpoint.ts`, `campaign-revenue.ts`, `GET /api/campaigns/[id
 
 ### A5 — in progress
 
-Mobile burn/redeem shell (**Phases C–D**) landed 2026-07-17. **Phase E** UI (title, power chrome, ghost OFF shell, hybrid pills, confirms) largely landed through 2026-07-20. Still open before A5 close ([D-17](../architecture/decisions.md#d-ids)): **device review** (§9 matrix) and Burn/Redeem step placement. **Mobile WalletConnect / deep link is paused** so desktop Temple extension connect can stabilize (`tezos-context.tsx` extension-only).
+Mobile burn/redeem shell (**Phases C–D**) landed 2026-07-17. **Phase E** UI (title, power chrome, ghost OFF shell, hybrid pills, confirms) largely landed through 2026-07-20. Still open before A5 close ([D-17](../architecture/decisions.md#d-ids)): **device review** (§9 matrix) and Burn/Redeem step placement. **Mobile WalletConnect is paused** (no `walletConnectOptions`); desktop uses Beacon pairing UI + Temple extension with active-account recovery (`tezos-context.tsx`).
 
 See [mobile-strategy.md](mobile-strategy.md) §2.2 and §9 for file list and open items.
 

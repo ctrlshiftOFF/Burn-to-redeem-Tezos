@@ -4,8 +4,9 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { TezosToolkit } from '@taquito/taquito'
 import { BeaconWallet } from '@taquito/beacon-wallet'
 import { NetworkType, BeaconEvent, getDAppClientInstance } from '@airgap/beacon-dapp'
-import { PostMessageTransport } from '@airgap/beacon-transport-postmessage'
+import { Origin, Regions } from '@airgap/beacon-types'
 import { getRpcUrl } from '@/lib/objkt-endpoint'
+import { installBeaconWalletConnectNoiseGuard } from '@/lib/beacon-wc-noise'
 import {
   clearWalletConnecting,
   clearWalletSession,
@@ -14,6 +15,41 @@ import {
   markWalletConnecting,
   markWalletSessionActive,
 } from '@/lib/wallet-session'
+
+/**
+ * Some default Beacon Matrix hosts no longer resolve (beacon-server-{1..4}),
+ * causing `ERR_NAME_NOT_RESOLVED` and "No server responded".
+ *
+ * Beacon merges custom `matrixNodes` with defaults per region. Override every
+ * region with known-good relays so dead defaults are never selected.
+ *
+ * Note: pairing UI still may probe Matrix in the background. We do not pass
+ * `walletConnectOptions` so WC/mobile deep-link stays off; recover via
+ * getActiveAccount when the extension succeeds despite a relay timeout.
+ */
+const ACTIVE_BEACON_RELAYS = [
+  'beacon-node-1.diamond.papers.tech',
+  'beacon-node-1.sky.papers.tech',
+  'beacon-node-2.sky.papers.tech',
+  'beacon-node-1.hope.papers.tech',
+  'beacon-node-1.hope-2.papers.tech',
+  'beacon-node-1.hope-3.papers.tech',
+  'beacon-node-1.hope-4.papers.tech',
+  'beacon-node-1.hope-5.papers.tech',
+]
+
+const BEACON_MATRIX_NODES: Record<Regions, string[]> = {
+  [Regions.EUROPE_EAST]: [...ACTIVE_BEACON_RELAYS],
+  [Regions.EUROPE_WEST]: [...ACTIVE_BEACON_RELAYS],
+  [Regions.NORTH_AMERICA_EAST]: [...ACTIVE_BEACON_RELAYS],
+  [Regions.NORTH_AMERICA_WEST]: [...ACTIVE_BEACON_RELAYS],
+  [Regions.CENTRAL_AMERICA]: [...ACTIVE_BEACON_RELAYS],
+  [Regions.SOUTH_AMERICA]: [...ACTIVE_BEACON_RELAYS],
+  [Regions.ASIA_EAST]: [...ACTIVE_BEACON_RELAYS],
+  [Regions.ASIA_WEST]: [...ACTIVE_BEACON_RELAYS],
+  [Regions.AFRICA]: [...ACTIVE_BEACON_RELAYS],
+  [Regions.AUSTRALIA]: [...ACTIVE_BEACON_RELAYS],
+}
 
 let sharedTezos: TezosToolkit | null = null
 let sharedWallet: BeaconWallet | null = null
@@ -49,11 +85,10 @@ function beaconNetwork(rpcUrl: string) {
 }
 
 /**
- * Desktop extension-only Beacon options.
+ * Beacon pairing options for desktop Temple via the default pairing UI.
  *
- * WalletConnect / Matrix mobile pairing is intentionally disabled while we
- * stabilize desktop Temple extension connect. Mobile UI shell stays; mobile
- * wallet deep-link is out of scope until re-enabled.
+ * Do not pass `walletConnectOptions` — mobile WC / deep link stays paused.
+ * Keep `matrixNodes` so any background P2P probe uses live relays.
  *
  * `getDAppClientInstance` ignores config after the first create unless `reset` is true —
  * always reset when we intentionally rebuild.
@@ -68,6 +103,7 @@ function createBeaconWallet(rpcUrl: string): BeaconWallet {
     iconUrl: `${origin}/tezos-logo.svg`,
     network: beaconNetwork(rpcUrl),
     featuredWallets: ['temple'],
+    matrixNodes: BEACON_MATRIX_NODES,
   }
 
   getDAppClientInstance(options as any, true)
@@ -82,29 +118,28 @@ async function clearBeaconAccount(wallet: BeaconWallet): Promise<void> {
   }
 }
 
-interface BeaconClientWithPostMessage {
-  initInternalTransports: () => Promise<void>
-  init: (transport?: unknown, displayQRCode?: boolean) => Promise<unknown>
-  postMessageTransport?: unknown
-}
-
 /**
- * Bind Beacon to the browser-extension transport only.
- * Avoids Matrix / WalletConnect racing in parallel with Temple PostMessage.
+ * After a non-WC success, Beacon can still keep an open WalletConnect pairing
+ * proposal (SDK default). Disconnect that transport so it cannot later throw
+ * unhandled `Proposal expired`.
  */
-async function initExtensionTransportOnly(wallet: BeaconWallet): Promise<void> {
-  const availableExtensions = await PostMessageTransport.getAvailableExtensions()
-  if (!availableExtensions?.length) {
-    throw new Error('NO_BROWSER_EXTENSION')
-  }
+async function abortOrphanWalletConnectTransport(wallet: BeaconWallet): Promise<void> {
+  try {
+    const account = await wallet.client.getActiveAccount()
+    if (!account) return
+    if (account.origin?.type === Origin.WALLETCONNECT) return
 
-  const client = wallet.client as unknown as BeaconClientWithPostMessage
-  await client.initInternalTransports()
-  if (!client.postMessageTransport) {
-    throw new Error('NO_BROWSER_EXTENSION')
+    const transport = (
+      wallet.client as unknown as {
+        walletConnectTransport?: { disconnect?: () => Promise<void> }
+      }
+    ).walletConnectTransport
+    if (transport?.disconnect) {
+      await transport.disconnect()
+    }
+  } catch (err) {
+    console.warn('[beacon-wc] could not abort orphan WC transport:', err)
   }
-
-  await client.init(client.postMessageTransport)
 }
 
 export interface NFTToken {
@@ -158,6 +193,8 @@ export function TezosProvider({
   const [isConnecting, setIsConnecting] = useState<boolean>(false)
   const [error, setError] = useState<string | null>(null)
 
+  useEffect(() => installBeaconWalletConnectNoiseGuard(), [])
+
   useEffect(() => {
     const initTezos = async () => {
       try {
@@ -194,6 +231,7 @@ export function TezosProvider({
               setUserAddress(account.address)
               setIsConnected(true)
               setIsConnecting(false)
+              void abortOrphanWalletConnectTransport(walletInstance!)
             }
           }
         )
@@ -208,6 +246,7 @@ export function TezosProvider({
               setUserAddress(activeAccount.address)
               setIsConnected(true)
               setIsConnecting(false)
+              void abortOrphanWalletConnectTransport(walletInstance)
             }
           } catch (initErr) {
             console.warn('Could not restore account while connecting:', initErr)
@@ -231,6 +270,7 @@ export function TezosProvider({
           if (activeAccount) {
             setUserAddress(activeAccount.address)
             setIsConnected(true)
+            void abortOrphanWalletConnectTransport(walletInstance)
           }
         } catch (initErr) {
           console.warn('Could not restore active account:', initErr)
@@ -258,8 +298,8 @@ export function TezosProvider({
       setError(null)
       markWalletConnecting()
 
-      // Extension-only: do not start Matrix / WalletConnect in parallel.
-      await initExtensionTransportOnly(wallet)
+      // Default Beacon pairing UI — required for Temple to receive the request.
+      // Do not pre-bind PostMessage; that skips the chooser and drops the handshake.
       await wallet.requestPermissions({ network: beaconNetwork(rpcUrl) as any })
 
       const activeAccount = await wallet.client.getActiveAccount()
@@ -267,9 +307,10 @@ export function TezosProvider({
       markWalletSessionActive()
       setUserAddress(userAddr)
       setIsConnected(true)
+      void abortOrphanWalletConnectTransport(wallet)
     } catch (err: unknown) {
       console.error('Wallet connection error:', err)
-      // Extension approval may still land after a timed-out Beacon UI path.
+      // Extension approval may succeed while Matrix relay polling fails ("No server responded").
       try {
         const activeAccount = await wallet.client.getActiveAccount()
         if (activeAccount?.address) {
@@ -277,6 +318,7 @@ export function TezosProvider({
           setUserAddress(activeAccount.address)
           setIsConnected(true)
           setError(null)
+          void abortOrphanWalletConnectTransport(wallet)
           return
         }
       } catch (restoreErr) {
@@ -284,12 +326,16 @@ export function TezosProvider({
       }
       const msg = err instanceof Error ? err.message : String(err)
       clearWalletConnecting()
-      if (msg.includes('NO_BROWSER_EXTENSION')) {
-        setError(
-          'Browser extension wallet required (e.g. Temple). Mobile WalletConnect is temporarily disabled.'
-        )
-      } else if (msg.includes('Proposal expired') || msg.includes('expired')) {
+      if (msg.includes('Proposal expired') || msg.includes('expired')) {
         setError('Connection expired. Close the wallet popup and try connecting again.')
+      } else if (/no server responded/i.test(msg)) {
+        setError(
+          'Beacon relay timed out. If Temple opened, approve there, then Close this alert — connection may already be active.'
+        )
+      } else if (/relayer|walletconnect/i.test(msg)) {
+        setError(
+          'Relay failed. Prefer Temple → Use browser extension. Close the alert and try CONNECT again if needed.'
+        )
       } else if (/aborted|rejected|closed/i.test(msg)) {
         setError('Wallet connection was cancelled.')
       } else {

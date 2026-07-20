@@ -5,7 +5,7 @@
 **Depends on:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) — **complete**; [campaign-revenue-analytics.md](campaign-revenue-analytics.md) — app shipped, verify blocked (B4)  
 **Related:** Horizon A5; [v1-production-scope.md](v1-production-scope.md)  
 **ADR:** D-04  
-**Last updated:** 2026-07-20 (desktop extension-only Beacon; mobile WC paused)
+**Last updated:** 2026-07-20 (Beacon pairing UI restored; **local desktop connect verified OK**)
 
 The burn-to-redeem **core experience** (`CampaignInterface`) now switches between `LcdTerminalLayout` (desktop / tablet landscape) and `MobileTerminalLayout` (phone portrait and narrow viewports). Desktop still uses three side-by-side panels sized with `vh` units; mobile uses a single-panel guided flow.
 
@@ -77,7 +77,7 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | Confirm dialogs | `mobile-confirm-dialog.tsx` for DEPLOY / INDEX / over-burn (Yes/No LCD glass) |
 | Tap surface (plan B) | Chips use `surface: 'tap'` — no `>` echo; tap-oriented GUIDE copy |
 | Hydration / wallet session | `useLayoutVariant` returns `null` until mount (`useLayoutEffect`); bootstrap shell — no desktop flash / no hydration mismatch; no `pagehide` Beacon clear |
-| Desktop Beacon connect | **Extension-only** (`PostMessage` / Temple). Matrix + WalletConnect are not started on connect so they cannot race the extension. Mobile UI shell unchanged. |
+| Desktop Beacon connect | Default pairing UI via `requestPermissions` (chooser required for Temple). No `walletConnectOptions` (mobile WC paused). Active-account recovery if Matrix times out after extension approve. **Verified locally 2026-07-20** (chooser → Temple → Use extension → approve). |
 
 **Not yet done / deferred:**
 
@@ -102,7 +102,7 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | `/campaigns`       | List + scroll, `max-w-4xl`                                          |
 | `/admin`           | Responsive grids                                                    |
 | `AppChrome`        | HUD header; corner brackets off on burn/home/preview terminals      |
-| Wallet (Beacon)    | Desktop Temple extension only for now (mobile WC paused)            |
+| Wallet (Beacon)    | Desktop: Beacon chooser → Temple extension. Mobile WC/deep link paused (no `walletConnectOptions`) |
 
 
 ### 2.4 Architecture already prepared
@@ -385,17 +385,19 @@ npm run dev:tunnel
 
 Quick tunnel is free (no Cloudflare account). The URL changes each run. Do not commit tunnel URLs or treat them as production.
 
-**Temple checklist (Shadownet) — desktop extension (current):**
+**Temple checklist (Shadownet) — desktop pairing UI (current):**
 
 1. Open the app via **HTTPS** (Vercel deploy or `npm run dev:tunnel`). After wallet code changes: **close the tab** and open a fresh one (Beacon’s `getDAppClientInstance` caches the first config in that JS realm).
 2. Install / unlock **Temple** browser extension. In Temple → Settings → custom network Shadownet with the **same RPC as the app** (prefer `https://rpc.tzkt.io/shadownet` when Teztnets head is stale — see [deploy-shadownet.md](../guides/deploy-shadownet.md) §14).
-3. CONNECT → Temple extension prompt → approve. Keep the browser tab open.
-4. If Temple shows “Operation is loading”, switch to the browser ~2s, then return to Temple.
-5. Without a browser extension, connect fails with a clear error — **mobile WalletConnect / deep link is paused**.
+3. CONNECT → Beacon wallet chooser → **Temple** → **Use browser extension** → approve in Temple. Keep the browser tab open.
+4. If Beacon shows **“No server responded”** but Temple already prompted: approve in Temple, then **Close** the alert — the app recovers `getActiveAccount()` when the extension succeeded.
+5. Mobile WalletConnect / deep link remains **paused** (we do not pass `walletConnectOptions`).
 
-App Beacon config: `appUrl` / `iconUrl` from `window.location.origin`, `getDAppClientInstance(..., true)` when rebuilding. Connect binds **PostMessage only** (`initExtensionTransportOnly`) so Matrix / WC do not race the extension. Handshake no longer clears Beacon on `pagehide` / remount mid-connect (`btr-wallet-connecting`).
+App Beacon config: `appUrl` / `iconUrl` from `window.location.origin`, live `matrixNodes`, `getDAppClientInstance(..., true)` when rebuilding. **Do not** pre-bind `init(postMessage)` — that skips the chooser and Temple often never receives the request. Handshake no longer clears Beacon on `pagehide` / remount mid-connect (`btr-wallet-connecting`). Noise guard + orphan WC disconnect remain for background relay failures.
 
-**Paused — mobile WalletConnect / Matrix (2026-07-20):** dual-transport handshake (extension + Matrix/WC) caused “No server responded” overlays while Temple extension could still succeed. To unblock desktop development, WC options / Matrix node overrides were removed from `tezos-context.tsx` and connect is extension-only. Mobile **UI** (A5 shell) is unchanged. Re-enable WC/deep link in a later chunk after desktop is stable. CSP `frame-src` for WalletConnect may remain for when WC returns.
+**Paused — mobile WalletConnect (2026-07-20):** we omit `walletConnectOptions` so WC/deep link is not enabled for product use. The Beacon pairing UI may still probe Matrix in the background; that can surface “No server responded” even when Temple extension succeeds — treat Close + active-account recovery as the desktop path. Mobile **UI** (A5 shell) is unchanged. Re-enable WC/deep link in a later chunk.
+
+**Local verify (2026-07-20):** desktop Beacon connect works end-to-end locally — pairing chooser appears, Temple extension receives the request, approve completes, app shows connected. Do not reintroduce pre-`init(postMessage)` before `requestPermissions` (that skips the chooser and drops the Temple handshake).
 
 ### Guided flow
 
