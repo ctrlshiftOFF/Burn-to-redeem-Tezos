@@ -299,20 +299,40 @@ export function TezosProvider({
       setError(null)
       markWalletConnecting()
 
-      // Ensure transports are up before the pairing UI (helps WC deep link on mobile).
-      await wallet.client.init()
+      // Best-effort transport bootstrap. Some relays may reject origins (CORS)
+      // in production while extension pairing can still succeed.
+      try {
+        await wallet.client.init()
+      } catch (initErr) {
+        console.warn('Wallet transport init failed; continuing with permission request:', initErr)
+      }
 
       await wallet.requestPermissions({ network: beaconNetwork(rpcUrl) as any })
 
+      const activeAccount = await wallet.client.getActiveAccount()
+      const userAddr = activeAccount?.address ?? (await wallet.getPKH())
       markWalletSessionActive()
-
-      const userAddr = await wallet.getPKH()
       setUserAddress(userAddr)
       setIsConnected(true)
       // Extension path: kill orphan WC proposal so it cannot expire minutes later.
       void abortOrphanWalletConnectTransport(wallet)
     } catch (err: unknown) {
       console.error('Wallet connection error:', err)
+      // Extension approval may have succeeded while relay polling fails.
+      // If Beacon already has an active account, treat as connected.
+      try {
+        const activeAccount = await wallet.client.getActiveAccount()
+        if (activeAccount?.address) {
+          markWalletSessionActive()
+          setUserAddress(activeAccount.address)
+          setIsConnected(true)
+          setError(null)
+          void abortOrphanWalletConnectTransport(wallet)
+          return
+        }
+      } catch (restoreErr) {
+        console.warn('Could not restore active account after connect error:', restoreErr)
+      }
       clearWalletConnecting()
       const msg = err instanceof Error ? err.message : String(err)
       if (msg.includes('Proposal expired') || msg.includes('expired')) {
