@@ -397,7 +397,7 @@ App Beacon config now mirrors production dApps: `appUrl` / `iconUrl` from `windo
 
 **Vercel CSP + WalletConnect:** production CSP must include `frame-src` for `verify.walletconnect.org` / WalletConnect domains; without it, WC verification iframe is blocked and pairing fails even when relay hosts are healthy.
 
-**Vercel relay CORS race (2026-07-20):** some Beacon Matrix relays can reject `*.vercel.app` origins (`No 'Access-Control-Allow-Origin'`) even when Temple extension approval succeeds. `connectWallet` now treats `wallet.client.init()` as best-effort and, on permission errors, restores `getActiveAccount()` before failing the session. This keeps extension handshakes alive when relay polling fails after approval.
+**Vercel relay CORS race (2026-07-20):** some Beacon Matrix relays can reject `*.vercel.app` origins (`No 'Access-Control-Allow-Origin'`) even when Temple extension approval succeeds. `connectWallet` now treats `wallet.client.init()` as best-effort and, on permission errors, restores `getActiveAccount()` before failing the session. It also waits up to ~5s for a late active-account update before declaring failure. This keeps extension handshakes alive when relay polling fails right after approval.
 
 ### Guided flow
 

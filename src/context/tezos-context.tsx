@@ -142,6 +142,24 @@ async function abortOrphanWalletConnectTransport(wallet: BeaconWallet): Promise<
   }
 }
 
+async function waitForActiveAccount(
+  wallet: BeaconWallet,
+  timeoutMs: number,
+  intervalMs: number = 250,
+): Promise<string | null> {
+  const startedAt = Date.now()
+  while (Date.now() - startedAt < timeoutMs) {
+    try {
+      const account = await wallet.client.getActiveAccount()
+      if (account?.address) return account.address
+    } catch {
+      // Ignore transient relay/storage reads during the wait window.
+    }
+    await new Promise(resolve => setTimeout(resolve, intervalMs))
+  }
+  return null
+}
+
 export interface NFTToken {
   id: string
   name: string
@@ -333,8 +351,27 @@ export function TezosProvider({
       } catch (restoreErr) {
         console.warn('Could not restore active account after connect error:', restoreErr)
       }
-      clearWalletConnecting()
       const msg = err instanceof Error ? err.message : String(err)
+      const looksLikeRelayRace =
+        /no server responded/i.test(msg) ||
+        /network error/i.test(msg) ||
+        /relayer|walletconnect/i.test(msg)
+
+      if (looksLikeRelayRace) {
+        // Temple extension can approve first while Beacon relay checks fail right after.
+        // Keep the "connecting" flag briefly and wait for a late ACTIVE_ACCOUNT_SET.
+        const recoveredAddress = await waitForActiveAccount(wallet, 5000)
+        if (recoveredAddress) {
+          markWalletSessionActive()
+          setUserAddress(recoveredAddress)
+          setIsConnected(true)
+          setError(null)
+          void abortOrphanWalletConnectTransport(wallet)
+          return
+        }
+      }
+
+      clearWalletConnecting()
       if (msg.includes('Proposal expired') || msg.includes('expired')) {
         setError('Connection expired. Close the wallet popup and try connecting again.')
       } else if (/no server responded/i.test(msg)) {
