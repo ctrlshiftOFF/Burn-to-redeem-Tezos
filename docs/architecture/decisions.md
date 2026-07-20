@@ -103,7 +103,7 @@ Canonical ADRs for Burn-to-Redeem Tezos. Source: [documentation-and-roadmap-cons
 | D-11 | Ecosystem roadmap doc | Do not create until token scope commits |
 | D-12 | `total_credits_earned` | Events / indexer only — not on-chain now |
 | D-13 | Old Supabase roadmap | Rewrite + mark Rejected (do not delete) |
-| D-14 | Audit reconciliation | Required before mainnet |
+| D-14 | Audit reconciliation | Required before mainnet — current gate: [factory-pre-deploy-audit-2026-07-20.md](contracts/factory-pre-deploy-audit-2026-07-20.md) (open F-1–F-3) |
 | D-15 | A6 burn credit-label polish | **Deferred** to post-production update ([v1-production-scope.md](../updates/v1-production-scope.md)) |
 | D-16 | B4 campaign revenue analytics | **Required** for v1 production |
 | D-17 | v1 build order | **B4 → A5 → A3**; analytics before mobile shell |

@@ -140,7 +140,9 @@ Full guide (including Windows PowerShell): [docs/guides/deploy-shadownet.md](../
 
 ## Architecture Reference
 
-See [docs/architecture/contracts/factory-spec.md](../docs/architecture/contracts/factory-spec.md) for the full specification.
+- Spec: [docs/architecture/contracts/factory-spec.md](../docs/architecture/contracts/factory-spec.md)
+- **Pre-deploy audit (2026-07-20, open findings):** [docs/architecture/contracts/factory-pre-deploy-audit-2026-07-20.md](../docs/architecture/contracts/factory-pre-deploy-audit-2026-07-20.md)
+- Historical audits: [audit/](audit/) (point-in-time; cross-check against current `src/factory.py`)
 
 ## Key Design Decisions
 

@@ -2,13 +2,17 @@
 
 Security documentation for the **Burn-to-Redeem Factory** contract (`contracts/src/factory.py`). Includes strengths, identified risks and recommendations.
 
-**References:** [Contract specification](factory-spec.md) · [Implementation](../contracts/src/factory.py)
+**References:** [Contract specification](factory-spec.md) · [Implementation](../../../contracts/src/factory.py) · [Pre-deploy audit 2026-07-20](factory-pre-deploy-audit-2026-07-20.md)
+
+**Update (2026-07-20):** A full pre-deploy review found **open High/Medium issues** (redeem blocked after `end_time` while credits remain; `claim_expired` drains full balance without commitment reserve; `burn_batch` missing length cap). Treat §1 below as **historical tone** until those findings are fixed and this doc is rewritten. Prefer the [pre-deploy audit](factory-pre-deploy-audit-2026-07-20.md) as the current security gate.
 
 ---
 
 ## 1. Executive summary
 
-The contract follows good design practices (checks-effects-interactions, use of `sp.as_nat`, explicit authorizations) and has no known critical flaws. Campaign creation is **atomic** (`create_and_deposit`): validation and fee are applied only when the whole operation succeeds; insufficient deposit is rejected (`INSUFFICIENT_REWARD_DEPOSIT`). The contract requires **exact fee** (`sp.amount == platform_fee`) — over or under is rejected (`WRONG_FEE_AMOUNT`). The `recover_tez` entrypoint allows the `platform_wallet` to withdraw any stuck tez. The `recover_tokens` entrypoint allows the `platform_wallet` to recover FA2 tokens sent to the contract by mistake, while preserving `locked_tokens` commitments. The `platform_wallet` role transfers in two steps via `propose_platform_wallet` and `accept_platform_wallet`. The `burn_items` list is limited to at most 20 elements (`BURN_TOKENS_MAX_20`). Some design points remain to document (trust in FA2).
+**Superseded claim:** earlier text said there were “no known critical flaws.” That is **no longer accurate** — see [pre-deploy audit F-1–F-3](factory-pre-deploy-audit-2026-07-20.md).
+
+Still accurate from this doc’s original strengths: campaign creation is **atomic** (`create_and_deposit`); exact fee (`WRONG_FEE_AMOUNT`); `recover_tez` / `recover_tokens` with `locked_tokens`; two-step `platform_wallet` transfer. Note: `burn_items` length ≤ 20 applies on **create** only today — not on `burn_batch` (audit F-3). Some design points remain to document (trust in FA2).
 
 ---
 
