@@ -2,8 +2,13 @@ import {
   validateCampaignName,
   validateSlugBase,
 } from '@/lib/campaign-slug';
+import {
+  DEFAULT_MAX_CREATE_BURN_ITEMS,
+  MAX_BURN_ITEMS_HARD_CAP,
+} from '@/lib/factory';
 
-export const MAX_BURN_TOKENS = 20;
+/** @deprecated Prefer DEFAULT_MAX_CREATE_BURN_ITEMS / on-chain getMaxCreateBurnItems. */
+export const MAX_BURN_TOKENS = DEFAULT_MAX_CREATE_BURN_ITEMS;
 
 interface NormalizeNatOptions {
   min: number;
@@ -34,6 +39,8 @@ interface SubmitValidationInput {
   redeemContract: string;
   redeemTokenId: string;
   burnTokenCount: number;
+  /** On-chain create recipe cap; defaults to DEFAULT_MAX_CREATE_BURN_ITEMS. */
+  maxBurnTokens?: number;
   rewardAmount: number;
   rewardDeposit: number;
   startTime: string;
@@ -50,8 +57,12 @@ export function getSubmitValidationError(input: SubmitValidationInput): string |
   if (input.burnTokenCount === 0) {
     return 'Select at least one burn token.';
   }
-  if (input.burnTokenCount > MAX_BURN_TOKENS) {
-    return `You can select up to ${MAX_BURN_TOKENS} burn tokens.`;
+  const maxBurnTokens = Math.min(
+    Math.max(1, input.maxBurnTokens ?? DEFAULT_MAX_CREATE_BURN_ITEMS),
+    MAX_BURN_ITEMS_HARD_CAP,
+  );
+  if (input.burnTokenCount > maxBurnTokens) {
+    return `You can select up to ${maxBurnTokens} burn tokens.`;
   }
   if (input.rewardAmount < 1) {
     return 'Editions per redeem must be at least 1.';

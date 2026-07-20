@@ -4,15 +4,13 @@ Security documentation for the **Burn-to-Redeem Factory** contract (`contracts/s
 
 **References:** [Contract specification](factory-spec.md) · [Implementation](../../../contracts/src/factory.py) · [Pre-deploy audit 2026-07-20](factory-pre-deploy-audit-2026-07-20.md)
 
-**Update (2026-07-20):** A full pre-deploy review found **open High/Medium issues** (redeem blocked after `end_time` while credits remain; `claim_expired` drains full balance without commitment reserve; `burn_batch` missing length cap). Treat §1 below as **historical tone** until those findings are fixed and this doc is rewritten. Prefer the [pre-deploy audit](factory-pre-deploy-audit-2026-07-20.md) as the current security gate.
+**Update (2026-07-20):** Pre-deploy review findings remain tracked in [factory-pre-deploy-audit-2026-07-20.md](factory-pre-deploy-audit-2026-07-20.md). **Product decision (same day):** natural `end_time` forfeits redeem; creator `withdraw` starts storage `grace_period` for credit holders, then `claim_expired` may take leftovers. **F-2 fixed:** withdraw commitment uses `floor(credits_outstanding / credits_per_redeem) × reward_amount`. **F-3 fixed:** `max_create_burn_items` / `max_burn_batch_items` (admin-settable 1–20) bound both create recipe and `burn_batch` list length. **F-4 fixed:** `claim_expired` emits `ExpiredClaimed`. **F-5 fixed:** create rejects duplicate `token_id` in `burn_items` (`DUPLICATE_TOKEN_ID`). **F-6 (grace):** outer duplicate constant removed; `grace_period` is storage with `set_grace_period` / `get_grace_period` (1–14 days).
 
 ---
 
 ## 1. Executive summary
 
-**Superseded claim:** earlier text said there were “no known critical flaws.” That is **no longer accurate** — see [pre-deploy audit F-1–F-3](factory-pre-deploy-audit-2026-07-20.md).
-
-Still accurate from this doc’s original strengths: campaign creation is **atomic** (`create_and_deposit`); exact fee (`WRONG_FEE_AMOUNT`); `recover_tez` / `recover_tokens` with `locked_tokens`; two-step `platform_wallet` transfer. Note: `burn_items` length ≤ 20 applies on **create** only today — not on `burn_batch` (audit F-3). Some design points remain to document (trust in FA2).
+Campaign creation is **atomic** (`create_and_deposit`); exact fee (`WRONG_FEE_AMOUNT`); `recover_tez` / `recover_tokens` with `locked_tokens`; two-step `platform_wallet` transfer. Closure rules: see §2.5–§2.7 and [factory-spec §3.4](factory-spec.md). Burn list lengths are capped by storage (`max_create_burn_items` on create, `max_burn_batch_items` on `burn_batch`); hard ceiling `MAX_BURN_ITEMS_HARD_CAP = 20`. Create `burn_items` must have unique `token_id`s (`DUPLICATE_TOKEN_ID`).
 
 ---
 
@@ -29,7 +27,7 @@ Subtractions use `sp.as_nat` (e.g. redeem credits, `reward_balance`). Negative v
 ### 2.3 Explicit authorization
 
 - **withdraw:** only the campaign creator (`sp.sender == campaign.creator`).
-- **set_platform_fee**, **propose_platform_wallet**, **set_community_wallet**, **set_redeem_fee_split**, **set_redeem_fee_default**, **set_redeem_min_fee_split**, **recover_tez**, **recover_tokens:** only `platform_wallet`.
+- **set_platform_fee**, **set_max_create_burn_items**, **set_max_burn_batch_items**, **propose_platform_wallet**, **set_community_wallet**, **set_redeem_fee_split**, **set_redeem_fee_default**, **set_redeem_min_fee_split**, **recover_tez**, **recover_tokens:** only `platform_wallet`.
 - **accept_platform_wallet:** only the `pending_platform_wallet` address.
 - There is no generic “admin” beyond what is defined in storage.
 
@@ -39,16 +37,23 @@ The `burn_batch` entrypoint prevents the contract itself from being the `from_` 
 
 ### 2.5 Time window and campaign closed
 
-- Consistent validation of `start_time` and `end_time` in `burn_batch` and `redeem`.
-- Campaigns with `ended_at` set reject `burn_batch`, `redeem` and new `withdraw`.
+- Open campaigns: `start_time` / `end_time` on `burn_batch` and `redeem`. Past `end_time` → redeem blocked (credits forfeit by design).
+- `ended_at` set: `burn_batch` and further `withdraw` rejected; `redeem` allowed only while `credits_outstanding > 0` and `sp.now < ended_at + grace_period`.
 
-### 2.6 Idempotent closure
+### 2.6 Closure paths
 
-Only one of `withdraw` or `claim_expired` can succeed per campaign: the first sets `ended_at`; the second fails with `CAMPAIGN_ALREADY_CLOSED`.
+- **Creator `withdraw`:** sets `ended_at`, keeps committed balance for credit holders: `floor(credits_outstanding / credits_per_redeem) × reward_amount`.
+- **`claim_expired`:** after `grace_period` from natural `end_time` **or** from creator `ended_at`, sends remaining `reward_balance` to `community_wallet`. Double claim fails with `NO_BALANCE` once emptied. Emits `ExpiredClaimed` (`campaign_id`, `amount`, `claimer`) for explorers/indexers.
+- Double `withdraw` fails with `CAMPAIGN_ALREADY_CLOSED`.
 
-### 2.7 Grace period (claim_expired)
+### 2.7 Grace period
 
-`claim_expired` is allowed only when `end_time` exists and `sp.now >= end_time + GRACE_PERIOD` (3 days), so third parties cannot close the campaign early.
+Storage `grace_period` (default 3 days / 259200s; admin `set_grace_period` in 1–14 days). Same value for:
+
+1. Natural end: creator may `withdraw` before `end_time + grace`; else `claim_expired`.
+2. Creator close: users may `redeem` until `ended_at + grace`; else `claim_expired` takes leftovers.
+
+Changing `grace_period` applies **immediately** to open campaigns (global, not snapshotted per campaign).
 
 ---
 
@@ -84,4 +89,4 @@ Only one of `withdraw` or `claim_expired` can succeed per campaign: the first se
 
 ---
 
-*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*
+*Burn-to-Redeem Tezos documentation · 2026-07-20*

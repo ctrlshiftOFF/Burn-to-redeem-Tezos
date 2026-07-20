@@ -11,6 +11,10 @@ import {
   computeRewardsRemaining,
 } from '@/lib/redeem-math'
 import { canRedeemInCampaign } from '@/lib/campaign-lifecycle'
+import {
+  DEFAULT_MAX_BURN_BATCH_ITEMS,
+  getMaxBurnBatchItems,
+} from '@/lib/factory'
 import { mapTxError } from '@/components/campaign-interface/layouts/lcd-terminal/terminal-errors'
 import { WELCOME_COMMAND_HINT } from '@/components/campaign-interface/layouts/lcd-terminal/terminal-messages'
 import { usePlatformAdmin } from '@/hooks/use-platform-admin'
@@ -82,6 +86,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const [redeemDisplayBooted, setRedeemDisplayBooted] = useState(false)
   const [displayGlitch, setDisplayGlitch] = useState(false)
   const [selectedBurnTokens, setSelectedBurnTokens] = useState<SelectedBurnItem[]>([])
+  const [maxBurnBatchItems, setMaxBurnBatchItems] = useState(DEFAULT_MAX_BURN_BATCH_ITEMS)
   const [burnSelectionPhase, setBurnSelectionPhase] = useState<BurnSelectionPhase>('select')
   const [burnedDisplayPhase, setBurnedDisplayPhase] = useState<BurnedDisplayPhase>('idle')
   const [severeGlitchMode, setSevereGlitchMode] = useState(false)
@@ -99,6 +104,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const [batchPromptSignal, setBatchPromptSignal] = useState(0)
 
   const {
+    tezos,
     userAddress,
     isConnected,
     isConnecting,
@@ -197,11 +203,30 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     setSelectedBurnTokens(prev => {
       const has = prev.some(item => item.token.id === token.id)
       if (has) return prev.filter(item => item.token.id !== token.id)
+      if (prev.length >= maxBurnBatchItems) return prev
       const minForToken = burnAmountByTokenId[token.id] ?? burnAmount ?? 1
       const maxAmount = token.quantity ?? 1
       return [...prev, { token, amount: Math.min(Math.max(minForToken, 1), maxAmount) }]
     })
-  }, [burnAmount, burnAmountByTokenId])
+  }, [burnAmount, burnAmountByTokenId, maxBurnBatchItems])
+
+  useEffect(() => {
+    if (!tezos) {
+      setMaxBurnBatchItems(DEFAULT_MAX_BURN_BATCH_ITEMS)
+      return
+    }
+    let cancelled = false
+    getMaxBurnBatchItems(tezos)
+      .then(cap => {
+        if (!cancelled) setMaxBurnBatchItems(cap)
+      })
+      .catch(() => {
+        if (!cancelled) setMaxBurnBatchItems(DEFAULT_MAX_BURN_BATCH_ITEMS)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [tezos])
 
   const updateBurnTokenAmount = useCallback((tokenId: string, amount: number) => {
     const minForToken = burnAmountByTokenId[tokenId] ?? burnAmount ?? 1
@@ -414,6 +439,10 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
         return
       }
     }
+    if (selectedBurnTokens.length > maxBurnBatchItems) {
+      addToDisplay(`ERROR: MAX ${maxBurnBatchItems} TOKENS PER BURN`)
+      return
+    }
     const invalidAmount = selectedBurnTokens.find(item => {
       const required = burnAmountByTokenId[item.token.id] ?? burnAmount ?? 1
       return item.amount < required
@@ -535,6 +564,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     burnAmountByTokenId,
     burnAmount,
     totalCreditsFromSelection,
+    maxBurnBatchItems,
   ])
 
   const creditsCostForSelection = redeemCount * creditsPerRedeem
@@ -813,6 +843,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     redeemDisplayBooted,
     displayGlitch,
     selectedBurnTokens,
+    maxBurnBatchItems,
     burnSelectionPhase,
     setBurnSelectionPhase,
     toggleBurnToken,

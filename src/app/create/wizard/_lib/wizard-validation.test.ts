@@ -28,6 +28,7 @@ describe('wizard-validation', () => {
       redeemContract: 'KT1BBB',
       redeemTokenId: '0',
       burnTokenCount: MAX_BURN_TOKENS + 1,
+      maxBurnTokens: MAX_BURN_TOKENS,
       rewardAmount: 1,
       rewardDeposit: 10,
       startTime: '',
@@ -35,6 +36,22 @@ describe('wizard-validation', () => {
       platformFee: 1,
     });
     expect(err).toBe(`You can select up to ${MAX_BURN_TOKENS} burn tokens.`);
+  });
+
+  it('respects a lower on-chain create cap', () => {
+    const err = getSubmitValidationError({
+      burnContract: 'KT1AAA',
+      redeemContract: 'KT1BBB',
+      redeemTokenId: '0',
+      burnTokenCount: 6,
+      maxBurnTokens: 5,
+      rewardAmount: 1,
+      rewardDeposit: 10,
+      startTime: '',
+      endTime: '',
+      platformFee: 1,
+    });
+    expect(err).toBe('You can select up to 5 burn tokens.');
   });
 
   it('rejects non-divisible reward deposit', () => {

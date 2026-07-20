@@ -437,7 +437,32 @@ def test_create_and_deposit_validations():
         ),
         _sender=env.creator,
         _valid=False,
-        _exception="BURN_TOKENS_MAX_20",
+        _exception="CREATE_BURN_ITEMS_TOO_MANY",
+    )
+
+    # duplicate token_id in burn_items
+    env.factory.create_and_deposit(
+        sp.record(
+            name="Test Campaign",
+            slug_base="test-campaign",
+            burn_token_contract=env.burn_token.address,
+            burn_items=[
+                sp.pair(sp.nat(0), sp.nat(1)),
+                sp.pair(sp.nat(1), sp.nat(1)),
+                sp.pair(sp.nat(0), sp.nat(5)),
+            ],
+            credits_per_redeem=sp.nat(1),
+            reward_token_contract=env.reward_token.address,
+            reward_token_id=sp.nat(0),
+            reward_amount=sp.nat(1),
+            reward_deposit=sp.nat(1),
+            start_time=None, end_time=None,
+            total_max=sp.nat(0), per_address_max=sp.nat(0),
+            redeem_fee=sp.mutez(0),
+        ),
+        _sender=env.creator,
+        _valid=False,
+        _exception="DUPLICATE_TOKEN_ID",
     )
 
 
@@ -1629,33 +1654,108 @@ def test_claim_expired_no_end_time():
 
 
 # ================================================================
-# Test 27: Claim expired — already closed by creator
+# Test 27: Claim expired — after creator withdraw (no leftover)
 # ================================================================
 
 @sp.add_test()
-def test_claim_expired_already_closed():
-    """Test: Claim expired fails if creator already withdrew."""
-    scenario = sp.test_scenario("test_claim_expired_already_closed")
+def test_claim_expired_after_full_withdraw():
+    """Test: after creator withdraws everything (no credits), claim_expired gets NO_BALANCE."""
+    scenario = sp.test_scenario("test_claim_expired_after_full_withdraw")
     env = setup_test_env(scenario)
 
-    scenario.h1("Claim expired — already closed")
+    scenario.h1("Claim expired — full withdraw leaves nothing")
 
     create_campaign_and_deposit(
         scenario, env, reward_supply=sp.nat(10),
         end_time=sp.Some(sp.timestamp(200)),
     )
 
-    # Creator withdraws during grace period
     env.factory.withdraw(
         sp.record(campaign_id=sp.nat(0), mode=sp.nat(0)),
-        _sender=env.creator, _now=sp.timestamp(300),
+        _sender=env.creator, _now=sp.timestamp(100),
     )
 
-    # claim_expired fails because campaign is already closed
     env.factory.claim_expired(
-        sp.nat(0), _sender=env.user1, _now=sp.timestamp(459200),
-        _valid=False, _exception="CAMPAIGN_ALREADY_CLOSED",
+        sp.nat(0), _sender=env.user1, _now=sp.timestamp(100 + 259200),
+        _valid=False, _exception="NO_BALANCE",
     )
+
+
+# ================================================================
+# Test 27b: After creator close — redeem in grace, then claim leftover
+# ================================================================
+
+@sp.add_test()
+def test_claim_expired_after_creator_close_with_credits():
+    """Creator withdraw starts grace; user may redeem in window; leftover → community."""
+    scenario = sp.test_scenario("test_claim_expired_after_creator_close_with_credits")
+    env = setup_test_env(scenario)
+
+    scenario.h1("Creator close → grace redeem → claim leftover")
+
+    create_campaign_and_deposit(scenario, env, reward_supply=sp.nat(10))
+    mint_and_burn(scenario, env, env.user1, sp.nat(0))
+
+    # Second burn on same burn token id 0
+    env.burn_token.mint_existing(
+        to_=env.user2.address, token_id=sp.nat(0), amount=sp.nat(1), _sender=env.admin
+    )
+    env.burn_token.update_operators(
+        [
+            sp.variant.add_operator(
+                sp.record(
+                    owner=env.user2.address,
+                    operator=env.factory.address,
+                    token_id=sp.nat(0),
+                )
+            )
+        ],
+        _sender=env.user2,
+    )
+    env.factory.burn_batch(
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(1))]),
+        _sender=env.user2,
+    )
+
+    close_at = sp.timestamp(500)
+    env.factory.withdraw(
+        sp.record(campaign_id=sp.nat(0), mode=sp.nat(0)),
+        _sender=env.creator, _now=close_at,
+    )
+
+    campaign = env.factory.get_campaign(sp.nat(0))
+    scenario.verify(campaign.reward_balance == sp.nat(2))
+    scenario.verify(campaign.credits_outstanding == sp.nat(2))
+
+    # During grace: claim too early
+    env.factory.claim_expired(
+        sp.nat(0), _sender=env.user1, _now=sp.timestamp(500 + 259199),
+        _valid=False, _exception="GRACE_PERIOD_NOT_ELAPSED",
+    )
+
+    # During grace: user1 redeems
+    env.factory.redeem(
+        redeem_params(sp.nat(0)),
+        _sender=env.user1, _now=sp.timestamp(500 + 1000),
+    )
+
+    # After grace: redeem blocked; leftover (user2 credit) → community
+    env.factory.redeem(
+        redeem_params(sp.nat(0)),
+        _sender=env.user2, _now=sp.timestamp(500 + 259200),
+        _valid=False, _exception="CAMPAIGN_CLOSED",
+    )
+
+    env.factory.claim_expired(
+        sp.nat(0), _sender=env.user1, _now=sp.timestamp(500 + 259200),
+    )
+
+    scenario.verify(
+        env.reward_token.data.ledger[(env.community.address, sp.nat(0))]
+        == sp.nat(1)
+    )
+    campaign = env.factory.get_campaign(sp.nat(0))
+    scenario.verify(campaign.reward_balance == sp.nat(0))
 
 
 # ================================================================
@@ -2182,32 +2282,33 @@ def test_burn_batch_blocked_when_total_max_reached():
 
 @sp.add_test()
 def test_redeem_blocked_after_withdraw():
-    """Test: after creator withdraw, users with pending credits can still redeem.
-    Redeem only fails CAMPAIGN_CLOSED when no credits remain."""
+    """After creator withdraw, pending credits redeemable only within grace_period."""
     scenario = sp.test_scenario("test_redeem_blocked_after_withdraw")
     env = setup_test_env(scenario)
 
-    scenario.h1("H-2 / M-4: redeem after withdraw — credits protected")
+    scenario.h1("Redeem after withdraw — grace window")
 
-    # Campaign with 10 rewards, reward_amount=1: user1 burns and earns 1 credit
     create_campaign_and_deposit(scenario, env, reward_supply=sp.nat(10))
     mint_and_burn(scenario, env, env.user1, sp.nat(0))
 
     campaign = env.factory.get_campaign(sp.nat(0))
     scenario.verify(campaign.credits_outstanding == sp.nat(1))
 
-    # Creator closes — can only withdraw uncommitted balance (9 out of 10)
+    close_at = sp.timestamp(1000)
     env.factory.withdraw(
         sp.record(campaign_id=sp.nat(0), mode=sp.nat(0)),
-        _sender=env.creator,
+        _sender=env.creator, _now=close_at,
     )
 
     campaign = env.factory.get_campaign(sp.nat(0))
     scenario.verify(campaign.ended_at.is_some())
     scenario.verify(campaign.reward_balance == sp.nat(1))
 
-    # user1 can still redeem their earned reward even after withdraw
-    env.factory.redeem(redeem_params(sp.nat(0)), _sender=env.user1)
+    # Within grace: redeem OK
+    env.factory.redeem(
+        redeem_params(sp.nat(0)),
+        _sender=env.user1, _now=sp.timestamp(1000 + 100),
+    )
     scenario.verify(
         env.reward_token.data.ledger[(env.user1.address, sp.nat(0))] == sp.nat(1)
     )
@@ -2216,12 +2317,97 @@ def test_redeem_blocked_after_withdraw():
     scenario.verify(campaign.credits_outstanding == sp.nat(0))
     scenario.verify(campaign.reward_balance == sp.nat(0))
 
-    # All credits consumed — any further redeem fails with CAMPAIGN_CLOSED
     env.factory.redeem(
         redeem_params(sp.nat(0)),
         _sender=env.user1,
+        _now=sp.timestamp(1000 + 200),
         _valid=False,
         _exception="CAMPAIGN_CLOSED",
+    )
+
+
+# ================================================================
+# Test 40b: withdraw commitment uses credits_per_redeem (F-2 fix)
+# ================================================================
+
+@sp.add_test()
+def test_withdraw_commitment_uses_credits_per_redeem():
+    """F-2: committed = floor(credits_outstanding / credits_per_redeem) * reward_amount."""
+    scenario = sp.test_scenario("test_withdraw_commitment_uses_credits_per_redeem")
+    env = setup_test_env(scenario)
+
+    scenario.h1("F-2: withdraw commitment respects credits_per_redeem")
+
+    # 2 credits per redeem, 10 tokens per redeem, deposit 50
+    create_campaign_and_deposit(
+        scenario,
+        env,
+        reward_supply=sp.nat(50),
+        credits_per_redeem=sp.nat(2),
+        reward_amount=sp.nat(10),
+    )
+    # 3 credits → floor(3/2)=1 redeemable unit → committed=10 (not 30)
+    mint_and_burn(scenario, env, env.user1, sp.nat(0), amount=sp.nat(3))
+
+    campaign = env.factory.get_campaign(sp.nat(0))
+    scenario.verify(campaign.credits_outstanding == sp.nat(3))
+
+    env.factory.withdraw(
+        sp.record(campaign_id=sp.nat(0), mode=sp.nat(0)),
+        _sender=env.creator,
+        _now=sp.timestamp(1000),
+    )
+
+    campaign = env.factory.get_campaign(sp.nat(0))
+    scenario.verify(campaign.reward_balance == sp.nat(10))
+    scenario.verify(
+        env.reward_token.data.ledger[(env.creator.address, sp.nat(0))] == sp.nat(40)
+    )
+
+    # One full redeem within grace; leftover credit does not unlock extra tokens
+    env.factory.redeem(
+        redeem_params(sp.nat(0), quantity=sp.nat(1)),
+        _sender=env.user1,
+        _now=sp.timestamp(1100),
+    )
+    scenario.verify(
+        env.reward_token.data.ledger[(env.user1.address, sp.nat(0))] == sp.nat(10)
+    )
+    campaign = env.factory.get_campaign(sp.nat(0))
+    scenario.verify(campaign.reward_balance == sp.nat(0))
+    scenario.verify(campaign.credits_outstanding == sp.nat(1))
+
+
+@sp.add_test()
+def test_withdraw_not_overlocked_when_credits_per_redeem_gt_1():
+    """F-2: old credits*reward_amount formula would leave nothing withdrawable."""
+    scenario = sp.test_scenario("test_withdraw_not_overlocked_when_credits_per_redeem_gt_1")
+    env = setup_test_env(scenario)
+
+    scenario.h1("F-2: withdraw succeeds when old formula would over-lock")
+
+    # deposit 20, reward_amount 10, credits_per_redeem 2, burn 2 credits
+    # Old: committed=20 → available=0 → NO_WITHDRAWABLE_BALANCE
+    # New: committed=10 → available=10
+    create_campaign_and_deposit(
+        scenario,
+        env,
+        reward_supply=sp.nat(20),
+        credits_per_redeem=sp.nat(2),
+        reward_amount=sp.nat(10),
+    )
+    mint_and_burn(scenario, env, env.user1, sp.nat(0), amount=sp.nat(2))
+
+    env.factory.withdraw(
+        sp.record(campaign_id=sp.nat(0), mode=sp.nat(0)),
+        _sender=env.creator,
+        _now=sp.timestamp(1000),
+    )
+
+    campaign = env.factory.get_campaign(sp.nat(0))
+    scenario.verify(campaign.reward_balance == sp.nat(10))
+    scenario.verify(
+        env.reward_token.data.ledger[(env.creator.address, sp.nat(0))] == sp.nat(10)
     )
 
 
@@ -2515,3 +2701,217 @@ def test_campaign_slug_base_invalid():
         _sender=env.creator,
         _valid=False,
     )
+
+
+# ================================================================
+# Configurable burn list caps (create + burn_batch)
+# ================================================================
+
+@sp.add_test()
+def test_set_max_create_burn_items():
+    """Test: platform_wallet can set create burn-items cap in 1..20."""
+    scenario = sp.test_scenario("test_set_max_create_burn_items")
+    env = setup_test_env(scenario)
+
+    scenario.h1("set_max_create_burn_items")
+    scenario.verify(env.factory.data.max_create_burn_items == sp.nat(20))
+
+    env.factory.set_max_create_burn_items(
+        sp.nat(5), _sender=env.creator,
+        _valid=False, _exception="NOT_PLATFORM_WALLET",
+    )
+    env.factory.set_max_create_burn_items(
+        sp.nat(0), _sender=env.admin,
+        _valid=False, _exception="MAX_BURN_ITEMS_OUT_OF_RANGE",
+    )
+    env.factory.set_max_create_burn_items(
+        sp.nat(21), _sender=env.admin,
+        _valid=False, _exception="MAX_BURN_ITEMS_OUT_OF_RANGE",
+    )
+    env.factory.set_max_create_burn_items(sp.nat(5), _sender=env.admin)
+    scenario.verify(env.factory.data.max_create_burn_items == sp.nat(5))
+    scenario.verify(env.factory.get_max_create_burn_items() == sp.nat(5))
+
+
+@sp.add_test()
+def test_set_max_burn_batch_items():
+    """Test: platform_wallet can set burn_batch items cap in 1..20."""
+    scenario = sp.test_scenario("test_set_max_burn_batch_items")
+    env = setup_test_env(scenario)
+
+    scenario.h1("set_max_burn_batch_items")
+    scenario.verify(env.factory.data.max_burn_batch_items == sp.nat(20))
+
+    env.factory.set_max_burn_batch_items(
+        sp.nat(3), _sender=env.user1,
+        _valid=False, _exception="NOT_PLATFORM_WALLET",
+    )
+    env.factory.set_max_burn_batch_items(
+        sp.nat(0), _sender=env.admin,
+        _valid=False, _exception="MAX_BURN_ITEMS_OUT_OF_RANGE",
+    )
+    env.factory.set_max_burn_batch_items(
+        sp.nat(21), _sender=env.admin,
+        _valid=False, _exception="MAX_BURN_ITEMS_OUT_OF_RANGE",
+    )
+    env.factory.set_max_burn_batch_items(sp.nat(3), _sender=env.admin)
+    scenario.verify(env.factory.data.max_burn_batch_items == sp.nat(3))
+    scenario.verify(env.factory.get_max_burn_batch_items() == sp.nat(3))
+
+
+@sp.add_test()
+def test_set_grace_period():
+    """Test: platform_wallet can set grace_period in MIN..MAX seconds."""
+    scenario = sp.test_scenario("test_set_grace_period")
+    env = setup_test_env(scenario)
+
+    scenario.h1("set_grace_period")
+    scenario.verify(env.factory.data.grace_period == 259200)
+    scenario.verify(env.factory.get_grace_period() == 259200)
+
+    env.factory.set_grace_period(
+        86400, _sender=env.creator,
+        _valid=False, _exception="NOT_PLATFORM_WALLET",
+    )
+    env.factory.set_grace_period(
+        86399, _sender=env.admin,
+        _valid=False, _exception="GRACE_PERIOD_OUT_OF_RANGE",
+    )
+    env.factory.set_grace_period(
+        1209601, _sender=env.admin,
+        _valid=False, _exception="GRACE_PERIOD_OUT_OF_RANGE",
+    )
+    env.factory.set_grace_period(86400, _sender=env.admin)
+    scenario.verify(env.factory.data.grace_period == 86400)
+    scenario.verify(env.factory.get_grace_period() == 86400)
+    env.factory.set_grace_period(1209600, _sender=env.admin)
+    scenario.verify(env.factory.get_grace_period() == 1209600)
+
+
+@sp.add_test()
+def test_create_respects_max_create_burn_items():
+    """Test: create_and_deposit rejects lists longer than configured create cap."""
+    scenario = sp.test_scenario("test_create_respects_max_create_burn_items")
+    env = setup_test_env(scenario)
+
+    scenario.h1("create cap lowered to 2")
+    env.factory.set_max_create_burn_items(sp.nat(2), _sender=env.admin)
+
+    env.reward_token.mint(
+        to_=env.creator.address, amount=sp.nat(10), _sender=env.admin
+    )
+    env.reward_token.update_operators(
+        [sp.variant.add_operator(sp.record(
+            owner=env.creator.address,
+            operator=env.factory.address,
+            token_id=sp.nat(0),
+        ))],
+        _sender=env.creator,
+    )
+
+    env.factory.create_and_deposit(
+        sp.record(
+            name="Test Campaign",
+            slug_base="test-campaign",
+            burn_token_contract=env.burn_token.address,
+            burn_items=[
+                sp.pair(sp.nat(0), sp.nat(1)),
+                sp.pair(sp.nat(1), sp.nat(1)),
+                sp.pair(sp.nat(2), sp.nat(1)),
+            ],
+            credits_per_redeem=sp.nat(1),
+            reward_token_contract=env.reward_token.address,
+            reward_token_id=sp.nat(0),
+            reward_amount=sp.nat(1),
+            reward_deposit=sp.nat(10),
+            start_time=None,
+            end_time=None,
+            total_max=sp.nat(0),
+            per_address_max=sp.nat(0),
+            redeem_fee=sp.mutez(0),
+        ),
+        _sender=env.creator,
+        _valid=False,
+        _exception="CREATE_BURN_ITEMS_TOO_MANY",
+    )
+
+    env.factory.create_and_deposit(
+        sp.record(
+            name="Test Campaign",
+            slug_base="test-campaign",
+            burn_token_contract=env.burn_token.address,
+            burn_items=[
+                sp.pair(sp.nat(0), sp.nat(1)),
+                sp.pair(sp.nat(1), sp.nat(1)),
+            ],
+            credits_per_redeem=sp.nat(1),
+            reward_token_contract=env.reward_token.address,
+            reward_token_id=sp.nat(0),
+            reward_amount=sp.nat(1),
+            reward_deposit=sp.nat(10),
+            start_time=None,
+            end_time=None,
+            total_max=sp.nat(0),
+            per_address_max=sp.nat(0),
+            redeem_fee=sp.mutez(0),
+        ),
+        _sender=env.creator,
+    )
+    scenario.verify(env.factory.data.campaigns.contains(sp.nat(0)))
+
+
+@sp.add_test()
+def test_burn_batch_respects_max_burn_batch_items():
+    """Test: burn_batch rejects lists longer than configured batch cap."""
+    scenario = sp.test_scenario("test_burn_batch_respects_max_burn_batch_items")
+    env = setup_test_env(scenario)
+
+    scenario.h1("burn_batch cap lowered to 1")
+    create_campaign_and_deposit(
+        scenario,
+        env,
+        reward_supply=sp.nat(10),
+        burn_items=[
+            sp.pair(sp.nat(0), sp.nat(1)),
+            sp.pair(sp.nat(1), sp.nat(1)),
+        ],
+    )
+    env.factory.set_max_burn_batch_items(sp.nat(1), _sender=env.admin)
+
+    for tid in (0, 1):
+        env.burn_token.mint(
+            to_=env.user1.address, amount=sp.nat(1), _sender=env.admin
+        )
+        env.burn_token.update_operators(
+            [sp.variant.add_operator(sp.record(
+                owner=env.user1.address,
+                operator=env.factory.address,
+                token_id=sp.nat(tid),
+            ))],
+            _sender=env.user1,
+        )
+
+    env.factory.burn_batch(
+        sp.record(
+            campaign_id=sp.nat(0),
+            burn_items=[
+                sp.pair(sp.nat(0), sp.nat(1)),
+                sp.pair(sp.nat(1), sp.nat(1)),
+            ],
+        ),
+        _sender=env.user1,
+        _valid=False,
+        _exception="BURN_BATCH_ITEMS_TOO_MANY",
+    )
+
+    env.factory.burn_batch(
+        sp.record(
+            campaign_id=sp.nat(0),
+            burn_items=[sp.pair(sp.nat(0), sp.nat(1))],
+        ),
+        _sender=env.user1,
+    )
+    credits = env.factory.get_redeem_credits(
+        sp.record(campaign_id=sp.nat(0), address=env.user1.address)
+    )
+    scenario.verify(credits == sp.nat(1))

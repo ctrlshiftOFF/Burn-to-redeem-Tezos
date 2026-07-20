@@ -11,6 +11,12 @@ import {
   truncateAddress,
 } from '@/components/admin/admin-ui'
 import type { FactoryWallets } from '@/lib/factory'
+import {
+  GRACE_PERIOD_MAX_DAYS,
+  GRACE_PERIOD_MIN_DAYS,
+  MAX_BURN_ITEMS_HARD_CAP,
+  gracePeriodSecondsToDays,
+} from '@/lib/factory'
 import { isValidKt1Address, isValidTezosAddress } from '@/lib/tezos-address'
 
 interface AdminSettingsTabProps {
@@ -20,6 +26,9 @@ interface AdminSettingsTabProps {
   redeemFeeSplit: { community: number; creator: number; platform: number } | null
   redeemFeeDefault: number | null
   redeemPlatformOnlyCommunity: number | null
+  maxCreateBurnItems: number | null
+  maxBurnBatchItems: number | null
+  gracePeriodSeconds: number | null
   newFeeInput: string
   setNewFeeInput: (v: string) => void
   newPlatformWalletInput: string
@@ -36,6 +45,12 @@ interface AdminSettingsTabProps {
   setRedeemSplitPlatformInput: (v: string) => void
   redeemPlatformOnlyCommunityInput: string
   setRedeemPlatformOnlyCommunityInput: (v: string) => void
+  maxCreateBurnItemsInput: string
+  setMaxCreateBurnItemsInput: (v: string) => void
+  maxBurnBatchItemsInput: string
+  setMaxBurnBatchItemsInput: (v: string) => void
+  gracePeriodInput: string
+  setGracePeriodInput: (v: string) => void
   pendingOp: string | null
   onSetFee: () => void
   onWithdrawExcess: () => void
@@ -58,6 +73,34 @@ interface AdminSettingsTabProps {
   onSetRedeemFeeMin: () => void
   onSetRedeemFeeSplit: () => void
   onSetRedeemPlatformOnlySplit: () => void
+  onSetMaxCreateBurnItems: () => void
+  onSetMaxBurnBatchItems: () => void
+  onSetGracePeriod: () => void
+}
+
+function isValidBurnItemsCapInput(value: string): boolean {
+  if (value === '') return false
+  const n = Number(value)
+  return Number.isInteger(n) && n >= 1 && n <= MAX_BURN_ITEMS_HARD_CAP
+}
+
+function isValidGracePeriodDaysInput(value: string): boolean {
+  if (value === '') return false
+  const n = Number(value)
+  return (
+    Number.isInteger(n) &&
+    n >= GRACE_PERIOD_MIN_DAYS &&
+    n <= GRACE_PERIOD_MAX_DAYS
+  )
+}
+
+function formatGracePeriodCurrent(seconds: number | null): string {
+  if (seconds == null) return '—'
+  const days = gracePeriodSecondsToDays(seconds)
+  if (Number.isInteger(days)) {
+    return `${days} day${days === 1 ? '' : 's'}`
+  }
+  return `${days.toFixed(2)} days (${seconds}s on-chain)`
 }
 
 export function AdminSettingsTab(props: AdminSettingsTabProps) {
@@ -68,6 +111,9 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
     redeemFeeSplit,
     redeemFeeDefault,
     redeemPlatformOnlyCommunity,
+    maxCreateBurnItems,
+    maxBurnBatchItems,
+    gracePeriodSeconds,
     newFeeInput,
     setNewFeeInput,
     newPlatformWalletInput,
@@ -84,6 +130,12 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
     setRedeemSplitPlatformInput,
     redeemPlatformOnlyCommunityInput,
     setRedeemPlatformOnlyCommunityInput,
+    maxCreateBurnItemsInput,
+    setMaxCreateBurnItemsInput,
+    maxBurnBatchItemsInput,
+    setMaxBurnBatchItemsInput,
+    gracePeriodInput,
+    setGracePeriodInput,
     pendingOp,
     onSetFee,
     onWithdrawExcess,
@@ -101,6 +153,9 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
     onSetRedeemFeeMin,
     onSetRedeemFeeSplit,
     onSetRedeemPlatformOnlySplit,
+    onSetMaxCreateBurnItems,
+    onSetMaxBurnBatchItems,
+    onSetGracePeriod,
   } = props
 
   const proposedAdminValid = isValidTezosAddress(newPlatformWalletInput)
@@ -145,6 +200,10 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
     Number.isInteger(amountValue) &&
     amountValue > 0
 
+  const createBurnCapValid = isValidBurnItemsCapInput(maxCreateBurnItemsInput)
+  const burnBatchCapValid = isValidBurnItemsCapInput(maxBurnBatchItemsInput)
+  const gracePeriodValid = isValidGracePeriodDaysInput(gracePeriodInput)
+
   return (
     <section className="flex flex-col gap-6">
       <AdminTabHeader
@@ -174,6 +233,93 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
                 className="sm:shrink-0"
               >
                 {pendingOp === 'set_fee' ? 'Saving…' : 'Set fee'}
+              </AdminButtonPrimary>
+            </div>
+          </AdminField>
+        </AdminSection>
+
+        <AdminSection
+          title="Burn list caps"
+          description={`Max token IDs per list (1–${MAX_BURN_ITEMS_HARD_CAP}). Create = campaign recipe; burn batch = one user burn tx.`}
+        >
+          <AdminField
+            label="Create recipe (create_and_deposit)"
+            current={maxCreateBurnItems != null ? String(maxCreateBurnItems) : '—'}
+            hint="How many distinct burn token IDs a creator may include when launching."
+          >
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="number"
+                min={1}
+                max={MAX_BURN_ITEMS_HARD_CAP}
+                step={1}
+                value={maxCreateBurnItemsInput}
+                onChange={(e) => setMaxCreateBurnItemsInput(e.target.value)}
+                placeholder={`1–${MAX_BURN_ITEMS_HARD_CAP}`}
+                className={`${adminInput} sm:max-w-[8rem]`}
+              />
+              <AdminButtonPrimary
+                onClick={onSetMaxCreateBurnItems}
+                disabled={pendingOp !== null || !createBurnCapValid}
+                className="sm:shrink-0"
+              >
+                {pendingOp === 'set_max_create_burn_items' ? 'Saving…' : 'Set create cap'}
+              </AdminButtonPrimary>
+            </div>
+          </AdminField>
+          <AdminField
+            label="Burn batch (burn_batch)"
+            current={maxBurnBatchItems != null ? String(maxBurnBatchItems) : '—'}
+            hint="How many token rows a user may burn in a single transaction."
+          >
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="number"
+                min={1}
+                max={MAX_BURN_ITEMS_HARD_CAP}
+                step={1}
+                value={maxBurnBatchItemsInput}
+                onChange={(e) => setMaxBurnBatchItemsInput(e.target.value)}
+                placeholder={`1–${MAX_BURN_ITEMS_HARD_CAP}`}
+                className={`${adminInput} sm:max-w-[8rem]`}
+              />
+              <AdminButtonPrimary
+                onClick={onSetMaxBurnBatchItems}
+                disabled={pendingOp !== null || !burnBatchCapValid}
+                className="sm:shrink-0"
+              >
+                {pendingOp === 'set_max_burn_batch_items' ? 'Saving…' : 'Set burn cap'}
+              </AdminButtonPrimary>
+            </div>
+          </AdminField>
+        </AdminSection>
+
+        <AdminSection
+          title="Grace period"
+          description={`Window after natural end_time (creator withdraw) or creator close (holder redeem) before claim_expired. Set in whole days (${GRACE_PERIOD_MIN_DAYS}–${GRACE_PERIOD_MAX_DAYS}). Changing applies immediately to open campaigns.`}
+        >
+          <AdminField
+            label="Grace period (days)"
+            current={formatGracePeriodCurrent(gracePeriodSeconds)}
+            hint={`Integer days only (${GRACE_PERIOD_MIN_DAYS}–${GRACE_PERIOD_MAX_DAYS}). Sent on-chain as seconds.`}
+          >
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="number"
+                min={GRACE_PERIOD_MIN_DAYS}
+                max={GRACE_PERIOD_MAX_DAYS}
+                step={1}
+                value={gracePeriodInput}
+                onChange={(e) => setGracePeriodInput(e.target.value)}
+                placeholder={`${GRACE_PERIOD_MIN_DAYS}–${GRACE_PERIOD_MAX_DAYS}`}
+                className={`${adminInput} sm:max-w-[8rem]`}
+              />
+              <AdminButtonPrimary
+                onClick={onSetGracePeriod}
+                disabled={pendingOp !== null || !gracePeriodValid}
+                className="sm:shrink-0"
+              >
+                {pendingOp === 'set_grace_period' ? 'Saving…' : 'Set grace period'}
               </AdminButtonPrimary>
             </div>
           </AdminField>

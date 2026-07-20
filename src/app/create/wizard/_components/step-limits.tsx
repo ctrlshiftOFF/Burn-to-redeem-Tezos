@@ -121,7 +121,7 @@ export function StepLimits({
       <DetailsHelp>
         <p><strong>Name:</strong> Display title on listings and the burn page (max 64 characters).</p>
         <p><strong>Slug base:</strong> Lowercase letters, numbers, and single hyphens (3–40 chars). The contract appends <code>-id{'{campaign_id}'}</code> at create time.</p>
-        <p><strong>Time window:</strong> Start and end times are optional. Empty means no time limit — the campaign stays open until closed manually or rewards run out. Times use your browser timezone. After the end time passes, a 3‑day grace period begins: you can withdraw any remaining reward tokens. If you do nothing, anyone can send them to the community wallet after the grace period.</p>
+        <p><strong>Time window:</strong> Start and end times are optional. Empty means no time limit — the campaign stays open until closed manually or rewards run out. Times use your browser timezone. After the end time passes, a grace period begins (default 3 days; platform-configurable): you can withdraw any remaining reward tokens. If you do nothing, anyone can send them to the community wallet after the grace period.</p>
         <p><strong>Max per address:</strong> Maximum redeems per wallet. 0 = unlimited. Example: 1 means each wallet can redeem only once (e.g. for exclusive drops). Max total redeems is determined by your reward pool (deposit ÷ editions per redeem) from Step 4.</p>
       </DetailsHelp>
     </div>

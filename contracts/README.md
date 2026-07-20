@@ -84,6 +84,7 @@ The test suite (`tests/test_factory.py`) covers:
 | 14 | Deposit without pending | deposit_reward without create_campaign fails |
 | 15 | Views | get_campaign, get_redeem_credits, get_next_campaign_id |
 | 16 | Multiple campaigns | Factory supports concurrent campaigns |
+| 17 | Withdraw commitment (`credits_per_redeem`) | `floor(credits / credits_per_redeem) × reward_amount`; leftover credits do not over-lock |
 
 ## Compiling for Deployment
 

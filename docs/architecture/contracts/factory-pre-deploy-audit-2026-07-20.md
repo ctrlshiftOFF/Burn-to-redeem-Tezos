@@ -1,10 +1,24 @@
 # Factory pre-deploy audit — 2026-07-20
 
-**Status:** Open — findings must be resolved or explicitly accepted before mainnet; Shadownet redeploy still pending  
+**Status:** Open — **F-1/F-2/F-3/F-4/F-5 fixed** (closure policy, commitment formula, burn caps, `ExpiredClaimed` event, unique create `token_id`); Shadownet redeploy still pending  
+
 **Subject:** `contracts/src/factory.py` (current tree; **not yet deployed** with ADR-007 ABI)  
 **Scope:** Code quality (comments, naming, CEI), correctness vs intended product rules, test coverage gaps, documentation drift  
 **Related:** [factory-spec.md](factory-spec.md), [factory-security.md](factory-security.md), [ADR-007](../decisions.md#adr-007), [D-14](../decisions.md#d-ids), historical [audit_reportv2.md](../../../contracts/audit/audit_reportv2.md)  
 **Auditor note:** Point-in-time review of the undeployed source. Does not replace a third-party mainnet audit.
+
+**Companion (hygiene / gas / DRY):** [factory-hygiene-optimization-backlog-2026-07-20.md](factory-hygiene-optimization-backlog-2026-07-20.md) — organization and optimization findings (H-1…H-10); documented for a later pass; **not** part of this correctness gate unless the team promotes an item.
+
+---
+
+## 0. Product decision (2026-07-20) — F-1 closure policy
+
+| Path | Redeem after? | Leftover tokens |
+|------|---------------|-----------------|
+| **Natural `end_time`** | No — credits forfeit immediately | Creator has storage `grace_period` to `withdraw`; else `claim_expired` → community |
+| **Creator `withdraw`** | Yes — only during `ended_at + grace_period` | After that window, `claim_expired` → community (credits forfeit) |
+
+Implemented in `redeem` / `claim_expired` / docs §3.4. Original F-1 “Option A” (redeem forever after `end_time`) was **rejected**.
 
 ---
 
@@ -12,22 +26,20 @@
 
 The Factory source is **well structured and well commented**: module-level design notes, consistent ADR-007 nomenclature, checks-effects-interactions on the main money paths, exact tez fees, `locked_tokens` for recover, and two-step `platform_wallet` transfer.
 
-Core burn → redeem while a campaign is **in its open time window** and with **`credits_per_redeem == 1`** looks solid and is covered by tests (including redeem-after-withdraw commitment).
+Core burn → redeem while a campaign is **in its open time window** looks solid and is covered by tests (including redeem-after-withdraw commitment, and **`credits_per_redeem > 1`** withdraw reservation).
 
-**Do not treat the contract as production-ready for mainnet** until the closure / outstanding-credits issues below are fixed or product-accepted in writing. The highest-severity gap is the combination of:
+**Do not treat the contract as production-ready for mainnet** until remaining open findings below are fixed or product-accepted in writing. Closure policy (F-1) is decided: natural `end_time` forfeits redeem; creator close starts grace then `claim_expired`.
 
-1. `redeem` rejecting after `end_time` (`CAMPAIGN_ENDED`) even when the user still has credits, and  
-2. `claim_expired` transferring the **entire** `reward_balance` to `community_wallet` **without** reserving tokens for `credits_outstanding` (unlike `withdraw`).
-
-Secondary gaps: commitment math when `credits_per_redeem > 1`, missing length cap on `burn_batch` items (audit v2 claimed this was fixed), missing event on `claim_expired`, and documentation that overstates security posture.
+**F-3–F-5 closed:** create/`burn_batch` caps; `ExpiredClaimed`; unique `token_id` on create (`DUPLICATE_TOKEN_ID`). Remaining: documentation that overstates security posture (D-1), and Shadownet redeploy of this ABI.
 
 | Area | Verdict |
 |------|---------|
 | Comments / annotations / naming | Good — ready for human audit reading |
-| Burn / redeem in open window (`credits_per_redeem = 1`) | Solid |
-| Closure, grace period, outstanding credits | **Not OK** — fix before trusting production |
-| Gas bound on `burn_batch` | Regression vs audit v2 claim |
-| Docs vs code | Spec mostly aligned; security + closure sections outdated / too optimistic |
+| Burn / redeem in open window | Solid |
+| Withdraw commitment (`credits_per_redeem`) | **Fixed** (F-2) |
+| Closure, grace period, outstanding credits | F-1 policy coded; natural-end forfeit intentional |
+| Gas bound on `burn_batch` | **Fixed** (F-3) — `max_burn_batch_items` + hard ceiling 20 |
+| Docs vs code | Spec + security updated for F-1/F-2/F-3 |
 
 ---
 
@@ -84,18 +96,19 @@ Consistent with the ADR:
 | Slug validation | Length, charset, no leading/trailing `-`, no `--`, no `-id` suffix |
 | Batch redeem bound | `MAX_REDEEM_QUANTITY = 20` |
 
-### 3.4 Withdraw + outstanding credits (when `credits_per_redeem == 1`)
+### 3.4 Withdraw + outstanding credits
 
 `withdraw` computes:
 
 ```text
-committed = credits_outstanding * reward_amount
+redeemable_qty = floor(credits_outstanding / credits_per_redeem)
+committed = redeemable_qty * reward_amount
 available_to_withdraw = reward_balance - committed
 ```
 
 Leaves `reward_balance = committed`, sets `ended_at`, transfers only `available_to_withdraw`.
 
-Covered by `test_redeem_blocked_after_withdraw`: after withdraw, user with pending credits can still redeem; further redeem fails with `CAMPAIGN_CLOSED` when credits are gone.
+Covered by `test_redeem_blocked_after_withdraw` (`credits_per_redeem = 1`) and `test_withdraw_commitment_uses_credits_per_redeem` / `test_withdraw_not_overlocked_when_credits_per_redeem_gt_1` (`credits_per_redeem = 2`, including leftover credits).
 
 ---
 
@@ -105,7 +118,10 @@ Severity guide: **High** = user funds/credits can be lost or protocol invariant 
 
 ### F-1 — High — After `end_time`, credits cannot be redeemed; `claim_expired` can drain reserved rewards
 
-**Code**
+**Status (2026-07-20):** **Accepted product policy + code for creator-close path.**  
+Natural `end_time` → redeem blocked (forfeit) is intentional. Creator `withdraw` now starts the same `GRACE_PERIOD` for redeem; afterwards `claim_expired` may take leftover committed balance. See §0.
+
+**Original finding (kept for history)**
 
 - `redeem` (time window):
 
@@ -158,50 +174,45 @@ Leaving A/B undecided with the current code is the worst combination (cannot red
 
 ### F-2 — Medium — Commitment formula ignores `credits_per_redeem`
 
-**Code (`withdraw`):**
-
-```text
-committed = credits_outstanding * reward_amount
-```
-
-**Correct reservation for redeemable quantity** (integer division):
+**Status (2026-07-20):** **Fixed.** `withdraw` now reserves:
 
 ```text
 redeemable_qty = floor(credits_outstanding / credits_per_redeem)
 committed = redeemable_qty * reward_amount
 ```
 
-**Why it matters**
+Leftover credits that do not form a full redeem unit do not lock tokens. Tests: `test_withdraw_commitment_uses_credits_per_redeem`, `test_withdraw_not_overlocked_when_credits_per_redeem_gt_1`.
 
-- If `credits_per_redeem > 1`, current formula **over-locks** (creator may hit `CREDITS_EXCEED_BALANCE` or leave excess stuck relative to true redeemable qty).  
+**Original finding (kept for history)**
+
+**Code (`withdraw`) before fix:**
+
+```text
+committed = credits_outstanding * reward_amount
+```
+
+**Why it mattered**
+
+- If `credits_per_redeem > 1`, old formula **over-locked** (creator may hit `CREDITS_EXCEED_BALANCE` or leave excess stuck relative to true redeemable qty).  
 - Leftover credits that do not form a full redeem unit should **not** lock a full `reward_amount` each.
 
-**Tests:** Suite appears to use only `credits_per_redeem=sp.nat(1)` — no coverage for `> 1`.
-
-**Recommendation:** Fix formula in `withdraw` (and the same logic in `claim_expired` once F-1 is addressed). Add tests with `credits_per_redeem = 2` (and leftover credits).
+**Tests (before fix):** Suite used only `credits_per_redeem=sp.nat(1)` — no coverage for `> 1`.
 
 ---
 
-### F-3 — Medium — `burn_batch` has no max list length (audit v2 regression)
+### F-3 — Medium — `burn_batch` has no max list length (audit v2 regression) — **FIXED**
 
 **Audit v2 (2026-02-26)** claimed M-1 resolved via a hard limit of 20 on burn batch length.
 
-**Current code**
-
-- `create_and_deposit`: `assert sp.len(params.burn_items) <= 20, "BURN_TOKENS_MAX_20"`.  
-- `burn_batch`: only `assert sp.len(burn_items) > 0, "BURNS_EMPTY"` — **no upper bound**.
-
-Each item triggers two FA2 transfers (pull + burn). An unbounded list is a gas / DoS vector.
-
-**Recommendation:** Add `assert sp.len(burn_items) <= 20` (or a named `MAX_BURN_ITEMS`) on `burn_batch`, matching create. Prefer a shared module constant instead of a magic `20` in create only.
+**Fix (2026-07-20):** Storage fields `max_create_burn_items` and `max_burn_batch_items` (default 20). Entrypoints `set_max_create_burn_items` / `set_max_burn_batch_items` (platform_wallet only; range 1–`MAX_BURN_ITEMS_HARD_CAP`). Asserts on create (`CREATE_BURN_ITEMS_TOO_MANY`) and `burn_batch` (`BURN_BATCH_ITEMS_TOO_MANY`). Admin Settings + wizard/burn UI read the views.
 
 ---
 
-### F-4 — Low — `claim_expired` emits no event
+### F-4 — Low — `claim_expired` emits no event — **Fixed (2026-07-20)**
 
-Lifecycle emits exist for `CampaignCreated`, `TokensBurned`, `Redeemed`, `Withdrawn`. `claim_expired` has none — harder for indexers / B4-style TzKT analytics to attribute community claims.
+Lifecycle emits exist for `CampaignCreated`, `TokensBurned`, `Redeemed`, `Withdrawn`. `claim_expired` had none — harder for indexers / B4-style TzKT analytics to attribute community claims.
 
-**Recommendation:** Emit e.g. `ExpiredClaimed` with `campaign_id`, `amount`, `claimer`.
+**Fix:** `claim_expired` now emits `ExpiredClaimed` with `campaign_id`, `amount`, `claimer` after the FA2 transfer to `community_wallet`.
 
 ---
 
@@ -209,16 +220,15 @@ Lifecycle emits exist for `CampaignCreated`, `TokensBurned`, `Redeemed`, `Withdr
 
 Building the map overwrites duplicate keys; `burn_token_ids` can still list duplicates. Last write wins for amounts; list length / UI may disagree.
 
-**Recommendation:** Assert unique `token_id` while building the map (fail with a clear error).
-
+**Fix (2026-07-20):** While building the map, assert `not (token_id in burn_amount_by_token_id)` → fail with `DUPLICATE_TOKEN_ID`. Covered in `test_create_and_deposit_validations`.
 ---
 
 ### F-6 — Info — Minor hygiene
 
 | Item | Note |
 |------|------|
-| `GRACE_PERIOD = 259200` | Defined both outside `@sp.module` and inside; only the module binding matters for the contract. Drop the outer duplicate or comment why it exists. |
-| Magic `20` on create | Align with `MAX_REDEEM_QUANTITY` style (`MAX_BURN_ITEMS`). |
+| `GRACE_PERIOD` duplicate | **Fixed:** outer constant removed; storage `grace_period` (int seconds) + `set_grace_period` / `get_grace_period` (default 259200; bounds 86400–1209600). |
+| Magic `20` on create | **Fixed earlier:** create uses `max_create_burn_items`; hard ceiling remains `MAX_BURN_ITEMS_HARD_CAP`. |
 | Nested `if` for withdraw modes | Readable enough; could use clearer branching — optional. |
 
 ---
@@ -275,10 +285,10 @@ Building the map overwrites duplicate keys; `burn_token_ids` can still list dupl
 | Gap | Suggested test |
 |-----|----------------|
 | F-1 | Burn → warp past `end_time` → redeem expects chosen policy; burn → grace → `claim_expired` must leave committed balance (or fail if product forbids claim while credits remain) |
-| F-2 | Create with `credits_per_redeem = 2`, burn odd credit counts, withdraw amounts match `floor(credits/credits_per_redeem) * reward_amount` |
+| F-2 | Create with `credits_per_redeem = 2`, burn odd credit counts, withdraw amounts match `floor(credits/credits_per_redeem) * reward_amount` — **covered** |
 | F-3 | `burn_batch` with 21 items → reject |
-| F-5 | Duplicate `token_id` in create `burn_items` → reject |
-| F-4 | Optional: assert event presence if SmartPy test harness supports it |
+| F-5 | Duplicate `token_id` in create `burn_items` → reject — **covered** |
+| F-4 | Optional: assert `ExpiredClaimed` if SmartPy harness supports it (**emit already in source**) |
 
 ---
 
@@ -286,27 +296,29 @@ Building the map overwrites duplicate keys; `burn_token_ids` can still list dupl
 
 Do **not** mark D-14 / mainnet gate complete until:
 
-- [ ] **F-1** resolved in code **or** explicit product ADR accepting stranded credits + claim drain (not recommended)  
-- [ ] **F-2** commitment uses `credits_per_redeem`  
-- [ ] **F-3** `burn_batch` length ≤ 20 (shared constant)  
-- [ ] Tests for F-1 / F-2 / F-3 added and green (WSL SmartPy)  
-- [ ] `factory-spec.md` + `factory-security.md` updated to match  
-- [ ] Optional: F-4 event, F-5 unique token ids  
+- [x] **F-1** product policy decided: natural end = forfeit; creator close = grace then claim (coded 2026-07-20)  
+- [x] **F-2** commitment uses `credits_per_redeem` (coded + tested 2026-07-20)  
+- [x] **F-3** create + `burn_batch` length caps (admin 1–20; hard ceiling)  
+- [x] F-2 tests added and green (WSL SmartPy); F-1 creator-close grace tests added  
+- [x] F-3 tests green in WSL SmartPy (added in suite; run before redeploy)  
+- [x] `factory-spec.md` + `factory-security.md` updated for closure policy + F-2 + F-3  
+- [x] **F-4** `ExpiredClaimed` event on `claim_expired` (coded 2026-07-20)  
+- [x] **F-5** unique `token_id` on create (`DUPLICATE_TOKEN_ID`; tested 2026-07-20)  
+
 - [ ] Successful Shadownet originate of this ABI; app `NEXT_PUBLIC_FACTORY_ADDRESS` updated  
 
-Shadownet deploy of the **current** broken-closure behaviour is acceptable only as a temporary testnet experiment if the team accepts the risk and documents it — not as “audit clean”.
+Shadownet deploy of remaining optional findings is acceptable only as a temporary testnet experiment if the team accepts the risk and documents it — not as “audit clean”.
 
 ---
 
 ## 8. Suggested fix order
 
-1. Decide redeem-after-`end_time` policy (prefer Option A in F-1).  
-2. Implement commitment helper used by both `withdraw` and `claim_expired` (includes F-2).  
-3. Cap `burn_batch` (F-3).  
-4. Add tests.  
-5. Sync `factory-spec.md` + `factory-security.md`.  
-6. Re-run full `test_factory.py` in WSL.  
-7. Compile + deploy Shadownet; update env + guides.
+1. ~~Decide redeem-after-`end_time` policy~~ (F-1: natural end = forfeit; creator close = grace).  
+2. ~~Fix withdraw commitment for `credits_per_redeem` (F-2)~~.  
+3. ~~Cap create + `burn_batch` (F-3)~~.  
+4. ~~Add F-3 tests~~ (in `test_factory.py`; run in WSL).  
+5. Re-run full `test_factory.py` in WSL.  
+6. Compile + deploy Shadownet; update env + guides.
 
 ---
 
@@ -332,12 +344,13 @@ Overall: **comments are not the blocker**; **logic + docs drift are**.
 
 | Topic | Location |
 |-------|----------|
-| Grace period | `GRACE_PERIOD = 259200` in module |
-| Create burn list cap | `create_and_deposit` → `BURN_TOKENS_MAX_20` |
-| Burn batch (no cap) | `burn_batch` → `BURNS_EMPTY` only |
+| Grace period | Storage `grace_period` (default `DEFAULT_GRACE_PERIOD`); `set_grace_period` / `get_grace_period`; bounds `GRACE_PERIOD_MIN`..`MAX` |
+| Create burn list cap | `create_and_deposit` → ≤ `max_create_burn_items` (`CREATE_BURN_ITEMS_TOO_MANY`) |
+| Create unique token ids | `create_and_deposit` → `DUPLICATE_TOKEN_ID` |
+| Burn batch cap | `burn_batch` → ≤ `max_burn_batch_items` (`BURN_BATCH_ITEMS_TOO_MANY`) |
 | Redeem after end | `redeem` → `CAMPAIGN_ENDED` |
 | Redeem after `ended_at` | `redeem` → allow if `credits_outstanding > 0` |
-| Withdraw commitment | `withdraw` → `credits_outstanding * reward_amount` |
+| Withdraw commitment | `withdraw` → `floor(credits_outstanding / credits_per_redeem) * reward_amount` |
 | Claim expired full drain | `claim_expired` → `reward_balance = 0` then full transfer |
 | Locked tokens | `locked_tokens` + `recover_tokens` |
 

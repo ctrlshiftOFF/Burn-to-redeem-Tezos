@@ -25,7 +25,7 @@ The app is in **final development on Shadownet** before production. Core flows (
 | **A3** | Manual E2E + production env | **In** — after features | [session-06-release-gate.md](../production-review/session-06-release-gate.md) |
 | **A6** | Burn UI polish (credit labels) | **Out** — post-production | [burn-recipes-future-plan.md](burn-recipes-future-plan.md) §6–7 |
 | **B1/B2** | Leaderboard | **Undecided** for v1 | See [Leaderboard](#leaderboard-undecided) below |
-| **D3** | Audit reconciliation | **Before mainnet**, not blocking Shadownet feature work — pre-deploy audit **open** (F-1 closure/credits, F-3 burn_batch cap) | [D-14](../architecture/decisions.md#d-ids), [factory-pre-deploy-audit-2026-07-20.md](../architecture/contracts/factory-pre-deploy-audit-2026-07-20.md) |
+| **D3** | Audit reconciliation | **Before mainnet**, not blocking Shadownet feature work — pre-deploy audit: F-1–F-5 coded; Shadownet redeploy open. Hygiene/gas backlog ([H-1…H-10](../architecture/contracts/factory-hygiene-optimization-backlog-2026-07-20.md)) is a **follow-up pass**, not the D-14 gate unless promoted | [D-14](../architecture/decisions.md#d-ids), [factory-pre-deploy-audit-2026-07-20.md](../architecture/contracts/factory-pre-deploy-audit-2026-07-20.md), [hygiene backlog](../architecture/contracts/factory-hygiene-optimization-backlog-2026-07-20.md) |
 | **D2** | Next 16 / Taquito 25 | **Deferred** during feature sprint | Dependency triage doc |
 
 ### A6 — deferred (post-production)

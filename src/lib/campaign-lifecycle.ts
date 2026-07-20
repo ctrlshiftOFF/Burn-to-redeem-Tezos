@@ -3,9 +3,10 @@
  */
 
 import type { CampaignData } from '@/lib/factory'
+import { DEFAULT_GRACE_PERIOD_SECONDS } from '@/lib/factory'
 
-/** Matches GRACE_PERIOD in contracts/src/factory.py (3 days). */
-export const GRACE_PERIOD_SECONDS = 259_200
+/** Default grace window; on-chain value is storage `grace_period` (see getGracePeriod). */
+export const GRACE_PERIOD_SECONDS = DEFAULT_GRACE_PERIOD_SECONDS
 
 export type CampaignLifecycleStatus =
   | 'scheduled'

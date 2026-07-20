@@ -388,6 +388,62 @@ export async function getPlatformFee(tezos: TezosToolkit): Promise<number> {
   return num(raw)
 }
 
+/** Hard ceiling for admin-configurable burn list caps (matches Factory.MAX_BURN_ITEMS_HARD_CAP). */
+export const MAX_BURN_ITEMS_HARD_CAP = 20
+
+/** Default create / burn_batch caps when the view is unavailable (pre-upgrade factory). */
+export const DEFAULT_MAX_CREATE_BURN_ITEMS = MAX_BURN_ITEMS_HARD_CAP
+export const DEFAULT_MAX_BURN_BATCH_ITEMS = MAX_BURN_ITEMS_HARD_CAP
+
+/** Matches Factory.DEFAULT_GRACE_PERIOD / GRACE_PERIOD_MIN / GRACE_PERIOD_MAX (seconds). */
+export const DEFAULT_GRACE_PERIOD_SECONDS = 259_200
+export const GRACE_PERIOD_MIN_SECONDS = 86_400
+export const GRACE_PERIOD_MAX_SECONDS = 1_209_600
+
+/** Admin UI uses whole days; contract storage/entrypoints use seconds. */
+export const SECONDS_PER_DAY = 86_400
+export const GRACE_PERIOD_MIN_DAYS = GRACE_PERIOD_MIN_SECONDS / SECONDS_PER_DAY
+export const GRACE_PERIOD_MAX_DAYS = GRACE_PERIOD_MAX_SECONDS / SECONDS_PER_DAY
+export const DEFAULT_GRACE_PERIOD_DAYS = DEFAULT_GRACE_PERIOD_SECONDS / SECONDS_PER_DAY
+
+export function gracePeriodDaysToSeconds(days: number): number {
+  return days * SECONDS_PER_DAY
+}
+
+export function gracePeriodSecondsToDays(seconds: number): number {
+  return seconds / SECONDS_PER_DAY
+}
+
+/** Read max burn_items length on create_and_deposit. */
+export async function getMaxCreateBurnItems(tezos: TezosToolkit): Promise<number> {
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.contract.at(factoryAddress)
+  const raw = await contract.contractViews
+    .get_max_create_burn_items()
+    .executeView({ viewCaller: factoryAddress })
+  return num(raw)
+}
+
+/** Read max burn_items length on burn_batch. */
+export async function getMaxBurnBatchItems(tezos: TezosToolkit): Promise<number> {
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.contract.at(factoryAddress)
+  const raw = await contract.contractViews
+    .get_max_burn_batch_items()
+    .executeView({ viewCaller: factoryAddress })
+  return num(raw)
+}
+
+/** Read global grace period in seconds. */
+export async function getGracePeriod(tezos: TezosToolkit): Promise<number> {
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.contract.at(factoryAddress)
+  const raw = await contract.contractViews
+    .get_grace_period()
+    .executeView({ viewCaller: factoryAddress })
+  return num(raw)
+}
+
 /** Read the next campaign id that will be assigned. */
 export async function getNextCampaignId(tezos: TezosToolkit): Promise<number> {
   const factoryAddress = getFactoryAddress()
@@ -771,6 +827,42 @@ export async function setPlatformFee(
   const factoryAddress = getFactoryAddress()
   const contract = await tezos.wallet.at(factoryAddress)
   const op = await contract.methodsObject.set_platform_fee(newFeeMutez).send()
+  await op.confirmation(1)
+  return op.opHash
+}
+
+/** Admin: set max burn_items on create_and_deposit (1..MAX_BURN_ITEMS_HARD_CAP). */
+export async function setMaxCreateBurnItems(
+  tezos: TezosToolkit,
+  newMax: number,
+): Promise<string> {
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.wallet.at(factoryAddress)
+  const op = await contract.methodsObject.set_max_create_burn_items(newMax).send()
+  await op.confirmation(1)
+  return op.opHash
+}
+
+/** Admin: set max burn_items on burn_batch (1..MAX_BURN_ITEMS_HARD_CAP). */
+export async function setMaxBurnBatchItems(
+  tezos: TezosToolkit,
+  newMax: number,
+): Promise<string> {
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.wallet.at(factoryAddress)
+  const op = await contract.methodsObject.set_max_burn_batch_items(newMax).send()
+  await op.confirmation(1)
+  return op.opHash
+}
+
+/** Admin: set global grace period in seconds (GRACE_PERIOD_MIN..MAX). */
+export async function setGracePeriod(
+  tezos: TezosToolkit,
+  newPeriodSeconds: number,
+): Promise<string> {
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.wallet.at(factoryAddress)
+  const op = await contract.methodsObject.set_grace_period(newPeriodSeconds).send()
   await op.confirmation(1)
   return op.opHash
 }

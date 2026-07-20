@@ -21,12 +21,18 @@ Roles (naming):
 - campaign.creator: owns a campaign and receives the creator share of redeem fees.
 
 Campaign closure:
-- Campaign reaches end_time naturally: GRACE_PERIOD (3 days) starts. The creator
-  may call withdraw and choose the destination (creator, community, burn). If the
-  creator does not act, anyone may call claim_expired and remaining rewards go to
-  community_wallet.
-- Creator closes early: creator calls withdraw with one of the 3 modes.
+- Campaign reaches end_time naturally: redeem stops (credits forfeit). Storage
+  grace_period (default 3 days) starts for the creator to call withdraw. If the
+  creator does not act, anyone may call claim_expired and remaining rewards go
+  to community_wallet.
+- Creator closes early: creator calls withdraw (uncommitted rewards only). Committed
+  balance is floor(credits_outstanding / credits_per_redeem) × reward_amount.
+  ended_at is set and grace_period starts immediately — users with credits may redeem
+  during that window. After that, claim_expired sends any leftover committed rewards
+  to community_wallet and remaining credits are forfeit.
 - Reward tokens are exhausted: campaign closes automatically on the last redeem.
+- platform_wallet may set_grace_period within GRACE_PERIOD_MIN..MAX (global; applies
+  to open campaigns immediately).
 
 References:
 - Tezos Docs: https://gitlab.com/tezos/docs/-/tree/main/docs
@@ -36,14 +42,17 @@ References:
 
 import smartpy as sp
 
-GRACE_PERIOD = 259200  # 3 days in seconds
-
 
 @sp.module
 def factory_module():
-    GRACE_PERIOD = 259200  # 3 days in seconds
+    # Admin-configurable grace window (seconds). Bounds for set_grace_period.
+    DEFAULT_GRACE_PERIOD = 259200  # 3 days
+    GRACE_PERIOD_MIN = 86400  # 1 day
+    GRACE_PERIOD_MAX = 1209600  # 14 days
     # Cap redeem batch size to bound gas per transaction (FA2 transfer amount + storage).
     MAX_REDEEM_QUANTITY = 20
+    # Hard ceiling for admin-configurable burn list caps (create recipe + burn_batch).
+    MAX_BURN_ITEMS_HARD_CAP = 20
     BURN_ADDRESS = sp.address("tz1burnburnburnburnburnburnburjAYjjX")
     NAME_MAX_LEN = 64
     SLUG_BASE_MIN_LEN = 3
@@ -172,6 +181,9 @@ def factory_module():
         - redeem_fee_default: mutez — minimum redeem fee when creator picks 0
         - redeem_split_community/creator/platform_per_thousand: nat — custom-fee split
         - redeem_min_fee_community_per_thousand: nat — community share of the minimum fee
+        - max_create_burn_items: nat — max burn_items length on create_and_deposit (1..20)
+        - max_burn_batch_items: nat — max burn_items length on burn_batch (1..20)
+        - grace_period: int — seconds after end_time / ended_at for withdraw / post-close redeem
         - locked_tokens: big_map((contract, token_id), nat) — reward tokens committed
         """
 
@@ -213,6 +225,10 @@ def factory_module():
                 sp.big_map(), sp.big_map[t_locked_key, sp.nat]
             )
             self.data.pending_platform_wallet = sp.cast(None, sp.option[sp.address])
+            # Default both caps to the hard ceiling (matches prior fixed limit of 20).
+            self.data.max_create_burn_items = MAX_BURN_ITEMS_HARD_CAP
+            self.data.max_burn_batch_items = MAX_BURN_ITEMS_HARD_CAP
+            self.data.grace_period = DEFAULT_GRACE_PERIOD
 
         # ----------------------------------------------------------------
         # Private helpers: FA2 + slug
@@ -360,7 +376,9 @@ def factory_module():
             self._validate_slug_base(params.slug_base)
 
             assert sp.len(params.burn_items) > 0, "BURN_TOKENS_EMPTY"
-            assert sp.len(params.burn_items) <= 20, "BURN_TOKENS_MAX_20"
+            assert (
+                sp.len(params.burn_items) <= self.data.max_create_burn_items
+            ), "CREATE_BURN_ITEMS_TOO_MANY"
             assert params.credits_per_redeem > 0, "CREDITS_PER_REDEEM_ZERO"
             for item in params.burn_items:
                 assert sp.snd(item) > 0, "BURN_AMOUNT_ZERO"
@@ -384,8 +402,10 @@ def factory_module():
             burn_amount_by_token_id = sp.cast({}, sp.map[sp.nat, sp.nat])
             burn_token_ids = sp.cast([], sp.list[sp.nat])
             for item in params.burn_items:
-                burn_amount_by_token_id[sp.fst(item)] = sp.snd(item)
-                burn_token_ids = sp.cons(sp.fst(item), burn_token_ids)
+                token_id = sp.fst(item)
+                assert not (token_id in burn_amount_by_token_id), "DUPLICATE_TOKEN_ID"
+                burn_amount_by_token_id[token_id] = sp.snd(item)
+                burn_token_ids = sp.cons(token_id, burn_token_ids)
 
             # --- Redeem fee: creator sets > 0 gets split; 0 uses platform min, creator gets nothing ---
             uses_custom_redeem_fee = params.redeem_fee > sp.mutez(0)
@@ -477,6 +497,9 @@ def factory_module():
             burn_items = params.burn_items
 
             assert sp.len(burn_items) > 0, "BURNS_EMPTY"
+            assert (
+                sp.len(burn_items) <= self.data.max_burn_batch_items
+            ), "BURN_BATCH_ITEMS_TOO_MANY"
 
             campaign = self.data.campaigns.get(
                 campaign_id, error="CAMPAIGN_NOT_FOUND"
@@ -593,6 +616,8 @@ def factory_module():
 
             Checks:
             - quantity in [1, MAX_REDEEM_QUANTITY]
+            - if ended_at set: credits outstanding and within grace_period from close
+            - if open: start_time / end_time window (past end_time = no redeem)
             - credits >= quantity * credits_per_redeem
             - reward_balance >= quantity * reward_amount
             - redeem_quantity_total + quantity <= total_max (if total_max > 0)
@@ -609,23 +634,26 @@ def factory_module():
                 campaign_id, error="CAMPAIGN_NOT_FOUND"
             )
 
-            match campaign.ended_at:
-                case Some(_):
-                    assert campaign.credits_outstanding > 0, "CAMPAIGN_CLOSED"
-                case None:
-                    pass
+            # Closed by creator (or last redeem): redeem only during post-close grace.
+            # Open campaign: normal start/end time window (past end_time = forfeit).
+            if campaign.ended_at.is_some():
+                closed_at = campaign.ended_at.unwrap_some()
+                assert campaign.credits_outstanding > 0, "CAMPAIGN_CLOSED"
+                assert sp.now < sp.add_seconds(
+                    closed_at, self.data.grace_period
+                ), "CAMPAIGN_CLOSED"
+            else:
+                match campaign.start_time:
+                    case Some(start):
+                        assert sp.now >= start, "CAMPAIGN_NOT_STARTED"
+                    case None:
+                        pass
 
-            match campaign.start_time:
-                case Some(start):
-                    assert sp.now >= start, "CAMPAIGN_NOT_STARTED"
-                case None:
-                    pass
-
-            match campaign.end_time:
-                case Some(end):
-                    assert sp.now < end, "CAMPAIGN_ENDED"
-                case None:
-                    pass
+                match campaign.end_time:
+                    case Some(end):
+                        assert sp.now < end, "CAMPAIGN_ENDED"
+                    case None:
+                        pass
 
             if campaign.total_max > 0:
                 assert (
@@ -717,13 +745,18 @@ def factory_module():
         @sp.entrypoint
         def withdraw(self, params):
             """
-            Creator withdraws remaining reward_balance from a campaign.
+            Creator withdraws the uncommitted reward_balance and closes the campaign.
 
             Two situations allow withdraw:
-            1. Early close: creator closes the campaign before end_time.
-            2. Grace period: end_time already passed, creator still has 3 days to act.
+            1. Early close: creator closes before end_time.
+            2. After natural end_time: creator still has storage grace_period to act
+               before claim_expired.
 
-            Three modes (destination):
+            Sets ended_at = now. That starts grace_period for holders with outstanding
+            credits: they may redeem during that window; afterwards claim_expired
+            sends leftover committed rewards to community_wallet.
+
+            Three modes (destination of the uncommitted portion):
               WITHDRAW_TO_CREATOR   (0) : tokens go to the creator
               WITHDRAW_TO_COMMUNITY (1) : tokens go to community_wallet
               WITHDRAW_TO_BURN      (2) : tokens go to burn address (irreversible)
@@ -763,9 +796,18 @@ def factory_module():
 
             # --- Effects ---
             # Only the uncommitted portion can be withdrawn.
-            # Committed = credits still outstanding × reward_amount (owed to users who already burned)
-            committed = campaign.credits_outstanding * campaign.reward_amount
-            available_to_withdraw = sp.as_nat(campaign.reward_balance - committed, error="CREDITS_EXCEED_BALANCE")
+            # Committed = full redeem units still owed × reward_amount.
+            # Aligns with redeem: each redeem costs credits_per_redeem credits and
+            # pays reward_amount. Leftover credits (not a full unit) do not lock tokens.
+            redeemable_qty = sp.fst(
+                sp.ediv(
+                    campaign.credits_outstanding, campaign.credits_per_redeem
+                ).unwrap_some(error="CREDITS_PER_REDEEM_ZERO")
+            )
+            committed = redeemable_qty * campaign.reward_amount
+            available_to_withdraw = sp.as_nat(
+                campaign.reward_balance - committed, error="CREDITS_EXCEED_BALANCE"
+            )
             assert available_to_withdraw > 0, "NO_WITHDRAWABLE_BALANCE"
             balance = available_to_withdraw
             campaign.reward_balance = committed
@@ -805,15 +847,16 @@ def factory_module():
         @sp.entrypoint
         def claim_expired(self, campaign_id):
             """
-            Anyone can call this to send remaining rewards to the community
-            wallet if the creator has not withdrawn within 3 days after the
-            campaign ended naturally (end_time passed).
+            Anyone can send remaining rewards to community_wallet after grace_period.
 
-            Only works when:
-            - ended_at is None (creator did not withdraw yet)
-            - end_time exists and sp.now >= end_time + GRACE_PERIOD
+            Two cases (same storage grace_period):
+            1. Natural end: ended_at is None, end_time exists, and
+               sp.now >= end_time + grace_period (creator never withdrew).
+            2. After creator withdraw: ended_at is set, and
+               sp.now >= ended_at + grace_period (users did not redeem committed
+               rewards in time — leftover goes to community).
 
-            Campaigns without end_time or already closed cannot be claimed.
+            Requires reward_balance > 0.
             """
             sp.cast(campaign_id, sp.nat)
 
@@ -821,26 +864,31 @@ def factory_module():
                 campaign_id, error="CAMPAIGN_NOT_FOUND"
             )
 
-            # Must not already be closed (check before NO_BALANCE so double claim fails with CAMPAIGN_ALREADY_CLOSED)
-            match campaign.ended_at:
-                case Some(_):
-                    assert False, "CAMPAIGN_ALREADY_CLOSED"
-                case None:
-                    pass
-
             assert campaign.reward_balance > 0, "NO_BALANCE"
 
-            # Must have end_time and grace period must have elapsed
-            match campaign.end_time:
-                case Some(end):
-                    assert sp.now >= sp.add_seconds(end, GRACE_PERIOD), "GRACE_PERIOD_NOT_ELAPSED"
-                case None:
-                    assert False, "NO_END_TIME_DEFINED"
+            # Grace anchor: creator close → ended_at; else natural end_time
+            # (no nested match — SmartPy limitation)
+            if campaign.ended_at.is_some():
+                closed_at = campaign.ended_at.unwrap_some()
+                assert sp.now >= sp.add_seconds(
+                    closed_at, self.data.grace_period
+                ), "GRACE_PERIOD_NOT_ELAPSED"
+            else:
+                match campaign.end_time:
+                    case Some(end):
+                        assert sp.now >= sp.add_seconds(
+                            end, self.data.grace_period
+                        ), "GRACE_PERIOD_NOT_ELAPSED"
+                    case None:
+                        assert False, "NO_END_TIME_DEFINED"
 
             # --- Effects ---
             balance = campaign.reward_balance
             campaign.reward_balance = sp.nat(0)
-            campaign.ended_at = sp.Some(sp.now)
+            if campaign.ended_at.is_some():
+                pass
+            else:
+                campaign.ended_at = sp.Some(sp.now)
             self.data.campaigns[campaign_id] = campaign
 
             # Release all remaining locked tokens for this campaign
@@ -862,6 +910,12 @@ def factory_module():
                 )
             )
 
+            sp.emit(sp.record(
+                campaign_id=campaign_id,
+                amount=balance,
+                claimer=sp.sender,
+            ), tag="ExpiredClaimed")
+
         # ----------------------------------------------------------------
         # Entrypoint: set_platform_fee
         # ----------------------------------------------------------------
@@ -874,6 +928,42 @@ def factory_module():
             sp.cast(new_fee, sp.mutez)
             assert sp.sender == self.data.platform_wallet, "NOT_PLATFORM_WALLET"
             self.data.platform_fee = new_fee
+
+        @sp.entrypoint
+        def set_max_create_burn_items(self, new_max):
+            """
+            Cap burn_items length on create_and_deposit. Range 1..MAX_BURN_ITEMS_HARD_CAP.
+            Only platform_wallet may call this.
+            """
+            sp.cast(new_max, sp.nat)
+            assert sp.sender == self.data.platform_wallet, "NOT_PLATFORM_WALLET"
+            assert new_max > 0, "MAX_BURN_ITEMS_OUT_OF_RANGE"
+            assert new_max <= MAX_BURN_ITEMS_HARD_CAP, "MAX_BURN_ITEMS_OUT_OF_RANGE"
+            self.data.max_create_burn_items = new_max
+
+        @sp.entrypoint
+        def set_max_burn_batch_items(self, new_max):
+            """
+            Cap burn_items length on burn_batch. Range 1..MAX_BURN_ITEMS_HARD_CAP.
+            Only platform_wallet may call this.
+            """
+            sp.cast(new_max, sp.nat)
+            assert sp.sender == self.data.platform_wallet, "NOT_PLATFORM_WALLET"
+            assert new_max > 0, "MAX_BURN_ITEMS_OUT_OF_RANGE"
+            assert new_max <= MAX_BURN_ITEMS_HARD_CAP, "MAX_BURN_ITEMS_OUT_OF_RANGE"
+            self.data.max_burn_batch_items = new_max
+
+        @sp.entrypoint
+        def set_grace_period(self, new_period):
+            """
+            Global grace window in seconds (GRACE_PERIOD_MIN..GRACE_PERIOD_MAX).
+            Applies immediately to open campaigns. Only platform_wallet may call this.
+            """
+            sp.cast(new_period, sp.int)
+            assert sp.sender == self.data.platform_wallet, "NOT_PLATFORM_WALLET"
+            assert new_period >= GRACE_PERIOD_MIN, "GRACE_PERIOD_OUT_OF_RANGE"
+            assert new_period <= GRACE_PERIOD_MAX, "GRACE_PERIOD_OUT_OF_RANGE"
+            self.data.grace_period = new_period
 
         # ----------------------------------------------------------------
         # Entrypoint: propose_platform_wallet / accept_platform_wallet
@@ -1032,6 +1122,21 @@ def factory_module():
         def get_platform_fee(self):
             """Returns the current platform fee (mutez)."""
             return self.data.platform_fee
+
+        @sp.onchain_view
+        def get_max_create_burn_items(self):
+            """Returns max burn_items length allowed on create_and_deposit."""
+            return self.data.max_create_burn_items
+
+        @sp.onchain_view
+        def get_max_burn_batch_items(self):
+            """Returns max burn_items length allowed on burn_batch."""
+            return self.data.max_burn_batch_items
+
+        @sp.onchain_view
+        def get_grace_period(self):
+            """Returns the global grace period in seconds."""
+            return self.data.grace_period
 
         @sp.onchain_view
         def get_campaign(self, campaign_id):

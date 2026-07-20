@@ -17,8 +17,10 @@ import { isFa2CollectionEmpty, fetchFa2TokensFromRpc } from '@/lib/fa2-rpc';
 import {
   getPlatformFee,
   getRedeemFeeDefault,
+  getMaxCreateBurnItems,
   createAndDeposit,
   getNextCampaignId,
+  DEFAULT_MAX_CREATE_BURN_ITEMS,
 } from '@/lib/factory';
 import {
   buildProjectedSlug,
@@ -50,7 +52,6 @@ import {
   getSubmitValidationError,
   getPreviewValidationError,
   getTimeWindowError,
-  MAX_BURN_TOKENS,
   normalizeNat,
 } from './_lib/wizard-validation';
 import {
@@ -159,9 +160,10 @@ export default function CreateWizardPage() {
   const [slugBaseTouched, setSlugBaseTouched] = useState(false);
   const [projectedSlug, setProjectedSlug] = useState<string | null>(null);
 
-  // Platform fee
+  // Platform fee + create burn-items cap
   const [platformFee, setPlatformFee] = useState<number | null>(null);
   const [isLoadingFee, setIsLoadingFee] = useState(false);
+  const [maxCreateBurnItems, setMaxCreateBurnItems] = useState(DEFAULT_MAX_CREATE_BURN_ITEMS);
 
   // Pre-signature cost-preview dialog for campaign creation.
   const [createConfirmOpen, setCreateConfirmOpen] = useState(false);
@@ -286,17 +288,19 @@ export default function CreateWizardPage() {
     loadCollections(userAddress);
   }, [userAddress, loadCollections]);
 
-  // Load platform fee and redeem fee min
+  // Load platform fee, redeem fee min, and create burn-items cap
   useEffect(() => {
     if (!tezos) return;
     setIsLoadingFee(true);
     Promise.all([
       getPlatformFee(tezos),
       getRedeemFeeDefault(tezos).catch(() => 0),
+      getMaxCreateBurnItems(tezos).catch(() => DEFAULT_MAX_CREATE_BURN_ITEMS),
     ])
-      .then(([fee, min]) => {
+      .then(([fee, min, createCap]) => {
         setPlatformFee(fee);
         setRedeemFeeDefaultMutez(min);
+        setMaxCreateBurnItems(createCap);
       })
       .catch(err => console.warn('Could not load fees:', err))
       .finally(() => setIsLoadingFee(false));
@@ -490,8 +494,8 @@ export default function CreateWizardPage() {
 
   function selectBurnToken(token: ObjktToken) {
     const isSelected = formData.burnTokenIds.includes(token.tokenId);
-    if (!isSelected && formData.burnTokenIds.length >= MAX_BURN_TOKENS) {
-      setBurnSelectionWarning(`You can select up to ${MAX_BURN_TOKENS} burn tokens.`);
+    if (!isSelected && formData.burnTokenIds.length >= maxCreateBurnItems) {
+      setBurnSelectionWarning(`You can select up to ${maxCreateBurnItems} burn tokens.`);
       return;
     }
     setFormData(prev => {
@@ -524,11 +528,11 @@ export default function CreateWizardPage() {
       setBurnSelectionWarning(null);
       return;
     }
-    const allIds = burnTokens.slice(0, MAX_BURN_TOKENS).map(t => t.tokenId);
+    const allIds = burnTokens.slice(0, maxCreateBurnItems).map(t => t.tokenId);
     const byToken: Record<string, number> = {};
     allIds.forEach(id => { byToken[id] = 1; });
-    if (burnTokens.length > MAX_BURN_TOKENS) {
-      setBurnSelectionWarning(`Selected first ${MAX_BURN_TOKENS} tokens (contract limit).`);
+    if (burnTokens.length > maxCreateBurnItems) {
+      setBurnSelectionWarning(`Selected first ${maxCreateBurnItems} tokens (contract limit).`);
     } else {
       setBurnSelectionWarning(null);
     }
@@ -561,7 +565,7 @@ export default function CreateWizardPage() {
       case 1:
         return !!formData.burnContract;
       case 2:
-        return formData.burnTokenIds.length > 0 && formData.burnTokenIds.length <= MAX_BURN_TOKENS;
+        return formData.burnTokenIds.length > 0 && formData.burnTokenIds.length <= maxCreateBurnItems;
       case 3:
         return !!formData.redeemContract;
       case 4:
@@ -609,6 +613,7 @@ export default function CreateWizardPage() {
       redeemContract: formData.redeemContract,
       redeemTokenId: formData.redeemTokenId,
       burnTokenCount: formData.burnTokenIds.length,
+      maxBurnTokens: maxCreateBurnItems,
       rewardAmount: formData.redeemAmount,
       rewardDeposit: formData.rewardDeposit,
       startTime: formData.startTime,
@@ -631,6 +636,7 @@ export default function CreateWizardPage() {
       redeemContract: formData.redeemContract,
       redeemTokenId: formData.redeemTokenId,
       burnTokenCount: formData.burnTokenIds.length,
+      maxBurnTokens: maxCreateBurnItems,
       rewardAmount: formData.redeemAmount,
       rewardDeposit: formData.rewardDeposit,
       startTime: formData.startTime,
@@ -686,8 +692,8 @@ export default function CreateWizardPage() {
         setIsSubmitting(false);
         return;
       }
-      if (burn_tokens.length > MAX_BURN_TOKENS) {
-        alert(`You can select up to ${MAX_BURN_TOKENS} burn tokens.`);
+      if (burn_tokens.length > maxCreateBurnItems) {
+        alert(`You can select up to ${maxCreateBurnItems} burn tokens.`);
         setIsSubmitting(false);
         return;
       }

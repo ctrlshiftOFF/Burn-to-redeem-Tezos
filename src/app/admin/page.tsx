@@ -30,6 +30,13 @@ import {
   getRedeemFeeSplit,
   getRedeemFeeDefault,
   getRedeemMinFeeSplit,
+  getMaxCreateBurnItems,
+  getMaxBurnBatchItems,
+  getGracePeriod,
+  MAX_BURN_ITEMS_HARD_CAP,
+  GRACE_PERIOD_MIN_DAYS,
+  GRACE_PERIOD_MAX_DAYS,
+  gracePeriodDaysToSeconds,
   setPlatformFee,
   proposePlatformWallet,
   acceptPlatformWallet,
@@ -37,6 +44,9 @@ import {
   setRedeemFeeSplit,
   setRedeemFeeDefault,
   setRedeemMinFeeSplit,
+  setMaxCreateBurnItems,
+  setMaxBurnBatchItems,
+  setGracePeriod,
   recoverTez,
   recoverTokens,
   type CampaignData,
@@ -209,6 +219,9 @@ export default function AdminPage() {
   const [redeemPlatformOnlyCommunity, setRedeemPlatformOnlyCommunityState] = useState<
     number | null
   >(null)
+  const [maxCreateBurnItems, setMaxCreateBurnItemsState] = useState<number | null>(null)
+  const [maxBurnBatchItems, setMaxBurnBatchItemsState] = useState<number | null>(null)
+  const [gracePeriodSeconds, setGracePeriodSecondsState] = useState<number | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [newFeeInput, setNewFeeInput] = useState('')
@@ -219,6 +232,9 @@ export default function AdminPage() {
   const [redeemSplitCreatorInput, setRedeemSplitCreatorInput] = useState('')
   const [redeemSplitPlatformInput, setRedeemSplitPlatformInput] = useState('')
   const [redeemPlatformOnlyCommunityInput, setRedeemPlatformOnlyCommunityInput] = useState('')
+  const [maxCreateBurnItemsInput, setMaxCreateBurnItemsInput] = useState('')
+  const [maxBurnBatchItemsInput, setMaxBurnBatchItemsInput] = useState('')
+  const [gracePeriodInput, setGracePeriodInput] = useState('')
   const [stuckTokensContractInput, setStuckTokensContractInput] = useState('')
   const [stuckTokensTokenIdInput, setStuckTokensTokenIdInput] = useState('')
   const [stuckTokensAmountInput, setStuckTokensAmountInput] = useState('')
@@ -232,15 +248,29 @@ export default function AdminPage() {
     setLoading(true)
     setError(null)
     try {
-      const [fee, balance, nextId, campaignsList, split, min, platformOnly] = await Promise.all([
-        getPlatformFee(tezos),
-        getContractBalance(tezos),
-        getNextCampaignId(tezos),
-        getCampaigns(tezos),
-        getRedeemFeeSplit(tezos).catch(() => null),
-        getRedeemFeeDefault(tezos).catch(() => null),
-        getRedeemMinFeeSplit(tezos).catch(() => null),
-      ])
+      const [
+        fee,
+        balance,
+        nextId,
+        campaignsList,
+        split,
+        min,
+        platformOnly,
+        createCap,
+        burnCap,
+        gracePeriod,
+      ] = await Promise.all([
+          getPlatformFee(tezos),
+          getContractBalance(tezos),
+          getNextCampaignId(tezos),
+          getCampaigns(tezos),
+          getRedeemFeeSplit(tezos).catch(() => null),
+          getRedeemFeeDefault(tezos).catch(() => null),
+          getRedeemMinFeeSplit(tezos).catch(() => null),
+          getMaxCreateBurnItems(tezos).catch(() => null),
+          getMaxBurnBatchItems(tezos).catch(() => null),
+          getGracePeriod(tezos).catch(() => null),
+        ])
       setPlatformFeeState(fee)
       setContractBalanceState(balance)
       setNextCampaignIdState(nextId)
@@ -248,6 +278,9 @@ export default function AdminPage() {
       setRedeemFeeSplitState(split)
       setRedeemFeeDefaultState(min)
       setRedeemPlatformOnlyCommunityState(platformOnly)
+      setMaxCreateBurnItemsState(createCap)
+      setMaxBurnBatchItemsState(burnCap)
+      setGracePeriodSecondsState(gracePeriod)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to load admin data')
     } finally {
@@ -497,6 +530,72 @@ export default function AdminPage() {
     }
   }
 
+  const handleSetMaxCreateBurnItems = async () => {
+    if (!tezos || maxCreateBurnItemsInput === '') return
+    const n = Number(maxCreateBurnItemsInput)
+    if (!Number.isInteger(n) || n < 1 || n > MAX_BURN_ITEMS_HARD_CAP) {
+      setError(`Create burn cap must be an integer from 1 to ${MAX_BURN_ITEMS_HARD_CAP}`)
+      return
+    }
+    setPendingOp('set_max_create_burn_items')
+    setError(null)
+    try {
+      await setMaxCreateBurnItems(tezos, n)
+      setMaxCreateBurnItemsInput('')
+      await loadDashboard()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to set create burn cap')
+    } finally {
+      setPendingOp(null)
+    }
+  }
+
+  const handleSetMaxBurnBatchItems = async () => {
+    if (!tezos || maxBurnBatchItemsInput === '') return
+    const n = Number(maxBurnBatchItemsInput)
+    if (!Number.isInteger(n) || n < 1 || n > MAX_BURN_ITEMS_HARD_CAP) {
+      setError(`Burn batch cap must be an integer from 1 to ${MAX_BURN_ITEMS_HARD_CAP}`)
+      return
+    }
+    setPendingOp('set_max_burn_batch_items')
+    setError(null)
+    try {
+      await setMaxBurnBatchItems(tezos, n)
+      setMaxBurnBatchItemsInput('')
+      await loadDashboard()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to set burn batch cap')
+    } finally {
+      setPendingOp(null)
+    }
+  }
+
+  const handleSetGracePeriod = async () => {
+    if (!tezos || gracePeriodInput === '') return
+    const days = Number(gracePeriodInput)
+    if (
+      !Number.isInteger(days) ||
+      days < GRACE_PERIOD_MIN_DAYS ||
+      days > GRACE_PERIOD_MAX_DAYS
+    ) {
+      setError(
+        `Grace period must be a whole number of days from ${GRACE_PERIOD_MIN_DAYS} to ${GRACE_PERIOD_MAX_DAYS}`,
+      )
+      return
+    }
+    setPendingOp('set_grace_period')
+    setError(null)
+    try {
+      await setGracePeriod(tezos, gracePeriodDaysToSeconds(days))
+      setGracePeriodInput('')
+      await loadDashboard()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to set grace period')
+    } finally {
+      setPendingOp(null)
+    }
+  }
+
   if (!isConnected) {
     return (
       <AdminGateCard title="Admin" footer={<AdminBackLink />}>
@@ -574,6 +673,9 @@ export default function AdminPage() {
     redeemFeeSplit,
     redeemFeeDefault,
     redeemPlatformOnlyCommunity,
+    maxCreateBurnItems,
+    maxBurnBatchItems,
+    gracePeriodSeconds,
     newFeeInput,
     setNewFeeInput,
     newPlatformWalletInput,
@@ -590,6 +692,12 @@ export default function AdminPage() {
     setRedeemSplitPlatformInput,
     redeemPlatformOnlyCommunityInput,
     setRedeemPlatformOnlyCommunityInput,
+    maxCreateBurnItemsInput,
+    setMaxCreateBurnItemsInput,
+    maxBurnBatchItemsInput,
+    setMaxBurnBatchItemsInput,
+    gracePeriodInput,
+    setGracePeriodInput,
     pendingOp,
     onSetFee: handleSetFee,
     onWithdrawExcess: handleWithdrawExcess,
@@ -607,6 +715,9 @@ export default function AdminPage() {
     onSetRedeemFeeMin: handleSetRedeemFeeMin,
     onSetRedeemFeeSplit: handleSetRedeemFeeSplit,
     onSetRedeemPlatformOnlySplit: handleSetRedeemPlatformOnlySplit,
+    onSetMaxCreateBurnItems: handleSetMaxCreateBurnItems,
+    onSetMaxBurnBatchItems: handleSetMaxBurnBatchItems,
+    onSetGracePeriod: handleSetGracePeriod,
   }
 
   return (
