@@ -5,7 +5,7 @@
 **Depends on:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) — **complete**; [campaign-revenue-analytics.md](campaign-revenue-analytics.md) — app shipped, verify blocked (B4)  
 **Related:** Horizon A5; [v1-production-scope.md](v1-production-scope.md)  
 **ADR:** D-04  
-**Last updated:** 2026-07-20 (removed mobile Beacon WC / Matrix / deep-link config from `tezos-context`)
+**Last updated:** 2026-07-20 (Beacon matrix relays pinned to `octez.io`; mobile WC/deep-link config remains removed)
 
 The burn-to-redeem **core experience** (`CampaignInterface`) now switches between `LcdTerminalLayout` (desktop / tablet landscape) and `MobileTerminalLayout` (phone portrait and narrow viewports). Desktop still uses three side-by-side panels sized with `vh` units; mobile uses a single-panel guided flow.
 
@@ -77,14 +77,14 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | Confirm dialogs | `mobile-confirm-dialog.tsx` for DEPLOY / INDEX / over-burn (Yes/No LCD glass) |
 | Tap surface (plan B) | Chips use `surface: 'tap'` — no `>` echo; tap-oriented GUIDE copy |
 | Hydration / wallet session | `useLayoutVariant` returns `null` until mount (`useLayoutEffect`); bootstrap shell — no desktop flash / no hydration mismatch; no `pagehide` Beacon clear |
-| Desktop Beacon connect | Minimal BeaconWallet (`name` + `network` only) + `requestPermissions`. Mobile WC / deep-link / matrixOverrides / noise-guard / connecting handshake **removed** from app config. |
+| Desktop Beacon connect | BeaconWallet uses `name` + `network` + Taquito-style `matrixNodes` (`octez.io` in `EUROPE_WEST`, non-EU regions empty) + `requestPermissions`. Mobile WC / deep-link / noise-guard / connecting handshake remain removed. |
 
 **Not yet done / deferred:**
 
 | Item | Phase | Notes |
 | ---- | ----- | ----- |
 | Burn / Redeem step placement | Review | Top pills feel wrong; redesign (e.g. tabs on module panel) still open |
-| Wallet connect on Vercel mobile | **Removed** from app Beacon config | No `walletConnectOptions` / deep-link metadata / Matrix node overrides in `tezos-context.tsx`. Re-add only when mobile wallet is an explicit product chunk. |
+| Wallet connect on Vercel mobile | **Still out of scope** for app-side WC | No `walletConnectOptions` or deep-link metadata in `tezos-context.tsx`. Matrix relays now follow Taquito curated `octez.io` map; mobile wallet plumbing stays deferred. |
 | `advanced-terminal-sheet.tsx` | Optional | Full log + typed input for power users — **deferred** |
 | `CablesCanvas` skip / simplify | E | Still uses desktop `Background` only on mobile |
 | `dvh` / safe-area pass | E | Partial — CTA uses `safe-area-inset-bottom`; HUD clearance `pt-14` |
@@ -102,7 +102,7 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | `/campaigns`       | List + scroll, `max-w-4xl`                                          |
 | `/admin`           | Responsive grids                                                    |
 | `AppChrome`        | HUD header; corner brackets off on burn/home/preview terminals      |
-| Wallet (Beacon)    | Minimal config (`name` + `network`); default `requestPermissions` chooser |
+| Wallet (Beacon)    | Lean config with curated relays (`name` + `network` + `matrixNodes` for `octez.io`); default `requestPermissions` chooser |
 
 
 ### 2.4 Architecture already prepared
@@ -391,9 +391,9 @@ Quick tunnel is free (no Cloudflare account). The URL changes each run. Do not c
 2. Temple extension unlocked; Shadownet RPC aligned with the app (see [deploy-shadownet.md](../guides/deploy-shadownet.md) §14).
 3. CONNECT → Beacon chooser → Temple → approve.
 
-**Removed (2026-07-20) — mobile Beacon wallet plumbing from the app:** `walletConnectOptions`, deep-link `appUrl`/`iconUrl`, `featuredWallets`, `matrixNodes` overrides, `getDAppClientInstance` reset, WC noise guard, orphan WC abort, and `btr-wallet-connecting` handshake. BeaconWallet is back to **name + network** only (pre-mobile-wallet style). Mobile **UI shell** (A5) is unchanged. Do not reintroduce WC/Matrix app config without an explicit mobile-wallet task.
+**Updated (2026-07-20) — wallet plumbing stays lean, but Matrix relays are now explicitly curated:** `walletConnectOptions`, deep-link `appUrl`/`iconUrl`, `featuredWallets`, `getDAppClientInstance` reset, WC noise guard, orphan WC abort, and `btr-wallet-connecting` handshake remain removed. `BeaconWallet` now uses **name + network + curated `matrixNodes`** (Trilitech `beacon-node-*.octez.io` in `EUROPE_WEST`; non-EU regions empty) to avoid legacy `papers.tech` defaults. Mobile **UI shell** (A5) is unchanged.
 
-**Local verify (2026-07-20):** desktop connect worked on localhost with the pairing chooser before this removal; re-verify after deploy.
+**Local verify (2026-07-20):** desktop connect worked on localhost with the pairing chooser. Re-verify after deploy with the `octez.io` relay map.
 
 ### Guided flow
 

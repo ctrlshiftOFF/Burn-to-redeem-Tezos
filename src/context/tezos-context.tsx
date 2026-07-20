@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { TezosToolkit } from '@taquito/taquito'
 import { BeaconWallet } from '@taquito/beacon-wallet'
 import { NetworkType, BeaconEvent } from '@airgap/beacon-dapp'
+import { Regions } from '@airgap/beacon-types'
 import { getRpcUrl } from '@/lib/objkt-endpoint'
 import {
   clearWalletSession,
@@ -16,6 +17,42 @@ let sharedWallet: BeaconWallet | null = null
 let sharedRpcUrl: string | null = null
 
 const DEFAULT_RPC = getRpcUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL)
+const BEACON_SELECTED_NODE_KEY = 'beacon:matrix-selected-node'
+const OCTEZ_RELAYS = [
+  'beacon-node-1.octez.io',
+  'beacon-node-2.octez.io',
+  'beacon-node-3.octez.io',
+  'beacon-node-4.octez.io',
+  'beacon-node-5.octez.io',
+  'beacon-node-6.octez.io',
+  'beacon-node-7.octez.io',
+  'beacon-node-8.octez.io',
+]
+const OCTEZ_MATRIX_NODES: Partial<Record<Regions, string[]>> = {
+  [Regions.EUROPE_WEST]: OCTEZ_RELAYS,
+  [Regions.NORTH_AMERICA_EAST]: [],
+  [Regions.NORTH_AMERICA_WEST]: [],
+  [Regions.ASIA_EAST]: [],
+  [Regions.AUSTRALIA]: [],
+}
+
+function clearStaleBeaconMatrixNode(): void {
+  if (typeof window === 'undefined') return
+
+  const selectedNode = localStorage.getItem(BEACON_SELECTED_NODE_KEY)
+  if (!selectedNode) return
+
+  let nodeHost = selectedNode.toLowerCase()
+  try {
+    nodeHost = new URL(selectedNode).hostname.toLowerCase()
+  } catch {
+    // Keep raw value if it's already a bare hostname.
+  }
+
+  if (!nodeHost.endsWith('.octez.io')) {
+    localStorage.removeItem(BEACON_SELECTED_NODE_KEY)
+  }
+}
 
 function isCustomNetwork(rpcUrl: string): boolean {
   return rpcUrl.includes('shadownet') || rpcUrl.includes('teztnets')
@@ -107,11 +144,12 @@ export function TezosProvider({
         let walletInstance = sharedWallet
         if (!walletInstance || sharedRpcUrl !== rpcUrl) {
           tezosInstance = new TezosToolkit(rpcUrl)
-          // Minimal Beacon config (pre-mobile-wallet). No walletConnectOptions,
-          // no matrixNodes override, no deep-link appUrl/iconUrl, no featuredWallets.
+          // Follow Taquito curated relays: octez.io in EUROPE_WEST, empty non-EU regions.
+          clearStaleBeaconMatrixNode()
           walletInstance = new BeaconWallet({
             name: walletAppName(rpcUrl),
             network: beaconNetwork(rpcUrl) as any,
+            matrixNodes: OCTEZ_MATRIX_NODES as any,
           })
           tezosInstance.setWalletProvider(walletInstance)
           sharedTezos = tezosInstance

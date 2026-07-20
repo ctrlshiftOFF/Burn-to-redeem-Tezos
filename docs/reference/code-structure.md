@@ -42,7 +42,7 @@ src/
 │   ├── sections/              # Legacy / unused section components (optional cleanup)
 │   └── ui/                    # Buttons, grid, effects, wallet
 ├── context/
-│   └── tezos-context.tsx      # TezosProvider, useTezos; minimal Beacon (name + network)
+│   └── tezos-context.tsx      # TezosProvider, useTezos; lean Beacon (name + network + curated octez matrixNodes)
 ├── hooks/
 │   ├── use-burn-redeem-state.ts  # State + boot/burn/redeem logic
 │   └── use-layout-variant.ts     # desktop vs mobile breakpoint (A5)

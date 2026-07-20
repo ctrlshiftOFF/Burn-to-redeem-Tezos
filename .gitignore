@@ -48,3 +48,4 @@ contracts/.venv/
 contracts/**/log.txt
 contracts/error.txt
 contracts/**/step_*
+.firecrawl/
