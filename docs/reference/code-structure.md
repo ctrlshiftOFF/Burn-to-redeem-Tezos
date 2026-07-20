@@ -42,13 +42,13 @@ src/
 │   ├── sections/              # Legacy / unused section components (optional cleanup)
 │   └── ui/                    # Buttons, grid, effects, wallet
 ├── context/
-│   └── tezos-context.tsx      # TezosProvider, useTezos; Beacon pairing UI; WC options omitted
+│   └── tezos-context.tsx      # TezosProvider, useTezos; minimal Beacon (name + network)
 ├── hooks/
 │   ├── use-burn-redeem-state.ts  # State + boot/burn/redeem logic
 │   └── use-layout-variant.ts     # desktop vs mobile breakpoint (A5)
 └── lib/
     ├── api-protection.ts
-    ├── beacon-wc-noise.ts     # Suppress orphan WC / Matrix noise overlays
+    ├── beacon-wc-noise.ts     # Legacy WC noise helpers (unused by provider after WC config removal)
     ├── wallet-session.ts      # Tab-scoped connect/session flags for mobile return
     ├── glitch-utils.ts
     ├── campaign-lifecycle.ts

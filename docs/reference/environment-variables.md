@@ -9,7 +9,7 @@ Single reference for frontend and backend environment variables.
 | `NEXT_PUBLIC_FACTORY_ADDRESS` | Factory contract address (KT1...) deployed on the testnet. See [Deploy on Shadownet](../guides/deploy-shadownet.md). |
 | `NEXT_PUBLIC_TEZOS_RPC_URL` | Network RPC. Examples: `https://rpc.shadownet.teztnets.com` (official) or `https://rpc.tzkt.io/shadownet` when Teztnets head is stale. Must match Temple custom RPC. See [deploy-shadownet.md](../guides/deploy-shadownet.md) §14. |
 | `NEXT_PUBLIC_OBJKT_GRAPHQL_URL` | (Optional) Override Objkt GraphQL endpoint for testing/experiments. When omitted, endpoint is chosen from network RPC (mainnet vs Shadownet). |
-| `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | (Optional, **unused while WC paused**) WalletConnect Cloud projectId. Mobile WC/deep link is temporarily disabled in `tezos-context.tsx`; keep for when WC is re-enabled. See [mobile-strategy.md](../updates/mobile-strategy.md) §9. |
+| `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | (Optional, **unused**) Was for Beacon WalletConnect. Mobile WC config was **removed** from `tezos-context.tsx`; keep env only if re-enabled later. |
 
 For **front + simulation only**, these are optional. For on-chain factory usage, both should be set.
 
@@ -39,8 +39,8 @@ For **front + simulation only**, these are optional. For on-chain factory usage,
 | Tezos RPC origin | Wallet/client reads and on-chain interactions | `NEXT_PUBLIC_TEZOS_RPC_URL` (and `TEZOS_RPC_URL` for script-side parity) |
 | Objkt GraphQL | Collection/token metadata queries | `NEXT_PUBLIC_OBJKT_GRAPHQL_URL` override or Objkt defaults |
 | Beacon transport | Wallet pairing/session transport | `https://*.walletbeacon.io`, `wss://*.walletbeacon.io` |
-| Beacon Matrix P2P nodes | Legacy / paused mobile P2P path (CSP kept) | `*.papers.tech` / `*.*.papers.tech` variants listed in `next.config.js` |
-| WalletConnect transport | **Paused** — mobile deep link off; CSP kept for re-enable | `https://*.walletconnect.com`, `wss://*.walletconnect.com`, `https://*.walletconnect.org`, `wss://*.walletconnect.org` |
+| Beacon Matrix P2P nodes | SDK defaults (app no longer overrides) | `*.papers.tech` / `*.*.papers.tech` variants listed in `next.config.js` |
+| WalletConnect transport | **Unused** — app WC config removed | CSP entries may remain; not wired in `tezos-context.tsx` |
 
 If you change RPC/provider domains, update environment variables so the correct origin is included in the CSP at build time.
 
