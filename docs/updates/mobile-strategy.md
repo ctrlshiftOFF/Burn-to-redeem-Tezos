@@ -5,7 +5,7 @@
 **Depends on:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) — **complete**; [campaign-revenue-analytics.md](campaign-revenue-analytics.md) — app shipped, verify blocked (B4)  
 **Related:** Horizon A5; [v1-production-scope.md](v1-production-scope.md)  
 **ADR:** D-04  
-**Last updated:** 2026-07-20 (Beacon matrix relays pinned to `octez.io`; mobile WC/deep-link config remains removed)
+**Last updated:** 2026-07-20 (Vercel mobile + desktop wallet connect verified with `octez.io` relays; WC/deep-link still unused)
 
 The burn-to-redeem **core experience** (`CampaignInterface`) now switches between `LcdTerminalLayout` (desktop / tablet landscape) and `MobileTerminalLayout` (phone portrait and narrow viewports). Desktop still uses three side-by-side panels sized with `vh` units; mobile uses a single-panel guided flow.
 
@@ -77,18 +77,17 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | Confirm dialogs | `mobile-confirm-dialog.tsx` for DEPLOY / INDEX / over-burn (Yes/No LCD glass) |
 | Tap surface (plan B) | Chips use `surface: 'tap'` — no `>` echo; tap-oriented GUIDE copy |
 | Hydration / wallet session | `useLayoutVariant` returns `null` until mount (`useLayoutEffect`); bootstrap shell — no desktop flash / no hydration mismatch; no `pagehide` Beacon clear |
-| Desktop Beacon connect | BeaconWallet uses `name` + `network` + Taquito-style `matrixNodes` (`octez.io` in `EUROPE_WEST`, non-EU regions empty) + `requestPermissions`. Mobile WC / deep-link / noise-guard / connecting handshake remain removed. |
+| Beacon connect (desktop + mobile) | BeaconWallet uses `name` + `network` + Taquito-style `matrixNodes` (`octez.io` in `EUROPE_WEST`, non-EU regions empty) + `requestPermissions`. No WC / deep-link / noise-guard. **Verified on Vercel** (desktop Temple extension + phone Temple via Beacon Matrix). |
 
 **Not yet done / deferred:**
 
 | Item | Phase | Notes |
 | ---- | ----- | ----- |
 | Burn / Redeem step placement | Review | Top pills feel wrong; redesign (e.g. tabs on module panel) still open |
-| Wallet connect on Vercel mobile | **Still out of scope** for app-side WC | No `walletConnectOptions` or deep-link metadata in `tezos-context.tsx`. Matrix relays now follow Taquito curated `octez.io` map; mobile wallet plumbing stays deferred. |
 | `advanced-terminal-sheet.tsx` | Optional | Full log + typed input for power users — **deferred** |
 | `CablesCanvas` skip / simplify | E | Still uses desktop `Background` only on mobile |
 | `dvh` / safe-area pass | E | Partial — CTA uses `safe-area-inset-bottom`; HUD clearance `pt-14` |
-| Manual test matrix (§9) | Review | **Not run** on real devices yet |
+| Manual test matrix (§9) | Review | Wallet connect on phone **done**; rest of matrix not fully run |
 | UX polish | Review | Spacing, step transitions, iPad portrait — **needs review** |
 
 `vh`-based **width** on desktop burn artwork may still need `dvh` tokens on small viewports inside shared burn components.
@@ -102,7 +101,7 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | `/campaigns`       | List + scroll, `max-w-4xl`                                          |
 | `/admin`           | Responsive grids                                                    |
 | `AppChrome`        | HUD header; corner brackets off on burn/home/preview terminals      |
-| Wallet (Beacon)    | Lean config with curated relays (`name` + `network` + `matrixNodes` for `octez.io`); default `requestPermissions` chooser |
+| Wallet (Beacon)    | Curated `octez.io` relays; desktop + mobile connect **verified on Vercel** without WalletConnect |
 
 
 ### 2.4 Architecture already prepared
@@ -347,7 +346,7 @@ Phase E — Polish + review  ← CURRENT
   remaining: dvh/safe-area, cables perf, wizard xs, §9 device matrix
 ```
 
-**Next session:** run §9 manual tests (incl. power off/on layout parity), fix issues found, finish Phase E polish.
+**Next session:** finish remaining §9 tests (power off/on, burn/redeem steps, iPad), fix issues found, finish Phase E polish. Wallet connect on Vercel (desktop + phone) is already verified.
 
 ---
 
@@ -391,13 +390,13 @@ Quick tunnel is free (no Cloudflare account). The URL changes each run. Do not c
 2. Temple extension unlocked; Shadownet RPC aligned with the app (see [deploy-shadownet.md](../guides/deploy-shadownet.md) §14).
 3. CONNECT → Beacon chooser → Temple → approve.
 
-**Updated (2026-07-20) — wallet plumbing stays lean, but Matrix relays are now explicitly curated:** `walletConnectOptions`, deep-link `appUrl`/`iconUrl`, `featuredWallets`, `getDAppClientInstance` reset, WC noise guard, orphan WC abort, and `btr-wallet-connecting` handshake remain removed. `BeaconWallet` now uses **name + network + curated `matrixNodes`** (Trilitech `beacon-node-*.octez.io` in `EUROPE_WEST`; non-EU regions empty) to avoid legacy `papers.tech` defaults. Mobile **UI shell** (A5) is unchanged.
+**Updated (2026-07-20) — lean Beacon + curated Matrix relays:** no `walletConnectOptions`, deep-link `appUrl`/`iconUrl`, `featuredWallets`, WC noise guard, or `btr-wallet-connecting` handshake. `BeaconWallet` uses **name + network + curated `matrixNodes`** (Trilitech `beacon-node-*.octez.io` in `EUROPE_WEST`; non-EU regions empty) — same map as Taquito master — so the SDK does not fall through to dead `papers.tech` defaults. Mobile **UI shell** (A5) is unchanged.
 
-**Local verify (2026-07-20):** desktop connect worked on localhost with the pairing chooser. Re-verify after deploy with the `octez.io` relay map.
+**Verify (2026-07-20, Vercel):** desktop Temple connect **and** phone Temple connect both work with this relay map. Mobile does not need app-side WalletConnect for Beacon → Temple; Matrix P2P over `octez.io` is enough. Do not reintroduce WC/deep-link unless a specific wallet path requires it.
 
 ### Guided flow
 
-- [ ] Wallet connect on phone (Beacon → wallet app → return)
+- [x] Wallet connect on phone (Beacon → wallet app → return) — verified on Vercel with `octez.io` relays
 - [ ] Power / boot sequence readable without horizontal scroll
 - [ ] Burn select grid: tap, stepper, CONTINUE
 - [ ] Burn confirm carousel: swipe, BURN
@@ -420,6 +419,7 @@ Quick tunnel is free (no Cloudflare account). The URL changes each run. Do not c
 - [ ] Three-panel layout unchanged after `lg`
 - [ ] Typed terminal still works on desktop
 - [x] Burn grid + carousel on desktop (Phase A — [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md))
+- [x] Wallet connect on Vercel (Temple extension) — verified with `octez.io` relays (2026-07-20)
 
 ---
 

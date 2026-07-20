@@ -21,11 +21,11 @@ The app is in **final development on Shadownet** before production. Core flows (
 |----|------|-------------|------|
 | — | MVP on-chain, slug, desktop burn UI | **In** — done | [phase-1.md](../architecture/roadmap/phase-1.md), [campaign-name-slug.md](campaign-name-slug.md), [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) |
 | **B4** | Campaign revenue analytics (TzKT) | **In** — app shipped; verification **blocked** (wallet overlap + RPC/network verify) | [campaign-revenue-analytics.md](campaign-revenue-analytics.md) §14 |
-| **A5** | Mobile shell (guided flow) | **In** — Phase E shell largely landed; device review open; mobile Beacon WC config removed, Beacon relays pinned to `octez.io` | [mobile-strategy.md](mobile-strategy.md) |
+| **A5** | Mobile shell (guided flow) | **In** — Phase E shell largely landed; wallet connect verified (desktop + mobile on Vercel via `octez.io`); device review still open | [mobile-strategy.md](mobile-strategy.md) |
 | **A3** | Manual E2E + production env | **In** — after features | [session-06-release-gate.md](../production-review/session-06-release-gate.md) |
 | **A6** | Burn UI polish (credit labels) | **Out** — post-production | [burn-recipes-future-plan.md](burn-recipes-future-plan.md) §6–7 |
 | **B1/B2** | Leaderboard | **Undecided** for v1 | See [Leaderboard](#leaderboard-undecided) below |
-| **D3** | Audit reconciliation | **Before mainnet**, not blocking Shadownet feature work | [D-14](../architecture/decisions.md#d-ids) |
+| **D3** | Audit reconciliation | **Before mainnet**, not blocking Shadownet feature work — pre-deploy audit **open** (F-1 closure/credits, F-3 burn_batch cap) | [D-14](../architecture/decisions.md#d-ids), [factory-pre-deploy-audit-2026-07-20.md](../architecture/contracts/factory-pre-deploy-audit-2026-07-20.md) |
 | **D2** | Next 16 / Taquito 25 | **Deferred** during feature sprint | Dependency triage doc |
 
 ### A6 — deferred (post-production)
@@ -42,7 +42,7 @@ Deliverables: `tzkt-endpoint.ts`, `campaign-revenue.ts`, `GET /api/campaigns/[id
 
 ### A5 — in progress
 
-Mobile burn/redeem shell (**Phases C–D**) landed 2026-07-17. **Phase E** UI (title, power chrome, ghost OFF shell, hybrid pills, confirms) largely landed through 2026-07-20. Still open before A5 close ([D-17](../architecture/decisions.md#d-ids)): **device review** (§9 matrix) and Burn/Redeem step placement. **Mobile Beacon WC / deep-link app config remains removed** from `tezos-context.tsx`; wallet setup stays lean with `name + network + requestPermissions` and a Taquito-style `matrixNodes` override (`octez.io` relays, non-EU regions empty) to avoid legacy `papers.tech` defaults.
+Mobile burn/redeem shell (**Phases C–D**) landed 2026-07-17. **Phase E** UI (title, power chrome, ghost OFF shell, hybrid pills, confirms) largely landed through 2026-07-20. **Wallet connect on Vercel** (desktop Temple + phone Temple) verified 2026-07-20 after pinning Beacon Matrix relays to Trilitech `octez.io` (Taquito curated map; no WalletConnect). Still open before A5 close ([D-17](../architecture/decisions.md#d-ids)): rest of **device review** (§9) and Burn/Redeem step placement.
 
 See [mobile-strategy.md](mobile-strategy.md) §2.2 and §9 for file list and open items.
 
@@ -108,7 +108,7 @@ Before running the full Session 06 gate:
 - [ ] `/campaigns` → **Status** with TEZ revenue breakdown (B4) — **UI shipped; verify blocked** ([campaign-revenue-analytics.md](campaign-revenue-analytics.md) §14)
 - [ ] `/admin` revenue columns (B4) — **UI shipped; verify blocked**
 - [ ] Wizard preview polish / QA — polish chunk landed; Shadownet E2E open — [campaign-wizard-preview.md](campaign-wizard-preview.md)
-- [ ] Mobile guided burn/redeem flow (A5) — **Phase E shell largely in code; device review open; mobile Beacon WC config removed; relays pinned to `octez.io`**
+- [ ] Mobile guided burn/redeem flow (A5) — **Phase E shell largely in code; wallet connect verified on Vercel (desktop + mobile); rest of device review open**
 - [ ] Manual E2E on Shadownet (A3)
 
 ---

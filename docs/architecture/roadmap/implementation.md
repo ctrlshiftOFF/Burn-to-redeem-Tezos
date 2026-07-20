@@ -20,7 +20,7 @@ Canonical scope and **build order**: [v1-production-scope.md](../../updates/v1-p
 | Priority | Item | v1 |
 |----------|------|-----|
 | 1 | **B4** — Campaign revenue analytics | **In progress** — app shipped; verify blocked (wallets + Shadownet) |
-| 2 | **A5** — Mobile shell | **In progress** — C–D implemented; E + review pending |
+| 2 | **A5** — Mobile shell | **In progress** — C–D implemented; E largely landed; wallet connect verified on Vercel; rest of device review pending |
 | 3 | **A3** — Session 06 release gate | **Required** — after features |
 | — | **A6** — Burn credit-label polish | **Post-production** |
 | — | **B1/B2** — Leaderboard | **Undecided** (global scope under review) |
@@ -35,7 +35,7 @@ Canonical scope and **build order**: [v1-production-scope.md](../../updates/v1-p
 | A2 | Documentation sync (remove simulation, add `burn/`) | **Done** | Consolidation §13–15; [decisions.md](../decisions.md) |
 | A3 | Manual E2E + production env (Session 06) | Planned | [session-06-report.md](../../production-review/findings/session-06-report.md) |
 | A4 | Campaign name + on-chain slug | **Done** (Shadownet) | [campaign-name-slug.md](../../updates/campaign-name-slug.md) |
-| A5 | Mobile shell (guided flow) | **In progress** (C–D done; E + review) | [mobile-strategy.md](../../updates/mobile-strategy.md) |
+| A5 | Mobile shell (guided flow) | **In progress** (C–D done; E largely landed; wallet connect verified; device review open) | [mobile-strategy.md](../../updates/mobile-strategy.md) |
 | A6 | Burn UI polish (credit labels) | **Deferred** (post-prod) | [burn-recipes-future-plan.md](../../updates/burn-recipes-future-plan.md) |
 | — | Burn selection grid + confirm carousel (D-05) | **Done** | [burn-terminal-selection-ui.md](../../updates/burn-terminal-selection-ui.md) |
 
@@ -121,7 +121,7 @@ Platform fee on `create_and_deposit` (`get_platform_fee`) and per-redeem fee wit
 | **Leaderboard** | Undecided for v1; global platform vision may replace per-campaign draft (ADR-003, ADR-004). |
 | **Analytics (B4)** | App shipped; verification blocked — overlapping wallets + Shadownet stall ([campaign-revenue-analytics.md](../../updates/campaign-revenue-analytics.md) §14). |
 | **Wizard preview** | Polish chunk landed (restore/banner/empty); Shadownet E2E + mobile re-test open ([campaign-wizard-preview.md](../../updates/campaign-wizard-preview.md)). |
-| **Mobile (A5)** | Phases C–D implemented; Phase E + device review pending. |
+| **Mobile (A5)** | Phases C–D implemented; Phase E largely landed; wallet connect verified on Vercel (desktop + phone via `octez.io`); rest of device review pending. |
 | **A6 polish** | Deferred to post-production update. |
 
 ---

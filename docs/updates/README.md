@@ -18,7 +18,7 @@ Specs for features in flight or planned. Status headers follow the consolidation
 |----------|-------------|
 | [campaign-revenue-analytics.md](campaign-revenue-analytics.md) | B4 — **app shipped**; verification **blocked** (wallet overlap + live RPC / E2E — §14) |
 | [campaign-wizard-preview.md](campaign-wizard-preview.md) | `/create/preview` before fee — polish (restore/banner/empty) landed; Shadownet E2E + mobile re-test open |
-| [mobile-strategy.md](mobile-strategy.md) | Guided mobile flow (A5) — Phase E shell **largely landed**; device review **open**; mobile Beacon WC config removed, Beacon relays pinned to `octez.io` |
+| [mobile-strategy.md](mobile-strategy.md) | Guided mobile flow (A5) — Phase E shell **largely landed**; wallet connect **verified** (desktop + mobile on Vercel via `octez.io`); rest of device review **open** |
 
 ## Planned / undecided
 

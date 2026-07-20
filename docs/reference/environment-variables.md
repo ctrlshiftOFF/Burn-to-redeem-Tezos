@@ -39,8 +39,8 @@ For **front + simulation only**, these are optional. For on-chain factory usage,
 | Tezos RPC origin | Wallet/client reads and on-chain interactions | `NEXT_PUBLIC_TEZOS_RPC_URL` (and `TEZOS_RPC_URL` for script-side parity) |
 | Objkt GraphQL | Collection/token metadata queries | `NEXT_PUBLIC_OBJKT_GRAPHQL_URL` override or Objkt defaults |
 | Beacon transport | Wallet pairing/session transport | `https://*.walletbeacon.io`, `wss://*.walletbeacon.io` |
-| Beacon Matrix P2P nodes | App-level override aligned with Taquito curated relays | `beacon-node-1..8.octez.io` for `EUROPE_WEST`; non-EU regions intentionally empty in `tezos-context.tsx` |
-| WalletConnect transport | **Unused** — app WC config removed | CSP entries may remain; not wired in `tezos-context.tsx` |
+| Beacon Matrix P2P nodes | App-level override aligned with Taquito curated relays; required for mobile (no extension PostMessage) | `beacon-node-1..8.octez.io` for `EUROPE_WEST`; non-EU regions intentionally empty in `tezos-context.tsx` |
+| WalletConnect transport | **Unused** — desktop + mobile connect verified via Beacon Matrix (`octez.io`), not WC | CSP entries may remain; not wired in `tezos-context.tsx` |
 
 If you change RPC/provider domains, update environment variables so the correct origin is included in the CSP at build time.
 
