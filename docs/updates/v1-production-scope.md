@@ -20,8 +20,8 @@ The app is in **final development on Shadownet** before production. Core flows (
 | ID | Item | v1 decision | Spec |
 |----|------|-------------|------|
 | — | MVP on-chain, slug, desktop burn UI | **In** — done | [phase-1.md](../architecture/roadmap/phase-1.md), [campaign-name-slug.md](campaign-name-slug.md), [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) |
-| **B4** | Campaign revenue analytics (TzKT) | **In** — app shipped; verification **blocked** (wallets + Shadownet) | [campaign-revenue-analytics.md](campaign-revenue-analytics.md) §14 |
-| **A5** | Mobile shell (guided flow) | **In** — in progress (C–D done; E + review pending) | [mobile-strategy.md](mobile-strategy.md) |
+| **B4** | Campaign revenue analytics (TzKT) | **In** — app shipped; verification **blocked** (wallet overlap + RPC/network verify) | [campaign-revenue-analytics.md](campaign-revenue-analytics.md) §14 |
+| **A5** | Mobile shell (guided flow) | **In** — Phase E shell largely landed; device review + Vercel mobile wallet open | [mobile-strategy.md](mobile-strategy.md) |
 | **A3** | Manual E2E + production env | **In** — after features | [session-06-release-gate.md](../production-review/session-06-release-gate.md) |
 | **A6** | Burn UI polish (credit labels) | **Out** — post-production | [burn-recipes-future-plan.md](burn-recipes-future-plan.md) §6–7 |
 | **B1/B2** | Leaderboard | **Undecided** for v1 | See [Leaderboard](#leaderboard-undecided) below |
@@ -38,13 +38,13 @@ Creators and admins need per-campaign TEZ revenue (creator / community / platfor
 
 Deliverables: `tzkt-endpoint.ts`, `campaign-revenue.ts`, `GET /api/campaigns/[id]/revenue`, **Status** dropdown on `/campaigns`, admin revenue columns — **in code**.
 
-**Not closed:** overlapping wallet double-count in Method A + Shadownet stall blocked manual verify. Details: [campaign-revenue-analytics.md](campaign-revenue-analytics.md) §14.
+**Not closed:** overlapping wallet double-count in Method A + unfinished Shadownet E2E verify (use a live RPC — see §14). Details: [campaign-revenue-analytics.md](campaign-revenue-analytics.md) §14.
 
 ### A5 — in progress
 
-Mobile burn/redeem shell (**Phases C–D**) landed in a first pass on 2026-07-17. **Phase E** in progress (2026-07-18): mobile campaign title, power-off UX (hide steps / OFF module), fixed activity scroll. **Manual device review** still open before A5 is closed ([D-17](../architecture/decisions.md#d-ids)).
+Mobile burn/redeem shell (**Phases C–D**) landed 2026-07-17. **Phase E** UI (title, power chrome, ghost OFF shell, hybrid pills, confirms) largely landed through 2026-07-20. Still open before A5 close ([D-17](../architecture/decisions.md#d-ids)): **device review** (§9 matrix), Burn/Redeem step placement, and **reliable wallet connect on Vercel mobile** (desktop now uses default Beacon pairing flow in `tezos-context.tsx`).
 
-See [mobile-strategy.md](mobile-strategy.md) §2.2 and §8 for file list and open items.
+See [mobile-strategy.md](mobile-strategy.md) §2.2 and §9 for file list and open items.
 
 ---
 
@@ -73,7 +73,7 @@ Execute in this order. Steps are **sequential priorities**, not calendar estimat
 ### B4 verification blockers (detail)
 
 1. **Overlapping wallets** — deploy config uses the same address for platform and community; Method A double-counts TEZ buckets when creator/community/platform share a key. See [campaign-revenue-analytics.md](campaign-revenue-analytics.md) §14.1.
-2. **Shadownet stalled** — network not producing/confirming blocks reliably; cannot finish create → redeem → Status checks or admin wallet ops. See §14.2 in the same doc.
+2. **Shadownet RPC / verify** — public Teztnets RPC head can lag while the chain advances elsewhere; prefer a live tip (`rpc.tzkt.io/shadownet` or healthy alternate) for app + Temple before create → redeem → Status. See §14.2.
 
 Do **not** treat B4 as closed until §14 checklist items are done.
 
@@ -108,7 +108,7 @@ Before running the full Session 06 gate:
 - [ ] `/campaigns` → **Status** with TEZ revenue breakdown (B4) — **UI shipped; verify blocked** ([campaign-revenue-analytics.md](campaign-revenue-analytics.md) §14)
 - [ ] `/admin` revenue columns (B4) — **UI shipped; verify blocked**
 - [ ] Wizard preview polish / QA — polish chunk landed; Shadownet E2E open — [campaign-wizard-preview.md](campaign-wizard-preview.md)
-- [ ] Mobile guided burn/redeem flow (A5) — **first pass in code; review + Phase E pending**
+- [ ] Mobile guided burn/redeem flow (A5) — **Phase E shell largely in code; device review + Vercel mobile wallet open**
 - [ ] Manual E2E on Shadownet (A3)
 
 ---

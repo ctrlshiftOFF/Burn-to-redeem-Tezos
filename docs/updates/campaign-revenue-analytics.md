@@ -5,7 +5,7 @@
 **Depends on:** Factory deployed with `NEXT_PUBLIC_FACTORY_ADDRESS`; TzKT API for the active network; **distinct** platform / community / creator wallets for Method A sanity checks  
 **Related:** Horizon **B4**; [v1-production-scope.md](v1-production-scope.md); [leaderboard.md](leaderboard.md) (shared TzKT patterns, later); [factory-spec.md](../architecture/contracts/factory-spec.md) §3.1, §3.3  
 **ADR / decisions:** [ADR-004](../architecture/decisions.md#adr-004) (TzKT as read-only indexer); [D-10](../architecture/decisions.md#d-ids), [D-16](../architecture/decisions.md#d-ids)  
-**Last updated:** 2026-07-17
+**Last updated:** 2026-07-20 (§14.2 RPC tip alignment)
 
 Creators and platform admins need a **per-campaign revenue breakdown** in TEZ: how much went to **creator**, **community**, and **platform**, plus campaign health metrics (reward stock, redeem activity). Revenue is **not stored on-chain** as running totals; it is derived from Factory operations via **TzKT** (exact method) combined with live campaign fields from RPC views.
 
@@ -404,7 +404,7 @@ interface CampaignRevenueResponse {
 - [x] Admin revenue columns (`admin-campaigns-tab.tsx` + `/api/admin/revenue`)
 - [ ] Document TzKT dependency in [environment-variables.md](../reference/environment-variables.md) if needed
 - [ ] Fix / guard overlapping wallet addresses in Method A aggregation (§14.1)
-- [ ] Manual verify on Shadownet (§14.2) — **blocked** until network produces blocks again
+- [ ] Manual verify on Shadownet (§14.2) — **blocked** until app/Temple use a live tip and Method A wallets are distinct
 
 ---
 
@@ -431,7 +431,7 @@ interface CampaignRevenueResponse {
 
 ---
 
-## 14. Open blockers (as of 2026-07-17)
+## 14. Open blockers (as of 2026-07-20)
 
 B4 **code** for Status / admin revenue is in the repo, but end-to-end verification did **not** finish. Two blockers remain:
 
@@ -453,18 +453,19 @@ B4 **code** for Status / admin revenue is in the repo, but end-to-end verificati
 - Optionally harden Method A: detect overlapping roles and attribute once (or surface a UI warning: “roles share an address — split display ambiguous”).
 - Add a unit test for overlapping wallet keys.
 
-### 14.2 Shadownet not producing / confirming blocks
+### 14.2 Shadownet public RPC lag (chain may still advance)
 
-**Symptom:** Wallet ops (`propose_admin` / later `propose_platform_wallet`, simple TEZ sends, factory redeploy) failed with stale branch / injection timeouts; official RPC head lagged or stalled (also blocked ADR-007 factory redeploy — see [v1-production-scope.md](v1-production-scope.md)).
+**Symptom (2026-07-17 → 2026-07-20):** Wallet ops and factory redeploy timed out against a **stale Teztnets RPC head** (`rpc.shadownet.teztnets.com` stuck ~2026-07-17) while alternate tips (`rpc.tzkt.io/shadownet`, `tezos-shadownet.octez.io`) showed a live chain (`NetXsqzbfFenSTS`). Status.teztnets cards can also look “dead” while another public node is fine. `tezos-shadownet.octez.io` is usable from Node/scripts but often **CORS-blocked** in the browser.
 
-**Effect on B4:** Cannot reliably create fresh campaigns with distinct wallets, redeem with fees, or re-check Status against TzKT until the network advances again.
+**Effect on B4:** Cannot finish create → redeem → Status verify until app + Temple + scripts share a **live** Shadownet tip and wallets for Method A are distinct.
 
 **Resume when unblocked:**
 
-1. Confirm [status.teztnets.com](https://status.teztnets.com/) / Shadownet head is advancing.
-2. Use distinct wallets; redeploy or `set_community_wallet` if needed.
-3. Run §10 manual test: create → redeem → Status TEZ matches explorer internal transfers.
-4. Only then mark B4 checklist “Manual verify on Shadownet” complete.
+1. Check head on candidate RPCs (`…/chains/main/blocks/head/header`) — require recent `timestamp` and `chain_id` `NetXsqzbfFenSTS`. Prefer `https://rpc.tzkt.io/shadownet` for browser/Vercel when Teztnets lags; keep scripts on the same tip (or `octez.io` if CORS is irrelevant).
+2. Align Temple custom Shadownet RPC with `NEXT_PUBLIC_TEZOS_RPC_URL` / `TEZOS_RPC_URL`.
+3. Use distinct wallets; redeploy or `set_community_wallet` if needed.
+4. Run §10 manual test: create → redeem → Status TEZ matches explorer internal transfers.
+5. Only then mark B4 checklist “Manual verify on Shadownet” complete.
 
 ---
 

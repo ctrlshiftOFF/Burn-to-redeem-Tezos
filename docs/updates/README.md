@@ -16,9 +16,9 @@ Specs for features in flight or planned. Status headers follow the consolidation
 
 | Document | Description |
 |----------|-------------|
-| [campaign-revenue-analytics.md](campaign-revenue-analytics.md) | B4 — **app shipped**; verification **blocked** (wallet overlap + Shadownet stall — §14) |
+| [campaign-revenue-analytics.md](campaign-revenue-analytics.md) | B4 — **app shipped**; verification **blocked** (wallet overlap + live RPC / E2E — §14) |
 | [campaign-wizard-preview.md](campaign-wizard-preview.md) | `/create/preview` before fee — polish (restore/banner/empty) landed; Shadownet E2E + mobile re-test open |
-| [mobile-strategy.md](mobile-strategy.md) | Guided mobile flow (A5) — Phase E **in progress** (tabs BURN/REDEEM, chrome menu, power-off shell); device review **pending** |
+| [mobile-strategy.md](mobile-strategy.md) | Guided mobile flow (A5) — Phase E shell **largely landed**; Burn/Redeem placement + device review + Vercel mobile wallet still **open** |
 
 ## Planned / undecided
 

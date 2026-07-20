@@ -1,11 +1,11 @@
 # Mobile strategy — burn/redeem and app-wide responsive plan
 
-**Status:** In progress — Phases **C–D** done; **Phase E** in progress (rect chips, translucent green displays, loading copy); **device review** still open  
+**Status:** In progress — Phases **C–D** done; **Phase E** UI shell largely landed; **device review** + **wallet connect on Vercel (esp. mobile)** still open  
 **Scope:** app (responsive layouts for `/`, `/burn/[campaign_id]`, related UX)  
-**Depends on:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) — **complete**; [campaign-revenue-analytics.md](campaign-revenue-analytics.md) — **complete** (B4)  
+**Depends on:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) — **complete**; [campaign-revenue-analytics.md](campaign-revenue-analytics.md) — app shipped, verify blocked (B4)  
 **Related:** Horizon A5; [v1-production-scope.md](v1-production-scope.md)  
 **ADR:** D-04  
-**Last updated:** 2026-07-19 (tabs + mobile chrome menu)
+**Last updated:** 2026-07-20 (Phase E polish + Beacon default pairing flow restored)
 
 The burn-to-redeem **core experience** (`CampaignInterface`) now switches between `LcdTerminalLayout` (desktop / tablet landscape) and `MobileTerminalLayout` (phone portrait and narrow viewports). Desktop still uses three side-by-side panels sized with `vh` units; mobile uses a single-panel guided flow.
 
@@ -62,7 +62,7 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | Batch sheet | `batch-redeem-sheet.tsx` | Stepper instead of typed `BATCH` |
 | Touch targets | `burn-token-cell.tsx`, `burn-selection-grid.tsx` | `touchFriendly` prop — 44px steppers |
 
-**Phase E progress (2026-07-18 → 2026-07-19):**
+**Phase E progress (2026-07-18 → 2026-07-20):**
 
 | Item | Notes |
 | ---- | ----- |
@@ -74,13 +74,17 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | Power pill | Chrome-right **ON/OFF** (fixed `h-9 w-12`, OFF red); menu chrome-left; shared `LCD_CHROME_MOBILE_SIDE_*` |
 | Footer / chrome | Desktop footer unchanged. On mobile: footer hidden; menu top-left + power top-right (matched size) |
 | Activity feed | Fixed height (`h-[5.5rem]`) + internal scroll; More/Less expand removed; off state keeps empty feed body |
+| Confirm dialogs | `mobile-confirm-dialog.tsx` for DEPLOY / INDEX / over-burn (Yes/No LCD glass) |
 | Tap surface (plan B) | Chips use `surface: 'tap'` — no `>` echo; tap-oriented GUIDE copy |
 | Hydration / wallet session | `useLayoutVariant` returns `null` until mount (`useLayoutEffect`); bootstrap shell — no desktop flash / no hydration mismatch; no `pagehide` Beacon clear |
+| Desktop Beacon connect | Use default Beacon pairing alert via `requestPermissions` (no forced transport); users choose extension or mobile wallet naturally. Active-account recovery on permission errors. |
 
 **Not yet done / deferred:**
 
 | Item | Phase | Notes |
 | ---- | ----- | ----- |
+| Burn / Redeem step placement | Review | Top pills feel wrong; redesign (e.g. tabs on module panel) still open |
+| Wallet connect on Vercel mobile | Review | Deep link / WC still fragile when Matrix relays fail under CORS for `*.vercel.app` |
 | `advanced-terminal-sheet.tsx` | Optional | Full log + typed input for power users — **deferred** |
 | `CablesCanvas` skip / simplify | E | Still uses desktop `Background` only on mobile |
 | `dvh` / safe-area pass | E | Partial — CTA uses `safe-area-inset-bottom`; HUD clearance `pt-14` |
@@ -381,23 +385,23 @@ npm run dev:tunnel
 
 Quick tunnel is free (no Cloudflare account). The URL changes each run. Do not commit tunnel URLs or treat them as production.
 
-**Temple mobile checklist (Shadownet):**
+**Temple checklist (Shadownet) — tunnel *or* Vercel HTTPS:**
 
-1. Open the app only via the **HTTPS tunnel** URL. After wallet code changes: **close the tab** and open a fresh one (Beacon’s `getDAppClientInstance` caches the first config in that JS realm).
-2. In Temple → Settings → add **custom network** Shadownet with RPC `https://rpc.shadownet.teztnets.com` (same as `.env`).
-3. Tap CONNECT → pick **Temple** (featured). Keep the browser tab open.
+1. Open the app via **HTTPS** (Vercel deploy or `npm run dev:tunnel`). After wallet code changes: **close the tab** and open a fresh one (Beacon’s `getDAppClientInstance` caches the first config in that JS realm).
+2. In Temple → Settings → custom network Shadownet with the **same RPC as the app** (prefer `https://rpc.tzkt.io/shadownet` when `rpc.shadownet.teztnets.com` head is stale — see [deploy-shadownet.md](../guides/deploy-shadownet.md) §14).
+3. Desktop: CONNECT → choose wallet in Beacon alert (Temple extension or mobile path). Mobile: CONNECT → Temple (featured / deep link). Keep the browser tab open.
 4. If Temple shows “Operation is loading”, switch to the browser ~2s, then return to Temple.
-5. If Beacon shows “No server responded”, that is the Matrix P2P relay — Close → CONNECT again (WC deep link often succeeds on the second try).
+5. If Beacon shows “No server responded”, that is the Matrix / WC relay path — Close → CONNECT again (second try often helps on mobile).
 
-App Beacon config now mirrors production dApps: `appUrl` / `iconUrl` from `window.location.origin`, explicit WalletConnect `projectId`, and `getDAppClientInstance(..., true)` when rebuilding so tunnel origin is not stuck empty. Handshake no longer clears Beacon on `pagehide` / remount mid-connect (`btr-wallet-connecting`).
+App Beacon config mirrors production dApps: `appUrl` / `iconUrl` from `window.location.origin`, explicit WalletConnect `projectId`, and `getDAppClientInstance(..., true)` when rebuilding. Handshake no longer clears Beacon on `pagehide` / remount mid-connect (`btr-wallet-connecting`).
 
 **WalletConnect `Proposal expired` (desktop):** after a successful Temple *extension* connect, Beacon still leaves a WC pairing proposal open; ~minutes later `@walletconnect/utils` rejects and Next shows Unhandled Runtime Error (often 2 overlays — one named, one empty). Mitigations in `beacon-wc-noise.ts` + `tezos-context.tsx`: global rejection/error guard suppresses that noise; after non-WC success we `disconnect()` the orphan WC transport. The Next.js “outdated” badge is unrelated.
 
-**Beacon Matrix DNS (2026-07-19):** default SDK nodes `beacon-server-{1..4}.papers.tech` no longer resolve (`ERR_NAME_NOT_RESOLVED` → `AxiosError: Network Error` → UI “No server responded”). Because Beacon **merges** matrix config per region, the app now overrides **all** regions with known-good relays (`diamond` / `sky` / `hope*`) in `tezos-context.tsx` so dead defaults are never selected.
+**Beacon Matrix DNS (2026-07-19):** default SDK nodes `beacon-server-{1..4}.papers.tech` no longer resolve (`ERR_NAME_NOT_RESOLVED` → `AxiosError: Network Error` → UI “No server responded”). Because Beacon **merges** matrix config per region, the app overrides **all** regions with known-good relays (`diamond` / `sky` / `hope*`) in `tezos-context.tsx` so dead defaults are never selected.
 
 **Vercel CSP + WalletConnect:** production CSP must include `frame-src` for `verify.walletconnect.org` / WalletConnect domains; without it, WC verification iframe is blocked and pairing fails even when relay hosts are healthy.
 
-**Vercel relay CORS race (2026-07-20):** some Beacon Matrix relays can reject `*.vercel.app` origins (`No 'Access-Control-Allow-Origin'`). The connector now prefers **PostMessage extension transport** (Temple extension) when available, avoiding Matrix as the primary path on desktop. Matrix/WalletConnect remain fallback/mobile paths, and active-account recovery is still applied on permission errors.
+**Vercel Matrix CORS context (2026-07-20):** browser logs on `burn-to-redeem-tezos.vercel.app` showed Matrix `/_synapse/client/beacon/info` calls blocked (`No 'Access-Control-Allow-Origin'`). After testing an extension-first workaround, `connectWallet` was moved back to the default Beacon `requestPermissions` pairing flow so wallet choice and signature prompts remain natural and consistent with Beacon docs. Permission-error path still recovers `getActiveAccount()` if approval already landed. **Open:** mobile Vercel connect still depends on WC/Matrix and remains flaky under the same relay CORS.
 
 ### Guided flow
 

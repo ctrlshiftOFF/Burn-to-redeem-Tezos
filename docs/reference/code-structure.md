@@ -34,7 +34,7 @@ src/
 │   │   └── layouts/
 │   │       ├── lcd-terminal/  # Panels, terminal modules, burn/ grid+carousel
 │   │       │   └── burn/      # burn-selection-grid, burn-confirm-carousel, …
-│   │       └── mobile-terminal/  # Guided mobile shell (A5)
+│   │       └── mobile-terminal/  # Guided mobile shell (A5): steps, chips, power pill, confirms
 │   ├── layout/                # AppChrome, mobile-chrome-menu (mobile only), chrome bar, loading, subpage toolbar
 │   ├── admin/                 # Admin dashboard tabs and UI primitives
 │   ├── forms/
@@ -42,12 +42,14 @@ src/
 │   ├── sections/              # Legacy / unused section components (optional cleanup)
 │   └── ui/                    # Buttons, grid, effects, wallet
 ├── context/
-│   └── tezos-context.tsx      # TezosProvider, useTezos, wallet
+│   └── tezos-context.tsx      # TezosProvider, useTezos; default Beacon pairing + WC fallback
 ├── hooks/
 │   ├── use-burn-redeem-state.ts  # State + boot/burn/redeem logic
 │   └── use-layout-variant.ts     # desktop vs mobile breakpoint (A5)
 └── lib/
     ├── api-protection.ts
+    ├── beacon-wc-noise.ts     # Suppress orphan WC / Matrix noise overlays
+    ├── wallet-session.ts      # Tab-scoped connect/session flags for mobile return
     ├── glitch-utils.ts
     ├── campaign-lifecycle.ts
     ├── format-tez.ts
@@ -58,6 +60,7 @@ src/
     ├── tezos-address.ts
     ├── explorer-url.ts
     ├── burn-redeem-types.ts
+    ├── lcd-chrome.ts          # Shared LCD chrome tokens (incl. mobile side pills)
     └── redeem-math.ts
 ```
 

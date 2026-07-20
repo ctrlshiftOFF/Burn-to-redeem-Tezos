@@ -251,7 +251,7 @@ Detailed guide: [Test the factory on Shadownet](test-factory-shadownet.md).
 
 ## 14. Known network issues (Shadownet)
 
-**As of ~2026-07-17:** Shadownet intermittently **stopped advancing / confirming** blocks. Effects observed in this project:
+**As of ~2026-07-17:** Shadownet intermittently **stopped advancing / confirming** blocks via the public Teztnets view. Effects observed in this project:
 
 | Effect | Notes |
 |--------|--------|
@@ -259,10 +259,15 @@ Detailed guide: [Test the factory on Shadownet](test-factory-shadownet.md).
 | Wallet ops fail | Stale branch / `async_injection_failed` / WalletConnect “Proposal expired” |
 | B4 analytics verify blocked | Cannot create → redeem → Status check with distinct wallets |
 
-**Before any on-chain work:** check [status.teztnets.com](https://status.teztnets.com/). Prefer RPC `https://rpc.shadownet.teztnets.com` (app `.env` and Temple custom RPC) over a frozen `rpc.tzkt.io/shadownet` head.
+**As of 2026-07-20:** the chain can advance on alternate public tips while **`https://rpc.shadownet.teztnets.com` remains on a stale head**. Before on-chain work:
 
-Related: [campaign-revenue-analytics.md](../updates/campaign-revenue-analytics.md) §14.2, [v1-production-scope.md](../updates/v1-production-scope.md).
+1. Compare `/chains/main/blocks/head/header` on candidates — require `chain_id` `NetXsqzbfFenSTS` and a recent `timestamp`.
+2. Prefer **`https://rpc.tzkt.io/shadownet`** for browser / Vercel / Temple when Teztnets lags (same tip in `NEXT_PUBLIC_TEZOS_RPC_URL` and `TEZOS_RPC_URL`).
+3. `https://tezos-shadownet.octez.io` may show a live tip for scripts, but is often **CORS-blocked** from the browser (not a drop-in for the dApp).
+4. Still check [status.teztnets.com](https://status.teztnets.com/), but do not treat a red card alone as “chain dead” without comparing heads.
+
+Related: [campaign-revenue-analytics.md](../updates/campaign-revenue-analytics.md) §14.2, [v1-production-scope.md](../updates/v1-production-scope.md), [mobile-strategy.md](../updates/mobile-strategy.md) §9 (wallet / RPC align).
 
 ---
 
-*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-07-17*
+*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-07-20*

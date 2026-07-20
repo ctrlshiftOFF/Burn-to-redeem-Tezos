@@ -7,7 +7,7 @@ Single reference for frontend and backend environment variables.
 | Variable | Description |
 |----------|-------------|
 | `NEXT_PUBLIC_FACTORY_ADDRESS` | Factory contract address (KT1...) deployed on the testnet. See [Deploy on Shadownet](../guides/deploy-shadownet.md). |
-| `NEXT_PUBLIC_TEZOS_RPC_URL` | Network RPC (e.g. `https://rpc.shadownet.teztnets.com`). Used by Taquito/Beacon in the browser. |
+| `NEXT_PUBLIC_TEZOS_RPC_URL` | Network RPC. Examples: `https://rpc.shadownet.teztnets.com` (official) or `https://rpc.tzkt.io/shadownet` when Teztnets head is stale. Must match Temple custom RPC. See [deploy-shadownet.md](../guides/deploy-shadownet.md) §14. |
 | `NEXT_PUBLIC_OBJKT_GRAPHQL_URL` | (Optional) Override Objkt GraphQL endpoint for testing/experiments. When omitted, endpoint is chosen from network RPC (mainnet vs Shadownet). |
 | `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | (Optional) WalletConnect Cloud projectId. Beacon includes a default; set this to use your own project from [cloud.walletconnect.com](https://cloud.walletconnect.com/). |
 
