@@ -21,7 +21,7 @@ The app is in **final development on Shadownet** before production. Core flows (
 |----|------|-------------|------|
 | — | MVP on-chain, slug, desktop burn UI | **In** — done | [phase-1.md](../architecture/roadmap/phase-1.md), [campaign-name-slug.md](campaign-name-slug.md), [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) |
 | **B4** | Campaign revenue analytics (TzKT) | **In** — app shipped; verification **blocked** (wallet overlap + RPC/network verify) | [campaign-revenue-analytics.md](campaign-revenue-analytics.md) §14 |
-| **A5** | Mobile shell (guided flow) | **In** — Phase E shell largely landed; device review + Vercel mobile wallet open | [mobile-strategy.md](mobile-strategy.md) |
+| **A5** | Mobile shell (guided flow) | **In** — Phase E shell largely landed; device review open; mobile WC **paused** | [mobile-strategy.md](mobile-strategy.md) |
 | **A3** | Manual E2E + production env | **In** — after features | [session-06-release-gate.md](../production-review/session-06-release-gate.md) |
 | **A6** | Burn UI polish (credit labels) | **Out** — post-production | [burn-recipes-future-plan.md](burn-recipes-future-plan.md) §6–7 |
 | **B1/B2** | Leaderboard | **Undecided** for v1 | See [Leaderboard](#leaderboard-undecided) below |
@@ -42,7 +42,7 @@ Deliverables: `tzkt-endpoint.ts`, `campaign-revenue.ts`, `GET /api/campaigns/[id
 
 ### A5 — in progress
 
-Mobile burn/redeem shell (**Phases C–D**) landed 2026-07-17. **Phase E** UI (title, power chrome, ghost OFF shell, hybrid pills, confirms) largely landed through 2026-07-20. Still open before A5 close ([D-17](../architecture/decisions.md#d-ids)): **device review** (§9 matrix), Burn/Redeem step placement, and **reliable wallet connect on Vercel mobile** (desktop now uses default Beacon pairing flow in `tezos-context.tsx`).
+Mobile burn/redeem shell (**Phases C–D**) landed 2026-07-17. **Phase E** UI (title, power chrome, ghost OFF shell, hybrid pills, confirms) largely landed through 2026-07-20. Still open before A5 close ([D-17](../architecture/decisions.md#d-ids)): **device review** (§9 matrix) and Burn/Redeem step placement. **Mobile WalletConnect / deep link is paused** so desktop Temple extension connect can stabilize (`tezos-context.tsx` extension-only).
 
 See [mobile-strategy.md](mobile-strategy.md) §2.2 and §9 for file list and open items.
 
@@ -108,7 +108,7 @@ Before running the full Session 06 gate:
 - [ ] `/campaigns` → **Status** with TEZ revenue breakdown (B4) — **UI shipped; verify blocked** ([campaign-revenue-analytics.md](campaign-revenue-analytics.md) §14)
 - [ ] `/admin` revenue columns (B4) — **UI shipped; verify blocked**
 - [ ] Wizard preview polish / QA — polish chunk landed; Shadownet E2E open — [campaign-wizard-preview.md](campaign-wizard-preview.md)
-- [ ] Mobile guided burn/redeem flow (A5) — **Phase E shell largely in code; device review + Vercel mobile wallet open**
+- [ ] Mobile guided burn/redeem flow (A5) — **Phase E shell largely in code; device review open; mobile WC paused**
 - [ ] Manual E2E on Shadownet (A3)
 
 ---
