@@ -5,6 +5,7 @@ import { TezosToolkit } from '@taquito/taquito'
 import { BeaconWallet } from '@taquito/beacon-wallet'
 import { NetworkType, BeaconEvent, getDAppClientInstance } from '@airgap/beacon-dapp'
 import { Origin, Regions } from '@airgap/beacon-types'
+import { PostMessageTransport } from '@airgap/beacon-transport-postmessage'
 import { getRpcUrl } from '@/lib/objkt-endpoint'
 import { installBeaconWalletConnectNoiseGuard } from '@/lib/beacon-wc-noise'
 import {
@@ -142,22 +143,27 @@ async function abortOrphanWalletConnectTransport(wallet: BeaconWallet): Promise<
   }
 }
 
-async function waitForActiveAccount(
-  wallet: BeaconWallet,
-  timeoutMs: number,
-  intervalMs: number = 250,
-): Promise<string | null> {
-  const startedAt = Date.now()
-  while (Date.now() - startedAt < timeoutMs) {
-    try {
-      const account = await wallet.client.getActiveAccount()
-      if (account?.address) return account.address
-    } catch {
-      // Ignore transient relay/storage reads during the wait window.
-    }
-    await new Promise(resolve => setTimeout(resolve, intervalMs))
+interface BeaconClientWithPostMessage {
+  initInternalTransports: () => Promise<void>
+  init: (transport?: unknown, displayQRCode?: boolean) => Promise<unknown>
+  postMessageTransport?: unknown
+}
+
+async function tryInitExtensionTransport(wallet: BeaconWallet): Promise<boolean> {
+  try {
+    const availableExtensions = await PostMessageTransport.getAvailableExtensions()
+    if (!availableExtensions?.length) return false
+
+    const client = wallet.client as unknown as BeaconClientWithPostMessage
+    await client.initInternalTransports()
+    if (!client.postMessageTransport) return false
+
+    await client.init(client.postMessageTransport)
+    return true
+  } catch (err) {
+    console.warn('Could not initialize extension transport:', err)
+    return false
   }
-  return null
 }
 
 export interface NFTToken {
@@ -317,12 +323,11 @@ export function TezosProvider({
       setError(null)
       markWalletConnecting()
 
-      // Best-effort transport bootstrap. Some relays may reject origins (CORS)
-      // in production while extension pairing can still succeed.
-      try {
+      // Prefer browser extension transport on desktop to avoid Matrix relay
+      // dependency during the permission handshake.
+      const extensionTransportReady = await tryInitExtensionTransport(wallet)
+      if (!extensionTransportReady) {
         await wallet.client.init()
-      } catch (initErr) {
-        console.warn('Wallet transport init failed; continuing with permission request:', initErr)
       }
 
       await wallet.requestPermissions({ network: beaconNetwork(rpcUrl) as any })
@@ -352,25 +357,6 @@ export function TezosProvider({
         console.warn('Could not restore active account after connect error:', restoreErr)
       }
       const msg = err instanceof Error ? err.message : String(err)
-      const looksLikeRelayRace =
-        /no server responded/i.test(msg) ||
-        /network error/i.test(msg) ||
-        /relayer|walletconnect/i.test(msg)
-
-      if (looksLikeRelayRace) {
-        // Temple extension can approve first while Beacon relay checks fail right after.
-        // Keep the "connecting" flag briefly and wait for a late ACTIVE_ACCOUNT_SET.
-        const recoveredAddress = await waitForActiveAccount(wallet, 5000)
-        if (recoveredAddress) {
-          markWalletSessionActive()
-          setUserAddress(recoveredAddress)
-          setIsConnected(true)
-          setError(null)
-          void abortOrphanWalletConnectTransport(wallet)
-          return
-        }
-      }
-
       clearWalletConnecting()
       if (msg.includes('Proposal expired') || msg.includes('expired')) {
         setError('Connection expired. Close the wallet popup and try connecting again.')
