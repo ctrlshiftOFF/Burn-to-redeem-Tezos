@@ -7,7 +7,7 @@
 **Related:** [factory-spec.md](factory-spec.md), [factory-security.md](factory-security.md), [ADR-007](../decisions.md#adr-007), [D-14](../decisions.md#d-ids), historical [audit_reportv2.md](../../../contracts/audit/audit_reportv2.md)  
 **Auditor note:** Point-in-time review of the undeployed source. Does not replace a third-party mainnet audit.
 
-**Companion (hygiene / gas / DRY):** [factory-hygiene-optimization-backlog-2026-07-20.md](factory-hygiene-optimization-backlog-2026-07-20.md) — organization and optimization findings (H-1…H-10); documented for a later pass; **not** part of this correctness gate unless the team promotes an item.
+**Companion (hygiene / gas / DRY):** [factory-hygiene-optimization-backlog-2026-07-20.md](factory-hygiene-optimization-backlog-2026-07-20.md) — material H-1/H-3/H-4/H-9 + RA-1/RA-2/RA-3 fixed; cosmetic H-2/H-5…H-8 deferred; **not** part of this correctness gate unless the team promotes an item.
 
 ---
 

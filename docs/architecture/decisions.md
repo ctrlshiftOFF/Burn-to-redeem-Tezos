@@ -2,7 +2,7 @@
 
 Canonical ADRs for Burn-to-Redeem Tezos. Source: [documentation-and-roadmap-consolidation.md](documentation-and-roadmap-consolidation.md) §12 (closed 2026-07-17).
 
-**Quick links:** [ADR-001](#adr-001) · [ADR-002](#adr-002) · [ADR-003](#adr-003) · [ADR-004](#adr-004) · [ADR-005](#adr-005) · [ADR-006](#adr-006) · [ADR-007](#adr-007) · [D-IDs](#d-ids)
+**Quick links:** [ADR-001](#adr-001) · [ADR-002](#adr-002) · [ADR-003](#adr-003) · [ADR-004](#adr-004) · [ADR-005](#adr-005) · [ADR-006](#adr-006) · [ADR-007](#adr-007) · [ADR-008](#adr-008) · [D-IDs](#d-ids)
 
 ---
 
@@ -90,6 +90,27 @@ Canonical ADRs for Burn-to-Redeem Tezos. Source: [documentation-and-roadmap-cons
 
 ---
 
+## ADR-008
+
+**Credits legacy, future FA2 persistence, and deferred token/airdrop**
+
+**Status:** Suggested (2026-07-22)  
+**Context:** We want past burns (including closed campaigns) to remain usable later for leaderboard “earned” ranking and a possible surprise platform-token airdrop, without shipping FA2 credits, staking, or a platform token in v1. Campaign close today already stops NFT redeem but does not clear `redeem_credits_by_user`. Lifetime earned is not stored on-chain (D-12); `TokensBurned` events carry `burner`, `campaign_id`, and `credits_earned`.  
+**Decision:**
+1. **No contract change required now** for this long-term path, beyond keeping current event/storage semantics.
+2. **Durable participation record** = on-chain `TokensBurned` history (and leftover ledger balances if still present). Do not clear `redeem_credits_by_user` on close.
+3. **Future airdrop eligibility (policy B, internal only)** = Σ `credits_earned` per wallet across eligible factory deployments, including dead campaigns. Do not market token/airdrop in product copy until launch.
+4. **Future FA2 credits (Horizon C):** mint on `burn_batch`; consume FA2 on `redeem` (and later stake); **campaign close must not burn remaining FA2**. NFT redeem window may still expire independently of FA2 balance.
+5. **Out of scope for this ADR:** implementing FA2, staking, token, or leaderboard UI. **RA-1 Strict** (`burn_batch` refuses when `per_address_max` redeem cap is already hit) is implemented separately — see hygiene backlog §9.
+
+**Consequences:**
+- v1 stays on the internal credits ledger; orphan credits after close remain in storage but are not redeemable for campaign NFTs.
+- Airdrop/leaderboard “earned” can be rebuilt from TzKT/events later without an on-chain `total_credits_earned` map (D-12 unchanged).
+- A later factory+FA2 deploy is required for persistent stakeable credits; pre-FA2 campaigns rely on events (+ optional wrap of live leftover balances).
+- Related: D-11 (no ecosystem roadmap doc until token scope commits), D-12, D-19, ADR-003/004 (leaderboard/TzKT).
+
+---
+
 ## D-IDs
 
 **Related product decisions**
@@ -108,9 +129,10 @@ Canonical ADRs for Burn-to-Redeem Tezos. Source: [documentation-and-roadmap-cons
 | D-16 | B4 campaign revenue analytics | **Required** for v1 production |
 | D-17 | v1 build order | **B4 → A5 → A3**; analytics before mobile shell |
 | D-18 | Leaderboard v1 scope | **Undecided**; global platform rank (participants + creators) under review — do not ship per-campaign draft without decision |
+| D-19 | Credits legacy / future FA2 + airdrop | **Suggested** — see [ADR-008](#adr-008); no v1 contract work for this path |
 
 Full tables: [documentation-and-roadmap-consolidation.md](documentation-and-roadmap-consolidation.md) §3 and §16.
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-07-17*
+*Burn-to-Redeem Tezos documentation · 2026-07-22*

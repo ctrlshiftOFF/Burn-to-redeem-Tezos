@@ -13,10 +13,15 @@ import {
 import { canRedeemInCampaign } from '@/lib/campaign-lifecycle'
 import {
   DEFAULT_MAX_BURN_BATCH_ITEMS,
+  DEFAULT_MAX_REDEEM_QUANTITY,
   getMaxBurnBatchItems,
+  getMaxRedeemQuantity,
 } from '@/lib/factory'
 import { mapTxError } from '@/components/campaign-interface/layouts/lcd-terminal/terminal-errors'
-import { WELCOME_COMMAND_HINT } from '@/components/campaign-interface/layouts/lcd-terminal/terminal-messages'
+import {
+  BURN_BLOCKED_BY_REDEEM_LIMIT_LINES,
+  WELCOME_COMMAND_HINT,
+} from '@/components/campaign-interface/layouts/lcd-terminal/terminal-messages'
 import { usePlatformAdmin } from '@/hooks/use-platform-admin'
 
 /** A single terminal line. `id` is monotonic so typing completion never matches the wrong line. */
@@ -87,6 +92,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const [displayGlitch, setDisplayGlitch] = useState(false)
   const [selectedBurnTokens, setSelectedBurnTokens] = useState<SelectedBurnItem[]>([])
   const [maxBurnBatchItems, setMaxBurnBatchItems] = useState(DEFAULT_MAX_BURN_BATCH_ITEMS)
+  const [maxRedeemQuantity, setMaxRedeemQuantity] = useState(DEFAULT_MAX_REDEEM_QUANTITY)
   const [burnSelectionPhase, setBurnSelectionPhase] = useState<BurnSelectionPhase>('select')
   const [burnedDisplayPhase, setBurnedDisplayPhase] = useState<BurnedDisplayPhase>('idle')
   const [severeGlitchMode, setSevereGlitchMode] = useState(false)
@@ -213,6 +219,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   useEffect(() => {
     if (!tezos) {
       setMaxBurnBatchItems(DEFAULT_MAX_BURN_BATCH_ITEMS)
+      setMaxRedeemQuantity(DEFAULT_MAX_REDEEM_QUANTITY)
       return
     }
     let cancelled = false
@@ -222,6 +229,13 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       })
       .catch(() => {
         if (!cancelled) setMaxBurnBatchItems(DEFAULT_MAX_BURN_BATCH_ITEMS)
+      })
+    getMaxRedeemQuantity(tezos)
+      .then(cap => {
+        if (!cancelled) setMaxRedeemQuantity(cap)
+      })
+      .catch(() => {
+        if (!cancelled) setMaxRedeemQuantity(DEFAULT_MAX_REDEEM_QUANTITY)
       })
     return () => {
       cancelled = true
@@ -438,6 +452,14 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
         addToDisplay('ERROR: NO REWARD AVAILABLE')
         return
       }
+      const remaining = computePerAddressRemaining(
+        campaign.campaignData.per_address_max,
+        campaign.userRedeems ?? 0,
+      )
+      if (Number.isFinite(remaining) && remaining <= 0) {
+        BURN_BLOCKED_BY_REDEEM_LIMIT_LINES.forEach(line => addToDisplay(line))
+        return
+      }
     }
     if (selectedBurnTokens.length > maxBurnBatchItems) {
       addToDisplay(`ERROR: MAX ${maxBurnBatchItems} TOKENS PER BURN`)
@@ -588,6 +610,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       perAddressRemaining: redeemsRemaining,
       globalRemaining: globalRedeemsRemaining,
       rewardsRemaining,
+      maxRedeemQuantity,
     })
     : 1
   const hasRewardAvailable = isCampaignMode

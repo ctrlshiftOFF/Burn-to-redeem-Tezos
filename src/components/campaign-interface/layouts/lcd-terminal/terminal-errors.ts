@@ -80,7 +80,17 @@ export function mapTxError(err: unknown, context: TxErrorContext = 'generic'): s
   if (raw.includes('insufficient_credits') || raw.includes('not enough credits')) {
     return ['ERROR: INSUFFICIENT CREDITS', 'ACTION: BURN TOKENS TO EARN CREDITS']
   }
-  if (raw.includes('per_address_max') || (raw.includes('limit') && raw.includes('redeem')) || raw.includes('max_redeems')) {
+  if (
+    raw.includes('per_address_max') ||
+    (raw.includes('limit') && raw.includes('redeem')) ||
+    raw.includes('max_redeems')
+  ) {
+    if (context === 'burn') {
+      return [
+        'ERROR: REDEEM LIMIT REACHED FOR THIS WALLET',
+        'ACTION: BURN WOULD EARN CREDITS YOU CANNOT REDEEM',
+      ]
+    }
     return ['ERROR: REDEEM LIMIT REACHED', 'ACTION: NO MORE REDEEMS FOR THIS WALLET']
   }
   if (raw.includes('not_operator') || raw.includes('fa2_not_operator')) {

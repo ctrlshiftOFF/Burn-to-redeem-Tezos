@@ -45,13 +45,13 @@ import smartpy as sp
 
 @sp.module
 def factory_module():
-    # Admin-configurable grace window (seconds). Bounds for set_grace_period.
+    # Admin-configurable grace window (seconds). Bounds for set_grace_period / __init__.
+    # Initial value is passed at originate (deploy config); DEFAULT is the usual mainnet seed.
     DEFAULT_GRACE_PERIOD = 259200  # 3 days
     GRACE_PERIOD_MIN = 86400  # 1 day
     GRACE_PERIOD_MAX = 1209600  # 14 days
-    # Cap redeem batch size to bound gas per transaction (FA2 transfer amount + storage).
-    MAX_REDEEM_QUANTITY = 20
-    # Hard ceiling for admin-configurable burn list caps (create recipe + burn_batch).
+    # Hard ceilings for admin-configurable caps (and __init__ validation).
+    MAX_REDEEM_QUANTITY_HARD_CAP = 20
     MAX_BURN_ITEMS_HARD_CAP = 20
     BURN_ADDRESS = sp.address("tz1burnburnburnburnburnburnburjAYjjX")
     NAME_MAX_LEN = 64
@@ -97,7 +97,6 @@ def factory_module():
         slug_base=sp.string,
         slug=sp.string,
         burn_token_contract=sp.address,
-        burn_token_ids=sp.list[sp.nat],
         burn_amount_by_token_id=sp.map[sp.nat, sp.nat],
         credits_per_redeem=sp.nat,
         reward_token_contract=sp.address,
@@ -183,6 +182,7 @@ def factory_module():
         - redeem_min_fee_community_per_thousand: nat — community share of the minimum fee
         - max_create_burn_items: nat — max burn_items length on create_and_deposit (1..20)
         - max_burn_batch_items: nat — max burn_items length on burn_batch (1..20)
+        - max_redeem_quantity: nat — max redeem quantity per call (1..20)
         - grace_period: int — seconds after end_time / ended_at for withdraw / post-close redeem
         - locked_tokens: big_map((contract, token_id), nat) — reward tokens committed
         """
@@ -197,7 +197,30 @@ def factory_module():
             redeem_split_creator_per_thousand,
             redeem_split_platform_per_thousand,
             redeem_min_fee_community_per_thousand,
+            max_create_burn_items,
+            max_burn_batch_items,
+            max_redeem_quantity,
+            grace_period,
         ):
+            # Mirror setter invariants so a misconfigured originate fails fast.
+            assert (
+                redeem_split_community_per_thousand
+                + redeem_split_creator_per_thousand
+                + redeem_split_platform_per_thousand
+                == 1000
+            ), "SPLIT_MUST_SUM_1000"
+            assert redeem_min_fee_community_per_thousand <= 1000, "INVALID_PERCENT"
+            assert max_create_burn_items > 0, "MAX_BURN_ITEMS_OUT_OF_RANGE"
+            assert max_create_burn_items <= MAX_BURN_ITEMS_HARD_CAP, "MAX_BURN_ITEMS_OUT_OF_RANGE"
+            assert max_burn_batch_items > 0, "MAX_BURN_ITEMS_OUT_OF_RANGE"
+            assert max_burn_batch_items <= MAX_BURN_ITEMS_HARD_CAP, "MAX_BURN_ITEMS_OUT_OF_RANGE"
+            assert max_redeem_quantity > 0, "MAX_REDEEM_QUANTITY_OUT_OF_RANGE"
+            assert (
+                max_redeem_quantity <= MAX_REDEEM_QUANTITY_HARD_CAP
+            ), "MAX_REDEEM_QUANTITY_OUT_OF_RANGE"
+            assert grace_period >= GRACE_PERIOD_MIN, "GRACE_PERIOD_OUT_OF_RANGE"
+            assert grace_period <= GRACE_PERIOD_MAX, "GRACE_PERIOD_OUT_OF_RANGE"
+
             self.data.campaigns = sp.cast(
                 sp.big_map(), sp.big_map[sp.nat, t_campaign]
             )
@@ -225,14 +248,30 @@ def factory_module():
                 sp.big_map(), sp.big_map[t_locked_key, sp.nat]
             )
             self.data.pending_platform_wallet = sp.cast(None, sp.option[sp.address])
-            # Default both caps to the hard ceiling (matches prior fixed limit of 20).
-            self.data.max_create_burn_items = MAX_BURN_ITEMS_HARD_CAP
-            self.data.max_burn_batch_items = MAX_BURN_ITEMS_HARD_CAP
-            self.data.grace_period = DEFAULT_GRACE_PERIOD
+            # Initial caps / grace come from deploy config (admin-tunable after originate).
+            self.data.max_create_burn_items = max_create_burn_items
+            self.data.max_burn_batch_items = max_burn_batch_items
+            self.data.max_redeem_quantity = max_redeem_quantity
+            self.data.grace_period = grace_period
 
         # ----------------------------------------------------------------
         # Private helpers: FA2 + slug
         # ----------------------------------------------------------------
+
+        @sp.private(with_storage="read-only", with_operations=True)
+        def _fa2_transfer_many(self, contract_address, from_, txs):
+            """Emit one FA2 transfer with an arbitrary txs list (TZIP-12 batch)."""
+            transfer_arg = [
+                sp.record(
+                    from_=from_,
+                    txs=txs,
+                )
+            ]
+            sp.cast(transfer_arg, t_transfer_params)
+            fa2_contract = sp.contract(
+                t_transfer_params, contract_address, entrypoint="transfer"
+            ).unwrap_some(error="INVALID_FA2_CONTRACT")
+            sp.transfer(transfer_arg, sp.mutez(0), fa2_contract)
 
         @sp.private(with_storage="read-only", with_operations=True)
         def _fa2_transfer(self, contract_address, from_, to_, token_id, amount):
@@ -398,14 +437,12 @@ def factory_module():
                 case None:
                     pass
 
-            # --- Build burn_amount_by_token_id and burn_token_ids from burn_items ---
+            # --- Build burn_amount_by_token_id from burn_items (unique token_ids) ---
             burn_amount_by_token_id = sp.cast({}, sp.map[sp.nat, sp.nat])
-            burn_token_ids = sp.cast([], sp.list[sp.nat])
             for item in params.burn_items:
                 token_id = sp.fst(item)
                 assert not (token_id in burn_amount_by_token_id), "DUPLICATE_TOKEN_ID"
                 burn_amount_by_token_id[token_id] = sp.snd(item)
-                burn_token_ids = sp.cons(token_id, burn_token_ids)
 
             # --- Redeem fee: creator sets > 0 gets split; 0 uses platform min, creator gets nothing ---
             uses_custom_redeem_fee = params.redeem_fee > sp.mutez(0)
@@ -422,7 +459,6 @@ def factory_module():
                 slug_base=params.slug_base,
                 slug=slug,
                 burn_token_contract=params.burn_token_contract,
-                burn_token_ids=burn_token_ids,
                 burn_amount_by_token_id=burn_amount_by_token_id,
                 credits_per_redeem=params.credits_per_redeem,
                 reward_token_contract=params.reward_token_contract,
@@ -488,9 +524,17 @@ def factory_module():
             1. Validates the campaign and each token
             2. Computes total credits (integer division per token)
             3. Grants credits (effects first)
-            4. Pulls tokens from user, forwards to burn address
+            4. Pulls all tokens from the user in one FA2 transfer, then
+               forwards them to the burn address in a second FA2 transfer
 
-            Follows checks-effects-interactions pattern.
+            Checks:
+            - campaign open (not ended_at), within start/end time if set
+            - total_max not already reached (if total_max > 0)
+            - reward_balance >= reward_amount
+            - sender redeem quantity < per_address_max (if per_address_max > 0)
+            - unique token_id per row (no duplicates in burn_items)
+            - each burn token in campaign, amount >= burn_amount
+            - total credits earned > 0
             """
             sp.cast(params, t_burn_batch_params)
             campaign_id = params.campaign_id
@@ -536,15 +580,35 @@ def factory_module():
                 campaign.reward_balance >= campaign.reward_amount
             ), "NO_REWARD_AVAILABLE"
 
+            # Reject if wallet already hit per_address_max (would mint irredeemable credits)
+            key = sp.record(campaign_id=campaign_id, address=sp.sender)
+            if campaign.per_address_max > 0:
+                user_redeem_quantity = self.data.redeem_quantity_by_user.get(
+                    key, default=sp.nat(0)
+                )
+                assert (
+                    user_redeem_quantity < campaign.per_address_max
+                ), "PER_ADDRESS_MAX_REACHED"
+
             # Reject self-burn
             assert sp.sender != sp.self_address, "SELF_BURN_FORBIDDEN"
 
-            # Compute credits and validate each burn
+            # Compute credits, validate each burn, and pre-build FA2 txs lists.
+            # One pull + one forward op (not 2N) — order of txs does not matter.
+            # Reject duplicate token_id rows (RA-2): per-row floor must not
+            # under-credit vs a single aggregated amount for the same id.
             total_credits = sp.nat(0)
+            burn_addr = BURN_ADDRESS
+            pull_txs = sp.cast([], sp.list[t_transfer_tx])
+            forward_txs = sp.cast([], sp.list[t_transfer_tx])
+            seen_token_ids = sp.cast({}, sp.map[sp.nat, sp.nat])
 
             for item in burn_items:
                 token_id = sp.fst(item)
                 amount = sp.snd(item)
+
+                assert not (token_id in seen_token_ids), "DUPLICATE_TOKEN_ID_IN_BATCH"
+                seen_token_ids[token_id] = sp.nat(1)
 
                 burn_amount = campaign.burn_amount_by_token_id.get(
                     token_id, error="TOKEN_NOT_IN_CAMPAIGN"
@@ -554,11 +618,20 @@ def factory_module():
                     error="DIV_BY_ZERO"
                 )
                 total_credits = total_credits + sp.fst(div_result)
+                pull_txs = sp.cons(
+                    sp.record(
+                        to_=sp.self_address, token_id=token_id, amount=amount
+                    ),
+                    pull_txs,
+                )
+                forward_txs = sp.cons(
+                    sp.record(to_=burn_addr, token_id=token_id, amount=amount),
+                    forward_txs,
+                )
 
             assert total_credits > 0, "NO_CREDITS_EARNED"
 
             # --- Effects (before interactions) ---
-            key = sp.record(campaign_id=campaign_id, address=sp.sender)
             current_credits = self.data.redeem_credits_by_user.get(
                 key, default=sp.nat(0)
             )
@@ -566,36 +639,21 @@ def factory_module():
             campaign.credits_outstanding += total_credits
             self.data.campaigns[campaign_id] = campaign
 
-            # --- Interactions: pull from user, then forward to burn ---
-            burn_addr = BURN_ADDRESS
-            for item in burn_items:
-                tid = sp.fst(item)
-                amt = sp.snd(item)
-                transfer_arg = [
-                    sp.record(
-                        from_=sp.sender,
-                        txs=[sp.record(to_=sp.self_address, token_id=tid, amount=amt)],
-                    )
-                ]
-                sp.cast(transfer_arg, t_transfer_params)
-                fa2 = sp.contract(
-                    t_transfer_params, campaign.burn_token_contract, entrypoint="transfer"
-                ).unwrap_some(error="INVALID_FA2_CONTRACT")
-                sp.transfer(transfer_arg, sp.mutez(0), fa2)
-            for item in burn_items:
-                tid = sp.fst(item)
-                amt = sp.snd(item)
-                transfer_arg = [
-                    sp.record(
-                        from_=sp.self_address,
-                        txs=[sp.record(to_=burn_addr, token_id=tid, amount=amt)],
-                    )
-                ]
-                sp.cast(transfer_arg, t_transfer_params)
-                fa2 = sp.contract(
-                    t_transfer_params, campaign.burn_token_contract, entrypoint="transfer"
-                ).unwrap_some(error="INVALID_FA2_CONTRACT")
-                sp.transfer(transfer_arg, sp.mutez(0), fa2)
+            # --- Interactions: one pull batch, then one forward-to-burn batch ---
+            self._fa2_transfer_many(
+                sp.record(
+                    contract_address=campaign.burn_token_contract,
+                    from_=sp.sender,
+                    txs=pull_txs,
+                )
+            )
+            self._fa2_transfer_many(
+                sp.record(
+                    contract_address=campaign.burn_token_contract,
+                    from_=sp.self_address,
+                    txs=forward_txs,
+                )
+            )
 
             sp.emit(sp.record(
                 campaign_id=params.campaign_id,
@@ -615,7 +673,7 @@ def factory_module():
             redeem_fee (mutez in sp.amount) is charged once per call regardless of quantity.
 
             Checks:
-            - quantity in [1, MAX_REDEEM_QUANTITY]
+            - quantity in [1, max_redeem_quantity]
             - if ended_at set: credits outstanding and within grace_period from close
             - if open: start_time / end_time window (past end_time = no redeem)
             - credits >= quantity * credits_per_redeem
@@ -628,7 +686,7 @@ def factory_module():
             qty = params.quantity
 
             assert qty > 0, "INVALID_REDEEM_QUANTITY"
-            assert qty <= MAX_REDEEM_QUANTITY, "REDEEM_QUANTITY_TOO_LARGE"
+            assert qty <= self.data.max_redeem_quantity, "REDEEM_QUANTITY_TOO_LARGE"
 
             campaign = self.data.campaigns.get(
                 campaign_id, error="CAMPAIGN_NOT_FOUND"
@@ -954,6 +1012,18 @@ def factory_module():
             self.data.max_burn_batch_items = new_max
 
         @sp.entrypoint
+        def set_max_redeem_quantity(self, new_max):
+            """
+            Cap redeem quantity per call. Range 1..MAX_REDEEM_QUANTITY_HARD_CAP.
+            Only platform_wallet may call this.
+            """
+            sp.cast(new_max, sp.nat)
+            assert sp.sender == self.data.platform_wallet, "NOT_PLATFORM_WALLET"
+            assert new_max > 0, "MAX_REDEEM_QUANTITY_OUT_OF_RANGE"
+            assert new_max <= MAX_REDEEM_QUANTITY_HARD_CAP, "MAX_REDEEM_QUANTITY_OUT_OF_RANGE"
+            self.data.max_redeem_quantity = new_max
+
+        @sp.entrypoint
         def set_grace_period(self, new_period):
             """
             Global grace window in seconds (GRACE_PERIOD_MIN..GRACE_PERIOD_MAX).
@@ -1132,6 +1202,11 @@ def factory_module():
         def get_max_burn_batch_items(self):
             """Returns max burn_items length allowed on burn_batch."""
             return self.data.max_burn_batch_items
+
+        @sp.onchain_view
+        def get_max_redeem_quantity(self):
+            """Returns max redeem quantity allowed per redeem call."""
+            return self.data.max_redeem_quantity
 
         @sp.onchain_view
         def get_grace_period(self):

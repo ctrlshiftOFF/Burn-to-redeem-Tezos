@@ -28,7 +28,7 @@ Instead of storing the two per-address maps **inside** each campaign, use **glob
 | `campaigns[id].redeem_credits_per_address : big_map(address, nat)` | `redeem_credits_by_user : big_map((nat, address), nat)` with key `(campaign_id, address)` |
 | `campaigns[id].redeems_per_address : big_map(address, nat)` | `redeem_quantity_by_user : big_map((nat, address), nat)` with key `(campaign_id, address)` |
 
-The `campaign` type then has only “normal” types (no lazy storage): `creator`, `burn_token_contract`, `burn_token_ids`, `burn_amount_by_token_id`, `credits_per_redeem`, `redeem_fee`, `uses_custom_redeem_fee`, etc., and **no** `redeem_credits_per_address` or `redeems_per_address`.
+The `campaign` type then has only “normal” types (no lazy storage): `creator`, `burn_token_contract`, `burn_amount_by_token_id`, `credits_per_redeem`, `redeem_fee`, `uses_custom_redeem_fee`, etc., and **no** `redeem_credits_per_address` or `redeems_per_address`. (A former `burn_token_ids` list was removed; ids are the map keys.)
 
 - **Factory storage:**  
   - `campaigns : big_map(nat, campaign)` (campaign without big_maps)  

@@ -34,6 +34,13 @@ describe('mapTxError', () => {
     expect(mapTxError(new Error('PER_ADDRESS_MAX reached'))[0]).toBe('ERROR: REDEEM LIMIT REACHED')
   })
 
+  it('maps per-address max on burn to credits-cannot-redeem copy', () => {
+    expect(mapTxError(new Error('PER_ADDRESS_MAX_REACHED'), 'burn')).toEqual([
+      'ERROR: REDEEM LIMIT REACHED FOR THIS WALLET',
+      'ACTION: BURN WOULD EARN CREDITS YOU CANNOT REDEEM',
+    ])
+  })
+
   it('falls back to a context-specific generic message', () => {
     expect(mapTxError(new Error('weird unknown thing'), 'redeem')).toEqual([
       'ERROR: REDEEM FAILED',

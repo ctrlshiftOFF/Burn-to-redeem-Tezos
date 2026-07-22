@@ -36,6 +36,10 @@ from deploy.config import (
     REDEEM_SPLIT_CREATOR_PER_THOUSAND,
     REDEEM_SPLIT_PLATFORM_PER_THOUSAND,
     REDEEM_MIN_FEE_COMMUNITY_PER_THOUSAND,
+    INITIAL_GRACE_PERIOD_SECONDS,
+    INITIAL_MAX_CREATE_BURN_ITEMS,
+    INITIAL_MAX_BURN_BATCH_ITEMS,
+    INITIAL_MAX_REDEEM_QUANTITY,
 )
 
 
@@ -55,6 +59,10 @@ def deploy_factory():
         redeem_min_fee_community_per_thousand=sp.nat(
             REDEEM_MIN_FEE_COMMUNITY_PER_THOUSAND
         ),
+        max_create_burn_items=sp.nat(INITIAL_MAX_CREATE_BURN_ITEMS),
+        max_burn_batch_items=sp.nat(INITIAL_MAX_BURN_BATCH_ITEMS),
+        max_redeem_quantity=sp.nat(INITIAL_MAX_REDEEM_QUANTITY),
+        grace_period=INITIAL_GRACE_PERIOD_SECONDS,
     )
     scenario += factory
 

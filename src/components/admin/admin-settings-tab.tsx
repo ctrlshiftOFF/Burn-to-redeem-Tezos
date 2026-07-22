@@ -15,6 +15,7 @@ import {
   GRACE_PERIOD_MAX_DAYS,
   GRACE_PERIOD_MIN_DAYS,
   MAX_BURN_ITEMS_HARD_CAP,
+  MAX_REDEEM_QUANTITY_HARD_CAP,
   gracePeriodSecondsToDays,
 } from '@/lib/factory'
 import { isValidKt1Address, isValidTezosAddress } from '@/lib/tezos-address'
@@ -28,6 +29,7 @@ interface AdminSettingsTabProps {
   redeemPlatformOnlyCommunity: number | null
   maxCreateBurnItems: number | null
   maxBurnBatchItems: number | null
+  maxRedeemQuantity: number | null
   gracePeriodSeconds: number | null
   newFeeInput: string
   setNewFeeInput: (v: string) => void
@@ -49,6 +51,8 @@ interface AdminSettingsTabProps {
   setMaxCreateBurnItemsInput: (v: string) => void
   maxBurnBatchItemsInput: string
   setMaxBurnBatchItemsInput: (v: string) => void
+  maxRedeemQuantityInput: string
+  setMaxRedeemQuantityInput: (v: string) => void
   gracePeriodInput: string
   setGracePeriodInput: (v: string) => void
   pendingOp: string | null
@@ -75,6 +79,7 @@ interface AdminSettingsTabProps {
   onSetRedeemPlatformOnlySplit: () => void
   onSetMaxCreateBurnItems: () => void
   onSetMaxBurnBatchItems: () => void
+  onSetMaxRedeemQuantity: () => void
   onSetGracePeriod: () => void
 }
 
@@ -82,6 +87,12 @@ function isValidBurnItemsCapInput(value: string): boolean {
   if (value === '') return false
   const n = Number(value)
   return Number.isInteger(n) && n >= 1 && n <= MAX_BURN_ITEMS_HARD_CAP
+}
+
+function isValidRedeemQuantityCapInput(value: string): boolean {
+  if (value === '') return false
+  const n = Number(value)
+  return Number.isInteger(n) && n >= 1 && n <= MAX_REDEEM_QUANTITY_HARD_CAP
 }
 
 function isValidGracePeriodDaysInput(value: string): boolean {
@@ -113,6 +124,7 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
     redeemPlatformOnlyCommunity,
     maxCreateBurnItems,
     maxBurnBatchItems,
+    maxRedeemQuantity,
     gracePeriodSeconds,
     newFeeInput,
     setNewFeeInput,
@@ -134,6 +146,8 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
     setMaxCreateBurnItemsInput,
     maxBurnBatchItemsInput,
     setMaxBurnBatchItemsInput,
+    maxRedeemQuantityInput,
+    setMaxRedeemQuantityInput,
     gracePeriodInput,
     setGracePeriodInput,
     pendingOp,
@@ -155,6 +169,7 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
     onSetRedeemPlatformOnlySplit,
     onSetMaxCreateBurnItems,
     onSetMaxBurnBatchItems,
+    onSetMaxRedeemQuantity,
     onSetGracePeriod,
   } = props
 
@@ -202,6 +217,7 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
 
   const createBurnCapValid = isValidBurnItemsCapInput(maxCreateBurnItemsInput)
   const burnBatchCapValid = isValidBurnItemsCapInput(maxBurnBatchItemsInput)
+  const redeemQuantityCapValid = isValidRedeemQuantityCapInput(maxRedeemQuantityInput)
   const gracePeriodValid = isValidGracePeriodDaysInput(gracePeriodInput)
 
   return (
@@ -289,6 +305,37 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
                 className="sm:shrink-0"
               >
                 {pendingOp === 'set_max_burn_batch_items' ? 'Saving…' : 'Set burn cap'}
+              </AdminButtonPrimary>
+            </div>
+          </AdminField>
+        </AdminSection>
+
+        <AdminSection
+          title="Redeem batch cap"
+          description={`Max reward units per redeem call (1–${MAX_REDEEM_QUANTITY_HARD_CAP}). Bounds gas for a single FA2 payout.`}
+        >
+          <AdminField
+            label="Redeem quantity (redeem)"
+            current={maxRedeemQuantity != null ? String(maxRedeemQuantity) : '—'}
+            hint="How many reward editions a user may redeem in one transaction."
+          >
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="number"
+                min={1}
+                max={MAX_REDEEM_QUANTITY_HARD_CAP}
+                step={1}
+                value={maxRedeemQuantityInput}
+                onChange={(e) => setMaxRedeemQuantityInput(e.target.value)}
+                placeholder={`1–${MAX_REDEEM_QUANTITY_HARD_CAP}`}
+                className={`${adminInput} sm:max-w-[8rem]`}
+              />
+              <AdminButtonPrimary
+                onClick={onSetMaxRedeemQuantity}
+                disabled={pendingOp !== null || !redeemQuantityCapValid}
+                className="sm:shrink-0"
+              >
+                {pendingOp === 'set_max_redeem_quantity' ? 'Saving…' : 'Set redeem cap'}
               </AdminButtonPrimary>
             </div>
           </AdminField>

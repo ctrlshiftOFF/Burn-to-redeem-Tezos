@@ -74,6 +74,12 @@ export const BATCH_LIMITED_LINES = [
   'ACTION: ONLY 1 REDEEM POSSIBLE NOW — USE REDEEM',
 ]
 
+/** Burn blocked because this wallet already hit per_address_max (RA-1 Strict). */
+export const BURN_BLOCKED_BY_REDEEM_LIMIT_LINES = [
+  'ERROR: REDEEM LIMIT REACHED FOR THIS WALLET',
+  'ACTION: BURN WOULD EARN CREDITS YOU CANNOT REDEEM',
+]
+
 export function formatWalletRedeemsLeft(redeemsRemaining: number): string {
   return Number.isFinite(redeemsRemaining)
     ? `WALLET REDEEMS LEFT: ${redeemsRemaining}`

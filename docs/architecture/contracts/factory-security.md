@@ -6,11 +6,13 @@ Security documentation for the **Burn-to-Redeem Factory** contract (`contracts/s
 
 **Update (2026-07-20):** Pre-deploy review findings remain tracked in [factory-pre-deploy-audit-2026-07-20.md](factory-pre-deploy-audit-2026-07-20.md). **Product decision (same day):** natural `end_time` forfeits redeem; creator `withdraw` starts storage `grace_period` for credit holders, then `claim_expired` may take leftovers. **F-2 fixed:** withdraw commitment uses `floor(credits_outstanding / credits_per_redeem) × reward_amount`. **F-3 fixed:** `max_create_burn_items` / `max_burn_batch_items` (admin-settable 1–20) bound both create recipe and `burn_batch` list length. **F-4 fixed:** `claim_expired` emits `ExpiredClaimed`. **F-5 fixed:** create rejects duplicate `token_id` in `burn_items` (`DUPLICATE_TOKEN_ID`). **F-6 (grace):** outer duplicate constant removed; `grace_period` is storage with `set_grace_period` / `get_grace_period` (1–14 days).
 
+**Update (2026-07-22):** **RA-1 Strict** — `burn_batch` fails with `PER_ADDRESS_MAX_REACHED` when the wallet has already hit `per_address_max` redeems (avoids minting irredeemable credits). **RA-2** — `burn_batch` rejects duplicate `token_id` rows (`DUPLICATE_TOKEN_ID_IN_BATCH`). Material hygiene H-1/H-3/H-4 done; cosmetic H-2/H-5…H-8 deferred — [hygiene backlog](factory-hygiene-optimization-backlog-2026-07-20.md).
+
 ---
 
 ## 1. Executive summary
 
-Campaign creation is **atomic** (`create_and_deposit`); exact fee (`WRONG_FEE_AMOUNT`); `recover_tez` / `recover_tokens` with `locked_tokens`; two-step `platform_wallet` transfer. Closure rules: see §2.5–§2.7 and [factory-spec §3.4](factory-spec.md). Burn list lengths are capped by storage (`max_create_burn_items` on create, `max_burn_batch_items` on `burn_batch`); hard ceiling `MAX_BURN_ITEMS_HARD_CAP = 20`. Create `burn_items` must have unique `token_id`s (`DUPLICATE_TOKEN_ID`).
+Campaign creation is **atomic** (`create_and_deposit`); exact fee (`WRONG_FEE_AMOUNT`); `recover_tez` / `recover_tokens` with `locked_tokens`; two-step `platform_wallet` transfer. Closure rules: see §2.5–§2.7 and [factory-spec §3.4](factory-spec.md). Burn list lengths are capped by storage (`max_create_burn_items` on create, `max_burn_batch_items` on `burn_batch`); hard ceiling `MAX_BURN_ITEMS_HARD_CAP = 20`. Create and `burn_batch` `burn_items` must have unique `token_id`s (`DUPLICATE_TOKEN_ID` / `DUPLICATE_TOKEN_ID_IN_BATCH`). `per_address_max` is a redeem cap; once reached, further burns are rejected (RA-1 Strict).
 
 ---
 

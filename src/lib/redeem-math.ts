@@ -5,8 +5,14 @@
  * cap, reward stock, on-chain max) can be unit-tested without React or Taquito.
  */
 
-/** On-chain cap for redeem quantity per transaction (matches Factory.MAX_REDEEM_QUANTITY). */
-export const MAX_REDEEM_QUANTITY = 20
+/** Hard ceiling for admin-configurable redeem quantity (matches Factory.MAX_REDEEM_QUANTITY_HARD_CAP). */
+export const MAX_REDEEM_QUANTITY_HARD_CAP = 20
+
+/**
+ * Default / fallback per-tx redeem cap when the on-chain view is unavailable.
+ * Prefer `getMaxRedeemQuantity` at runtime.
+ */
+export const MAX_REDEEM_QUANTITY = MAX_REDEEM_QUANTITY_HARD_CAP
 
 /** Remaining redeems for one wallet (Infinity when the campaign sets no cap). */
 export function computePerAddressRemaining(perAddressMax: number, userRedeems: number): number {
@@ -29,6 +35,8 @@ export interface MaxRedeemableInput {
   perAddressRemaining: number
   globalRemaining: number
   rewardsRemaining: number
+  /** On-chain admin cap (defaults to hard ceiling). */
+  maxRedeemQuantity?: number
 }
 
 /** The most a wallet may redeem right now, capped by every relevant limit. */
@@ -37,11 +45,12 @@ export function computeMaxRedeemable(input: MaxRedeemableInput): number {
     0,
     Math.floor(input.redeemCredits / (input.creditsPerRedeem || 1)),
   )
+  const perTxCap = input.maxRedeemQuantity ?? MAX_REDEEM_QUANTITY
   return Math.min(
     byCredits,
     Number.isFinite(input.perAddressRemaining) ? input.perAddressRemaining : Infinity,
     Number.isFinite(input.globalRemaining) ? input.globalRemaining : Infinity,
     input.rewardsRemaining,
-    MAX_REDEEM_QUANTITY,
+    perTxCap,
   )
 }

@@ -7,7 +7,7 @@ import { LcdDisplayPanel } from './lcd-display-panel'
 import { useAttractPhrase } from '@/hooks/use-attract-phrase'
 import { BURN_ATTRACT_PHRASES } from './landing-attract'
 import { LandingAttractDisplay } from './landing-attract-display'
-import { PANEL_TITLE_BURN_MODULE } from './terminal-messages'
+import { PANEL_TITLE_BURN_MODULE, BURN_BLOCKED_BY_REDEEM_LIMIT_LINES } from './terminal-messages'
 import { BurnSelectionGrid } from './burn/burn-selection-grid'
 import { BurnConfirmCarousel } from './burn/burn-confirm-carousel'
 import type { NFTToken } from '@/context/tezos-context'
@@ -77,6 +77,10 @@ export function BurnPanel({
   const [showOverBurnWarning, setShowOverBurnWarning] = React.useState(false)
 
   const handleBurnClick = React.useCallback(() => {
+    if (Number.isFinite(redeemsRemaining) && redeemsRemaining <= 0) {
+      BURN_BLOCKED_BY_REDEEM_LIMIT_LINES.forEach(line => addToDisplay(line))
+      return
+    }
     const limit = Math.min(redeemsRemaining, rewardsRemaining)
     // Warn if this burn will earn more credits than the user can ever redeem
     if (
@@ -88,10 +92,25 @@ export function BurnPanel({
       return
     }
     startProcess()
-  }, [redeemsRemaining, rewardsRemaining, totalCreditsFromSelection, startProcess])
+  }, [
+    redeemsRemaining,
+    rewardsRemaining,
+    totalCreditsFromSelection,
+    startProcess,
+    addToDisplay,
+  ])
 
   const glitchClass = severeGlitchMode ? 'animate-glitch-severe' : textGlitchEffect ? 'animate-glitch' : ''
-  const canBurn = systemPowered && isCampaignMode && isConnected && totalCreditsFromSelection >= 1 && burnSelectionPhase === 'confirm' && hasRewardAvailable
+  const redeemLimitReached =
+    isCampaignMode && Number.isFinite(redeemsRemaining) && redeemsRemaining <= 0
+  const canBurn =
+    systemPowered &&
+    isCampaignMode &&
+    isConnected &&
+    totalCreditsFromSelection >= 1 &&
+    burnSelectionPhase === 'confirm' &&
+    hasRewardAvailable &&
+    !redeemLimitReached
   const showLandingAttract = systemPowered && burnDisplayBooted && isConnected && !isCampaignMode
   const showAwaitingWallet = systemPowered && burnDisplayBooted && !isConnected
   const attractPhrase = useAttractPhrase(BURN_ATTRACT_PHRASES, showLandingAttract)

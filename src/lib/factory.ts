@@ -9,7 +9,10 @@
 
 import { TezosToolkit, OpKind } from '@taquito/taquito'
 import type { BeaconWallet } from '@taquito/beacon-wallet'
-import { MAX_REDEEM_QUANTITY } from './redeem-math'
+import {
+  MAX_REDEEM_QUANTITY,
+  MAX_REDEEM_QUANTITY_HARD_CAP,
+} from './redeem-math'
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -17,8 +20,8 @@ import { MAX_REDEEM_QUANTITY } from './redeem-math'
 
 export const FACTORY_ADDRESS = process.env.NEXT_PUBLIC_FACTORY_ADDRESS ?? ''
 
-/** Re-exported for callers that import the cap from the factory module. */
-export { MAX_REDEEM_QUANTITY }
+/** Re-exported for callers that import redeem caps from the factory module. */
+export { MAX_REDEEM_QUANTITY, MAX_REDEEM_QUANTITY_HARD_CAP }
 
 function getFactoryAddress(): string {
   if (!FACTORY_ADDRESS) {
@@ -37,6 +40,7 @@ export interface CampaignData {
   slug_base: string
   slug: string
   burn_token_contract: string
+  /** Derived off-chain from burn_amount_by_token_id keys (not stored on-chain). */
   burn_token_ids: number[]
   burn_amount_by_token_id: Record<number, number>
   credits_per_redeem: number
@@ -233,14 +237,23 @@ function parseBurnAmountByTokenId(val: any): Record<number, number> {
 
 /** Parse raw Taquito campaign view result into typed CampaignData */
 function parseCampaign(raw: any): CampaignData {
+  const burn_amount_by_token_id = parseBurnAmountByTokenId(raw.burn_amount_by_token_id)
+  // Off-chain convenience: ids are map keys (no longer stored on-chain).
+  const burn_token_ids =
+    Object.keys(burn_amount_by_token_id).length > 0
+      ? Object.keys(burn_amount_by_token_id)
+          .map(Number)
+          .sort((a, b) => a - b)
+      : numList(raw.burn_token_ids)
+
   return {
     creator: raw.creator,
     name: typeof raw.name === 'string' ? raw.name : '',
     slug_base: typeof raw.slug_base === 'string' ? raw.slug_base : '',
     slug: typeof raw.slug === 'string' ? raw.slug : '',
     burn_token_contract: raw.burn_token_contract,
-    burn_token_ids: numList(raw.burn_token_ids),
-    burn_amount_by_token_id: parseBurnAmountByTokenId(raw.burn_amount_by_token_id),
+    burn_token_ids,
+    burn_amount_by_token_id,
     credits_per_redeem: num(raw.credits_per_redeem) || 1,
     reward_token_contract: raw.reward_token_contract,
     reward_token_id: num(raw.reward_token_id),
@@ -391,9 +404,10 @@ export async function getPlatformFee(tezos: TezosToolkit): Promise<number> {
 /** Hard ceiling for admin-configurable burn list caps (matches Factory.MAX_BURN_ITEMS_HARD_CAP). */
 export const MAX_BURN_ITEMS_HARD_CAP = 20
 
-/** Default create / burn_batch caps when the view is unavailable (pre-upgrade factory). */
+/** Default create / burn_batch / redeem caps when the view is unavailable (pre-upgrade factory). */
 export const DEFAULT_MAX_CREATE_BURN_ITEMS = MAX_BURN_ITEMS_HARD_CAP
 export const DEFAULT_MAX_BURN_BATCH_ITEMS = MAX_BURN_ITEMS_HARD_CAP
+export const DEFAULT_MAX_REDEEM_QUANTITY = MAX_REDEEM_QUANTITY_HARD_CAP
 
 /** Matches Factory.DEFAULT_GRACE_PERIOD / GRACE_PERIOD_MIN / GRACE_PERIOD_MAX (seconds). */
 export const DEFAULT_GRACE_PERIOD_SECONDS = 259_200
@@ -430,6 +444,16 @@ export async function getMaxBurnBatchItems(tezos: TezosToolkit): Promise<number>
   const contract = await tezos.contract.at(factoryAddress)
   const raw = await contract.contractViews
     .get_max_burn_batch_items()
+    .executeView({ viewCaller: factoryAddress })
+  return num(raw)
+}
+
+/** Read max redeem quantity per redeem call. */
+export async function getMaxRedeemQuantity(tezos: TezosToolkit): Promise<number> {
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.contract.at(factoryAddress)
+  const raw = await contract.contractViews
+    .get_max_redeem_quantity()
     .executeView({ viewCaller: factoryAddress })
   return num(raw)
 }
@@ -743,7 +767,7 @@ export async function redeemForCampaign(
 ): Promise<string> {
   const factoryAddress = getFactoryAddress()
   const factoryContract = await tezos.wallet.at(factoryAddress)
-  const qty = Math.max(1, Math.min(Math.floor(quantity), MAX_REDEEM_QUANTITY))
+  const qty = Math.max(1, Math.min(Math.floor(quantity), MAX_REDEEM_QUANTITY_HARD_CAP))
   const op = await factoryContract.methodsObject
     .redeem({ campaign_id: campaignId, quantity: qty })
     .send({ amount: amountMutez, mutez: true })
@@ -851,6 +875,18 @@ export async function setMaxBurnBatchItems(
   const factoryAddress = getFactoryAddress()
   const contract = await tezos.wallet.at(factoryAddress)
   const op = await contract.methodsObject.set_max_burn_batch_items(newMax).send()
+  await op.confirmation(1)
+  return op.opHash
+}
+
+/** Admin: set max redeem quantity per call (1..MAX_REDEEM_QUANTITY_HARD_CAP). */
+export async function setMaxRedeemQuantity(
+  tezos: TezosToolkit,
+  newMax: number,
+): Promise<string> {
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.wallet.at(factoryAddress)
+  const op = await contract.methodsObject.set_max_redeem_quantity(newMax).send()
   await op.confirmation(1)
   return op.opHash
 }

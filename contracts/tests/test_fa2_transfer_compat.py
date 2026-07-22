@@ -48,6 +48,10 @@ def _factory(admin_addr, community_addr, platform_fee=sp.mutez(0)):
         redeem_split_creator_per_thousand=TEST_REDEEM_CREATOR,
         redeem_split_platform_per_thousand=TEST_REDEEM_PLATFORM,
         redeem_min_fee_community_per_thousand=TEST_REDEEM_MIN_FEE_COMMUNITY,
+        max_create_burn_items=sp.nat(20),
+        max_burn_batch_items=sp.nat(20),
+        max_redeem_quantity=sp.nat(20),
+        grace_period=259200,
     )
 
 

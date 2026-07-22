@@ -439,17 +439,19 @@ B4 **code** for Status / admin revenue is in the repo, but end-to-end verificati
 
 **Symptom (observed on Shadownet test deploy):** Status UI showed the same TEZ in more than one bucket (e.g. creator and community both ≈ full fee, platform ≈ 0), instead of the expected split (e.g. 750 / 200 / 50 per thousand).
 
-**Root cause:**
+**Root cause (historical test deploy):**
 
-1. `contracts/deploy/config.py` sets **`PLATFORM_WALLET` and `COMMUNITY_WALLET` to the same address** (`tz1Kpg…`) for convenience on testnet.
-2. Campaigns created with that deployer often make **creator = platform = community**.
-3. Method A in `campaign-revenue.ts` looks up `byTarget[creator]` and `byTarget[community]` independently. When both keys are the same address, the **same mutez is counted twice**; platform is then computed as remainder and collapses toward 0.
+1. Older `contracts/deploy/config.py` set **`PLATFORM_WALLET` and `COMMUNITY_WALLET` to the same address** (`tz1Kpg…`).
+2. Campaigns created with that deployer often make **creator = platform** (and previously = community).
+3. Method A in `campaign-revenue.ts` looks up `byTarget[creator]` and `byTarget[community]` independently. When keys collide, the **same mutez is counted twice**; platform is then computed as remainder and collapses toward 0.
+
+**Config update (2026-07-22):** `COMMUNITY_WALLET` is now `tz1QzK1JPjRFb1conHLuXBKaotcuGdA1f9kq` (platform stays `tz1Kpg…`). Takes effect on the **next Factory originate**. Creator still often equals platform when the same wallet creates campaigns — Method A can still double-count creator vs platform until verification uses a distinct creator.
 
 **Not a contract bug** — on-chain split is fine. It is an aggregation / test-config issue.
 
 **Resume when unblocked:**
 
-- Prefer **distinct** platform, community, and creator addresses for verification (and for mainnet deploy).
+- Redeploy Factory with the updated config; verify with a **distinct creator** wallet when possible.
 - Optionally harden Method A: detect overlapping roles and attribute once (or surface a UI warning: “roles share an address — split display ambiguous”).
 - Add a unit test for overlapping wallet keys.
 

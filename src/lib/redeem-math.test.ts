@@ -51,6 +51,10 @@ describe('computeMaxRedeemable', () => {
     expect(computeMaxRedeemable(base)).toBe(MAX_REDEEM_QUANTITY)
   })
 
+  it('respects a lower admin maxRedeemQuantity', () => {
+    expect(computeMaxRedeemable({ ...base, maxRedeemQuantity: 5 })).toBe(5)
+  })
+
   it('is limited by available credits', () => {
     expect(computeMaxRedeemable({ ...base, redeemCredits: 6, creditsPerRedeem: 2 })).toBe(3)
   })

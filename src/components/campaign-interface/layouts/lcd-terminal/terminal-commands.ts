@@ -26,6 +26,7 @@ import {
   BATCH_EXIT,
   BATCH_NEEDS_CREDITS_LINES,
   BATCH_LIMITED_LINES,
+  BURN_BLOCKED_BY_REDEEM_LIMIT_LINES,
   insufficientCreditsBatchLines,
   redeemLimitExceededLines,
 } from './terminal-messages'
@@ -171,6 +172,11 @@ export function batchUnavailableLines(s: TerminalSession): string[] {
   // Below the 2-credit threshold the user must burn more; otherwise it is a cap/stock limit.
   if (s.redeemCredits < MIN_BATCH_REDEEMS * s.creditsPerRedeem) return [...BATCH_NEEDS_CREDITS_LINES]
   return [...BATCH_LIMITED_LINES]
+}
+
+/** Reason the `burn` command is unavailable when redeem cap already hit. */
+export function burnBlockedByRedeemLimit(s: TerminalSession): boolean {
+  return Number.isFinite(s.redeemsRemaining) && s.redeemsRemaining <= 0
 }
 
 /** Reason the `redeem` command is unavailable, aligned with the REDEEM button. */
@@ -397,6 +403,10 @@ export function runTerminalCommand(
     }
     if (actionCmd === 'burn' && !session.hasRewardAvailable) {
       actions.print('ERROR: NO REWARD AVAILABLE')
+      return
+    }
+    if (actionCmd === 'burn' && burnBlockedByRedeemLimit(session)) {
+      BURN_BLOCKED_BY_REDEEM_LIMIT_LINES.forEach(line => actions.print(line))
       return
     }
     if (

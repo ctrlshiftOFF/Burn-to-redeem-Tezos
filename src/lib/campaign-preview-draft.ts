@@ -140,7 +140,9 @@ export function buildCampaignDataFromDraft(
     slug_base: form.slugBase || 'preview',
     slug: form.slugBase ? `${form.slugBase}-id0` : 'preview-id0',
     burn_token_contract: form.burnContract,
-    burn_token_ids: form.burnTokenIds.map(Number),
+    burn_token_ids: Object.keys(burn_amount_by_token_id)
+      .map(Number)
+      .sort((a, b) => a - b),
     burn_amount_by_token_id,
     credits_per_redeem: form.creditsPerRedeem,
     reward_token_contract: form.redeemContract,

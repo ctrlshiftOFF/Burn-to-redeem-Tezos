@@ -25,7 +25,7 @@ The app is in **final development on Shadownet** before production. Core flows (
 | **A3** | Manual E2E + production env | **In** — after features | [session-06-release-gate.md](../production-review/session-06-release-gate.md) |
 | **A6** | Burn UI polish (credit labels) | **Out** — post-production | [burn-recipes-future-plan.md](burn-recipes-future-plan.md) §6–7 |
 | **B1/B2** | Leaderboard | **Undecided** for v1 | See [Leaderboard](#leaderboard-undecided) below |
-| **D3** | Audit reconciliation | **Before mainnet**, not blocking Shadownet feature work — pre-deploy audit: F-1–F-5 coded; Shadownet redeploy open. Hygiene/gas backlog ([H-1…H-10](../architecture/contracts/factory-hygiene-optimization-backlog-2026-07-20.md)) is a **follow-up pass**, not the D-14 gate unless promoted | [D-14](../architecture/decisions.md#d-ids), [factory-pre-deploy-audit-2026-07-20.md](../architecture/contracts/factory-pre-deploy-audit-2026-07-20.md), [hygiene backlog](../architecture/contracts/factory-hygiene-optimization-backlog-2026-07-20.md) |
+| **D3** | Audit reconciliation | **Before mainnet**, not blocking Shadownet feature work — pre-deploy audit: F-1–F-5 coded; Shadownet redeploy open. Hygiene: material **H-1/H-3/H-4/H-9** + **RA-1/RA-2/RA-3** done; cosmetic **H-2/H-5…H-8 deferred**. **Rigorous audit 2026-07-22:** **AR-1/AR-2** (credit issuance vs redeem capacity) open — RA-1 guard incomplete | [D-14](../architecture/decisions.md#d-ids), [factory-pre-deploy-audit-2026-07-20.md](../architecture/contracts/factory-pre-deploy-audit-2026-07-20.md), [rigorous audit](../architecture/contracts/factory-audit-2026-07-22.md), [hygiene backlog](../architecture/contracts/factory-hygiene-optimization-backlog-2026-07-20.md) |
 | **D2** | Next 16 / Taquito 25 | **Deferred** during feature sprint | Dependency triage doc |
 
 ### A6 — deferred (post-production)
@@ -72,7 +72,7 @@ Execute in this order. Steps are **sequential priorities**, not calendar estimat
 
 ### B4 verification blockers (detail)
 
-1. **Overlapping wallets** — deploy config uses the same address for platform and community; Method A double-counts TEZ buckets when creator/community/platform share a key. See [campaign-revenue-analytics.md](campaign-revenue-analytics.md) §14.1.
+1. **Overlapping wallets** — deploy config now uses distinct platform vs community (`tz1Kpg…` / `tz1QzK1…`, 2026-07-22); still need Factory **redeploy** + preferably a distinct **creator** for clean B4 Method A verify. See [campaign-revenue-analytics.md](campaign-revenue-analytics.md) §14.1.
 2. **Shadownet RPC / verify** — public Teztnets RPC head can lag while the chain advances elsewhere; prefer a live tip (`rpc.tzkt.io/shadownet` or healthy alternate) for app + Temple before create → redeem → Status. See §14.2.
 
 Do **not** treat B4 as closed until §14 checklist items are done.

@@ -85,6 +85,10 @@ def setup_test_env(scenario, platform_fee=sp.mutez(0), redeem_fee_default=None):
         redeem_split_creator_per_thousand=TEST_REDEEM_CREATOR,
         redeem_split_platform_per_thousand=TEST_REDEEM_PLATFORM,
         redeem_min_fee_community_per_thousand=TEST_REDEEM_MIN_FEE_COMMUNITY,
+        max_create_burn_items=sp.nat(20),
+        max_burn_batch_items=sp.nat(20),
+        max_redeem_quantity=sp.nat(20),
+        grace_period=259200,
     )
     scenario += factory
 
@@ -467,16 +471,16 @@ def test_create_and_deposit_validations():
 
 
 # ================================================================
-# Test 3b: create_and_deposit accepts up to 20 burn_token_ids
+# Test 3b: create_and_deposit accepts up to 20 burn_items
 # ================================================================
 
 @sp.add_test()
 def test_burn_token_ids_max_twenty_accepted():
-    """Test: Campaign with exactly 20 burn_token_ids is accepted."""
+    """Test: Campaign with exactly 20 burn_items is accepted."""
     scenario = sp.test_scenario("test_burn_token_ids_max_twenty_accepted")
     env = setup_test_env(scenario)
 
-    scenario.h1("Up to 20 burn_token_ids allowed")
+    scenario.h1("Up to 20 burn_items allowed")
 
     env.reward_token.mint(
         to_=env.creator.address, amount=sp.nat(10), _sender=env.admin
@@ -510,7 +514,7 @@ def test_burn_token_ids_max_twenty_accepted():
     )
     scenario.verify(env.factory.data.campaigns.contains(sp.nat(0)))
     campaign = env.factory.get_campaign(sp.nat(0))
-    scenario.verify(sp.len(campaign.burn_token_ids) == 20)
+    scenario.verify(sp.len(campaign.burn_amount_by_token_id) == 20)
 
 
 # ================================================================
@@ -1090,7 +1094,7 @@ def test_total_max_limit():
 
 @sp.add_test()
 def test_per_address_max_limit():
-    """Test: per_address_max limits redeems per user."""
+    """Test: per_address_max limits redeems; further burns are blocked (RA-1 Strict)."""
     scenario = sp.test_scenario("test_per_address_max_limit")
     env = setup_test_env(scenario)
 
@@ -1114,7 +1118,7 @@ def test_per_address_max_limit():
     )
     env.factory.redeem(redeem_params(sp.nat(0)), _sender=env.user1)
 
-    # Second burn + redeem by same user — fails
+    # Second burn by same user — blocked (would mint irredeemable credits)
     env.burn_token.mint(to_=env.user1.address, amount=sp.nat(1), _sender=env.admin)
     env.burn_token.update_operators(
         [sp.variant.add_operator(sp.record(
@@ -1125,9 +1129,6 @@ def test_per_address_max_limit():
     env.factory.burn_batch(
         sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(1), sp.nat(1))]),
         _sender=env.user1,
-    )
-    env.factory.redeem(
-        redeem_params(sp.nat(0)), _sender=env.user1,
         _valid=False, _exception="PER_ADDRESS_MAX_REACHED",
     )
 
@@ -1214,7 +1215,7 @@ def test_time_window():
 
 @sp.add_test()
 def test_specific_token_ids():
-    """Test: Campaign with specific burn_token_ids rejects others."""
+    """Test: Campaign with specific burn_amount_by_token_id keys rejects others."""
     scenario = sp.test_scenario("test_specific_token_ids")
     env = setup_test_env(scenario)
 
@@ -2760,6 +2761,62 @@ def test_set_max_burn_batch_items():
 
 
 @sp.add_test()
+def test_set_max_redeem_quantity():
+    """Test: platform_wallet can set redeem quantity cap in 1..20."""
+    scenario = sp.test_scenario("test_set_max_redeem_quantity")
+    env = setup_test_env(scenario)
+
+    scenario.h1("set_max_redeem_quantity")
+    scenario.verify(env.factory.data.max_redeem_quantity == sp.nat(20))
+    scenario.verify(env.factory.get_max_redeem_quantity() == sp.nat(20))
+
+    env.factory.set_max_redeem_quantity(
+        sp.nat(5), _sender=env.creator,
+        _valid=False, _exception="NOT_PLATFORM_WALLET",
+    )
+    env.factory.set_max_redeem_quantity(
+        sp.nat(0), _sender=env.admin,
+        _valid=False, _exception="MAX_REDEEM_QUANTITY_OUT_OF_RANGE",
+    )
+    env.factory.set_max_redeem_quantity(
+        sp.nat(21), _sender=env.admin,
+        _valid=False, _exception="MAX_REDEEM_QUANTITY_OUT_OF_RANGE",
+    )
+    env.factory.set_max_redeem_quantity(sp.nat(5), _sender=env.admin)
+    scenario.verify(env.factory.data.max_redeem_quantity == sp.nat(5))
+    scenario.verify(env.factory.get_max_redeem_quantity() == sp.nat(5))
+
+    create_campaign_and_deposit(scenario, env, reward_supply=sp.nat(100))
+    env.burn_token.mint(to_=env.user1.address, amount=sp.nat(10), _sender=env.admin)
+    env.burn_token.update_operators(
+        [sp.variant.add_operator(sp.record(
+            owner=env.user1.address, operator=env.factory.address, token_id=sp.nat(0),
+        ))],
+        _sender=env.user1,
+    )
+    env.factory.burn_batch(
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(10))]),
+        _sender=env.user1,
+    )
+    env.factory.redeem(
+        redeem_params(sp.nat(0), sp.nat(6)),
+        _sender=env.user1,
+        _valid=False,
+        _exception="REDEEM_QUANTITY_TOO_LARGE",
+    )
+    env.factory.redeem(
+        redeem_params(sp.nat(0), sp.nat(5)),
+        _sender=env.user1,
+    )
+    scenario.verify(
+        env.factory.get_redeem_credits(
+            sp.record(campaign_id=sp.nat(0), address=env.user1.address)
+        )
+        == sp.nat(5)
+    )
+
+
+@sp.add_test()
 def test_set_grace_period():
     """Test: platform_wallet can set grace_period in MIN..MAX seconds."""
     scenario = sp.test_scenario("test_set_grace_period")
@@ -2915,3 +2972,62 @@ def test_burn_batch_respects_max_burn_batch_items():
         sp.record(campaign_id=sp.nat(0), address=env.user1.address)
     )
     scenario.verify(credits == sp.nat(1))
+
+
+# ================================================================
+# RA-2: duplicate token_id rows in burn_batch
+# ================================================================
+
+@sp.add_test()
+def test_burn_batch_rejects_duplicate_token_id():
+    """RA-2: burn_batch rejects duplicate token_id rows (no under-credit via split floors)."""
+    scenario = sp.test_scenario("test_burn_batch_rejects_duplicate_token_id")
+    env = setup_test_env(scenario)
+
+    scenario.h1("RA-2: reject duplicate token_id in burn_batch")
+
+    # burn_amount = 3 — split floors on (4)+(5) would under-credit vs aggregated (9)
+    create_campaign_and_deposit(
+        scenario,
+        env,
+        reward_supply=sp.nat(10),
+        burn_items=[sp.pair(sp.nat(0), sp.nat(3))],
+    )
+
+    env.burn_token.mint(
+        to_=env.user1.address, amount=sp.nat(9), _sender=env.admin
+    )
+    env.burn_token.update_operators(
+        [sp.variant.add_operator(sp.record(
+            owner=env.user1.address,
+            operator=env.factory.address,
+            token_id=sp.nat(0),
+        ))],
+        _sender=env.user1,
+    )
+
+    # Each row alone satisfies amount >= burn_amount; duplicate id must still fail
+    env.factory.burn_batch(
+        sp.record(
+            campaign_id=sp.nat(0),
+            burn_items=[
+                sp.pair(sp.nat(0), sp.nat(4)),
+                sp.pair(sp.nat(0), sp.nat(5)),
+            ],
+        ),
+        _sender=env.user1,
+        _valid=False,
+        _exception="DUPLICATE_TOKEN_ID_IN_BATCH",
+    )
+
+    env.factory.burn_batch(
+        sp.record(
+            campaign_id=sp.nat(0),
+            burn_items=[sp.pair(sp.nat(0), sp.nat(9))],
+        ),
+        _sender=env.user1,
+    )
+    credits = env.factory.get_redeem_credits(
+        sp.record(campaign_id=sp.nat(0), address=env.user1.address)
+    )
+    scenario.verify(credits == sp.nat(3))

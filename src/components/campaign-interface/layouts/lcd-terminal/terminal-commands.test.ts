@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import {
   validateBatchValue,
   redeemUnavailableReason,
+  burnBlockedByRedeemLimit,
   canUseBatch,
   batchUnavailableLines,
   tryOpenBatchPrompt,
@@ -118,6 +119,17 @@ describe('redeemUnavailableReason', () => {
     expect(redeemUnavailableReason(makeSession({ redeemsRemaining: 0 }))).toContain(
       'LIMIT REACHED',
     )
+  })
+})
+
+describe('burnBlockedByRedeemLimit', () => {
+  it('is true when no wallet redeems remain', () => {
+    expect(burnBlockedByRedeemLimit(makeSession({ redeemsRemaining: 0 }))).toBe(true)
+  })
+
+  it('is false when unlimited or remaining > 0', () => {
+    expect(burnBlockedByRedeemLimit(makeSession({ redeemsRemaining: Infinity }))).toBe(false)
+    expect(burnBlockedByRedeemLimit(makeSession({ redeemsRemaining: 1 }))).toBe(false)
   })
 })
 
@@ -278,6 +290,22 @@ describe('runTerminalCommand', () => {
     )
     expect(actions.print).toHaveBeenCalledWith('Browse campaigns? (Y/N)')
     expect(actions.setPendingConfirm).toHaveBeenCalledWith('index')
+  })
+
+  it('blocks burn when wallet redeem limit is already reached', () => {
+    const actions = makeActions()
+    runTerminalCommand(
+      'burn',
+      makeSession({ redeemsRemaining: 0, burnSelectionPhase: 'confirm', selectedBurnCount: 1 }),
+      { pendingConfirm: null, isAwaitingBatchValue: false },
+      actions,
+    )
+    expect(actions.startProcess).not.toHaveBeenCalled()
+    expect(actions.setPendingConfirm).not.toHaveBeenCalled()
+    expect(actions.print).toHaveBeenCalledWith('ERROR: REDEEM LIMIT REACHED FOR THIS WALLET')
+    expect(actions.print).toHaveBeenCalledWith(
+      'ACTION: BURN WOULD EARN CREDITS YOU CANNOT REDEEM',
+    )
   })
 
   it('cancels pending action on "no"', () => {

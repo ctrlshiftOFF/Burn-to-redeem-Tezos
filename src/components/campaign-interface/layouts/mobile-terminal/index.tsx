@@ -12,6 +12,7 @@ import { MobileRedeemStep } from './mobile-redeem-step'
 import { BatchRedeemSheet } from './batch-redeem-sheet'
 import { MobilePowerPill } from './mobile-power-pill'
 import { MobileConfirmDialog } from './mobile-confirm-dialog'
+import { BURN_BLOCKED_BY_REDEEM_LIMIT_LINES } from '../lcd-terminal/terminal-messages'
 
 export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
   const [guidedStep, setGuidedStep] = React.useState<GuidedStep>('burn')
@@ -28,6 +29,11 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
     }
   }, [state.burnedDisplayPhase])
 
+  const redeemLimitReached =
+    state.isCampaignMode &&
+    Number.isFinite(state.redeemsRemaining) &&
+    state.redeemsRemaining <= 0
+
   const canBurn =
     state.systemPowered &&
     state.isCampaignMode &&
@@ -35,9 +41,18 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
     state.totalCreditsFromSelection >= 1 &&
     state.burnSelectionPhase === 'confirm' &&
     state.hasRewardAvailable &&
-    state.burnedDisplayPhase !== 'gone'
+    state.burnedDisplayPhase !== 'gone' &&
+    !redeemLimitReached
 
   const handleBurnClick = React.useCallback(() => {
+    if (
+      state.isCampaignMode &&
+      Number.isFinite(state.redeemsRemaining) &&
+      state.redeemsRemaining <= 0
+    ) {
+      BURN_BLOCKED_BY_REDEEM_LIMIT_LINES.forEach(line => state.addToDisplay(line))
+      return
+    }
     const limit = Math.min(state.redeemsRemaining, state.rewardsRemaining)
     if (
       limit !== Infinity &&
@@ -49,10 +64,12 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
     }
     state.startProcess()
   }, [
+    state.isCampaignMode,
     state.redeemsRemaining,
     state.rewardsRemaining,
     state.totalCreditsFromSelection,
     state.startProcess,
+    state.addToDisplay,
   ])
 
   function renderPrimaryCta() {

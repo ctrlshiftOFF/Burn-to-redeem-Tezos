@@ -33,7 +33,7 @@ This document describes the **current** UI state and the flow with the Burn-to-R
 ### 1.4 Page `/burn/[campaign_id]`
 
 - Loads the campaign via **get_campaign(campaign_id)** on the Factory.
-- Burnable token list: Objkt/TzKT or **RPC fallback** when indexes return empty (e.g. Shadownet); filtered by campaign `burn_token_ids` and `burn_amount_by_token_id`.
+- Burnable token list: Objkt/TzKT or **RPC fallback** when indexes return empty (e.g. Shadownet); filtered by campaign `burn_amount_by_token_id` keys (app may expose derived `burn_token_ids`).
 - Credits: **get_redeem_credits({ campaign_id, address })**.
 - **Burn:** `factory.burn_batch({ campaign_id, burns: [(token_id, amount), ...] })`.
 - **Redeem:** `factory.redeem({ campaign_id, quantity })` with `quantity` between 1 and the on-chain max; send `sp.amount == campaign.redeem_fee` once per transaction.
