@@ -10,8 +10,8 @@ Project documentation: overview, architecture, features, code structure, APIs, a
 
 | Section | Content |
 |--------|---------|
-| [**guides**](guides/README.md) | How-to: [Setup](guides/setup.md), [Deploy Factory on Shadownet](guides/deploy-shadownet.md), [Test factory on Shadownet](guides/test-factory-shadownet.md), [Set platform fee](guides/set-platform-fee.md) |
-| [**architecture**](architecture/README.md) | System vision, stack, flows, [Decisions](architecture/decisions.md), [Documentation consolidation](architecture/documentation-and-roadmap-consolidation.md), [Factory contract](architecture/contracts/README.md), [Roadmap](architecture/roadmap/README.md), [Shareable schemas and links](architecture/schemas-shareable-links.md), [UI ↔ Factory flow](architecture/flow-ui-factory.md) |
+| [**guides**](guides/README.md) | How-to: [Setup](guides/setup.md), [Deploy Factory on Shadownet](guides/deploy-shadownet.md), [Test factory on Shadownet](guides/test-factory-shadownet.md), [Set platform fee](guides/set-platform-fee.md), [Community test form](guides/community-test-form.md) |
+| [**architecture**](architecture/README.md) | System vision, stack, flows, [Decisions](architecture/decisions.md), [Factory contract](architecture/contracts/README.md), [Roadmap](architecture/roadmap/README.md), [Shareable schemas and links](architecture/schemas-shareable-links.md), [UI ↔ Factory flow](architecture/flow-ui-factory.md), [Documentation consolidation (historical)](architecture/documentation-and-roadmap-consolidation.md) |
 | [**reference**](reference/README.md) | [API routes](reference/api-routes.md), [Code structure](reference/code-structure.md), [Home page structure](reference/home-page.md), [Burn-redeem structure](reference/burn-redeem-structure.md), [Repository layout](reference/repository.md), [Environment variables](reference/environment-variables.md) |
 | [**product**](product/README.md) | Features: Home, Create, Burn by campaign, Wallet, Creator campaigns |
 | [**updates**](updates/README.md) | Feature specs by status (implemented / planned) — e.g. [Burn terminal UI](updates/burn-terminal-selection-ui.md), [Campaign name & slug](updates/campaign-name-slug.md), [Leaderboard](updates/leaderboard.md) |
@@ -22,9 +22,9 @@ Project documentation: overview, architecture, features, code structure, APIs, a
 
 - [Project root README](../README.md)
 - [Architecture decisions](architecture/decisions.md)
-- [Documentation consolidation](architecture/documentation-and-roadmap-consolidation.md)
+- [Roadmap (Horizons A–D)](architecture/roadmap/implementation.md) · [v1 production scope](updates/v1-production-scope.md)
 - [Deploy Factory on Shadownet](guides/deploy-shadownet.md) · [Test the factory](guides/test-factory-shadownet.md)
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-07-17*
+*Burn-to-Redeem Tezos documentation · 2026-07-28*

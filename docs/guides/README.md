@@ -8,6 +8,7 @@ How-to documentation for running, deploying, and configuring the project.
 | [Deploy on Shadownet](deploy-shadownet.md) | Deploy the Burn-to-Redeem Factory contract on Tezos Shadownet testnet |
 | [Test factory on Shadownet](test-factory-shadownet.md) | End-to-end test: create_and_deposit, burn, redeem (Node script) |
 | [Set platform fee](set-platform-fee.md) | Configure platform fee after deploy (e.g. `scripts/set-platform-fee.js`) |
+| [Community test form](community-test-form.md) | Tester-facing QA form for open test rounds on Shadownet (setup, ~250 cases, bug log) |
 
 ---
 

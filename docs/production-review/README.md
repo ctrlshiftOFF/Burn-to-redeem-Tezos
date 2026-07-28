@@ -109,7 +109,7 @@ All must be true before deploy:
 - [x] `npm run test` passes
 - [x] `npm run build` passes
 - [x] Contract tests pass in WSL (`npm run contracts:test`)
-- [ ] E2E checklist in [session 06](session-06-release-gate.md) completed on target network
+- [ ] E2E checklist in [session 06](session-06-release-gate.md) completed on target network — external round runs from the [community test form](../guides/community-test-form.md)
 - [ ] Environment variables documented and set for production (no accidental mainnet defaults)
 - [x] Stakeholder approval on each session report (decision + risk acceptance; optional smoke test)
 
@@ -128,6 +128,7 @@ Generated reports live in [`findings/`](findings/). One report per session after
 
 ## Related docs
 
+- [Community test form](../guides/community-test-form.md) — tester-facing QA form for the open Shadownet round
 - [Factory security](../architecture/contracts/factory-security.md)
 - [Contract audit v2](../../contracts/audit/audit_reportv2.md)
 - [Environment variables](../reference/environment-variables.md)

@@ -1,10 +1,11 @@
 # Documentation and roadmap consolidation
 
-**Status:** Working document — captures architecture and documentation decisions from the July 2026 review.  
-**Audience:** Maintainers, contributors, and agents updating `docs/` or `.cursor/plans/`.  
-**Last reviewed:** 2026-07-17  
+**Status:** Historical — superseded as the operational source of truth (closed 2026-07-28). This document captured the July 2026 documentation/architecture audit and the reasoning behind it (ADRs, horizon model, leaderboard analysis, documentation governance model). Keep it for **rationale and context**; do not treat its status tables as current.  
+**Audience:** Maintainers and agents researching *why* a decision was made. For *current* status, use the links below instead.  
+**Originally reviewed:** 2026-07-17 · **Marked historical:** 2026-07-28  
+**Current status lives in:** [`decisions.md`](decisions.md) (ADRs and D-IDs), [`roadmap/implementation.md`](roadmap/implementation.md) (horizons A–D), [`v1-production-scope.md`](../updates/v1-production-scope.md) (v1 scope and build order), [`updates/README.md`](../updates/README.md) (feature status index).
 
-> **Follow-up (do soon — not started 2026-07-17):** Refresh this file so §2 Executive summary and §5 Current implementation state match reality. Today they still say slug is **Planned / Not implemented** while A4/B5 are **Done**; §6 diagram still calls the official roadmap “STALE”; §13.3 still lists `campaign-name-slug.md` as planned; §12 ADR draft stops before **ADR-007**. Until then, treat [`v1-production-scope.md`](../updates/v1-production-scope.md), [`updates/README.md`](../updates/README.md), and [`roadmap/implementation.md`](roadmap/implementation.md) as the operational source of truth for status. Full refresh list: sync §2/§5/§6/§13.3; point to v1 scope; consider marking this doc *Accepted / living* instead of “next update pass”.
+> **Note:** §2 (Executive summary), §5 (Current implementation state), §6 (diagram), and §13 (debt inventory) reflect the state as of **2026-07-17** and are **frozen** — some rows are known stale (e.g. campaign slug shown as "Planned" here is **Done**; see [ADR-002](decisions.md#adr-002)). They are left as historical record, not corrected in place. §3–§4 (product decisions, data architecture), §7–§10 (plans inventory, leaderboard analysis, ecosystem notes), and §11–§12 (documentation governance model, ADR rationale) remain useful background reading and are not superseded.
 
 ---
 
@@ -855,4 +856,4 @@ Former open questions closed as product/architecture decisions. Mapped IDs: D-08
 
 ---
 
-*Burn-to-Redeem Tezos documentation · Working consolidation · 2026-07-17*
+*Burn-to-Redeem Tezos documentation · Historical consolidation, closed 2026-07-28 · originally 2026-07-17*
