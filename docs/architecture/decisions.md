@@ -86,7 +86,7 @@ Canonical ADRs for Burn-to-Redeem Tezos. Source: [documentation-and-roadmap-cons
 - **Batch params** are unified as `burn_items` (both `create_and_deposit` and `burn_batch`).
 - **Withdraw modes** use named constants `WITHDRAW_TO_CREATOR` / `WITHDRAW_TO_COMMUNITY` / `WITHDRAW_TO_BURN`; invalid mode error is `INVALID_WITHDRAW_MODE`.
 
-**Consequences:** Breaking change — a **factory redeploy is required** for these names to take effect on-chain. Source and app were updated to the new entrypoint/view/storage names (2026-07-17). **As of 2026-07-17 the Shadownet redeploy did not confirm** (network stalled); `NEXT_PUBLIC_FACTORY_ADDRESS` still points at the previous KT1 until a successful deploy. Historical audit and production-review records are left unchanged as point-in-time evidence. See [factory-spec.md](contracts/factory-spec.md), [deploy-shadownet.md](../guides/deploy-shadownet.md).
+**Consequences:** Breaking change — a **factory redeploy is required** for these names to take effect on-chain. Source and app were updated to the new entrypoint/view/storage names (2026-07-17). **Shadownet redeployed 2026-07-28** as `KT1FJnNCFRinjmFSabjNgdfHo5BT6NLAscoW` (also includes AR-1/AR-2 burn gates). Historical audit and production-review records are left unchanged as point-in-time evidence. See [factory-spec.md](contracts/factory-spec.md), [deploy-shadownet.md](../guides/deploy-shadownet.md).
 
 ---
 

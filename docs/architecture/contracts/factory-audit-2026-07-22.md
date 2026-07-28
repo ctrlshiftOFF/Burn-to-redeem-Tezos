@@ -1,6 +1,6 @@
 # Factory rigorous audit — 2026-07-22
 
-**Status:** Open — **AR-1 / AR-2 Fixed** (2026-07-28). AR-3–AR-5 Low unchanged.  
+**Status:** Open — **AR-1 / AR-2 Fixed** (2026-07-28); **AR-3 / AR-4 / AR-5 Accepted for v1** (2026-07-28). **Shadownet Factory redeployed 2026-07-28:** `KT1FJnNCFRinjmFSabjNgdfHo5BT6NLAscoW`.  
 **Subject:** `contracts/src/factory.py` (current tree; post H-1/H-3/H-4 + RA-1/RA-2/RA-3)  
 **Scope:** Correctness of credit/reward accounting, closure & grace policy, access control, CEI / reentrancy, FA2 handling, tez fee paths. Source read end-to-end, **documentation intentionally ignored** for this pass.  
 **Related:** [factory-spec.md](factory-spec.md), [factory-security.md](factory-security.md), [factory-pre-deploy-audit-2026-07-20.md](factory-pre-deploy-audit-2026-07-20.md), [hygiene backlog](factory-hygiene-optimization-backlog-2026-07-20.md), [ADR-007](../decisions.md#adr-007), [D-14](../decisions.md#d-ids)  
@@ -22,8 +22,8 @@ Credit issuance vs redeem capacity was the weak spot at review time. **AR-1** an
 | Tez fee exactness + split remainder | Solid |
 | Credit issuance vs redeem caps (`per_address_max` / `total_max`) | **Fixed (AR-1, 2026-07-28)** |
 | Credit issuance vs `reward_balance` backing | **Fixed (AR-2, 2026-07-28)** |
-| Closure / grace symmetry | Intentional forfeit, but grace on natural end is inert (AR-4) |
-| Fee-send liveness | Creator-controlled DoS possible (AR-5) |
+| Closure / grace symmetry | **Accepted (AR-4)** — natural-end forfeit; grace is creator-only |
+| Fee-send liveness | **Accepted (AR-5)** — fee recipients must accept tez |
 
 ---
 
@@ -75,7 +75,7 @@ floor((credits_outstanding + new) / credits_per_redeem) × reward_amount
 
 ### AR-3 — Low — `withdraw` has no time check
 
-**Status:** Open
+**Status:** Accepted for v1 (2026-07-28)
 
 ```825:839:contracts/src/factory.py
             sp.cast(params, t_withdraw_params)
@@ -94,11 +94,13 @@ floor((credits_outstanding + new) / credits_per_redeem) × reward_amount
             assert campaign.reward_balance > 0, "NO_BALANCE"
 ```
 
-`withdraw` only requires `ended_at == None`. Since `ended_at` becomes `Some` only via a balance-zeroing `redeem`, another `withdraw`, or `claim_expired`, the creator can withdraw at any time (before start, long after `end_time`) as long as nobody has called `claim_expired`. It also sets `ended_at = now`, reopening a fresh redeem grace window even past `end_time`. Not theft (it is the creator's own reward), but it contradicts the "forfeit at end_time" policy and relies on a race with `claim_expired`. Consider an explicit time/window assert.
+`withdraw` only requires `ended_at == None`. The creator can withdraw at any time while the campaign is still open (including after `end_time` if `claim_expired` has not run yet).
+
+**v1 decision:** accepted as intentional. When `end_time = None`, the campaign ends when reward stock is exhausted or the creator withdraws. When `end_time` is set, keep current behavior for v1; stricter time windows can be revisited in pre-mainnet hardening if needed.
 
 ### AR-4 — Low — Grace on natural end is inert for holders
 
-**Status:** Open (matches stated policy; conceptual note)
+**Status:** Accepted for v1 (2026-07-28) — policy-consistent
 
 On natural end (`ended_at == None`, past `end_time`), redeem is already blocked:
 
@@ -112,9 +114,11 @@ On natural end (`ended_at == None`, past `end_time`), redeem is already blocked:
 
 `claim_expired` only unlocks after `end_time + grace` (934-941). So in `[end_time, end_time + grace)` nobody can redeem and nobody can clean up — the grace only delays the community transfer. Grace benefits holders **only** in the creator-`withdraw` path (redeem branch 697-702). The file header (line 24) states forfeit-at-end is intentional, so code matches policy; flagged as a conceptual inconsistency, not a bug.
 
+**v1 decision:** keep this behavior. Product policy is explicit: once `end_time` is reached, redeem is over; the natural-end `grace_period` is for creator cleanup before `claim_expired`, not for late holder redeem.
+
 ### AR-5 — Low — Redeem liveness DoS via a fee recipient that rejects tez
 
-**Status:** Open
+**Status:** Accepted for v1 (2026-07-28) — operational constraint
 
 ```771:790:contracts/src/factory.py
             if campaign.redeem_fee > sp.mutez(0):
@@ -125,7 +129,12 @@ On natural end (`ended_at == None`, past `end_time`), redeem is already blocked:
                         sp.send(campaign.creator, to_creator)
 ```
 
-If `campaign.creator` (custom-fee path) is a contract that rejects tez, every `redeem` for that campaign reverts, blocking redeem for all users. Same reasoning applies to `community_wallet` / `platform_wallet` (platform-controlled). Low severity (creator's own campaign), but a pull-payment or failure-tolerant send would remove the footgun.
+If `campaign.creator` (custom-fee path) is a contract that rejects tez, every `redeem` for that campaign reverts, blocking redeem for all users. Same reasoning applies to `community_wallet` / `platform_wallet` (platform-controlled).
+
+**v1 decision:** no contract change. Fee recipients **must accept tez**:
+
+- `platform_wallet` and `community_wallet` — operator responsibility at originate / admin config.
+- `campaign.creator` — UI creators connect with a normal wallet (`tz1`) that accepts tez. Creating via an explorer with a contract address that rejects tez is unsupported; redeem will fail and that is expected.
 
 ---
 

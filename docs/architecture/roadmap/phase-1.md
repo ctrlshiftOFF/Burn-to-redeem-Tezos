@@ -8,7 +8,7 @@ This document records **Horizon A1** (historically “Phase 1”): prove the cor
 
 ## Current project state (reference)
 
-- **Factory:** Contract implemented (SmartPy), tested and **deployed on Shadownet**. Address: `KT19scHPrWx6wXaM1kdFkoFV5qx5BxL4PLcC` (name/slug storage). Explorer: https://shadownet.tzkt.io/KT19scHPrWx6wXaM1kdFkoFV5qx5BxL4PLcC
+- **Factory:** Contract implemented (SmartPy), tested and **deployed on Shadownet**. Address: `KT1FJnNCFRinjmFSabjNgdfHo5BT6NLAscoW` (2026-07-28; AR-1/AR-2 + ADR-007). Explorer: https://shadownet.tzkt.io/KT1FJnNCFRinjmFSabjNgdfHo5BT6NLAscoW
 - **App:** Configurable via `NEXT_PUBLIC_FACTORY_ADDRESS` and `NEXT_PUBLIC_TEZOS_RPC_URL` (see [Setup](../../guides/setup.md)).
 - **Home** (`/`): `CampaignInterface` in landing/attract mode (no campaign) — simulation mode removed (ADR-006).
 - **Create** (`/create`): Wizard that calls Factory **create_and_deposit** (fee via `get_platform_fee`); draft preview at `/create/preview`.

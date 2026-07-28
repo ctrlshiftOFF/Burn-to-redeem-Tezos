@@ -8,7 +8,7 @@ Security documentation for the **Burn-to-Redeem Factory** contract (`contracts/s
 
 **Update (2026-07-22):** **RA-1 Strict** (partial) + **RA-2** duplicate `token_id` reject. Material hygiene H-1/H-3/H-4 done; cosmetic H-2/H-5…H-8 deferred — [hygiene backlog](factory-hygiene-optimization-backlog-2026-07-20.md).
 
-**Update (2026-07-28):** **AR-1 Fixed** — redeem-slot gate on pending+new credits vs `per_address_max` / `total_max`. **AR-2 Fixed** — `burn_batch` requires `floor((outstanding+new)/credits_per_redeem) × reward_amount <= reward_balance` so irreversible burns cannot mint unbacked credits — [rigorous audit](factory-audit-2026-07-22.md).
+**Update (2026-07-28):** **AR-1 Fixed** — redeem-slot gate on pending+new credits vs `per_address_max` / `total_max`. **AR-2 Fixed** — `burn_batch` requires `floor((outstanding+new)/credits_per_redeem) × reward_amount <= reward_balance` so irreversible burns cannot mint unbacked credits. **AR-3/AR-4/AR-5 accepted for v1** — withdraw without mandatory time window when `end_time` is none; natural-end grace is creator-only; fee recipients (`platform_wallet`, `community_wallet`, `campaign.creator`) must accept tez — [rigorous audit](factory-audit-2026-07-22.md).
 
 ---
 
@@ -91,6 +91,12 @@ Changing `grace_period` applies **immediately** to open campaigns (global, not s
 
 **Current state:** The contract calls the target FA2's `get_balance(owner, token_id)` view before transferring. If the view is not supported, it fails with `BALANCE_VIEW_NOT_SUPPORTED`. It also enforces `locked_tokens` and fails with `AMOUNT_EXCEEDS_UNLOCKED_BALANCE` when trying to recover tokens committed to active campaigns. The target FA2 must implement this view (common pattern in many FA2 implementations).
 
+### 3.6 Redeem fee recipients must accept tez — **Accepted (AR-5)**
+
+**Context:** `redeem` pays fee shares with `sp.send` to `community_wallet`, `campaign.creator` (custom fee), and `platform_wallet`. If any recipient rejects tez, the whole redeem reverts.
+
+**v1 policy:** those addresses must accept tez. Platform and community wallets are operator-managed. Creators use the app UI with a normal wallet. Creating a campaign via an explorer with a contract that rejects tez is unsupported; redeem failure is expected.
+
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-07-20*
+*Burn-to-Redeem Tezos documentation · 2026-07-28*

@@ -25,7 +25,7 @@ The app is in **final development on Shadownet** before production. Core flows (
 | **A3** | Manual E2E + production env | **In** — after features | [session-06-release-gate.md](../production-review/session-06-release-gate.md) |
 | **A6** | Burn UI polish (credit labels) | **Out** — post-production | [burn-recipes-future-plan.md](burn-recipes-future-plan.md) §6–7 |
 | **B1/B2** | Leaderboard | **Undecided** for v1 | See [Leaderboard](#leaderboard-undecided) below |
-| **D3** | Audit reconciliation | **Before mainnet**, not blocking Shadownet feature work — pre-deploy audit: F-1–F-5 coded; Shadownet redeploy open. Hygiene: material **H-1/H-3/H-4/H-9** + **RA-2/RA-3** done; **RA-1/AR-1** + **AR-2** completed 2026-07-28 (slot caps + reward backing on burn). Cosmetic **H-2/H-5…H-8 deferred**. **Rigorous audit:** AR-3–AR-5 Low still open | [D-14](../architecture/decisions.md#d-ids), [factory-pre-deploy-audit-2026-07-20.md](../architecture/contracts/factory-pre-deploy-audit-2026-07-20.md), [rigorous audit](../architecture/contracts/factory-audit-2026-07-22.md), [hygiene backlog](../architecture/contracts/factory-hygiene-optimization-backlog-2026-07-20.md) |
+| **D3** | Audit reconciliation | **Before mainnet**, not blocking Shadownet feature work — pre-deploy audit: F-1–F-5 coded; **Shadownet Factory `KT1FJnNCFRinjmFSabjNgdfHo5BT6NLAscoW` (2026-07-28)**. Hygiene: material **H-1/H-3/H-4/H-9** + **RA-2/RA-3** done; **RA-1/AR-1** + **AR-2** completed 2026-07-28 (slot caps + reward backing on burn). Cosmetic **H-2/H-5…H-8 deferred**. **Rigorous audit:** AR-1/AR-2 fixed; **AR-3/AR-4/AR-5 accepted for v1** (withdraw policy, natural-end grace, fee recipients must accept tez) | [D-14](../architecture/decisions.md#d-ids), [factory-pre-deploy-audit-2026-07-20.md](../architecture/contracts/factory-pre-deploy-audit-2026-07-20.md), [rigorous audit](../architecture/contracts/factory-audit-2026-07-22.md), [hygiene backlog](../architecture/contracts/factory-hygiene-optimization-backlog-2026-07-20.md) |
 | **D2** | Next 16 / Taquito 25 | **Deferred** during feature sprint | Dependency triage doc |
 
 ### A6 — deferred (post-production)
@@ -67,7 +67,7 @@ Execute in this order. Steps are **sequential priorities**, not calendar estimat
 | Item | Status | Spec |
 |------|--------|------|
 | Wizard `/create/preview` polish + QA | Polish chunk landed; Shadownet E2E + mobile re-test open | [campaign-wizard-preview.md](campaign-wizard-preview.md) |
-| Factory nomenclature redeploy (ADR-007) | Compiled; **Shadownet did not confirm** (~2026-07-17) | [decisions.md](../architecture/decisions.md#adr-007), [deploy-shadownet.md](../guides/deploy-shadownet.md) |
+| Factory nomenclature redeploy (ADR-007) | **Done 2026-07-28** — `KT1FJnNCFRinjmFSabjNgdfHo5BT6NLAscoW` (includes AR-1/AR-2) | [decisions.md](../architecture/decisions.md#adr-007), [deploy-shadownet.md](../guides/deploy-shadownet.md) |
 | Refresh consolidation doc §2 / §5 / §6 / §13.3 | **Queued** — not started | [documentation-and-roadmap-consolidation.md](../architecture/documentation-and-roadmap-consolidation.md) (banner at top) |
 
 ### B4 verification blockers (detail)

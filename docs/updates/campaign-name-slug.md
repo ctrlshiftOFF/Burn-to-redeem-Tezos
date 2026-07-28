@@ -1,6 +1,6 @@
 # Campaign name and slug (on-chain)
 
-**Status:** Implemented — live on Shadownet (`KT19scHPrWx6wXaM1kdFkoFV5qx5BxL4PLcC`); set `NEXT_PUBLIC_FACTORY_ADDRESS` for other networks  
+**Status:** Implemented — live on Shadownet (`KT1FJnNCFRinjmFSabjNgdfHo5BT6NLAscoW`, 2026-07-28); set `NEXT_PUBLIC_FACTORY_ADDRESS` for other networks  
 **Scope:** contract | app  
 **Depends on:** New Factory deploy  
 **Related:** Horizon A4 / B5; [schemas-shareable-links.md](../architecture/schemas-shareable-links.md)  
@@ -254,7 +254,7 @@ Internal actions (`burn_batch`, `redeem`) still use resolved `campaignId`.
 - [x] Build `{slug_base}-id{campaign_id}` on create
 - [x] `get_campaign_by_slug` (+ `get_campaign_id_by_slug`)
 - [x] Tests + Shadownet E2E script params
-- [x] Redeploy Factory on Shadownet / production + update `NEXT_PUBLIC_FACTORY_ADDRESS` (Shadownet: `KT19scHPrWx6wXaM1kdFkoFV5qx5BxL4PLcC`, 2026-07-17)
+- [x] Redeploy Factory on Shadownet / production + update `NEXT_PUBLIC_FACTORY_ADDRESS` (Shadownet: `KT1FJnNCFRinjmFSabjNgdfHo5BT6NLAscoW`, 2026-07-28; prior: `KT19scHPrWx6wXaM1kdFkoFV5qx5BxL4PLcC`)
 
 **UI**
 

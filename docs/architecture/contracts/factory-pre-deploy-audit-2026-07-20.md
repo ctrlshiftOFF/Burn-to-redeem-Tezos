@@ -1,6 +1,6 @@
 # Factory pre-deploy audit — 2026-07-20
 
-**Status:** Open — **F-1/F-2/F-3/F-4/F-5 fixed** (closure policy, commitment formula, burn caps, `ExpiredClaimed` event, unique create `token_id`); Shadownet redeploy still pending  
+**Status:** Closed for Shadownet ship gate — **F-1/F-2/F-3/F-4/F-5 fixed**; **originated 2026-07-28** as `KT1FJnNCFRinjmFSabjNgdfHo5BT6NLAscoW` (includes later AR-1/AR-2 burn gates). Mainnet still requires [D-14](../decisions.md#d-ids) / third-party audit as applicable.  
 
 **Subject:** `contracts/src/factory.py` (current tree; **not yet deployed** with ADR-007 ABI)  
 **Scope:** Code quality (comments, naming, CEI), correctness vs intended product rules, test coverage gaps, documentation drift  
@@ -305,7 +305,7 @@ Do **not** mark D-14 / mainnet gate complete until:
 - [x] **F-4** `ExpiredClaimed` event on `claim_expired` (coded 2026-07-20)  
 - [x] **F-5** unique `token_id` on create (`DUPLICATE_TOKEN_ID`; tested 2026-07-20)  
 
-- [ ] Successful Shadownet originate of this ABI; app `NEXT_PUBLIC_FACTORY_ADDRESS` updated  
+- [x] Successful Shadownet originate of this ABI; app `NEXT_PUBLIC_FACTORY_ADDRESS` updated (2026-07-28: `KT1FJnNCFRinjmFSabjNgdfHo5BT6NLAscoW`)  
 
 Shadownet deploy of remaining optional findings is acceptable only as a temporary testnet experiment if the team accepts the risk and documents it — not as “audit clean”.
 

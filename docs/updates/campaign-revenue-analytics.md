@@ -389,7 +389,7 @@ interface CampaignRevenueResponse {
 | Integration | Mock TzKT responses; one campaign with known redeem ops on Shadownet |
 | Manual | Create campaign → redeem with fee → open Status → verify TEZ matches TzKT explorer internal transfers |
 
-**Reference network:** Shadownet Factory `KT19scHPrWx6wXaM1kdFkoFV5qx5BxL4PLcC` (see [phase-1.md](../architecture/roadmap/phase-1.md)).
+**Reference network:** Shadownet Factory `KT1FJnNCFRinjmFSabjNgdfHo5BT6NLAscoW` (2026-07-28; see [phase-1.md](../architecture/roadmap/phase-1.md)).
 
 ---
 
