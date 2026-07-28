@@ -1,6 +1,6 @@
 # Factory rigorous audit — 2026-07-22
 
-**Status:** Open — findings recorded; no code change yet. **AR-1 / AR-2** are the material items.  
+**Status:** Open — **AR-1 / AR-2 Fixed** (2026-07-28). AR-3–AR-5 Low unchanged.  
 **Subject:** `contracts/src/factory.py` (current tree; post H-1/H-3/H-4 + RA-1/RA-2/RA-3)  
 **Scope:** Correctness of credit/reward accounting, closure & grace policy, access control, CEI / reentrancy, FA2 handling, tez fee paths. Source read end-to-end, **documentation intentionally ignored** for this pass.  
 **Related:** [factory-spec.md](factory-spec.md), [factory-security.md](factory-security.md), [factory-pre-deploy-audit-2026-07-20.md](factory-pre-deploy-audit-2026-07-20.md), [hygiene backlog](factory-hygiene-optimization-backlog-2026-07-20.md), [ADR-007](../decisions.md#adr-007), [D-14](../decisions.md#d-ids)  
@@ -12,7 +12,7 @@
 
 The contract is well structured: checks-effects-interactions on every money path, exact tez fees, two-step `platform_wallet` transfer, `locked_tokens` custody accounting, and `sp.as_nat(..., error=...)` on all subtractions. No fund theft, auth bypass, or exploitable underflow was found.
 
-The weak spot is **credit issuance vs redeem capacity**: `burn_batch` mints credits without checking them against `per_address_max` / `total_max` / actual `reward_balance`, so users can burn NFTs for credits they will never be able to redeem. The earlier RA-1 "Strict" guard only catches burns **after** the wallet has already redeemed to the cap, which is not the common flow.
+Credit issuance vs redeem capacity was the weak spot at review time. **AR-1** and **AR-2** are now fixed in source: `burn_batch` gates pending + new credits against redeem-slot caps and requires `floor((outstanding+new)/cpr) × reward_amount <= reward_balance` so irreversible burns cannot mint unbacked credits.
 
 | Area | Verdict |
 |------|---------|
@@ -20,7 +20,8 @@ The weak spot is **credit issuance vs redeem capacity**: `burn_batch` mints cred
 | CEI / reentrancy (Tezos queued ops) | Solid |
 | `locked_tokens` invariant (create/redeem/withdraw/claim) | Solid — no underflow path found |
 | Tez fee exactness + split remainder | Solid |
-| Credit issuance vs redeemable capacity | **Weak (AR-1, AR-2)** |
+| Credit issuance vs redeem caps (`per_address_max` / `total_max`) | **Fixed (AR-1, 2026-07-28)** |
+| Credit issuance vs `reward_balance` backing | **Fixed (AR-2, 2026-07-28)** |
 | Closure / grace symmetry | Intentional forfeit, but grace on natural end is inert (AR-4) |
 | Fee-send liveness | Creator-controlled DoS possible (AR-5) |
 
@@ -44,48 +45,33 @@ Severity: **High** = funds/credits lost or invariant broken under realistic use;
 
 ### AR-1 — Medium — Irredeemable credits are still mintable (RA-1 guard is incomplete)
 
-**Status:** Open
+**Status:** Fixed (2026-07-28)
 
-`burn_batch` gates only on quantity **already redeemed**:
+**Original issue:** `burn_batch` gated only on quantity **already redeemed**, so burn-before-redeem could mint credits past `per_address_max` / `total_max`.
 
-```583:591:contracts/src/factory.py
-            # Reject if wallet already hit per_address_max (would mint irredeemable credits)
-            key = sp.record(campaign_id=campaign_id, address=sp.sender)
-            if campaign.per_address_max > 0:
-                user_redeem_quantity = self.data.redeem_quantity_by_user.get(
-                    key, default=sp.nat(0)
-                )
-                assert (
-                    user_redeem_quantity < campaign.per_address_max
-                ), "PER_ADDRESS_MAX_REACHED"
+**Fix:** After computing `total_credits`, `burn_batch` asserts redeem-slot budgets:
+
+```text
+redeem_quantity_by_user + floor((pending + new) / credits_per_redeem) <= per_address_max
+redeem_quantity_total + floor((credits_outstanding + new) / credits_per_redeem) <= total_max
 ```
 
-`redeem_quantity_by_user` is incremented only in `redeem` (line 746). In the normal flow (burn first, redeem later) it stays `0`, so `0 < per_address_max` passes on every burn.
-
-**Repro:** `per_address_max = 5`, `credits_per_redeem = 1`. User calls `burn_batch` repeatedly and accumulates 100 credits (no redeem yet). Then redeems 5 (cap hit at 721-726). The remaining 95 credits — and the NFTs burned for them — are permanently stranded.
-
-`total_max` has the same shape: `burn_batch` only checks `redeem_quantity_total < total_max` (573-576), so total credits issued can far exceed campaign capacity.
-
-**Suggested direction (not implemented):** gate issuance against pending + redeemed vs the cap, e.g.
-`redeem_quantity_by_user + floor((pending_credits + new_credits) / credits_per_redeem) <= per_address_max` (and analogous for `total_max`). Requires reading the user's current credits inside `burn_batch`.
+(when those caps are `> 0`). Tests: `test_burn_blocked_before_redeem_when_pending_hits_per_address_max`, `test_burn_blocked_before_redeem_when_pending_hits_total_max`, `test_burn_per_address_max_with_credits_per_redeem_gt_1`.
 
 ### AR-2 — Medium — `burn_batch` checks one reward unit but credits many (global over-crediting)
 
-**Status:** Open
+**Status:** Fixed (2026-07-28)
 
-```578:581:contracts/src/factory.py
-            # Reject if no reward available
-            assert (
-                campaign.reward_balance >= campaign.reward_amount
-            ), "NO_REWARD_AVAILABLE"
+**Original issue:** A single available reward unit was enough to mint many credits; late redeemers could hit `REWARD_EXHAUSTED` after irreversible burns, and over-credit could block creator `withdraw` (`CREDITS_EXCEED_BALANCE`).
+
+**Fix (product: every full redeem unit implied by credits must be backed):** after computing `total_credits`, `burn_batch` asserts:
+
+```text
+floor((credits_outstanding + new) / credits_per_redeem) × reward_amount
+  <= reward_balance
 ```
 
-A single available reward unit is enough to grant `total_credits` worth many units. `credits_outstanding` grows without backing. Consequences:
-
-- Late redeemers hit `REWARD_EXHAUSTED` (733) and lose the NFTs they burned (first-come-first-served).
-- Side effect on `withdraw`: if `credits_outstanding` is large, `committed` can exceed `reward_balance`, so `sp.as_nat(reward_balance - committed, error="CREDITS_EXCEED_BALANCE")` (866-868) reverts and the creator cannot early-close.
-
-May be an accepted best-effort model, but today there is no on-chain warning or cap. AR-1 + AR-2 together are the most fragile part of the contract.
+(still also requires `reward_balance >= reward_amount` so half-credits cannot accumulate on an empty pool). Error: `NO_REWARD_AVAILABLE`. Tests: `test_burn_blocked_when_credits_exceed_reward_capacity`, `test_burn_reward_backing_with_credits_per_redeem_gt_1`.
 
 ### AR-3 — Low — `withdraw` has no time check
 
@@ -167,8 +153,8 @@ If `campaign.creator` (custom-fee path) is a contract that rejects tez, every `r
 
 ## 6. Suggested test additions
 
-- Burn beyond `per_address_max * credits_per_redeem` **without redeeming first**; assert credits get stranded (AR-1).
-- Multiple users burning until `credits_outstanding` exceeds reward capacity; assert a late `redeem` fails `REWARD_EXHAUSTED` (AR-2).
+- Burn beyond `per_address_max * credits_per_redeem` **without redeeming first**; assert burn fails with `PER_ADDRESS_MAX_REACHED` (AR-1) — **covered**.
+- Burn until outstanding redeem units exceed `reward_balance`; assert `NO_REWARD_AVAILABLE` (AR-2) — **covered**.
 - `withdraw` called well after `end_time` with no prior `claim_expired`; assert it succeeds and reopens grace (AR-3).
 
 ---
@@ -178,7 +164,7 @@ If `campaign.creator` (custom-fee path) is a contract that rejects tez, every `r
 | Document | Relationship |
 |----------|--------------|
 | [factory-pre-deploy-audit-2026-07-20.md](factory-pre-deploy-audit-2026-07-20.md) | F-1…F-6 correctness / closure gate — this pass re-examines the same code independently |
-| [hygiene backlog + RA addendum](factory-hygiene-optimization-backlog-2026-07-20.md) | AR-1 shows the RA-1 "Strict" fix is **incomplete** for the burn-before-redeem flow |
+| [hygiene backlog + RA addendum](factory-hygiene-optimization-backlog-2026-07-20.md) | RA-1/RA-2/RA-3 came from the first re-audit pass; AR-1/AR-2 are now closed by the 2026-07-28 follow-up fixes |
 | [contracts/audit/](../../../contracts/audit/) | Historical; not current-ABI truth |
 
 ---

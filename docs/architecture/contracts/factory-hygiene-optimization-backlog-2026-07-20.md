@@ -328,7 +328,7 @@ plus a fresh run of `contracts/tests/test_factory.py` in WSL (green).
 
 ### RA-1 — Medium — `burn_batch` can mint credits that can never be redeemed (per-address cap)
 
-**Status:** Partially fixed (2026-07-22) — **Strict guard added, but incomplete.** See [factory-audit-2026-07-22.md](factory-audit-2026-07-22.md) **AR-1**: the assert only catches burns *after* a wallet has already redeemed to `per_address_max`; in the normal burn-before-redeem flow credits can still be accumulated past the cap and stranded. Reopen with AR-1's suggested pending+redeemed check before mainnet.
+**Status:** Fixed (2026-07-28) — completed via [factory-audit-2026-07-22.md](factory-audit-2026-07-22.md) **AR-1**: `burn_batch` now gates `already_redeemed + floor((pending+new)/cpr)` against `per_address_max` and the analogous check for `total_max`. (2026-07-22 Strict alone was incomplete for burn-before-redeem.)
 
 `burn_batch` asserts `redeem_quantity_by_user < per_address_max` (when `per_address_max > 0`) before granting credits. UI blocks burn and prints:
 
@@ -381,7 +381,7 @@ Mirror critical split/bounds asserts in `__init__` so bad deployments fail fast.
 
 No pending product decisions. Policies locked 2026-07-22:
 
-- [x] RA-1 policy — **Strict** (`PER_ADDRESS_MAX_REACHED` on `burn_batch` when redeem cap already hit). Rationale: burn exists to earn redeemable credits; minting dead credits is not a product path.  
+- [x] RA-1 policy — **Strict + pending slots (AR-1)**: `already_redeemed + floor((pending+new)/cpr) <= per_address_max` (and `total_max` analogue) on `burn_batch`.  
 - [x] RA-2 policy — **Reject** (`DUPLICATE_TOKEN_ID_IN_BATCH`), same uniqueness rule as create.  
 - [x] Tests for RA-2 before redeploy.  
 - [x] Constructor invariants from RA-3.

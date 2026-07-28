@@ -8,7 +8,7 @@ Documentation for the **Burn-to-Redeem Factory** contract (`contracts/src/factor
 
 **Hygiene / optimization backlog (2026-07-20):** [factory-hygiene-optimization-backlog-2026-07-20.md](factory-hygiene-optimization-backlog-2026-07-20.md) — material **H-1 / H-3 / H-4 / H-9** + re-audit **RA-1 / RA-2 / RA-3** fixed; cosmetic **H-2 / H-5…H-8 deferred**; not a mainnet gate unless promoted.
 
-**Rigorous audit (2026-07-22):** [factory-audit-2026-07-22.md](factory-audit-2026-07-22.md) — independent full-source pass. **AR-1** shows the RA-1 credit guard is incomplete (credits still mintable beyond `per_address_max` / `total_max`); **AR-2** over-crediting vs `reward_balance`. Open before mainnet.
+**Rigorous audit (2026-07-22):** [factory-audit-2026-07-22.md](factory-audit-2026-07-22.md) — independent full-source pass. **AR-1/AR-2 fixed** on 2026-07-28 (redeem-slot caps + reward-backing gate on burn). **AR-3/AR-4/AR-5** remain low-severity open items.
 
 ## Documents
 
@@ -18,7 +18,7 @@ Documentation for the **Burn-to-Redeem Factory** contract (`contracts/src/factor
 | [Factory security](factory-security.md) | Security analysis: strengths, risks (insufficient deposit, excess tez, FA2 trust), recommendations |
 | [**Pre-deploy audit (2026-07-20)**](factory-pre-deploy-audit-2026-07-20.md) | Full review of undeployed source + doc drift; open High/Medium findings before mainnet |
 | [**Hygiene & optimization backlog (2026-07-20)**](factory-hygiene-optimization-backlog-2026-07-20.md) | Material hygiene + RA closed; cosmetic H-2/H-5…H-8 deferred |
-| [**Rigorous audit (2026-07-22)**](factory-audit-2026-07-22.md) | Independent full-source pass; AR-1/AR-2 credit-issuance findings open before mainnet |
+| [**Rigorous audit (2026-07-22)**](factory-audit-2026-07-22.md) | Independent full-source pass; AR-1/AR-2 fixed (2026-07-28), AR-3/AR-4/AR-5 low open |
 | [Factory fees and donation](factory-fees-donation.md) | Design options: fixed fee, excess handling, donation-only, fee + optional donation, split with community wallet |
 | [Factory nested bigmaps](factory-bigmaps.md) | Historical note: nested big_maps and `unexpected_lazy_storage`; flattening storage (resolved in current contract) |
 
@@ -33,4 +33,4 @@ Documentation for the **Burn-to-Redeem Factory** contract (`contracts/src/factor
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-07-20*
+*Burn-to-Redeem Tezos documentation · 2026-07-28*

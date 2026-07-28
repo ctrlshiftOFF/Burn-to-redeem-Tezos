@@ -43,9 +43,9 @@ Creation is **atomic**: if any step fails (validation, FA2 transfer), the transa
 
 1. User approves the factory as **FA2 operator** for each token to burn (if not already).
 2. User calls **`burn_batch(params)`** on the factory, where `params = { campaign_id, burn_items: [(token_id, amount), ...] }` (length ≤ `max_burn_batch_items`, admin-configurable 1–20; each `token_id` unique or `DUPLICATE_TOKEN_ID_IN_BATCH`).
-3. The factory validates (campaign active, each token in campaign, unique `token_id`s in the batch, `amount >= burn_amount_by_token_id[token_id]`, reward available, `total_max` not already reached if set, and `redeem_quantity_by_user[campaign_id, sender] < per_address_max` if `per_address_max > 0`), grants credits = `sum(floor(amount_i / burn_amount_i))` to the user, then issues **two** FA2 `transfer`s: one batched pull (user → factory, all `txs`) and one batched forward (factory → `tz1burnburnburnburnburnburnburjAYjjX`).
+3. The factory validates (campaign active, each token in campaign, unique `token_id`s in the batch, `amount >= burn_amount_by_token_id[token_id]`, at least one reward unit available), computes credits = `sum(floor(amount_i / burn_amount_i))`, then gates issuance: redeem-slot budgets when caps are set (`redeem_quantity_by_user + floor((pending + new) / credits_per_redeem) <= per_address_max` and the `total_max` analogue — AR-1), and reward backing `floor((credits_outstanding + new) / credits_per_redeem) × reward_amount <= reward_balance` (AR-2). It then grants credits and issues **two** FA2 `transfer`s: one batched pull (user → factory, all `txs`) and one batched forward (factory → `tz1burnburnburnburnburnburnburjAYjjX`).
 
-`per_address_max` is a **redeem** cap per wallet. `burn_batch` still refuses burns once that cap is already reached so the call cannot mint credits that can never be redeemed (RA-1 Strict).
+`per_address_max` / `total_max` are **redeem** caps. `burn_batch` refuses burns that would imply more redeem slots than those caps allow, or more full redeem units than `reward_balance` can pay — including burn-before-redeem (AR-1 / AR-2).
 
 ### 3.3 Redeem
 
@@ -117,7 +117,7 @@ All checked on-chain. No indexer required.
 | Entrypoint | Who | Description |
 |------------|-----|-------------|
 | `create_and_deposit(params)` | Creator | Atomic create + fee + reward deposit. Params include `name`, `slug_base` (validated; contract builds `slug`), `burn_items` with unique `token_id`s (`DUPLICATE_TOKEN_ID`). `sp.amount == platform_fee`. |
-| `burn_batch(params)` | User | Burn tokens; params: `{ campaign_id, burn_items: [(token_id, amount), ...] }` (≤ `max_burn_batch_items`; unique `token_id`s or `DUPLICATE_TOKEN_ID_IN_BATCH`). Credits = `sum(amount_i / burn_amount_i)`. Rejects if wallet already at `per_address_max`. |
+| `burn_batch(params)` | User | Burn tokens; params: `{ campaign_id, burn_items: [(token_id, amount), ...] }` (≤ `max_burn_batch_items`; unique `token_id`s or `DUPLICATE_TOKEN_ID_IN_BATCH`). Credits = `sum(amount_i / burn_amount_i)`. Rejects if pending+new credits would exceed `per_address_max` / `total_max` redeem slots (AR-1) or if outstanding redeem units would exceed `reward_balance` backing (AR-2). |
 | `redeem({ campaign_id, quantity })` | User | Redeem rewards in batch (`quantity` up to 20). Must send exact `sp.amount == campaign.redeem_fee`. |
 | `withdraw(campaign_id, mode)` | Creator | Close campaign; send **uncommitted** tokens (creator / community / burn). Committed = `floor(credits_outstanding / credits_per_redeem) × reward_amount`. Starts post-close `grace_period` for credit holders. |
 | `claim_expired(campaign_id)` | Anyone | After `grace_period` from natural `end_time` **or** from creator `ended_at`, send remaining tokens to `community_wallet`. |
@@ -137,4 +137,4 @@ For full parameter shapes and error codes, see `contracts/src/factory.py`. Spec:
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-07-20*
+*Burn-to-Redeem Tezos documentation · 2026-07-28*

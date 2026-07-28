@@ -833,7 +833,7 @@ def test_redeem_quantity_validation_failures():
         _exception="NO_REDEEM_CREDIT",
     )
 
-    # --- total_max=5: redeem 4 then 2 exceeds cap ---
+    # --- total_max=5: burn within budget, redeem 4 then 2 exceeds cap ---
     create_campaign_and_deposit(
         scenario, env, reward_supply=sp.nat(30), total_max=sp.nat(5),
         reward_mint_existing=True,
@@ -841,7 +841,7 @@ def test_redeem_quantity_validation_failures():
     env.burn_token.mint_existing(
         to_=env.user2.address,
         token_id=sp.nat(0),
-        amount=sp.nat(6),
+        amount=sp.nat(5),
         _sender=env.admin,
     )
     env.burn_token.update_operators(
@@ -857,7 +857,7 @@ def test_redeem_quantity_validation_failures():
         _sender=env.user2,
     )
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(1), burn_items=[sp.pair(sp.nat(0), sp.nat(6))]),
+        sp.record(campaign_id=sp.nat(1), burn_items=[sp.pair(sp.nat(0), sp.nat(5))]),
         _sender=env.user2,
     )
     env.factory.redeem(redeem_params(sp.nat(1), sp.nat(4)), _sender=env.user2)
@@ -876,7 +876,7 @@ def test_redeem_quantity_validation_failures():
     env.burn_token.mint_existing(
         to_=env.user1.address,
         token_id=sp.nat(0),
-        amount=sp.nat(3),
+        amount=sp.nat(2),
         _sender=env.admin,
     )
     env.burn_token.update_operators(
@@ -892,7 +892,7 @@ def test_redeem_quantity_validation_failures():
         _sender=env.user1,
     )
     env.factory.burn_batch(
-        sp.record(campaign_id=sp.nat(2), burn_items=[sp.pair(sp.nat(0), sp.nat(3))]),
+        sp.record(campaign_id=sp.nat(2), burn_items=[sp.pair(sp.nat(0), sp.nat(2))]),
         _sender=env.user1,
     )
     env.factory.redeem(redeem_params(sp.nat(2), sp.nat(2)), _sender=env.user1)
@@ -903,7 +903,7 @@ def test_redeem_quantity_validation_failures():
         _exception="PER_ADDRESS_MAX_REACHED",
     )
 
-    # --- REWARD_EXHAUSTED: qty batch needs reward units beyond remaining balance ---
+    # --- AR-2: burn cannot mint credits beyond reward_balance backing ---
     create_campaign_and_deposit(
         scenario,
         env,
@@ -930,17 +930,20 @@ def test_redeem_quantity_validation_failures():
         ],
         _sender=env.user2,
     )
+    # 4 credits would need 4×2=8 reward tokens; pool has 4 → blocked at burn
     env.factory.burn_batch(
         sp.record(campaign_id=sp.nat(3), burn_items=[sp.pair(sp.nat(0), sp.nat(4))]),
         _sender=env.user2,
+        _valid=False,
+        _exception="NO_REWARD_AVAILABLE",
+    )
+    # Backed burn (2 credits → 2×2=4 <= 4) then redeem OK
+    env.factory.burn_batch(
+        sp.record(campaign_id=sp.nat(3), burn_items=[sp.pair(sp.nat(0), sp.nat(2))]),
+        _sender=env.user2,
     )
     env.factory.redeem(redeem_params(sp.nat(3), sp.nat(1)), _sender=env.user2)
-    env.factory.redeem(
-        redeem_params(sp.nat(3), sp.nat(2)),
-        _sender=env.user2,
-        _valid=False,
-        _exception="REWARD_EXHAUSTED",
-    )
+    env.factory.redeem(redeem_params(sp.nat(3), sp.nat(1)), _sender=env.user2)
 
 
 # ================================================================
@@ -1094,7 +1097,7 @@ def test_total_max_limit():
 
 @sp.add_test()
 def test_per_address_max_limit():
-    """Test: per_address_max limits redeems; further burns are blocked (RA-1 Strict)."""
+    """Test: per_address_max limits redeems; further burns are blocked (AR-1)."""
     scenario = sp.test_scenario("test_per_address_max_limit")
     env = setup_test_env(scenario)
 
@@ -1130,6 +1133,209 @@ def test_per_address_max_limit():
         sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(1), sp.nat(1))]),
         _sender=env.user1,
         _valid=False, _exception="PER_ADDRESS_MAX_REACHED",
+    )
+
+
+@sp.add_test()
+def test_burn_blocked_before_redeem_when_pending_hits_per_address_max():
+    """AR-1: burn-before-redeem cannot mint credits past per_address_max slots."""
+    scenario = sp.test_scenario(
+        "test_burn_blocked_before_redeem_when_pending_hits_per_address_max"
+    )
+    env = setup_test_env(scenario)
+
+    scenario.h1("AR-1: pending credits count toward per_address_max")
+
+    create_campaign_and_deposit(
+        scenario,
+        env,
+        reward_supply=sp.nat(20),
+        per_address_max=sp.nat(2),
+        credits_per_redeem=sp.nat(1),
+    )
+
+    env.burn_token.mint(to_=env.user1.address, amount=sp.nat(5), _sender=env.admin)
+    env.burn_token.update_operators(
+        [sp.variant.add_operator(sp.record(
+            owner=env.user1.address, operator=env.factory.address, token_id=sp.nat(0),
+        ))],
+        _sender=env.user1,
+    )
+    # First burn fills the redeem-slot budget (2 credits, max 2) — no redeem yet
+    env.factory.burn_batch(
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(2))]),
+        _sender=env.user1,
+    )
+    # Further burn would strand credits — blocked even with redeem_quantity_by_user == 0
+    env.factory.burn_batch(
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(1))]),
+        _sender=env.user1,
+        _valid=False,
+        _exception="PER_ADDRESS_MAX_REACHED",
+    )
+
+
+@sp.add_test()
+def test_burn_blocked_before_redeem_when_pending_hits_total_max():
+    """AR-1: burn-before-redeem cannot mint credits past total_max slots."""
+    scenario = sp.test_scenario(
+        "test_burn_blocked_before_redeem_when_pending_hits_total_max"
+    )
+    env = setup_test_env(scenario)
+
+    scenario.h1("AR-1: outstanding credits count toward total_max")
+
+    create_campaign_and_deposit(
+        scenario,
+        env,
+        reward_supply=sp.nat(20),
+        total_max=sp.nat(3),
+        credits_per_redeem=sp.nat(1),
+    )
+
+    env.burn_token.mint(to_=env.user1.address, amount=sp.nat(5), _sender=env.admin)
+    env.burn_token.update_operators(
+        [sp.variant.add_operator(sp.record(
+            owner=env.user1.address, operator=env.factory.address, token_id=sp.nat(0),
+        ))],
+        _sender=env.user1,
+    )
+    env.factory.burn_batch(
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(3))]),
+        _sender=env.user1,
+    )
+    env.factory.burn_batch(
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(1))]),
+        _sender=env.user1,
+        _valid=False,
+        _exception="TOTAL_MAX_REACHED",
+    )
+
+
+@sp.add_test()
+def test_burn_per_address_max_with_credits_per_redeem_gt_1():
+    """AR-1: per_address_max uses floor((pending+new)/cpr) redeem slots."""
+    scenario = sp.test_scenario(
+        "test_burn_per_address_max_with_credits_per_redeem_gt_1"
+    )
+    env = setup_test_env(scenario)
+
+    scenario.h1("AR-1: credits_per_redeem > 1 slot accounting")
+
+    create_campaign_and_deposit(
+        scenario,
+        env,
+        reward_supply=sp.nat(20),
+        per_address_max=sp.nat(2),
+        credits_per_redeem=sp.nat(2),
+    )
+
+    env.burn_token.mint(to_=env.user1.address, amount=sp.nat(10), _sender=env.admin)
+    env.burn_token.update_operators(
+        [sp.variant.add_operator(sp.record(
+            owner=env.user1.address, operator=env.factory.address, token_id=sp.nat(0),
+        ))],
+        _sender=env.user1,
+    )
+    # 4 credits → floor(4/2)=2 slots → OK at max
+    env.factory.burn_batch(
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(4))]),
+        _sender=env.user1,
+    )
+    # +1 credit → floor(5/2)=2 still OK (leftover credit allowed by slot formula)
+    env.factory.burn_batch(
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(1))]),
+        _sender=env.user1,
+    )
+    # +1 more → floor(6/2)=3 > 2 → blocked
+    env.factory.burn_batch(
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(1))]),
+        _sender=env.user1,
+        _valid=False,
+        _exception="PER_ADDRESS_MAX_REACHED",
+    )
+
+
+@sp.add_test()
+def test_burn_blocked_when_credits_exceed_reward_capacity():
+    """AR-2: burn rejects when outstanding redeem units exceed reward_balance."""
+    scenario = sp.test_scenario(
+        "test_burn_blocked_when_credits_exceed_reward_capacity"
+    )
+    env = setup_test_env(scenario)
+
+    scenario.h1("AR-2: reward_balance backs outstanding credits")
+
+    # 5 reward tokens, 1 per redeem → at most 5 backed redeem units
+    create_campaign_and_deposit(
+        scenario,
+        env,
+        reward_supply=sp.nat(5),
+        credits_per_redeem=sp.nat(1),
+        reward_amount=sp.nat(1),
+    )
+
+    env.burn_token.mint(to_=env.user1.address, amount=sp.nat(10), _sender=env.admin)
+    env.burn_token.update_operators(
+        [sp.variant.add_operator(sp.record(
+            owner=env.user1.address, operator=env.factory.address, token_id=sp.nat(0),
+        ))],
+        _sender=env.user1,
+    )
+    env.factory.burn_batch(
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(5))]),
+        _sender=env.user1,
+    )
+    env.factory.burn_batch(
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(1))]),
+        _sender=env.user1,
+        _valid=False,
+        _exception="NO_REWARD_AVAILABLE",
+    )
+
+
+@sp.add_test()
+def test_burn_reward_backing_with_credits_per_redeem_gt_1():
+    """AR-2: floor((outstanding+new)/cpr)*reward_amount <= reward_balance."""
+    scenario = sp.test_scenario(
+        "test_burn_reward_backing_with_credits_per_redeem_gt_1"
+    )
+    env = setup_test_env(scenario)
+
+    scenario.h1("AR-2: credits_per_redeem > 1 reward backing")
+
+    # 2 reward units; cpr=2 → at most 4 credits that form 2 full redeems
+    create_campaign_and_deposit(
+        scenario,
+        env,
+        reward_supply=sp.nat(2),
+        credits_per_redeem=sp.nat(2),
+        reward_amount=sp.nat(1),
+    )
+
+    env.burn_token.mint(to_=env.user1.address, amount=sp.nat(10), _sender=env.admin)
+    env.burn_token.update_operators(
+        [sp.variant.add_operator(sp.record(
+            owner=env.user1.address, operator=env.factory.address, token_id=sp.nat(0),
+        ))],
+        _sender=env.user1,
+    )
+    # 4 credits → floor(4/2)=2 <= 2 OK
+    env.factory.burn_batch(
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(4))]),
+        _sender=env.user1,
+    )
+    # +1 → floor(5/2)=2 still OK (leftover credit; no extra unit demanded)
+    env.factory.burn_batch(
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(1))]),
+        _sender=env.user1,
+    )
+    # +1 → floor(6/2)=3 > 2 blocked
+    env.factory.burn_batch(
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(1))]),
+        _sender=env.user1,
+        _valid=False,
+        _exception="NO_REWARD_AVAILABLE",
     )
 
 

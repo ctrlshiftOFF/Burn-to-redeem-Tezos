@@ -529,12 +529,15 @@ def factory_module():
 
             Checks:
             - campaign open (not ended_at), within start/end time if set
-            - total_max not already reached (if total_max > 0)
             - reward_balance >= reward_amount
-            - sender redeem quantity < per_address_max (if per_address_max > 0)
             - unique token_id per row (no duplicates in burn_items)
             - each burn token in campaign, amount >= burn_amount
             - total credits earned > 0
+            - redeem-slot budget (AR-1): already_redeemed +
+              floor((pending_credits + new) / credits_per_redeem)
+              <= per_address_max / total_max when those caps are set
+            - reward backing (AR-2): floor((outstanding + new) / cpr)
+              * reward_amount <= reward_balance
             """
             sp.cast(params, t_burn_batch_params)
             campaign_id = params.campaign_id
@@ -569,26 +572,10 @@ def factory_module():
                 case None:
                     pass
 
-            # Reject if total_max already reached (even if reward_balance > 0)
-            if campaign.total_max > 0:
-                assert (
-                    campaign.redeem_quantity_total < campaign.total_max
-                ), "TOTAL_MAX_REACHED"
-
             # Reject if no reward available
             assert (
                 campaign.reward_balance >= campaign.reward_amount
             ), "NO_REWARD_AVAILABLE"
-
-            # Reject if wallet already hit per_address_max (would mint irredeemable credits)
-            key = sp.record(campaign_id=campaign_id, address=sp.sender)
-            if campaign.per_address_max > 0:
-                user_redeem_quantity = self.data.redeem_quantity_by_user.get(
-                    key, default=sp.nat(0)
-                )
-                assert (
-                    user_redeem_quantity < campaign.per_address_max
-                ), "PER_ADDRESS_MAX_REACHED"
 
             # Reject self-burn
             assert sp.sender != sp.self_address, "SELF_BURN_FORBIDDEN"
@@ -631,10 +618,52 @@ def factory_module():
 
             assert total_credits > 0, "NO_CREDITS_EARNED"
 
-            # --- Effects (before interactions) ---
+            key = sp.record(campaign_id=campaign_id, address=sp.sender)
             current_credits = self.data.redeem_credits_by_user.get(
                 key, default=sp.nat(0)
             )
+            cpr = campaign.credits_per_redeem
+
+            # AR-1: cap issuance by redeem slots (pending + new), not only
+            # credits already spent via redeem (RA-1 Strict was incomplete).
+            if campaign.per_address_max > 0:
+                user_redeem_quantity = self.data.redeem_quantity_by_user.get(
+                    key, default=sp.nat(0)
+                )
+                pending_redeem_slots = sp.fst(
+                    sp.ediv(
+                        current_credits + total_credits, cpr
+                    ).unwrap_some(error="DIV_BY_ZERO")
+                )
+                assert (
+                    user_redeem_quantity + pending_redeem_slots
+                    <= campaign.per_address_max
+                ), "PER_ADDRESS_MAX_REACHED"
+
+            if campaign.total_max > 0:
+                pending_total_slots = sp.fst(
+                    sp.ediv(
+                        campaign.credits_outstanding + total_credits, cpr
+                    ).unwrap_some(error="DIV_BY_ZERO")
+                )
+                assert (
+                    campaign.redeem_quantity_total + pending_total_slots
+                    <= campaign.total_max
+                ), "TOTAL_MAX_REACHED"
+
+            # AR-2: every full redeem unit implied by outstanding credits must
+            # be backed by reward_balance (burn is irreversible).
+            redeemable_after = sp.fst(
+                sp.ediv(
+                    campaign.credits_outstanding + total_credits, cpr
+                ).unwrap_some(error="DIV_BY_ZERO")
+            )
+            assert (
+                redeemable_after * campaign.reward_amount
+                <= campaign.reward_balance
+            ), "NO_REWARD_AVAILABLE"
+
+            # --- Effects (before interactions) ---
             self.data.redeem_credits_by_user[key] = current_credits + total_credits
             campaign.credits_outstanding += total_credits
             self.data.campaigns[campaign_id] = campaign
