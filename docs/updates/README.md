@@ -25,6 +25,7 @@ Specs for features in flight or planned. Status headers follow the consolidation
 | Document | Description |
 |----------|-------------|
 | [leaderboard.md](leaderboard.md) | Draft per-campaign ranking — **undecided for v1**; global platform rank under review (see [v1-production-scope.md](v1-production-scope.md)) |
+| [redeem-fee-stacking-and-batch.md](redeem-fee-stacking-and-batch.md) | Stacked toll + creator fee — **model accepted**, values and batch pricing **not decided**; no contract/UI work started |
 
 ## Post-production
 
@@ -44,4 +45,4 @@ Long-term tokenomics / staking / DAO stay in plans until platform token scope is
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-07-17*
+*Burn-to-Redeem Tezos documentation · 2026-08-02*

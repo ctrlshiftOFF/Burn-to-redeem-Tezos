@@ -4,6 +4,8 @@ Design document for tez charged when creating a campaign: fixed fee, optional do
 
 **References:** [Contract specification](factory-spec.md) · [Security](factory-security.md)
 
+> **Scope note:** this document covers the **creation fee** (`platform_fee`, paid once by the creator). For the **redeem fee** (paid by collectors on each `redeem` call) and its planned stacked toll + creator fee model, see [redeem-fee-stacking-and-batch.md](../../updates/redeem-fee-stacking-and-batch.md).
+
 ---
 
 ## 1. Current situation
@@ -61,4 +63,4 @@ When the creator sends **more** than `platform_fee`:
 
 ---
 
-*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-02-17*
+*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-08-02*

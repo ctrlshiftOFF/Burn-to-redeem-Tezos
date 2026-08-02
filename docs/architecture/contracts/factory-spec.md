@@ -52,6 +52,8 @@ Creation is **atomic**: if any step fails (validation, FA2 transfer), the transa
 1. User calls **`redeem({ campaign_id, quantity })`**, sending `sp.amount == campaign.redeem_fee` (exact tez fee per call).
 2. The factory checks eligibility (see §4), debits `quantity × credits_per_redeem` credits and `quantity × reward_amount` from campaign balance, transfers reward tokens to the user, and distributes the redeem fee (community / creator / platform when `uses_custom_redeem_fee`; else community / platform).
 
+> **As-shipped only.** The fee is charged **once per call**, not per `quantity`, and a creator's custom fee **replaces** the platform default rather than stacking with it. Both points are under review — see [redeem-fee-stacking-and-batch.md](../../updates/redeem-fee-stacking-and-batch.md) ([D-20](../decisions.md#d-ids)). No contract change has been made yet.
+
 ### 3.4 Campaign closure
 
 Three ways a campaign can end:
@@ -137,4 +139,4 @@ For full parameter shapes and error codes, see `contracts/src/factory.py`. Spec:
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-07-28*
+*Burn-to-Redeem Tezos documentation · 2026-08-02*
