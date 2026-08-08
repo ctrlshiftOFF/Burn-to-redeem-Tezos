@@ -19,12 +19,12 @@ Specs for features in flight or planned. Status headers follow the consolidation
 | [campaign-revenue-analytics.md](campaign-revenue-analytics.md) | B4 — **app shipped**; verification **blocked** (wallet overlap + live RPC / E2E — §14) |
 | [campaign-wizard-preview.md](campaign-wizard-preview.md) | `/create/preview` before fee — polish (restore/banner/empty) landed; Shadownet E2E + mobile re-test open |
 | [mobile-strategy.md](mobile-strategy.md) | Guided mobile flow (A5) — Phase E shell **largely landed**; wallet connect **verified** (desktop + mobile on Vercel via `octez.io`); rest of device review **open** |
+| [leaderboard.md](leaderboard.md) | Ranking scope still **undecided** for public v1; `/admin` ranking MVP (global + per-campaign filter) is **in app** |
 
 ## Planned / undecided
 
 | Document | Description |
 |----------|-------------|
-| [leaderboard.md](leaderboard.md) | Draft per-campaign ranking — **undecided for v1**; global platform rank under review (see [v1-production-scope.md](v1-production-scope.md)) |
 | [redeem-fee-stacking-and-batch.md](redeem-fee-stacking-and-batch.md) | Stacked toll + creator fee — **model accepted**, values and batch pricing **not decided**; no contract/UI work started |
 
 ## Post-production

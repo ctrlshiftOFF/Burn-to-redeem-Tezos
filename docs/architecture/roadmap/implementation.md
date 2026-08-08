@@ -9,7 +9,7 @@ Product delivery is organized by **horizons** (A–D), not the old three-phase S
 | Horizon | Focus | Status |
 |---------|--------|--------|
 | **A** — App core | MVP on-chain, docs sync, slug, burn UI, mobile | In progress (A1–A2, A4, A5 C–D, D-05 done) |
-| **B** — Visibility | TzKT analytics, leaderboard (TBD), slug routes | B4 in progress (verify blocked); B5 done; B1/B2 undecided for v1 |
+| **B** — Visibility | TzKT analytics, leaderboard (TBD), slug routes | B4 in progress (verify blocked); B5 done; B1 admin-only MVP shipped; public scope still undecided |
 | **C** — Ecosystem | Token, staking, FA2 credits, DAO | Long-term |
 | **D** — Technical | LCD quality, dependency upgrades, audit reconciliation | Parallel |
 
@@ -23,7 +23,7 @@ Canonical scope and **build order**: [v1-production-scope.md](../../updates/v1-p
 | 2 | **A5** — Mobile shell | **In progress** — C–D implemented; E largely landed; wallet connect verified on Vercel; rest of device review pending |
 | 3 | **A3** — Session 06 release gate | **Required** — after features |
 | — | **A6** — Burn credit-label polish | **Post-production** |
-| — | **B1/B2** — Leaderboard | **Undecided** (global scope under review) |
+| — | **B1/B2** — Leaderboard | Admin-only MVP in app; public scope **undecided** (global under review) |
 
 ---
 
@@ -45,7 +45,7 @@ Canonical scope and **build order**: [v1-production-scope.md](../../updates/v1-p
 
 | ID | Item | Status | Spec / notes |
 |----|------|--------|--------------|
-| B1 | Leaderboard v1 | **Undecided** (v1) | Global platform scope under review — do not ship per-campaign draft without decision ([leaderboard.md](../../updates/leaderboard.md), [v1-production-scope.md](../../updates/v1-production-scope.md)) |
+| B1 | Leaderboard v1 | **In progress** (admin-only MVP) | Public scope remains undecided; do not ship per-campaign draft without decision ([leaderboard.md](../../updates/leaderboard.md), [v1-production-scope.md](../../updates/v1-production-scope.md)) |
 | B2 | Contract view `get_redeems` | Planned (with B1) | Same |
 | B3 | Minimal off-chain read DB (indexer) | **Deferred** | [ADR-003](../decisions.md#adr-003) |
 | B4 | Creator/campaign analytics from on-chain ops (TzKT) | **In progress** — verify blocked (§14) | [campaign-revenue-analytics.md](../../updates/campaign-revenue-analytics.md) |

@@ -24,7 +24,7 @@ The app is in **final development on Shadownet** before production. Core flows (
 | **A5** | Mobile shell (guided flow) | **In** — Phase E shell largely landed; wallet connect verified (desktop + mobile on Vercel via `octez.io`); device review still open | [mobile-strategy.md](mobile-strategy.md) |
 | **A3** | Manual E2E + production env | **In** — after features | [session-06-release-gate.md](../production-review/session-06-release-gate.md) |
 | **A6** | Burn UI polish (credit labels) | **Out** — post-production | [burn-recipes-future-plan.md](burn-recipes-future-plan.md) §6–7 |
-| **B1/B2** | Leaderboard | **Undecided** for v1 | See [Leaderboard](#leaderboard-undecided) below |
+| **B1/B2** | Leaderboard | Admin-only MVP in app; public scope **undecided** for v1 | See [Leaderboard](#leaderboard-undecided) below |
 | **D3** | Audit reconciliation | **Before mainnet**, not blocking Shadownet feature work — pre-deploy audit: F-1–F-5 coded; **Shadownet Factory `KT1FJnNCFRinjmFSabjNgdfHo5BT6NLAscoW` (2026-07-28)**. Hygiene: material **H-1/H-3/H-4/H-9** + **RA-2/RA-3** done; **RA-1/AR-1** + **AR-2** completed 2026-07-28 (slot caps + reward backing on burn). Cosmetic **H-2/H-5…H-8 deferred**. **Rigorous audit:** AR-1/AR-2 fixed; **AR-3/AR-4/AR-5 accepted for v1** (withdraw policy, natural-end grace, fee recipients must accept tez) | [D-14](../architecture/decisions.md#d-ids), [factory-pre-deploy-audit-2026-07-20.md](../architecture/contracts/factory-pre-deploy-audit-2026-07-20.md), [rigorous audit](../architecture/contracts/factory-audit-2026-07-22.md), [hygiene backlog](../architecture/contracts/factory-hygiene-optimization-backlog-2026-07-20.md) |
 | **D2** | Next 16 / Taquito 25 | **Deferred** during feature sprint | Dependency triage doc |
 
@@ -95,6 +95,8 @@ The draft spec [leaderboard.md](leaderboard.md) describes **per-campaign** ranki
 
 **Do not implement per-campaign leaderboard** until scope is confirmed. If v1 includes ranking, write a new **global** spec first ([D-18](../architecture/decisions.md#d-ids)). ADR-003 (no custom indexer by default) and ADR-004 (TzKT) still apply.
 
+Current state (2026-08-04): `/admin` now includes an internal **Ranking** tab (`/api/admin/leaderboard`, TzKT-based, optional `campaignId` scope). This is an admin-only operations view and does **not** finalize the public leaderboard scope decision.
+
 ---
 
 ## Shadownet feature-complete checklist
@@ -107,6 +109,7 @@ Before running the full Session 06 gate:
 - [x] Redeem with credits and fee
 - [ ] `/campaigns` → **Status** with TEZ revenue breakdown (B4) — **UI shipped; verify blocked** ([campaign-revenue-analytics.md](campaign-revenue-analytics.md) §14)
 - [ ] `/admin` revenue columns (B4) — **UI shipped; verify blocked**
+- [ ] `/admin` ranking tab (B1/B2 draft) — **UI/API shipped**; public scope decision and Shadownet verify still open
 - [ ] Wizard preview polish / QA — polish chunk landed; Shadownet E2E open — [campaign-wizard-preview.md](campaign-wizard-preview.md)
 - [ ] Mobile guided burn/redeem flow (A5) — **Phase E shell largely in code; wallet connect verified on Vercel (desktop + mobile); rest of device review open**
 - [ ] Manual E2E on Shadownet (A3)

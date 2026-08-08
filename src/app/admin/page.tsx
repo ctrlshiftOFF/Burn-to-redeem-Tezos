@@ -6,6 +6,7 @@ import { useTezos } from '@/context/tezos-context'
 import { usePlatformAdmin } from '@/hooks/use-platform-admin'
 import { AdminCampaignsTab, type CampaignFilter } from '@/components/admin/admin-campaigns-tab'
 import { AdminOverviewTab } from '@/components/admin/admin-overview-tab'
+import { AdminRankingTab } from '@/components/admin/admin-ranking-tab'
 import { AdminSettingsTab } from '@/components/admin/admin-settings-tab'
 import {
   AdminBackLink,
@@ -55,11 +56,12 @@ import {
   type CampaignData,
 } from '@/lib/factory'
 
-type TabId = 'overview' | 'campaigns' | 'settings'
+type TabId = 'overview' | 'campaigns' | 'ranking' | 'settings'
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'campaigns', label: 'Campaigns' },
+  { id: 'ranking', label: 'Ranking' },
   { id: 'settings', label: 'Settings' },
 ]
 
@@ -778,6 +780,7 @@ export default function AdminPage() {
           onFilter={setCampaignFilter}
         />
       )}
+      {activeTab === 'ranking' && <AdminRankingTab campaigns={campaigns} />}
       {activeTab === 'settings' && <AdminSettingsTab {...settingsProps} />}
     </DashboardLayout>
   )

@@ -1,6 +1,6 @@
 # Leaderboard (per-campaign)
 
-**Status:** Planned — **undecided for v1 production**  
+**Status:** In progress — admin-only ranking shipped; **public v1 scope still undecided**  
 **Scope:** App (+ optional contract view); no product DB  
 **Depends on:** Factory `get_redeem_credits`; preferably `get_redeems` view (B2)  
 **Related:** [ADR-003](../architecture/decisions.md#adr-003) (deferred), [ADR-004](../architecture/decisions.md#adr-004), [v1-production-scope.md](v1-production-scope.md)  
@@ -49,6 +49,13 @@ Non-goals for v1: global platform rank; storing `total_credits_earned` on-chain;
 - UI: tab or route under campaign, e.g. `/burn/[campaign_id]/leaderboard` or panel on burn page.
 - API (if needed): `GET /api/campaigns/[id]/leaderboard?sort=credits|redeems&limit=20` — may start client-only.
 
+## Admin-only global MVP (2026-08-04)
+
+- Added `/admin` **Ranking** tab (admin UI only), backed by `GET /api/admin/leaderboard`.
+- Source is TzKT operations (`burn_batch`, `redeem`) plus campaign creator aggregates from factory reads.
+- Supports global scope and optional `campaignId` filter in API/UI.
+- This does **not** replace D-18 scope decision for public leaderboard surfaces.
+
 ---
 
 ## Checklist
@@ -57,6 +64,7 @@ Non-goals for v1: global platform rank; storing `total_credits_earned` on-chain;
 - [ ] App: `getRedeems` helper
 - [ ] Candidate address discovery (TzKT ops / holders)
 - [ ] Per-campaign leaderboard UI
+- [x] Admin-only ranking tab (`/admin`) with TzKT activity aggregates
 - [ ] Document FA2 / TzKT path when credits migrate
 
 Full analysis: [documentation-and-roadmap-consolidation.md](../architecture/documentation-and-roadmap-consolidation.md) §9.
