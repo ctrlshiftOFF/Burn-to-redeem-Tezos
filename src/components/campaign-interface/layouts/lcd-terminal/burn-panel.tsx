@@ -205,7 +205,7 @@ export function BurnPanel({
             </div>
           )}
           <div
-            className={`flex-grow flex items-center justify-center p-3 relative z-10 ${systemPowered && burnDisplayBooted ? 'bg-[#126d12]' : 'bg-[#0a290a]'
+            className={`relative z-10 flex min-h-0 flex-grow p-2 sm:p-3 ${systemPowered && burnDisplayBooted ? 'bg-[#126d12]' : 'bg-[#0a290a]'
               }`}
           >
             <div

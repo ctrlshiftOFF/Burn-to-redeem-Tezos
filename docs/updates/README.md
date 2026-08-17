@@ -9,13 +9,13 @@ Specs for features in flight or planned. Status headers follow the consolidation
 | Document | Description |
 |----------|-------------|
 | [burn-recipes-future-plan.md](burn-recipes-future-plan.md) | Factory v2: per-token burn amounts, `credits_per_redeem`, `burn_batch` (contract + app core **done**; A6 credit-label polish **deferred** post-prod) |
-| [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) | Burn LCD: selection grid + confirm carousel — **implemented** (desktop Phase A) |
 | [campaign-name-slug.md](campaign-name-slug.md) | On-chain name + slug `{slug_base}-id{N}` — **implemented**; Shadownet factory deployed |
 
 ## In progress (v1 production)
 
 | Document | Description |
 |----------|-------------|
+| [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) | Burn LCD grid/carousel shipped; responsive spacing + scroll tuning landed, device QA still open |
 | [campaign-revenue-analytics.md](campaign-revenue-analytics.md) | B4 — **app shipped**; verification **blocked** (wallet overlap + live RPC / E2E — §14) |
 | [campaign-wizard-preview.md](campaign-wizard-preview.md) | `/create/preview` before fee — polish (restore/banner/empty) landed; Shadownet E2E + mobile re-test open |
 | [mobile-strategy.md](mobile-strategy.md) | Guided mobile flow (A5) — Phase E shell **largely landed**; wallet connect **verified** (desktop + mobile on Vercel via `octez.io`); rest of device review **open** |
