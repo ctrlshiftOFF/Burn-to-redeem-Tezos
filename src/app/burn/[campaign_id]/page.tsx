@@ -137,6 +137,7 @@ export default function CampaignPage() {
             id: String(data.reward_token_id),
             name: data.name || `Reward #${data.reward_token_id}`,
             image: FALLBACK_REWARD_IMAGE,
+            imageCandidates: [FALLBACK_REWARD_IMAGE],
           })
         }
         return { campaignId, data }
@@ -280,6 +281,7 @@ export default function CampaignPage() {
       id: String(state.campaignData.reward_token_id),
       name: state.campaignData.name || `Reward #${state.campaignData.reward_token_id}`,
       image: FALLBACK_REWARD_IMAGE,
+      imageCandidates: [FALLBACK_REWARD_IMAGE],
     },
     redeemCredits,
     userRedeems,

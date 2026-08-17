@@ -62,11 +62,15 @@ export function BurnTokenCell({
           <MediaImage
             candidates={token.imageCandidates ?? [token.image]}
             alt={token.name || `NFT #${token.id}`}
-            className={`absolute inset-0 h-full w-full rounded object-contain mix-blend-screen ${
+            className={`absolute inset-0 h-full w-full rounded object-contain ${
+              isSelected ? '' : 'mix-blend-screen'
+            } ${
               severeGlitchMode ? 'animate-screen-glitch' : ''
             }`}
           />
-          <div className="pointer-events-none absolute inset-0 bg-[#65ff63] opacity-30 mix-blend-color" />
+          {!isSelected && (
+            <div className="pointer-events-none absolute inset-0 bg-[#65ff63] opacity-30 mix-blend-color" />
+          )}
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(0,20,0,0.1)_1px,transparent_1px)] bg-[length:2px_2px]" />
           {isSelected && (
             <span className="absolute left-1 top-1 flex h-4 w-4 items-center justify-center border border-[#65ff63] bg-[#0a290a] text-[10px]">

@@ -55,7 +55,11 @@ function rewardPreviewFromToken(
   }
   return {
     name: token.name || `Reward #${tokenId}`,
-    imageCandidates: token.image ? [token.image, FALLBACK_REWARD_IMAGE] : [FALLBACK_REWARD_IMAGE],
+    imageCandidates: token.imageCandidates?.length
+      ? token.imageCandidates
+      : token.image
+        ? [token.image, FALLBACK_REWARD_IMAGE]
+        : [FALLBACK_REWARD_IMAGE],
   }
 }
 

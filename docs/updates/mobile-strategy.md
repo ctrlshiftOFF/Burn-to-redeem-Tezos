@@ -5,7 +5,7 @@
 **Depends on:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) — **complete**; [campaign-revenue-analytics.md](campaign-revenue-analytics.md) — app shipped, verify blocked (B4)  
 **Related:** Horizon A5; [v1-production-scope.md](v1-production-scope.md)  
 **ADR:** D-04  
-**Last updated:** 2026-07-20 (Vercel mobile + desktop wallet connect verified with `octez.io` relays; WC/deep-link still unused)
+**Last updated:** 2026-08-17 (mobile redeem artwork walks MediaImage candidates + local SVG; device review still open)
 
 The burn-to-redeem **core experience** (`CampaignInterface`) now switches between `LcdTerminalLayout` (desktop / tablet landscape) and `MobileTerminalLayout` (phone portrait and narrow viewports). Desktop still uses three side-by-side panels sized with `vh` units; mobile uses a single-panel guided flow.
 
@@ -78,6 +78,7 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | Tap surface (plan B) | Chips use `surface: 'tap'` — no `>` echo; tap-oriented GUIDE copy |
 | Hydration / wallet session | `useLayoutVariant` returns `null` until mount (`useLayoutEffect`); bootstrap shell — no desktop flash / no hydration mismatch; no `pagehide` Beacon clear |
 | Beacon connect (desktop + mobile) | BeaconWallet uses `name` + `network` + Taquito-style `matrixNodes` (`octez.io` in `EUROPE_WEST`, non-EU regions empty) + `requestPermissions`. No WC / deep-link / noise-guard. **Verified on Vercel** (desktop Temple extension + phone Temple via Beacon Matrix). |
+| Redeem reward artwork | Mobile Redeem showed token name + empty panel after burn. Cause: single `<img>` + `opacity-0` until load, Objkt/IPFS hang, `placekitten` fallback, no `imageCandidates`. Fixed 2026-08-17: same `MediaImage` walk as burn cells (CDN → IPFS → local SVG), lazy load in a fixed-size square container. Re-test on phone still open. |
 
 **Not yet done / deferred:**
 
@@ -343,10 +344,11 @@ Phase D — Adapt burn/redeem to mobile shell  ✅ DONE (first pass)
 Phase E — Polish + review  ← CURRENT
   ✅ title hierarchy, rectangular Burn/Redeem + action chips, equal chip gaps
   ✅ green translucent displays (/55), loading without slug, ON/OFF chrome
+  ✅ mobile redeem artwork (`MediaImage` candidates + local SVG, 2026-08-17)
   remaining: dvh/safe-area, cables perf, wizard xs, §9 device matrix
 ```
 
-**Next session:** finish remaining §9 tests (power off/on, burn/redeem steps, iPad), fix issues found, finish Phase E polish. Wallet connect on Vercel (desktop + phone) is already verified.
+**Next session:** re-test Redeem artwork on phone after burn, then finish remaining §9 tests (power off/on, burn/redeem steps, iPad). Wallet connect on Vercel (desktop + phone) is already verified.
 
 ---
 
@@ -401,7 +403,7 @@ Quick tunnel is free (no Cloudflare account). The URL changes each run. Do not c
 - [ ] Burn select grid: tap, stepper, CONTINUE
 - [ ] Burn confirm carousel: swipe, BURN
 - [ ] Activity feed shows burn progress and errors
-- [ ] Redeem step: credits, fee, REDEEM
+- [ ] Redeem step: credits, fee, artwork, REDEEM — artwork now uses MediaImage + local SVG (2026-08-17); re-test on phone
 - [ ] Batch redeem via sheet (not typed terminal)
 - [ ] Jump to redeem when credits already exist (shortcut)
 
