@@ -24,8 +24,13 @@ import {
 } from '@/components/campaign-interface/layouts/lcd-terminal/terminal-messages'
 import { usePlatformAdmin } from '@/hooks/use-platform-admin'
 
+/** `section` is a command-session header (boxed on desktop, divider on mobile). */
+export type DisplayLogKind = 'line' | 'section'
+
 /** A single terminal line. `id` is monotonic so typing completion never matches the wrong line. */
-export type DisplayLogItem = { id: number; text: string }
+export type DisplayLogItem = { id: number; text: string; kind?: DisplayLogKind }
+
+export type AddToDisplay = (message: string, kind?: DisplayLogKind) => void
 export type BurnedDisplayPhase = 'idle' | 'fragmenting' | 'gone'
 export type BurnSelectionPhase = 'select' | 'confirm'
 
@@ -77,8 +82,10 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const isBootingRef = useRef(false)
   /** Serializes terminal lines so concurrent addToDisplay calls do not overlap typing. */
   const displayAppendChainRef = useRef(Promise.resolve())
-  /** Progressive hints for burn flow (reset when selection cleared or shutdown). */
+  /** Progressive hints for burn flow (reset on power-cycle / burn flow reset). */
   const progressiveBurnGuideRef = useRef({ selectionShown: false, previewShown: false })
+  /** Previous selected count to detect transitions like >0 -> 0. */
+  const previousSelectedBurnCountRef = useRef(0)
   /** Initial HELP prompt at the command line — once per power-on session. */
   const initialHelpShownRef = useRef(false)
   /** Pending admin welcome — once per power-on session. */
@@ -259,6 +266,13 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     setBurnSelectionPhase('select')
   }, [])
 
+  const clearDisplay = useCallback(() => {
+    // Drop queued terminal writes and clear the current buffer.
+    displayAppendChainRef.current = Promise.resolve()
+    setDisplayGlitch(false)
+    setDisplayLog([])
+  }, [])
+
   /** Reset burn state after a completed burn so the user can select more tokens. */
   const resetToSelectMore = useCallback(() => {
     setBurnedDisplayPhase('idle')
@@ -267,7 +281,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     setBurnSelectionPhase('select')
   }, [])
 
-  const addToDisplay = useCallback((message: string) => {
+  const addToDisplay = useCallback<AddToDisplay>((message, kind = 'line') => {
     if (!message || !controlDisplayBootedRef.current) return
     const lines = message.split('\n').filter(Boolean)
     if (lines.length === 0) return
@@ -294,8 +308,10 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
           setDisplayLog(prev => {
             const newLogs = [...prev]
             for (const line of lines) {
+              const lastLine = newLogs[newLogs.length - 1]
+              if (lastLine?.text === line) continue
               const lineId = logIdCounterRef.current++
-              newLogs.push({ id: lineId, text: line })
+              newLogs.push({ id: lineId, text: line, kind })
             }
             return newLogs.length > 36 ? newLogs.slice(-36) : newLogs
           })
@@ -314,18 +330,32 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   }, [systemPowered])
 
   useEffect(() => {
-    if (selectedBurnTokens.length === 0) {
-      progressiveBurnGuideRef.current = { selectionShown: false, previewShown: false }
-    }
-  }, [selectedBurnTokens.length])
-
-  useEffect(() => {
     if (!systemPowered || !controlDisplayBootedRef.current || !isConnected) return
     if (burnedDisplayPhase !== 'idle') return
     if (selectedBurnTokens.length === 0 || burnSelectionPhase !== 'select') return
     if (progressiveBurnGuideRef.current.selectionShown) return
     progressiveBurnGuideRef.current.selectionShown = true
     addToDisplay('Tokens selected — tap CONTINUE, then confirm with red BURN')
+  }, [
+    selectedBurnTokens.length,
+    burnSelectionPhase,
+    burnedDisplayPhase,
+    systemPowered,
+    isConnected,
+    addToDisplay,
+  ])
+
+  useEffect(() => {
+    const previousSelectedCount = previousSelectedBurnCountRef.current
+    previousSelectedBurnCountRef.current = selectedBurnTokens.length
+
+    if (!systemPowered || !controlDisplayBootedRef.current || !isConnected) return
+    if (burnedDisplayPhase !== 'idle' || burnSelectionPhase !== 'select') return
+    if (selectedBurnTokens.length !== 0 || previousSelectedCount === 0) return
+
+    // Re-arm the progressive hint once selection returns to zero.
+    progressiveBurnGuideRef.current.selectionShown = false
+    addToDisplay('Select tokens on the burn panel.')
   }, [
     selectedBurnTokens.length,
     burnSelectionPhase,
@@ -541,7 +571,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     // fully recover the UI so buttons and commands work again.
     const recoverFromFailure = (err: unknown) => {
       console.error('Transaction error:', err)
-      mapTxError(err, 'burn').forEach(addToDisplay)
+      mapTxError(err, 'burn').forEach((line) => addToDisplay(line))
       burnAt(1000, () => addToDisplay('TRANSACTION CANCELLED'))
       burnAt(2000, () => {
         addToDisplay('AWAITING COMMAND')
@@ -657,7 +687,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
         finishRedeem()
       } catch (err) {
         console.error(err)
-        mapTxError(err, 'redeem').forEach(addToDisplay)
+        mapTxError(err, 'redeem').forEach((line) => addToDisplay(line))
         setRedeemStatus('')
       }
     } else {
@@ -737,17 +767,18 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
         }
       })
 
-      acc += 1600
-      queue(acc, () => addToDisplay('Select tokens on the burn panel.'))
-
-      acc += 1400
       if (!initialHelpShownRef.current) {
+        acc += 1400
         queue(acc, () => addToDisplay('READY...'))
         queue(acc + 500, () => {
           addToDisplay('Type at the prompt:\n  HELP — all commands')
           initialHelpShownRef.current = true
         })
+        acc += 500
       }
+
+      acc += 1600
+      queue(acc, () => addToDisplay('Select tokens on the burn panel.'))
     } else {
       acc += 1600
       queue(acc, () => addToDisplay('WELCOME TO BURN-TO-REDEEM'))
@@ -903,6 +934,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     isConnected,
     applyTextGlitch,
     addToDisplay,
+    clearDisplay,
     toggleSystemPower,
     startProcess,
     doRedeem,

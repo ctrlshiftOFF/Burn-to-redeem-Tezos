@@ -163,25 +163,14 @@ export function BurnConfirmCarousel({
               <MediaImage
                 candidates={currentItem.token.imageCandidates ?? [currentItem.token.image]}
                 alt={currentItem.token.name || `NFT #${currentItem.token.id}`}
-                className="block h-auto max-h-[min(34vh,260px)] w-auto max-w-[min(34vh,260px)] rounded object-contain mix-blend-screen"
+                className="block h-auto max-h-[min(34vh,260px)] w-auto max-w-[min(34vh,260px)] rounded object-contain"
               />
               {currentItem.amount > 1 && (
                 <span className="pointer-events-none absolute right-1 top-1 z-10 rounded border border-[#65ff63] bg-[#0a290a] px-1.5 py-0.5 font-mono text-[10px] text-[#65ff63]">
                   x{currentItem.amount}
                 </span>
               )}
-              <div className="pointer-events-none absolute inset-0 bg-[#65ff63] opacity-30 mix-blend-color" />
-              <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(0,20,0,0.1)_1px,transparent_1px)] bg-[length:2px_2px]" />
               {isFragmenting && <FragmentParticles />}
-              {severeGlitchMode && (
-                <>
-                  <div className="pointer-events-none absolute inset-0 bg-[#ff0000] opacity-5 mix-blend-overlay" />
-                  <div className="pointer-events-none absolute inset-0 left-[2px] bg-[#00ff00] opacity-5 mix-blend-overlay" />
-                  <div className="pointer-events-none absolute inset-0 left-[-2px] bg-[#0000ff] opacity-5 mix-blend-overlay" />
-                  <div className="pointer-events-none absolute left-0 top-[25%] h-[3px] w-full animate-glitchLine bg-[#65ff63]/20" />
-                  <div className="pointer-events-none absolute left-0 top-[75%] h-[2px] w-full animate-glitchLine bg-[#ff2222]/20" />
-                </>
-              )}
             </motion.div>
           </AnimatePresence>
         </div>

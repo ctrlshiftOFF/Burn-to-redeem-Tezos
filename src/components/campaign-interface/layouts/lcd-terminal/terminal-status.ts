@@ -41,6 +41,11 @@ function formatCap(n: number): string {
   return Number.isFinite(n) ? String(n) : '∞'
 }
 
+/** STATUS line: uppercase label, original-case value (addresses stay intact). */
+function titled(label: string, value: string): string {
+  return `${label.toUpperCase()}: ${value}`
+}
+
 /** Human label for the active network, derived from the configured RPC URL. */
 export function networkLabel(): string {
   const rpc = getRpcUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL).toLowerCase()
@@ -63,41 +68,48 @@ export function buildStatusLines(input: StatusInput): string[] {
   const label = (tokenId: string) => burnTokenNameById.get(String(tokenId)) || 'Unknown token'
 
   const lifecycleStatus = getCampaignLifecycleStatus(d)
+  const campaignName = (d.name || '').trim().toUpperCase()
+  const campaignTitle = campaignName
+    ? `CAMPAIGN #${campaign.campaignId}: ${campaignName}`
+    : `CAMPAIGN #${campaign.campaignId}`
   const lines: string[] = [
-    `CAMPAIGN #${campaign.campaignId}`,
-    `Status: ${campaignLifecycleLabel(lifecycleStatus)}`,
-    `Network: ${networkLabel()}`,
-    `Factory contract: ${FACTORY_ADDRESS || 'not configured'}`,
-    `Campaign creator: ${d.creator}`,
+    campaignTitle,
+    titled('Status', campaignLifecycleLabel(lifecycleStatus)),
+    titled('Network', networkLabel()),
+    titled('Factory contract', FACTORY_ADDRESS || 'not configured'),
+    titled('Campaign creator', d.creator),
     input.isConnected && input.userAddress
-      ? `Wallet: ${shortAddress(input.userAddress)}`
-      : 'Wallet: not connected',
-    `Burn tokens: ${d.burn_token_ids.length ? d.burn_token_ids.map(id => label(String(id))).join(', ') : 'all'}`,
+      ? titled('Wallet', shortAddress(input.userAddress))
+      : titled('Wallet', 'not connected'),
+    titled(
+      'Burn tokens',
+      d.burn_token_ids.length ? d.burn_token_ids.map(id => label(String(id))).join(', ') : 'all',
+    ),
   ]
 
   const burnMap = Object.entries(d.burn_amount_by_token_id ?? {})
   if (burnMap.length) {
-    lines.push(`Burn amounts: ${burnMap.map(([k, v]) => `${label(k)}: ${v}`).join(', ')}`)
+    lines.push(titled('Burn amounts', burnMap.map(([k, v]) => `${label(k)}: ${v}`).join(', ')))
   }
 
-  lines.push(`Credits per redeem: ${d.credits_per_redeem}`)
+  lines.push(titled('Credits per redeem', String(d.credits_per_redeem)))
   const rewardDisplayName =
     (campaign.rewardToken.name || '').trim() || `Token #${d.reward_token_id}`
-  lines.push(`Reward: ${rewardDisplayName} x${d.reward_amount}`)
-  lines.push(`Balance: ${d.reward_balance} | Redeems: ${d.total_redeems}/${d.total_max || '∞'}`)
-  lines.push(`Per address max: ${d.per_address_max || '∞'}`)
+  lines.push(titled('Reward', `${rewardDisplayName} x${d.reward_amount}`))
+  lines.push(titled('Balance', `${d.reward_balance} | Redeems: ${d.total_redeems}/${d.total_max || '∞'}`))
+  lines.push(titled('Per address max', String(d.per_address_max || '∞')))
 
   if (input.isCampaignMode) {
-    lines.push(`Your credits: ${input.redeemCredits}`)
-    lines.push(`Eligible tokens in wallet: ${input.effectiveBurnTokensCount}`)
-    lines.push(`Redeems left (wallet): ${formatCap(input.redeemsRemaining)}`)
-    lines.push(`Max redeem now: ${input.maxRedeemable}`)
-    lines.push(`Batch size: ${input.redeemCount}`)
+    lines.push(titled('Your credits', String(input.redeemCredits)))
+    lines.push(titled('Eligible tokens in wallet', String(input.effectiveBurnTokensCount)))
+    lines.push(titled('Redeems left (wallet)', formatCap(input.redeemsRemaining)))
+    lines.push(titled('Max redeem now', String(input.maxRedeemable)))
+    lines.push(titled('Batch size', String(input.redeemCount)))
   }
 
-  if (d.start_time) lines.push(`Start: ${d.start_time}`)
-  if (d.end_time) lines.push(`End: ${d.end_time}`)
-  if (d.ended_at) lines.push(`Closed: ${d.ended_at}`)
+  if (d.start_time) lines.push(titled('Start', d.start_time))
+  if (d.end_time) lines.push(titled('End', d.end_time))
+  if (d.ended_at) lines.push(titled('Closed', d.ended_at))
 
   return lines
 }

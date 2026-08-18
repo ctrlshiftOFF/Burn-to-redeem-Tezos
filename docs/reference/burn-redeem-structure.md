@@ -69,9 +69,9 @@ single-panel mobile layout:
 
 | Module | Role |
 |--------|------|
-| `terminal-commands.ts` | `runTerminalCommand(raw, session, mode, actions)` — parses input and dispatches effects through injected actions. Also `validateBatchValue`, `redeemUnavailableReason`, `openBatchPrompt`. |
+| `terminal-commands.ts` | `runTerminalCommand(raw, session, mode, actions)` — parses input and dispatches effects through injected actions. Also `validateBatchValue`, `redeemUnavailableReason`, `openBatchPrompt`. Typed commands print a `section` header (boxed on desktop) instead of a `> cmd` echo. |
 | `terminal-messages.ts` | All user-facing copy (HELP, TUTORIAL, Y/N prompts, batch/error blocks) in one place. |
-| `terminal-status.ts` | `buildStatusLines(...)` — formats campaign + wallet + session snapshot. `STATUS REFRESH` reloads on-chain first. |
+| `terminal-status.ts` | `buildStatusLines(...)` — formats campaign + wallet + session snapshot. Labels are uppercase; campaign name is uppercase; values (status, network, addresses) keep original case. `STATUS REFRESH` reloads on-chain first. |
 | `terminal-guide.ts` | `getNextStepHint(state)` — the `GUIDE` / `NEXT` command. |
 | `terminal-errors.ts` | `mapTxError(err, context)` — normalises Taquito/Beacon/contract errors into `ERROR:` + `ACTION:` lines. |
 
@@ -82,7 +82,7 @@ Under `lcd-terminal/burn/`: Instagram-style **selection grid** and swipe **confi
 ## Hook: useBurnRedeemState
 
 `use-burn-redeem-state.ts` consolidates:
-- System state: `systemPowered`, `displayLog`, boot states, glitch flags.
+- System state: `systemPowered`, `displayLog` (`kind: 'line' | 'section'`), boot states, glitch flags.
 - Token state: `selectedBurnTokens`, `burnSelectionPhase`, `burnedDisplayPhase`.
 - Actions: `toggleSystemPower`, `startProcess`, `doRedeem`, `addToDisplay`,
   `performShutdown`, `requestBatchPrompt`.

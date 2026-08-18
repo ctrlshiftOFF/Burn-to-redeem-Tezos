@@ -1,12 +1,12 @@
-"use client";
+"use client"
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react'
 
 interface MediaImageProps {
   /** Ordered list of candidate URLs, best first. Falls through on load error. */
-  candidates: string[];
-  alt: string;
-  className?: string;
+  candidates: string[]
+  alt: string
+  className?: string
 }
 
 /**
@@ -16,14 +16,15 @@ interface MediaImageProps {
  * Returns null once every candidate has failed so callers can show their own fallback.
  */
 export function MediaImage({ candidates, alt, className }: MediaImageProps) {
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(0)
+  const candidateKey = candidates.join('\n')
 
   useEffect(() => {
-    setIndex(0);
-  }, [candidates]);
+    setIndex(0)
+  }, [candidateKey])
 
-  const src = candidates[index];
-  if (!src) return null;
+  const src = candidates[index]
+  if (!src) return null
 
   return (
     <img
@@ -34,5 +35,5 @@ export function MediaImage({ candidates, alt, className }: MediaImageProps) {
       decoding="async"
       onError={() => setIndex(i => i + 1)}
     />
-  );
+  )
 }

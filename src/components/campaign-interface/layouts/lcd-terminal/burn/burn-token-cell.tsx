@@ -34,6 +34,7 @@ export function BurnTokenCell({
   const canAdjustAmount = isSelected && maximumAmount > 1
   const canDecreaseAmount = currentAmount - step >= minimumAmount
   const canIncreaseAmount = currentAmount + step <= maximumAmount
+  const stepperButtonSize = touchFriendly ? 'h-7 w-7 text-xs' : 'h-5 w-5'
 
   function updateAmount(direction: -1 | 1) {
     const nextAmount = currentAmount + direction * step
@@ -51,67 +52,60 @@ export function BurnTokenCell({
         isHero ? `mx-auto w-full ${touchFriendly ? 'max-w-[min(70vw,280px)]' : 'max-w-[min(34vh,260px)]'}` : 'w-full'
       }`}
     >
-      <button
-        type="button"
-        onClick={() => onToggle(token)}
-        aria-pressed={isSelected}
-        aria-label={`${isSelected ? 'Deselect' : 'Select'} ${token.name || `token ${token.id}`}`}
-        className="block w-full p-1.5 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#65ff63]"
-      >
-        <div className="relative aspect-square w-full overflow-hidden bg-[#0a290a]">
+      <div className="relative aspect-square w-full overflow-hidden bg-[#0a290a]">
+        <button
+          type="button"
+          onClick={() => onToggle(token)}
+          aria-pressed={isSelected}
+          aria-label={`${isSelected ? 'Deselect' : 'Select'} ${token.name || `token ${token.id}`}`}
+          className="absolute inset-0 block p-1 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#65ff63]"
+        >
           <MediaImage
             candidates={token.imageCandidates ?? [token.image]}
             alt={token.name || `NFT #${token.id}`}
-            className={`absolute inset-0 h-full w-full rounded object-contain mix-blend-screen ${
-              severeGlitchMode ? 'animate-screen-glitch' : ''
-            }`}
+            className="absolute inset-0 h-full w-full object-contain"
           />
-          <div className="pointer-events-none absolute inset-0 bg-[#65ff63] opacity-30 mix-blend-color" />
-          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(0,20,0,0.1)_1px,transparent_1px)] bg-[length:2px_2px]" />
           {isSelected && (
             <span className="absolute left-1 top-1 flex h-4 w-4 items-center justify-center border border-[#65ff63] bg-[#0a290a] text-[10px]">
               ✓
             </span>
           )}
-        </div>
-        {showMetadata && (
-          <p className="mt-1 truncate text-center text-[9px]">
-            {token.name || `#${token.id}`}
-          </p>
+        </button>
+        {canAdjustAmount && (
+          <div
+            className="absolute inset-x-0 bottom-0 z-10 border-t border-[#65ff63]/60 bg-[#0a290a]/85 px-1 py-1 rounded-none"
+            aria-label={`Quantity for ${token.name || `token ${token.id}`}`}
+          >
+            <div className="grid w-full grid-cols-[auto_1fr_auto] items-center">
+              <button
+                type="button"
+                onClick={() => updateAmount(-1)}
+                disabled={!canDecreaseAmount}
+                aria-label={`Decrease ${token.name || `token ${token.id}`} quantity`}
+                className={`justify-self-start rounded-none border border-[#65ff63]/70 text-xs leading-none transition-colors enabled:hover:bg-[#65ff63]/20 disabled:opacity-30 ${stepperButtonSize}`}
+              >
+                −
+              </button>
+              <span className="text-center text-[10px] tabular-nums" aria-live="polite">
+                {currentAmount}/{maximumAmount}
+              </span>
+              <button
+                type="button"
+                onClick={() => updateAmount(1)}
+                disabled={!canIncreaseAmount}
+                aria-label={`Increase ${token.name || `token ${token.id}`} quantity`}
+                className={`justify-self-end rounded-none border border-[#65ff63]/70 text-xs leading-none transition-colors enabled:hover:bg-[#65ff63]/20 disabled:opacity-30 ${stepperButtonSize}`}
+              >
+                +
+              </button>
+            </div>
+          </div>
         )}
-      </button>
-
-      {canAdjustAmount && (
-        <div
-          className="flex items-center justify-center gap-1 border-t border-[#65ff63]/40 px-1 py-1"
-          aria-label={`Quantity for ${token.name || `token ${token.id}`}`}
-        >
-          <button
-            type="button"
-            onClick={() => updateAmount(-1)}
-            disabled={!canDecreaseAmount}
-            aria-label={`Decrease ${token.name || `token ${token.id}`} quantity`}
-            className={`flex items-center justify-center border border-[#65ff63]/70 text-xs leading-none transition-colors enabled:hover:bg-[#65ff63]/20 disabled:opacity-30 ${
-              touchFriendly ? 'h-11 w-11 text-base' : 'h-5 w-5'
-            }`}
-          >
-            −
-          </button>
-          <span className="min-w-[2ch] text-center text-[10px] tabular-nums" aria-live="polite">
-            {currentAmount}
-          </span>
-          <button
-            type="button"
-            onClick={() => updateAmount(1)}
-            disabled={!canIncreaseAmount}
-            aria-label={`Increase ${token.name || `token ${token.id}`} quantity`}
-            className={`flex items-center justify-center border border-[#65ff63]/70 text-xs leading-none transition-colors enabled:hover:bg-[#65ff63]/20 disabled:opacity-30 ${
-              touchFriendly ? 'h-11 w-11 text-base' : 'h-5 w-5'
-            }`}
-          >
-            +
-          </button>
-        </div>
+      </div>
+      {showMetadata && (
+        <p className="mt-1 truncate px-1 text-center text-[9px]">
+          {token.name || `#${token.id}`}
+        </p>
       )}
     </div>
   )

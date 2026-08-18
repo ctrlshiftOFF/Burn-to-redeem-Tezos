@@ -134,17 +134,9 @@ export function BurnPanel({
 
   const showTokenSelect = systemPowered && burnDisplayBooted && isCampaignMode && isConnected
 
-  const totalEditions = selectedBurnTokens.reduce((sum, item) => sum + item.amount, 0)
-  const hasMultipleEditions = totalEditions > selectedBurnTokens.length
   const barStatusText = showLandingAttract
     ? 'INPUT: STANDBY'
-    : selectedBurnTokens.length === 0
-      ? 'SELECT TOKENS'
-      : selectedBurnTokens.length === 1 && selectedBurnTokens[0].amount === 1
-        ? `TOKEN #${selectedBurnTokens[0].token.id} ${totalCreditsFromSelection} CREDITS`
-        : hasMultipleEditions
-          ? `${selectedBurnTokens.length} TOKENS (${totalEditions} EDITIONS) ${totalCreditsFromSelection} CREDITS`
-          : `${selectedBurnTokens.length} TOKENS SELECTED ${totalCreditsFromSelection} CREDITS`
+    : `CREDITS ${totalCreditsFromSelection}`
 
   return (
     <motion.div
@@ -205,7 +197,7 @@ export function BurnPanel({
             </div>
           )}
           <div
-            className={`flex-grow flex items-center justify-center p-3 relative z-10 ${systemPowered && burnDisplayBooted ? 'bg-[#126d12]' : 'bg-[#0a290a]'
+            className={`relative z-10 flex min-h-0 flex-grow p-px ${systemPowered && burnDisplayBooted ? 'bg-[#126d12]' : 'bg-[#0a290a]'
               }`}
           >
             <div
@@ -214,18 +206,18 @@ export function BurnPanel({
               {!systemPowered ? (
                 <div className="text-[#0a290a]">OFF</div>
               ) : !burnDisplayBooted ? (
-                <div className="text-[#65ff63] text-center p-4 font-mono text-xs flex flex-col items-center justify-center animate-fadeIn">
+                <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center p-4 text-center font-mono text-xs text-[#65ff63] animate-fadeIn">
                   <div className={`mb-4 ${glitchClass} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}>
                     <TypewriterText text="INITIALIZING BURN MODULE..." severeGlitch={severeGlitchMode} />
                   </div>
                   <div className="w-16 h-16 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin" />
                 </div>
               ) : showAwaitingWallet ? (
-                <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
+                <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center p-4 text-center font-mono text-xs text-[#65ff63]">
                   <span className={`${glitchClass} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}>
                     <TypewriterText text="AWAITING WALLET CONNECTION" severeGlitch={severeGlitchMode} />
                   </span>
-                  <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin mx-auto" />
+                  <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin" />
                 </div>
               ) : showLandingAttract ? (
                 <LandingAttractDisplay
@@ -235,14 +227,14 @@ export function BurnPanel({
                   glitchClass={glitchClass}
                 />
               ) : !showTokenSelect ? (
-                <div className="text-[#65ff63] text-center p-4 font-mono text-xs">
+                <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center p-4 text-center font-mono text-xs text-[#65ff63]">
                   <span className={`${glitchClass} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}>
                     <TypewriterText text="AWAITING WALLET CONNECTION" severeGlitch={severeGlitchMode} />
                   </span>
-                  <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin mx-auto" />
+                  <div className="mt-4 w-12 h-12 border-4 border-[#65ff63] border-t-transparent rounded-full animate-spin" />
                 </div>
               ) : burnedDisplayPhase === 'gone' ? (
-                <div className="text-[#65ff63] text-center p-4 font-mono text-xs flex flex-col items-center justify-center">
+                <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center p-4 text-center font-mono text-xs text-[#65ff63]">
                   <span className={`font-semibold ${glitchClass}`}>
                     <TypewriterText text="ITEM BURNED" severeGlitch={severeGlitchMode} />
                   </span>

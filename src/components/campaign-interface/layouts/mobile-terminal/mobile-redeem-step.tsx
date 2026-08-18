@@ -6,10 +6,8 @@ import { LandingAttractDisplay } from '../lcd-terminal/landing-attract-display'
 import { useAttractPhrase } from '@/hooks/use-attract-phrase'
 import { REDEEM_ATTRACT_PHRASES } from '../lcd-terminal/landing-attract'
 import { formatTezFromMutez } from '@/lib/format-tez'
-import {
-  normalizeRewardMediaUrl,
-  FALLBACK_REWARD_IMAGE,
-} from '@/lib/reward-media-url'
+import { MediaImage } from '@/components/ui/media-image'
+import { rewardMediaCandidates } from '@/lib/reward-media-url'
 import { applyTextGlitch as applyLetterGlitch } from '@/lib/glitch-utils'
 import { useIdleGlitchPulse } from '@/hooks/use-idle-glitch-pulse'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
@@ -57,8 +55,6 @@ export function MobileRedeemStep({ campaign, state }: MobileRedeemStepProps) {
       : 0
 
   const rewardToken = state.effectiveRedeemTokens[0]
-  const rewardMediaSrc = rewardToken ? normalizeRewardMediaUrl(rewardToken.image) : ''
-  const rewardMediaKey = rewardToken ? `${rewardToken.id}-${rewardMediaSrc}` : ''
 
   const idleGlitchRedeemTitle = useIdleGlitchPulse(
     Boolean(showRewardPreview && showRedeemMainContent && state.redeemDisplayBooted && state.systemPowered),
@@ -71,12 +67,6 @@ export function MobileRedeemStep({ campaign, state }: MobileRedeemStepProps) {
           textGlitch: idleGlitchRedeemTitle && !state.severeGlitchMode,
         })
       : (rewardToken?.name ?? '')
-
-  const [rewardMediaLoaded, setRewardMediaLoaded] = React.useState(false)
-
-  React.useEffect(() => {
-    setRewardMediaLoaded(false)
-  }, [rewardMediaKey])
 
   if (!state.systemPowered) {
     return <div className="h-full min-h-[240px] bg-[#0a290a]/55" aria-hidden />
@@ -138,7 +128,7 @@ export function MobileRedeemStep({ campaign, state }: MobileRedeemStepProps) {
     )
   }
 
-  if (!showRewardPreview) {
+  if (!showRewardPreview || !rewardToken) {
     return (
       <div className="flex h-full min-h-[200px] items-center justify-center p-6 text-center font-mono text-xs text-[#65ff63]">
         <TypewriterText text="NO TOKEN AVAILABLE FOR REDEEM" severeGlitch={state.severeGlitchMode} />
@@ -170,32 +160,17 @@ export function MobileRedeemStep({ campaign, state }: MobileRedeemStepProps) {
         </p>
 
         <div
-          className={`relative inline-flex max-w-full overflow-hidden rounded transition-opacity ${
+          className={`relative mx-auto aspect-square h-[min(40dvh,240px)] w-[min(40dvh,240px)] max-w-full overflow-hidden rounded bg-[#0c3d0c]/80 ${
             redeemPreviewLocked ? 'grayscale opacity-75' : ''
           }`}
         >
-          <img
-            key={rewardMediaKey}
-            src={rewardMediaSrc}
-            alt=""
-            className={`block max-h-[min(45dvh,320px)] max-w-full rounded object-contain ${
-              rewardMediaLoaded ? 'opacity-100' : 'opacity-0'
-            }`}
-            loading="lazy"
-            decoding="async"
-            onLoad={() => setRewardMediaLoaded(true)}
-            onError={(e) => {
-              const el = e.currentTarget
-              if (!el.src.includes('placekitten.com')) {
-                setRewardMediaLoaded(false)
-                el.src = FALLBACK_REWARD_IMAGE
-                return
-              }
-              setRewardMediaLoaded(true)
-            }}
+          <MediaImage
+            candidates={rewardMediaCandidates(rewardToken)}
+            alt={rewardToken.name || `Reward #${rewardToken.id}`}
+            className="absolute inset-0 h-full w-full object-contain"
           />
           {state.redeemCount > 1 && (
-            <div className="pointer-events-none absolute right-1 top-1 rounded border border-[#65ff63] bg-[#0a290a]/55 px-1.5 py-0.5 font-mono text-[10px] text-[#65ff63]">
+            <div className="pointer-events-none absolute right-1 top-1 z-[5] rounded border border-[#65ff63] bg-[#0a290a]/55 px-1.5 py-0.5 font-mono text-[10px] text-[#65ff63]">
               x{state.redeemCount}
             </div>
           )}

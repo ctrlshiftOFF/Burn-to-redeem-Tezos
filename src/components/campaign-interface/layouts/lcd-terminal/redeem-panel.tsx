@@ -8,10 +8,8 @@ import { formatTezFromMutez } from '@/lib/format-tez'
 import type { NFTToken } from '@/context/tezos-context'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
 import type { SelectedBurnItem } from '@/hooks/use-burn-redeem-state'
-import {
-  normalizeRewardMediaUrl,
-  FALLBACK_REWARD_IMAGE,
-} from '@/lib/reward-media-url'
+import { MediaImage } from '@/components/ui/media-image'
+import { rewardMediaCandidates } from '@/lib/reward-media-url'
 import { applyTextGlitch as applyLetterGlitch } from '@/lib/glitch-utils'
 import { useIdleGlitchPulse } from '@/hooks/use-idle-glitch-pulse'
 import { useAttractPhrase } from '@/hooks/use-attract-phrase'
@@ -106,10 +104,7 @@ export function RedeemPanel({
   )
 
   const rewardToken = effectiveRedeemTokens[0]
-  const rewardMediaSrc = rewardToken
-    ? normalizeRewardMediaUrl(rewardToken.image)
-    : ''
-  const rewardMediaKey = rewardToken ? `${rewardToken.id}-${rewardMediaSrc}` : ''
+  const rewardCandidates = rewardToken ? rewardMediaCandidates(rewardToken) : []
 
   const redeemTitleRendered =
     severeGlitchMode || idleGlitchRedeemTitle
@@ -118,12 +113,6 @@ export function RedeemPanel({
           textGlitch: idleGlitchRedeemTitle && !severeGlitchMode,
         })
       : (rewardToken?.name ?? '')
-
-  const [rewardMediaLoaded, setRewardMediaLoaded] = React.useState(false)
-
-  React.useEffect(() => {
-    setRewardMediaLoaded(false)
-  }, [rewardMediaKey])
 
   /** Same visibility rule as Burn panel `showBar` — keeps stats strip height aligned with burn. */
   const showRedeemBar = systemPowered && redeemDisplayBooted
@@ -279,46 +268,15 @@ export function RedeemPanel({
                     {redeemTitleRendered}
                   </p>
                   <div
-                    className={`relative inline-flex max-w-full mx-auto rounded overflow-hidden transition-[filter,opacity] duration-300 ${
+                    className={`relative mx-auto aspect-square h-[min(34vh,260px)] w-[min(34vh,260px)] max-w-full overflow-hidden rounded bg-[#0c3d0c]/80 transition-[filter,opacity] duration-300 ${
                       redeemPreviewLocked ? 'grayscale opacity-[0.72]' : ''
-                    } ${!rewardMediaLoaded ? 'min-h-[min(26vh,200px)] min-w-[112px] bg-[#0c3d0c]/80' : ''}`}
+                    }`}
                   >
-                    {/* Avoid animate-screen-glitch / severe overlays here — they draw a full-height vertical line and distort artwork during burn */}
-                    <img
-                      key={rewardMediaKey}
-                      src={rewardMediaSrc}
-                      alt=""
-                      className={`relative z-[1] block max-h-[min(34vh,260px)] max-w-[min(34vh,260px)] w-auto h-auto rounded object-contain ${
-                        rewardMediaLoaded ? 'opacity-100' : 'opacity-0'
-                      }`}
-                      loading="lazy"
-                      decoding="async"
-                      onLoad={() => setRewardMediaLoaded(true)}
-                      onError={(e) => {
-                        const el = e.currentTarget
-                        const src = el.currentSrc || el.src
-                        const match = src.match(/\/ipfs\/(.+)$/)
-                        // Single alternate-gateway attempt (avoid ping-pong if both fail)
-                        if (el.dataset.ipfsGatewayRetry !== '1' && match?.[1]) {
-                          const hash = decodeURIComponent(match[1])
-                          el.dataset.ipfsGatewayRetry = '1'
-                          setRewardMediaLoaded(false)
-                          if (src.includes('cloudflare-ipfs.com')) {
-                            el.src = `https://ipfs.io/ipfs/${hash}`
-                            return
-                          }
-                          if (src.includes('ipfs.io')) {
-                            el.src = `https://cloudflare-ipfs.com/ipfs/${hash}`
-                            return
-                          }
-                        }
-                        if (!src.includes('placekitten.com')) {
-                          setRewardMediaLoaded(false)
-                          el.src = FALLBACK_REWARD_IMAGE
-                          return
-                        }
-                        setRewardMediaLoaded(true)
-                      }}
+                    {/* Avoid animate-screen-glitch / severe overlays on the img — they draw a full-height vertical line during burn */}
+                    <MediaImage
+                      candidates={rewardCandidates}
+                      alt={rewardToken.name || `Reward #${rewardToken.id}`}
+                      className="absolute inset-0 z-[1] h-full w-full rounded object-contain"
                     />
                     {redeemCount > 1 && (
                       <div className="pointer-events-none absolute top-1 right-1 z-[5] bg-[#0a290a] border border-[#65ff63] text-[#65ff63] font-mono text-[10px] px-1.5 py-0.5 rounded">

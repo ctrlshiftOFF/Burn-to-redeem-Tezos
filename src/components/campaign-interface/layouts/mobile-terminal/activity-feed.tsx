@@ -35,11 +35,20 @@ export function ActivityFeed({ displayLog, displayRef, systemPowered }: Activity
         {!systemPowered ? null : displayLog.length === 0 ? (
           <p className="text-[#65ff63]/40">Awaiting activity…</p>
         ) : (
-          displayLog.map((line) => (
-            <p key={line.id} className="whitespace-pre-wrap break-words">
-              {line.text}
-            </p>
-          ))
+          displayLog.map((line) =>
+            line.kind === 'section' ? (
+              <p
+                key={line.id}
+                className="mt-1.5 mb-0.5 tracking-widest text-[#65ff63]/70 first:mt-0"
+              >
+                — {line.text} —
+              </p>
+            ) : (
+              <p key={line.id} className="whitespace-pre-wrap break-words">
+                {line.text}
+              </p>
+            ),
+          )
         )}
       </div>
     </div>

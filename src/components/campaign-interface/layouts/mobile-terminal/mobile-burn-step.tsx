@@ -94,7 +94,7 @@ export function MobileBurnStep({ campaign, state }: MobileBurnStepProps) {
 
   if (showPreview) {
     return (
-      <div className="flex h-full min-h-[280px] flex-col bg-[#126d12]/55 p-3">
+      <div className="flex h-full min-h-0 flex-col bg-[#126d12]/55 p-2">
         <BurnConfirmCarousel
           items={state.selectedBurnTokens}
           isFragmenting={state.burnedDisplayPhase === 'fragmenting'}
@@ -107,7 +107,7 @@ export function MobileBurnStep({ campaign, state }: MobileBurnStepProps) {
   }
 
   return (
-    <div className="flex h-full min-h-[280px] flex-col bg-[#126d12]/55">
+    <div className="flex h-full min-h-0 flex-col bg-[#126d12]/55">
       <div className="border-b border-zinc-800 bg-[#0a330a] px-3 py-2">
         <p className="font-mono text-[10px] uppercase text-[#65ff63]">
           {state.selectedBurnTokens.length === 0

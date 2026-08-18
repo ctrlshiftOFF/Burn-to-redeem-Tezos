@@ -3,6 +3,7 @@
 import React from 'react'
 import { Background } from '../lcd-terminal/background'
 import { TxConfirmDialog } from '@/components/ui/tx-confirm-dialog'
+import { rewardMediaCandidates } from '@/lib/reward-media-url'
 import type { CampaignLayoutProps } from '../lcd-terminal'
 import { GuidedStepHeader, type GuidedStep } from './guided-step-header'
 import { ActivityFeed } from './activity-feed'
@@ -260,7 +261,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
               reward
                 ? {
                     label: `${editions} × ${reward.name}`,
-                    imageCandidates: reward.image ? [reward.image] : undefined,
+                    imageCandidates: rewardMediaCandidates(reward),
                     sub: `Token #${reward.id}`,
                   }
                 : undefined

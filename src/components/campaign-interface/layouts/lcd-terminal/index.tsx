@@ -7,6 +7,7 @@ import { ControlPanel } from './control-panel'
 import { BurnPanel } from './burn-panel'
 import { RedeemPanel } from './redeem-panel'
 import { TxConfirmDialog } from '@/components/ui/tx-confirm-dialog'
+import { rewardMediaCandidates } from '@/lib/reward-media-url'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
 import type { useBurnRedeemState } from '@/hooks/use-burn-redeem-state'
 
@@ -85,6 +86,7 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             effectiveBurnTokensCount={state.effectiveBurnTokens.length}
             canRedeem={state.canRedeem}
             addToDisplay={state.addToDisplay}
+            clearDisplay={state.clearDisplay}
             setRedeemCount={state.setRedeemCount}
             redeemCount={state.redeemCount}
             maxRedeemable={state.maxRedeemable}
@@ -164,7 +166,7 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
               reward
                 ? {
                     label: `${editions} × ${reward.name}`,
-                    imageCandidates: reward.image ? [reward.image] : undefined,
+                    imageCandidates: rewardMediaCandidates(reward),
                     sub: `Token #${reward.id}`,
                   }
                 : undefined

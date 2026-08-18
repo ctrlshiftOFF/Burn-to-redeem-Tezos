@@ -39,5 +39,6 @@ export async function fetchRewardTokenDisplay(
     id: String(t.token_id),
     name: t.name ?? `#${t.token_id}`,
     image,
+    imageCandidates: candidates,
   }
 }

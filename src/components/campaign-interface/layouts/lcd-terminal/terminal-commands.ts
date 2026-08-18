@@ -15,7 +15,11 @@
  */
 
 import type { CampaignProps } from '@/lib/burn-redeem-types'
-import type { BurnedDisplayPhase, BurnSelectionPhase } from '@/hooks/use-burn-redeem-state'
+import type {
+  BurnedDisplayPhase,
+  BurnSelectionPhase,
+  DisplayLogKind,
+} from '@/hooks/use-burn-redeem-state'
 import {
   buildHelpText,
   buildTutorialText,
@@ -68,7 +72,8 @@ export interface TerminalMode {
 
 /** Side effects the interpreter is allowed to trigger. */
 export interface TerminalActions {
-  print: (message: string) => void
+  print: (message: string, kind?: DisplayLogKind) => void
+  clearDisplay: () => void
   setPendingConfirm: (cmd: string | null) => void
   setAwaitingBatch: (awaiting: boolean) => void
   setTerminalInput: (value: string) => void
@@ -94,6 +99,24 @@ function resolveActionCommand(raw: string): (typeof ACTION_COMMANDS)[number] | n
     return raw as (typeof ACTION_COMMANDS)[number]
   }
   return ACTION_COMMAND_ALIASES[raw] ?? null
+}
+
+const NAMED_COMMANDS = new Set([
+  'connect',
+  'help',
+  'tutorial',
+  'guide',
+  'next',
+  'status',
+  'status refresh',
+  'batch',
+])
+
+/** True when typed input maps to a real command (gates/errors still count). */
+function isKnownTypedCommand(raw: string): boolean {
+  if (NAMED_COMMANDS.has(raw)) return true
+  if (raw.startsWith('batch')) return true
+  return resolveActionCommand(raw) != null
 }
 
 export interface BatchValidation {
@@ -300,8 +323,15 @@ export function runTerminalCommand(
 
   if (!raw) return
 
-  // Desktop DOS echo only — mobile chips are not a typed shell.
-  if (!isTap) actions.print(`> ${raw}`)
+  if (raw === 'clean') {
+    actions.clearDisplay()
+    return
+  }
+
+  // Boxed session title only for recognized commands — unknown input stays a plain error.
+  if (!isTap && isKnownTypedCommand(raw)) {
+    actions.print(raw.toUpperCase(), 'section')
+  }
 
   // 2) Batch entry mode (after BATCH / the BATCH button).
   if (mode.isAwaitingBatchValue) {

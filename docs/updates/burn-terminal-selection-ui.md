@@ -1,10 +1,11 @@
 # Burn terminal — selection grid and confirm carousel
 
-**Status:** Implemented (desktop Phase A)  
+**Status:** In progress (responsive tuning + QA)  
 **Scope:** app — LCD burn panel under `src/components/campaign-interface/layouts/lcd-terminal/burn/`  
 **Depends on:** —  
 **Related:** [mobile-strategy.md](mobile-strategy.md) (A5 — mobile shell in progress)  
-**ADR:** [D-05](../architecture/decisions.md#d-ids)
+**ADR:** [D-05](../architecture/decisions.md#d-ids)  
+**Last updated:** 2026-08-17 (3-column grid restored + quantity stepper overlay + burn artwork tint removed)
 
 The burn module has two user-facing phases: **select** tokens from the wallet, then **confirm** before pressing the red BURN button. Desktop LCD uses an Instagram-style **selection grid** and a swipeable **confirm carousel** (replacing the former vertical list and stacked-card preview).
 
@@ -17,14 +18,14 @@ The burn module has two user-facing phases: **select** tokens from the wallet, t
 
 | Goal                                  | Approach                                                                            |
 | ------------------------------------- | ----------------------------------------------------------------------------------- |
-| Visual token browsing in select phase | Dynamic grid (1–9 tokens) or 3-column scroll (10+)                                  |
+| Visual token browsing in select phase | Dynamic Instagram-style grid by token count                                           |
 | Clear per-token review before burn    | One large artwork per slide; swipe + arrow navigation                               |
 | Keep existing burn flow               | `burnSelectionPhase` (`select` | `confirm`), CONTINUE / BACK, BURN button unchanged |
-| Reuse LCD aesthetic                   | `MediaImage`, green overlay, scanlines — same as other panels                       |
+| Reuse LCD aesthetic                   | LCD panel chrome with neutral (untinted) burn artwork                                |
 | Minimal new dependencies              | CSS grid + `framer-motion` drag for swipe (already in project)                      |
 
 
-**Out of scope (v1):** responsive breakpoints beyond fixed LCD dimensions; prominent token name/ID in selection cells; carousel auto-play; changes to `use-burn-redeem-state.ts`.
+**Out of scope (v1):** prominent token name/ID in selection cells; carousel auto-play; changes to `use-burn-redeem-state.ts`.
 
 ---
 
@@ -42,7 +43,8 @@ The burn module has two user-facing phases: **select** tokens from the wallet, t
 | Layout      | `BurnSelectionGrid` — Instagram-style grid via `getBurnGridLayout()` |
 | Thumbnail   | Cell fills grid slot; hero size when only 1 token                    |
 | Metadata    | Omitted in v1 (`showMetadata` not enabled)                           |
-| Quantity    | Stepper `−` / `+` below thumbnail when selected and `quantity > 1`   |
+| Quantity    | Stepper `−` / `+` on image overlay with `selected/available` counter (e.g. `1/50`), square corners, and edge-aligned controls |
+| Artwork tint | No phosphor blend/overlay on burn images (selection + confirm)          |
 | Data source | `effectiveBurnTokens` (unchanged)                                    |
 
 
@@ -82,15 +84,15 @@ Hook layer (`use-burn-redeem-state.ts`), terminal commands, and redeem panel wer
 Layout is driven by **wallet token count** (`effectiveBurnTokens.length`).
 
 
-| Token count | Columns | Rows | Notes                              |
-| ----------- | ------- | ---- | ---------------------------------- |
-| 0           | —       | —    | `NO TOKENS AVAILABLE`              |
-| 1           | 1       | 1    | **Hero** — `min(34vh, 260px)`      |
-| 2           | 2       | 1    | Side by side                       |
-| 3           | 3       | 1    | Single row                         |
-| 4–6         | 3       | 2    | Up to 3 per row                    |
-| 7–9         | 3       | 3    | Three rows, no scroll              |
-| 10+         | 3       | ∞    | Fixed 3 columns, `overflow-y-auto` |
+| Token count | Columns | Rows | Notes |
+| ----------- | ------- | ---- | ----- |
+| 0 | — | — | `NO TOKENS AVAILABLE` |
+| 1 | 1 | 1 | **Hero** — `min(34vh, 260px)` |
+| 2 | 2 | 1 | Side by side |
+| 3 | 3 | 1 | Single row |
+| 4–6 | 3 | 2 | Up to 3 per row |
+| 7–9 | 3 | 3 | Three rows |
+| 10+ | 3 | ∞ | Vertical scroll |
 
 
 Helper: `getBurnGridLayout(tokenCount)` in `burn-grid-layout.ts` (unit-tested). Returns `{ columns, rows, variant }` where `variant` is `empty`  `hero`  `grid`  `scroll`.
@@ -149,9 +151,9 @@ Use when validating a release or after burn-flow changes.
 ### Selection grid
 
 - [ ] 1 token — hero cell
-- [ ] 2–3 tokens — column layout
+- [ ] 2–3 tokens — expected column layout
 - [ ] 6 tokens — two rows of three
-- [ ] 10+ tokens — three columns, vertical scroll
+- [ ] 10+ tokens — three columns with vertical scroll
 - [ ] Tap selects / deselects; stepper respects min/max; stepper does not toggle selection
 - [ ] CONTINUE / status bar credits
 

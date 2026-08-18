@@ -43,6 +43,7 @@ function makeSession(overrides: Partial<TerminalSession> = {}): TerminalSession 
 function makeActions(): TerminalActions {
   return {
     print: vi.fn(),
+    clearDisplay: vi.fn(),
     setPendingConfirm: vi.fn(),
     setAwaitingBatch: vi.fn(),
     setTerminalInput: vi.fn(),
@@ -208,6 +209,18 @@ describe('runTerminalCommand', () => {
     expect(actions.print).toHaveBeenCalledWith('OPENING WALLET...')
   })
 
+  it('prints a section header instead of a DOS echo for typed commands', () => {
+    const actions = makeActions()
+    runTerminalCommand(
+      'status',
+      makeSession(),
+      { pendingConfirm: null, isAwaitingBatchValue: false },
+      actions,
+    )
+    expect(actions.print).toHaveBeenCalledWith('STATUS', 'section')
+    expect(actions.print).not.toHaveBeenCalledWith('> status')
+  })
+
   it('prints help text for HELP command', () => {
     const actions = makeActions()
     runTerminalCommand(
@@ -230,6 +243,18 @@ describe('runTerminalCommand', () => {
     expect(actions.print).toHaveBeenCalledWith(expect.stringContaining('NEXT:'))
   })
 
+  it('clears the terminal log for CLEAN command', () => {
+    const actions = makeActions()
+    runTerminalCommand(
+      'clean',
+      makeSession(),
+      { pendingConfirm: null, isAwaitingBatchValue: false },
+      actions,
+    )
+    expect(actions.clearDisplay).toHaveBeenCalledTimes(1)
+    expect(actions.print).not.toHaveBeenCalled()
+  })
+
   it('tap surface skips command echo and uses tap GUIDE copy', () => {
     const actions = makeActions()
     runTerminalCommand(
@@ -238,6 +263,7 @@ describe('runTerminalCommand', () => {
       { pendingConfirm: null, isAwaitingBatchValue: false, surface: 'tap' },
       actions,
     )
+    expect(actions.print).not.toHaveBeenCalledWith('GUIDE', 'section')
     expect(actions.print).not.toHaveBeenCalledWith('> guide')
     expect(actions.print).toHaveBeenCalledWith(
       expect.stringContaining('On the Burn step, select tokens'),
@@ -330,5 +356,7 @@ describe('runTerminalCommand', () => {
       actions,
     )
     expect(actions.print).toHaveBeenCalledWith("Unknown command: wat. Type 'help' for commands.")
+    expect(actions.print).not.toHaveBeenCalledWith('WAT', 'section')
+    expect(actions.print).toHaveBeenCalledTimes(1)
   })
 })
