@@ -86,6 +86,7 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             effectiveBurnTokensCount={state.effectiveBurnTokens.length}
             canRedeem={state.canRedeem}
             addToDisplay={state.addToDisplay}
+            clearDisplay={state.clearDisplay}
             setRedeemCount={state.setRedeemCount}
             redeemCount={state.redeemCount}
             maxRedeemable={state.maxRedeemable}

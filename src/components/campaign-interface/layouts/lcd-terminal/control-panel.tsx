@@ -13,6 +13,7 @@ import {
   type TerminalActions,
 } from './terminal-commands'
 import type {
+  AddToDisplay,
   DisplayLogItem,
   BurnedDisplayPhase,
   BurnSelectionPhase,
@@ -22,6 +23,7 @@ import {
   campaignLifecycleLabel,
   getCampaignLifecycleStatus,
 } from '@/lib/campaign-lifecycle'
+import { getExplorerBaseUrl } from '@/lib/explorer-url'
 import { PANEL_TITLE_OPERATOR } from './terminal-messages'
 
 interface ControlPanelProps {
@@ -53,7 +55,8 @@ interface ControlPanelProps {
   selectedBurnCount: number
   effectiveBurnTokensCount: number
   canRedeem: boolean
-  addToDisplay: (message: string) => void
+  addToDisplay: AddToDisplay
+  clearDisplay: () => void
   isCollapsed?: boolean
   setRedeemCount?: (n: number) => void
   redeemCount?: number
@@ -65,6 +68,19 @@ interface ControlPanelProps {
   connectWallet: () => Promise<unknown>
   isConnecting: boolean
   batchPromptSignal: number
+}
+
+const TEZOS_ADDRESS_RE = /^(tz1|tz2|tz3|tz4|KT1)[A-Za-z0-9]{33}$/
+const EXPLORER_LINKABLE_PREFIX_RE = /^(Factory contract|Campaign creator|Wallet):\s+(.+)$/i
+const EXPLORER_BASE_URL = getExplorerBaseUrl()
+
+function parseExplorerAddressLine(line: string): { label: string; address: string } | null {
+  const match = EXPLORER_LINKABLE_PREFIX_RE.exec(line)
+  if (!match) return null
+  const [, label, rawAddress] = match
+  const address = rawAddress.trim()
+  if (!TEZOS_ADDRESS_RE.test(address)) return null
+  return { label: `${label}:`, address }
 }
 
 export function ControlPanel({
@@ -98,6 +114,7 @@ export function ControlPanel({
   effectiveBurnTokensCount = 0,
   canRedeem,
   addToDisplay,
+  clearDisplay,
   setRedeemCount,
   redeemCount = 1,
   maxRedeemable = 1,
@@ -170,6 +187,7 @@ export function ControlPanel({
   const buildActions = useCallback(
     (): TerminalActions => ({
       print: addToDisplay,
+      clearDisplay,
       setPendingConfirm,
       setAwaitingBatch: setIsAwaitingBatchValue,
       setTerminalInput,
@@ -184,6 +202,7 @@ export function ControlPanel({
     }),
     [
       addToDisplay,
+      clearDisplay,
       scheduleFocusTerminalInput,
       setRedeemCount,
       router,
@@ -302,7 +321,13 @@ export function ControlPanel({
   useEffect(() => {
     if (!terminalReady) return
 
-    const onPointerUp = () => {
+    const onPointerUp = (event: PointerEvent) => {
+      const selected = window.getSelection()?.toString().trim()
+      if (selected) return
+
+      const target = event.target
+      if (target instanceof HTMLElement && target.closest('a')) return
+
       scheduleFocusTerminalInput()
     }
 
@@ -435,18 +460,52 @@ export function ControlPanel({
               ref={displayRef}
               className={`w-full flex-1 min-h-0 overflow-y-auto scrollbar-hidden select-text ${displayShake ? 'animate-shake' : ''} ${displayOffset ? 'animate-offset' : ''} ${severeGlitchMode ? 'animate-distortion-wave' : ''}`}
             >
-              {displayLog.map((logItem) => (
-                <div key={logItem.id} className="mb-0.5 flex items-start leading-[1.2]">
-                  <span className={`text-[#8eff8c] mr-2 inline-block animate-pulse ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}>
-                    {'>'}
-                  </span>
-                  <div
-                    className={`relative inline-block select-text ${textGlitchEffect || severeGlitchMode ? 'animate-glitch' : ''} ${severeGlitchMode ? 'animate-rgb-split' : ''}`}
-                  >
-                    <span className="whitespace-pre-line">{applyTextGlitch(logItem.text)}</span>
+              {displayLog.map((logItem) => {
+                if (logItem.kind === 'section') {
+                  return (
+                    <div key={logItem.id} className="mt-2.5 mb-1 flex items-start first:mt-1">
+                      <span className="inline-block border border-[#65ff63] px-2 py-0.5 font-bold tracking-widest uppercase text-[#65ff63]">
+                        {logItem.text}
+                      </span>
+                    </div>
+                  )
+                }
+
+                const explorerAddressLine = parseExplorerAddressLine(logItem.text)
+                const isCopySafeAddressLine = Boolean(explorerAddressLine)
+                const renderedText = isCopySafeAddressLine ? logItem.text : applyTextGlitch(logItem.text)
+
+                return (
+                  <div key={logItem.id} className="mb-0.5 flex items-start leading-[1.2]">
+                    <span className={`text-[#8eff8c] mr-2 inline-block animate-pulse ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}>
+                      {'>'}
+                    </span>
+                    <div
+                      className={`relative inline-block select-text ${
+                        !isCopySafeAddressLine && (textGlitchEffect || severeGlitchMode) ? 'animate-glitch' : ''
+                      } ${!isCopySafeAddressLine && severeGlitchMode ? 'animate-rgb-split' : ''}`}
+                    >
+                      <span className={`whitespace-pre-line ${isCopySafeAddressLine ? 'select-all' : ''}`}>
+                        {explorerAddressLine ? (
+                          <>
+                            {explorerAddressLine.label}{' '}
+                            <a
+                              href={`${EXPLORER_BASE_URL}/${explorerAddressLine.address}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="underline decoration-[#65ff63]/70 underline-offset-2 hover:text-[#a4ffa2]"
+                            >
+                              {explorerAddressLine.address}
+                            </a>
+                          </>
+                        ) : (
+                          renderedText
+                        )}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
               {systemPowered && controlDisplayBooted && (isCampaignMode || isConnected) && (
                 <form onSubmit={handleTerminalSubmit} className="mb-0.5 mt-0.5 flex items-center flex-shrink-0">
                   <span className={`text-[#8eff8c] mr-2 inline-block flex-shrink-0 ${severeGlitchMode ? 'animate-glitch-severe' : ''}`}>

@@ -119,7 +119,7 @@ export function ActionChips({
       effectiveBurnTokensCount: state.effectiveBurnTokens.length,
       hasRewardAvailable: state.hasRewardAvailable,
     })
-    const skip = /^(Factory contract:|Campaign creator:|Network:|Start:|End:|Closed:)/
+    const skip = /^(Factory contract:|Campaign creator:|Network:|Start:|End:|Closed:)/i
     const compact = lines.filter((line) => !skip.test(line))
     print(compact.join('\n'))
   }

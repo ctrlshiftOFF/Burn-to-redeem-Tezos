@@ -27,6 +27,7 @@ export function buildHelpText(): string {
     line('BURN', 'Burn flow (Y/N)'),
     line('REDEEM', 'Redeem flow (Y/N)'),
     line('STATUS', 'Session snapshot (STATUS REFRESH reloads on-chain)'),
+    line('CLEAN', 'Clear terminal log'),
     line('BATCH', 'Set redeem batch size'),
     line('TUTORIAL', 'How it works'),
     line('EXIT', 'Power off (Y/N)'),
