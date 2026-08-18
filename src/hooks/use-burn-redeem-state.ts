@@ -571,7 +571,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     // fully recover the UI so buttons and commands work again.
     const recoverFromFailure = (err: unknown) => {
       console.error('Transaction error:', err)
-      mapTxError(err, 'burn').forEach(addToDisplay)
+      mapTxError(err, 'burn').forEach((line) => addToDisplay(line))
       burnAt(1000, () => addToDisplay('TRANSACTION CANCELLED'))
       burnAt(2000, () => {
         addToDisplay('AWAITING COMMAND')
@@ -687,7 +687,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
         finishRedeem()
       } catch (err) {
         console.error(err)
-        mapTxError(err, 'redeem').forEach(addToDisplay)
+        mapTxError(err, 'redeem').forEach((line) => addToDisplay(line))
         setRedeemStatus('')
       }
     } else {
