@@ -46,7 +46,7 @@ export function BurnSelectionGrid({
 
   return (
     <div
-      className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 py-1 sm:p-2 lcd-scrollbar ${
+      className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-px lcd-scrollbar ${
         displayShake ? 'animate-shake' : ''
       } ${
         displayOffset ? 'animate-offset' : ''
@@ -55,7 +55,7 @@ export function BurnSelectionGrid({
       }`}
     >
       <div
-        className={`grid w-full gap-1 sm:gap-1.5 ${
+        className={`grid w-full gap-px ${
           isHero ? 'h-full content-center' : 'content-start'
         }`}
         style={{ gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))` }}

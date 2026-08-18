@@ -63,7 +63,7 @@ export function BurnTokenCell({
           <MediaImage
             candidates={token.imageCandidates ?? [token.image]}
             alt={token.name || `NFT #${token.id}`}
-            className="absolute inset-0 h-full w-full rounded object-contain"
+            className="absolute inset-0 h-full w-full object-contain"
           />
           {isSelected && (
             <span className="absolute left-1 top-1 flex h-4 w-4 items-center justify-center border border-[#65ff63] bg-[#0a290a] text-[10px]">
@@ -73,7 +73,7 @@ export function BurnTokenCell({
         </button>
         {canAdjustAmount && (
           <div
-            className="absolute bottom-1 left-1 right-1 z-10 border border-[#65ff63]/60 bg-[#0a290a]/85 px-1 py-1 rounded-none"
+            className="absolute inset-x-0 bottom-0 z-10 border-t border-[#65ff63]/60 bg-[#0a290a]/85 px-1 py-1 rounded-none"
             aria-label={`Quantity for ${token.name || `token ${token.id}`}`}
           >
             <div className="grid w-full grid-cols-[auto_1fr_auto] items-center">
