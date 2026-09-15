@@ -12,7 +12,7 @@ import { applyTextGlitch as applyLetterGlitch } from '@/lib/glitch-utils'
 import { useIdleGlitchPulse } from '@/hooks/use-idle-glitch-pulse'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
 import type { useBurnRedeemState } from '@/hooks/use-burn-redeem-state'
-import { computeRedeemAmountMutez } from '@/lib/factory'
+import { computeRedeemAmountBreakdown } from '@/lib/factory'
 
 type BurnRedeemState = ReturnType<typeof useBurnRedeemState>
 
@@ -54,15 +54,15 @@ export function MobileRedeemStep({ campaign, state }: MobileRedeemStepProps) {
     state.isCampaignMode && campaign?.campaignData
       ? (campaign.campaignData.redeem_fee ?? 0)
       : 0
-  const redeemFeeMutez =
+  const redeemCost =
     state.isCampaignMode && campaign
-      ? computeRedeemAmountMutez({
+      ? computeRedeemAmountBreakdown({
           creatorFeeMutez,
           quantity: state.redeemCount,
           defaultFeeMutez: campaign.redeemDefaultFeeMutez ?? 0,
           platformSurchargePerThousand: campaign.redeemPlatformSurchargePerThousand ?? 0,
         })
-      : 0
+      : null
 
   const rewardToken = state.effectiveRedeemTokens[0]
 
@@ -151,9 +151,9 @@ export function MobileRedeemStep({ campaign, state }: MobileRedeemStepProps) {
       <div className="flex items-center justify-between border-b border-zinc-800 bg-[#0a330a] px-3 py-2 font-mono text-[10px] uppercase text-[#65ff63]">
         <span>Credits {campaign?.redeemCredits ?? 0}</span>
         <span>
-          {redeemFeeMutez > 0
-            ? `Fee ${formatTezFromMutez(redeemFeeMutez)} TEZ`
-            : 'No fee'}
+          {redeemCost != null && redeemCost.totalMutez > 0
+            ? `Cost ${formatTezFromMutez(redeemCost.totalMutez)} TEZ`
+            : 'No cost'}
         </span>
         {rewardBalance > 0 && (
           <span className="text-amber-400">{rewardBalance} left</span>
@@ -189,6 +189,13 @@ export function MobileRedeemStep({ campaign, state }: MobileRedeemStepProps) {
         {redeemPreviewLocked && !limitReached && rewardBalance > 0 && creditsNeeded > 0 && (
           <p className="text-center font-mono text-[10px] leading-snug text-zinc-400">
             Earn credits in Burn — {creditsNeeded} more needed
+          </p>
+        )}
+        {campaign && redeemCost && (
+          <p className="text-center font-mono text-[10px] leading-snug text-zinc-400">
+            {redeemCost.usesDefaultFee
+              ? 'Creator fee is 0. Default redeem fee applies.'
+              : 'Total includes creator fee and one platform surcharge.'}
           </p>
         )}
         {redeemPreviewLocked && rewardBalance <= 0 && (

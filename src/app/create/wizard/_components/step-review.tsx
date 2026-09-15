@@ -5,7 +5,7 @@ import { MediaImage } from '@/components/ui/media-image';
 import { SectionLoader } from '@/components/forms/shared-cards';
 import { StepHeader, DetailsHelp } from './step-layout';
 import { tokenImageCandidates, type ObjktToken } from '@/lib/objkt';
-import { FACTORY_ADDRESS } from '@/lib/factory';
+import { FACTORY_ADDRESS, computeRedeemAmountBreakdown } from '@/lib/factory';
 import { formatTez, formatTezLabelFromMutez } from '@/lib/format-tez';
 import {
   LCD_BUTTON_SECONDARY,
@@ -90,6 +90,7 @@ interface StepReviewProps {
   rewardDeposit: number;
   redeemFeeTez: number;
   redeemFeeDefaultTez: number | null;
+  redeemPlatformSurchargePerThousand: number | null;
   startTime: string;
   endTime: string;
   perAddressMax: number;
@@ -118,6 +119,7 @@ export function StepReview({
   rewardDeposit,
   redeemFeeTez,
   redeemFeeDefaultTez,
+  redeemPlatformSurchargePerThousand,
   startTime,
   endTime,
   perAddressMax,
@@ -134,8 +136,21 @@ export function StepReview({
   const rewardImgCandidates = rewardToken ? tokenImageCandidates(rewardToken) : [];
   const selectedBurnTokens = burnTokens.filter(t => burnTokenIds.includes(t.tokenId));
   const maxRedeems = redeemAmount > 0 ? Math.floor(rewardDeposit / redeemAmount) : 0;
-  const effectiveRedeemFeeTez =
-    redeemFeeTez > 0 ? redeemFeeTez : redeemFeeDefaultTez ?? 0;
+  const creatorFeeMutez = Math.round(Math.max(0, redeemFeeTez) * 1_000_000);
+  const defaultFeeMutez = Math.round(Math.max(0, redeemFeeDefaultTez ?? 0) * 1_000_000);
+  const platformSurchargePerThousand = Math.max(0, redeemPlatformSurchargePerThousand ?? 0);
+  const redeemCostQuantityOne = computeRedeemAmountBreakdown({
+    creatorFeeMutez,
+    quantity: 1,
+    defaultFeeMutez,
+    platformSurchargePerThousand,
+  });
+  const redeemCostQuantityFive = computeRedeemAmountBreakdown({
+    creatorFeeMutez,
+    quantity: 5,
+    defaultFeeMutez,
+    platformSurchargePerThousand,
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -223,11 +238,38 @@ export function StepReview({
           <span className="text-[#65ff63]">{rewardDeposit}</span> · Up to{' '}
           <span className="font-semibold text-[#65ff63]">{maxRedeems}</span> redeems
         </p>
-        {effectiveRedeemFeeTez > 0 && (
-          <p className={LCD_HINT_TEXT}>
-            Redeem fee: <span className="text-[#65ff63]">{formatTez(effectiveRedeemFeeTez)} TEZ</span> per redeem
-          </p>
-        )}
+        <p className={LCD_HINT_TEXT}>
+          Creator fee per unit:{' '}
+          <span className="text-[#65ff63]">{formatTez(creatorFeeMutez / 1_000_000)} TEZ</span>
+        </p>
+        <p className={LCD_HINT_TEXT}>
+          Default redeem fee (used only when creator fee is 0):{' '}
+          <span className="text-[#65ff63]">{formatTez(defaultFeeMutez / 1_000_000)} TEZ</span>
+        </p>
+        <p className={LCD_HINT_TEXT}>
+          Platform surcharge when creator fee {'>'} 0:{' '}
+          <span className="text-[#65ff63]">{platformSurchargePerThousand / 10}%</span>
+        </p>
+        <p className={LCD_HINT_TEXT}>
+          Collector total example (Q=1):{' '}
+          <span className="text-[#65ff63]">
+            {formatTez(redeemCostQuantityOne.totalMutez / 1_000_000)} TEZ
+          </span>
+        </p>
+        <p className={LCD_HINT_TEXT}>
+          Collector total example (Q=5):{' '}
+          <span className="text-[#65ff63]">
+            {formatTez(redeemCostQuantityFive.totalMutez / 1_000_000)} TEZ
+          </span>
+        </p>
+        <p className={LCD_HINT_TEXT}>
+          Rule:{' '}
+          <span className="text-[#65ff63]">
+            {redeemCostQuantityOne.usesDefaultFee
+              ? 'Creator fee is 0 -> default redeem fee per transaction.'
+              : 'Creator fee above 0 -> collector pays Q x creator fee + one platform surcharge.'}
+          </span>
+        </p>
       </ReviewSection>
 
       <ReviewSection title="Time & Limits">

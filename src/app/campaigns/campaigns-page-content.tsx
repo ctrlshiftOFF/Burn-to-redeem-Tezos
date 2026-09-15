@@ -608,9 +608,27 @@ function RevenueStatusPanel({
           <span className="font-medium text-[#9be79b]">{revenue.redeemTxCount}</span>
         </div>
         <div className="flex justify-between gap-3">
-          <span>Redeem fee</span>
+          <span>Creator fee per unit</span>
           <span className="font-medium text-[#9be79b]">
-            {formatTezLabelFromMutez(revenue.redeemFeeMutez)} per tx
+            {formatTezLabelFromMutez(revenue.redeemCreatorFeeMutez)}
+          </span>
+        </div>
+        <div className="flex justify-between gap-3">
+          <span>Default fee (when creator fee is 0)</span>
+          <span className="font-medium text-[#9be79b]">
+            {formatTezLabelFromMutez(revenue.redeemDefaultFeeMutez)} per tx
+          </span>
+        </div>
+        <div className="flex justify-between gap-3">
+          <span>Platform surcharge</span>
+          <span className="font-medium text-[#9be79b]">
+            {revenue.redeemPlatformSurchargePerThousand / 10}%
+          </span>
+        </div>
+        <div className="flex justify-between gap-3">
+          <span>Collector cost (Q=1)</span>
+          <span className="font-medium text-[#9be79b]">
+            {formatTezLabelFromMutez(revenue.collectorCostAtQuantityOneMutez)} per tx
           </span>
         </div>
       </div>
@@ -631,7 +649,12 @@ function RevenueStatusPanel({
         </div>
         {!revenue.creatorGetsSplit && (
           <p className="text-[11px] text-zinc-500">
-            Platform minimum fee — no creator split.
+            Creator fee is 0 for this campaign, so collector payments use the default fee path.
+          </p>
+        )}
+        {revenue.creatorGetsSplit && (
+          <p className="text-[11px] text-zinc-500">
+            Creator fee is active. Collector cost scales with quantity and includes one platform surcharge per transaction.
           </p>
         )}
         <div className="flex justify-between gap-3">

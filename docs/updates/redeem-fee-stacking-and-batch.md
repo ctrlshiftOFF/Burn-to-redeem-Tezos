@@ -268,7 +268,7 @@ Compile path remains WSL-only (`contracts-wsl`).
 
 ### 10.6 App follow-up (not deployed yet)
 
-Contract changes were mirrored in app-side amount calculation and admin controls on this branch, but a network deploy + full E2E pass is still pending before switching KT1 in production flows.
+Contract changes were mirrored in app-side amount calculation and admin controls on this branch. UI copy now separates creator-facing config (creator fee per unit, default fee fallback, surcharge) from collector-facing checkout (total redeem cost), but a network deploy + full E2E pass is still pending before switching KT1 in production flows.
 
 ---
 

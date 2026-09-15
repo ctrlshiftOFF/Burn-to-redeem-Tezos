@@ -6,7 +6,16 @@ export interface CampaignRevenueResponse {
   totalRedeems: number
   redeemTxCount: number
   rewardsRedeemed: number
+  /** Legacy field kept for compatibility (same as redeemCreatorFeeMutez). */
   redeemFeeMutez: number
+  /** Creator-defined fee per redeemed unit (0 means default fee path). */
+  redeemCreatorFeeMutez: number
+  /** Global default fee charged when creator fee is 0. */
+  redeemDefaultFeeMutez: number
+  /** Platform surcharge per thousand of creator fee when creator fee > 0. */
+  redeemPlatformSurchargePerThousand: number
+  /** Collector total for one redeem tx at quantity = 1 under current config. */
+  collectorCostAtQuantityOneMutez: number
   creatorGetsSplit: boolean
   fees: {
     totalMutez: number

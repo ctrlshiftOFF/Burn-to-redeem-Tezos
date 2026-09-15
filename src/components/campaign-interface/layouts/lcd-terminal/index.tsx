@@ -179,7 +179,7 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
                 : undefined
             }
             payTez={redeemAmountMutez / 1_000_000}
-            payLabel="Redeem fee"
+            payLabel="Total redeem cost"
             confirmLabel="Redeem"
             busy={state.redeemStatus === 'redeeming'}
             onConfirm={state.confirmRedeem}

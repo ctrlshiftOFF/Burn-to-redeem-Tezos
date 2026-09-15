@@ -88,6 +88,17 @@ export interface RedeemAmountParams {
   platformSurchargePerThousand: number
 }
 
+export interface RedeemAmountBreakdown {
+  totalMutez: number
+  creatorFeePerUnitMutez: number
+  quantity: number
+  creatorFeeTotalMutez: number
+  defaultFeeMutez: number
+  platformSurchargePerThousand: number
+  platformSurchargeMutez: number
+  usesDefaultFee: boolean
+}
+
 interface CampaignCacheEntry {
   nextCampaignId: number
   campaignsById: Map<number, CampaignData>
@@ -331,22 +342,47 @@ function matchesCreateParams(
 }
 
 /** Compute required mutez for redeem under Factory surcharge model. */
-export function computeRedeemAmountMutez({
+export function computeRedeemAmountBreakdown({
   creatorFeeMutez,
   quantity,
   defaultFeeMutez,
   platformSurchargePerThousand,
-}: RedeemAmountParams): number {
+}: RedeemAmountParams): RedeemAmountBreakdown {
   const safeQuantity = Math.max(1, Math.floor(quantity))
-  const creatorFee = Math.max(0, Math.floor(creatorFeeMutez))
+  const creatorFeePerUnit = Math.max(0, Math.floor(creatorFeeMutez))
   const defaultFee = Math.max(0, Math.floor(defaultFeeMutez))
   const surchargePerThousand = Math.max(0, Math.floor(platformSurchargePerThousand))
 
-  if (creatorFee === 0) return defaultFee
+  if (creatorFeePerUnit === 0) {
+    return {
+      totalMutez: defaultFee,
+      creatorFeePerUnitMutez: 0,
+      quantity: safeQuantity,
+      creatorFeeTotalMutez: 0,
+      defaultFeeMutez: defaultFee,
+      platformSurchargePerThousand: surchargePerThousand,
+      platformSurchargeMutez: 0,
+      usesDefaultFee: true,
+    }
+  }
 
-  const creatorTotal = creatorFee * safeQuantity
-  const platformSurcharge = Math.floor((creatorFee * surchargePerThousand) / 1000)
-  return creatorTotal + platformSurcharge
+  const creatorFeeTotal = creatorFeePerUnit * safeQuantity
+  const platformSurchargeMutez = Math.floor((creatorFeePerUnit * surchargePerThousand) / 1000)
+  return {
+    totalMutez: creatorFeeTotal + platformSurchargeMutez,
+    creatorFeePerUnitMutez: creatorFeePerUnit,
+    quantity: safeQuantity,
+    creatorFeeTotalMutez: creatorFeeTotal,
+    defaultFeeMutez: defaultFee,
+    platformSurchargePerThousand: surchargePerThousand,
+    platformSurchargeMutez,
+    usesDefaultFee: false,
+  }
+}
+
+/** Compute required mutez for redeem under Factory surcharge model. */
+export function computeRedeemAmountMutez(params: RedeemAmountParams): number {
+  return computeRedeemAmountBreakdown(params).totalMutez
 }
 
 /**

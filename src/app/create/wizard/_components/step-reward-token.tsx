@@ -15,6 +15,7 @@ interface StepRewardTokenProps {
   rewardDeposit: number;
   redeemFeeTez: number;
   redeemFeeDefaultTez: number | null;
+  redeemPlatformSurchargePerThousand: number | null;
   redeemTokens: ObjktToken[];
   isLoadingRedeemTokens: boolean;
   collectionEmpty?: boolean;
@@ -36,6 +37,7 @@ export function StepRewardToken({
   rewardDeposit,
   redeemFeeTez,
   redeemFeeDefaultTez,
+  redeemPlatformSurchargePerThousand,
   redeemTokens,
   isLoadingRedeemTokens,
   collectionEmpty = false,
@@ -103,8 +105,8 @@ export function StepRewardToken({
       )}
 
       <div className="flex flex-wrap gap-4">
-        <label className="flex flex-col text-sm" title="Fee users pay per redeem (tez)">
-          <span className="font-medium">Redeem fee (TEZ)</span>
+        <label className="flex flex-col text-sm" title="Creator-defined fee charged per redeemed unit (tez)">
+          <span className="font-medium">Creator fee per unit (TEZ)</span>
           <input
             type="number"
             value={redeemFeeTez}
@@ -113,9 +115,14 @@ export function StepRewardToken({
             step={0.01}
             className={`mt-1 w-32 ${LCD_INPUT}`}
           />
-          {redeemFeeDefaultTez != null && redeemFeeDefaultTez > 0 && (
+          {redeemFeeDefaultTez != null && (
             <span className={`mt-1 text-xs text-zinc-500`}>
-              0 = platform min ({formatTez(redeemFeeDefaultTez)} TEZ); creator gets no split
+              If set to 0, collectors pay default redeem fee: {formatTez(redeemFeeDefaultTez)} TEZ per transaction.
+            </span>
+          )}
+          {redeemPlatformSurchargePerThousand != null && redeemPlatformSurchargePerThousand > 0 && (
+            <span className={`mt-1 text-xs text-zinc-500`}>
+              If above 0, collector total becomes Q × creator fee + one platform surcharge ({redeemPlatformSurchargePerThousand / 10}% of creator fee).
             </span>
           )}
         </label>

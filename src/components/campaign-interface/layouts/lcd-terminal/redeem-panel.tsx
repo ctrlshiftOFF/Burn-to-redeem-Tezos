@@ -16,7 +16,7 @@ import { useAttractPhrase } from '@/hooks/use-attract-phrase'
 import { REDEEM_ATTRACT_PHRASES } from './landing-attract'
 import { LandingAttractDisplay } from './landing-attract-display'
 import { PANEL_TITLE_REDEEM_MODULE } from './terminal-messages'
-import { computeRedeemAmountMutez } from '@/lib/factory'
+import { computeRedeemAmountBreakdown } from '@/lib/factory'
 
 interface RedeemPanelProps {
   systemPowered: boolean
@@ -99,15 +99,15 @@ export function RedeemPanel({
     isCampaignMode && campaign?.campaignData
       ? (campaign.campaignData.redeem_fee ?? 0)
       : 0
-  const redeemFeeMutez =
+  const redeemCost = 
     isCampaignMode && campaign
-      ? computeRedeemAmountMutez({
+      ? computeRedeemAmountBreakdown({
           creatorFeeMutez,
           quantity: redeemCount,
           defaultFeeMutez: campaign.redeemDefaultFeeMutez ?? 0,
           platformSurchargePerThousand: campaign.redeemPlatformSurchargePerThousand ?? 0,
         })
-      : 0
+      : null
 
   const idleGlitchRedeemTitle = useIdleGlitchPulse(
     Boolean(showRewardPreview && showRedeemMainContent && redeemDisplayBooted && systemPowered),
@@ -195,9 +195,9 @@ export function RedeemPanel({
                   </span>
                   <span className="flex-1 min-w-[8px]" aria-hidden />
                   <span className="font-mono text-xs text-[#65ff63] shrink-0 uppercase tabular-nums">
-                    {redeemFeeMutez > 0
-                      ? `FEE ${formatTezFromMutez(redeemFeeMutez)} TEZ`
-                      : 'NO FEE'}
+                    {redeemCost != null && redeemCost.totalMutez > 0
+                      ? `COST ${formatTezFromMutez(redeemCost.totalMutez)} TEZ`
+                      : 'NO COST'}
                   </span>
                   <button
                     type="button"
@@ -309,6 +309,13 @@ export function RedeemPanel({
                   </div>
 
                   <div className="w-full flex-shrink-0 pt-1 flex flex-col items-center gap-1">
+                    {isCampaignMode && campaign && redeemCost && (
+                      <p className="text-zinc-400 text-[10px] font-mono text-center leading-snug px-1">
+                        {redeemCost.usesDefaultFee
+                          ? 'Creator fee is 0. Default redeem fee applies.'
+                          : 'Total includes creator fee and one platform surcharge.'}
+                      </p>
+                    )}
                     {isCampaignMode && redeemPreviewLocked && !limitReached && rewardBalance > 0 && creditsNeeded > 0 && (
                       <p className="text-zinc-400 text-[10px] font-mono text-center leading-snug px-1">
                         Earn credits in Burn — {creditsNeeded} more needed

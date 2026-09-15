@@ -2,8 +2,11 @@ import { TezosToolkit } from '@taquito/taquito'
 import { getCampaignLifecycleStatus } from '@/lib/campaign-lifecycle'
 import {
   FACTORY_ADDRESS,
+  computeRedeemAmountMutez,
   getCampaign,
   getCampaigns,
+  getRedeemFeeDefault,
+  getRedeemPlatformSurcharge,
   getFactoryWallets,
   type CampaignData,
 } from '@/lib/factory'
@@ -334,10 +337,26 @@ function buildCampaignRevenueResponse(params: {
   campaignId: number
   campaign: CampaignData
   creationFeeMutez: number
+  redeemDefaultFeeMutez: number
+  redeemPlatformSurchargePerThousand: number
   metrics: AggregateRedeemMetricsResult
   computedAt: string
 }): CampaignRevenueResponse {
-  const { campaignId, campaign, creationFeeMutez, metrics, computedAt } = params
+  const {
+    campaignId,
+    campaign,
+    creationFeeMutez,
+    redeemDefaultFeeMutez,
+    redeemPlatformSurchargePerThousand,
+    metrics,
+    computedAt,
+  } = params
+  const collectorCostAtQuantityOneMutez = computeRedeemAmountMutez({
+    creatorFeeMutez: campaign.redeem_fee,
+    quantity: 1,
+    defaultFeeMutez: redeemDefaultFeeMutez,
+    platformSurchargePerThousand: redeemPlatformSurchargePerThousand,
+  })
   return {
     campaignId,
     rewardBalance: campaign.reward_balance,
@@ -345,6 +364,10 @@ function buildCampaignRevenueResponse(params: {
     redeemTxCount: metrics.redeemTxCount,
     rewardsRedeemed: metrics.rewardsRedeemed,
     redeemFeeMutez: campaign.redeem_fee,
+    redeemCreatorFeeMutez: campaign.redeem_fee,
+    redeemDefaultFeeMutez,
+    redeemPlatformSurchargePerThousand,
+    collectorCostAtQuantityOneMutez,
     creatorGetsSplit: campaign.creatorGetsSplit,
     fees: metrics.fees,
     creationFeeMutez,
@@ -374,6 +397,10 @@ export async function getCampaignRevenueById(
     ),
     fetchCreateOperations(getTzktApiBaseUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL), FACTORY_ADDRESS),
   ])
+  const [redeemDefaultFeeMutez, redeemPlatformSurchargePerThousand] = await Promise.all([
+    getRedeemFeeDefault(tezos).catch(() => 0),
+    getRedeemPlatformSurcharge(tezos).catch(() => 0),
+  ])
 
   const payoutByGroup = await fetchPayoutSummariesForRedeems(
     getTzktApiBaseUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL),
@@ -392,6 +419,8 @@ export async function getCampaignRevenueById(
     campaignId,
     campaign,
     creationFeeMutez: creationFeeMap.get(campaignId) ?? 0,
+    redeemDefaultFeeMutez,
+    redeemPlatformSurchargePerThousand,
     metrics,
     computedAt: new Date().toISOString(),
   })
@@ -412,6 +441,10 @@ export async function getCampaignRevenueForAllCampaigns(
     getFactoryWallets(tezos),
     fetchRedeemOperations(tzktBaseUrl, FACTORY_ADDRESS),
     fetchCreateOperations(tzktBaseUrl, FACTORY_ADDRESS),
+  ])
+  const [redeemDefaultFeeMutez, redeemPlatformSurchargePerThousand] = await Promise.all([
+    getRedeemFeeDefault(tezos).catch(() => 0),
+    getRedeemPlatformSurcharge(tezos).catch(() => 0),
   ])
 
   const payoutByGroup = await fetchPayoutSummariesForRedeems(
@@ -440,6 +473,8 @@ export async function getCampaignRevenueForAllCampaigns(
       campaignId,
       campaign: data,
       creationFeeMutez: creationFeeMap.get(campaignId) ?? 0,
+      redeemDefaultFeeMutez,
+      redeemPlatformSurchargePerThousand,
       metrics,
       computedAt,
     })

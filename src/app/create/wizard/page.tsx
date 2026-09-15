@@ -17,6 +17,7 @@ import { isFa2CollectionEmpty, fetchFa2TokensFromRpc } from '@/lib/fa2-rpc';
 import {
   getPlatformFee,
   getRedeemFeeDefault,
+  getRedeemPlatformSurcharge,
   getMaxCreateBurnItems,
   createAndDeposit,
   getNextCampaignId,
@@ -170,6 +171,7 @@ export default function CreateWizardPage() {
 
   // Redeem fee min (when creator chooses 0)
   const [redeemFeeDefaultMutez, setRedeemFeeDefaultMutez] = useState<number | null>(null);
+  const [redeemPlatformSurchargePerThousand, setRedeemPlatformSurchargePerThousand] = useState<number | null>(null);
 
   // Collections & held tokens
   const [collections, setCollections] = useState<ObjktCollection[]>([]);
@@ -288,18 +290,20 @@ export default function CreateWizardPage() {
     loadCollections(userAddress);
   }, [userAddress, loadCollections]);
 
-  // Load platform fee, redeem fee min, and create burn-items cap
+  // Load platform fee, redeem fee config, and create burn-items cap
   useEffect(() => {
     if (!tezos) return;
     setIsLoadingFee(true);
     Promise.all([
       getPlatformFee(tezos),
       getRedeemFeeDefault(tezos).catch(() => 0),
+      getRedeemPlatformSurcharge(tezos).catch(() => 0),
       getMaxCreateBurnItems(tezos).catch(() => DEFAULT_MAX_CREATE_BURN_ITEMS),
     ])
-      .then(([fee, min, createCap]) => {
+      .then(([fee, min, surcharge, createCap]) => {
         setPlatformFee(fee);
         setRedeemFeeDefaultMutez(min);
+        setRedeemPlatformSurchargePerThousand(surcharge);
         setMaxCreateBurnItems(createCap);
       })
       .catch(err => console.warn('Could not load fees:', err))
@@ -788,6 +792,7 @@ export default function CreateWizardPage() {
             rewardDeposit={formData.rewardDeposit}
             redeemFeeTez={formData.redeemFeeTez}
             redeemFeeDefaultTez={redeemFeeDefaultMutez != null ? redeemFeeDefaultMutez / 1_000_000 : null}
+            redeemPlatformSurchargePerThousand={redeemPlatformSurchargePerThousand}
             redeemTokens={displayedRedeemTokens}
             isLoadingRedeemTokens={isLoadingRedeemTokens}
             collectionEmpty={redeemCollectionEmpty}
@@ -877,6 +882,7 @@ export default function CreateWizardPage() {
             rewardDeposit={formData.rewardDeposit}
             redeemFeeTez={formData.redeemFeeTez}
             redeemFeeDefaultTez={redeemFeeDefaultMutez != null ? redeemFeeDefaultMutez / 1_000_000 : null}
+            redeemPlatformSurchargePerThousand={redeemPlatformSurchargePerThousand}
             startTime={formData.startTime}
             endTime={formData.endTime}
             perAddressMax={formData.perAddressMax}
