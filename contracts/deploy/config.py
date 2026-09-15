@@ -26,6 +26,10 @@ REDEEM_SPLIT_COMMUNITY_PER_THOUSAND = 200
 REDEEM_SPLIT_CREATOR_PER_THOUSAND = 750
 REDEEM_SPLIT_PLATFORM_PER_THOUSAND = 50
 
+# Platform surcharge (per thousand of creator fee) when creator fee > 0.
+# Applied once per redeem transaction (not multiplied by quantity).
+REDEEM_PLATFORM_SURCHARGE_PER_THOUSAND = 200
+
 # Community share (per thousand) of the minimum fee when creator chose 0 (rest = platform)
 REDEEM_MIN_FEE_COMMUNITY_PER_THOUSAND = 200
 

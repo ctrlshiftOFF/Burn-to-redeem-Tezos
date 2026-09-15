@@ -16,6 +16,7 @@ import { useAttractPhrase } from '@/hooks/use-attract-phrase'
 import { REDEEM_ATTRACT_PHRASES } from './landing-attract'
 import { LandingAttractDisplay } from './landing-attract-display'
 import { PANEL_TITLE_REDEEM_MODULE } from './terminal-messages'
+import { computeRedeemAmountMutez } from '@/lib/factory'
 
 interface RedeemPanelProps {
   systemPowered: boolean
@@ -94,9 +95,18 @@ export function RedeemPanel({
     ? Math.max(0, creditsCost - (campaign.redeemCredits ?? 0))
     : 0
 
-  const redeemFeeMutez =
+  const creatorFeeMutez =
     isCampaignMode && campaign?.campaignData
       ? (campaign.campaignData.redeem_fee ?? 0)
+      : 0
+  const redeemFeeMutez =
+    isCampaignMode && campaign
+      ? computeRedeemAmountMutez({
+          creatorFeeMutez,
+          quantity: redeemCount,
+          defaultFeeMutez: campaign.redeemDefaultFeeMutez ?? 0,
+          platformSurchargePerThousand: campaign.redeemPlatformSurchargePerThousand ?? 0,
+        })
       : 0
 
   const idleGlitchRedeemTitle = useIdleGlitchPulse(

@@ -35,6 +35,7 @@ from deploy.config import (
     REDEEM_SPLIT_COMMUNITY_PER_THOUSAND,
     REDEEM_SPLIT_CREATOR_PER_THOUSAND,
     REDEEM_SPLIT_PLATFORM_PER_THOUSAND,
+    REDEEM_PLATFORM_SURCHARGE_PER_THOUSAND,
     REDEEM_MIN_FEE_COMMUNITY_PER_THOUSAND,
     INITIAL_GRACE_PERIOD_SECONDS,
     INITIAL_MAX_CREATE_BURN_ITEMS,
@@ -56,6 +57,7 @@ def deploy_factory():
         redeem_split_community_per_thousand=sp.nat(REDEEM_SPLIT_COMMUNITY_PER_THOUSAND),
         redeem_split_creator_per_thousand=sp.nat(REDEEM_SPLIT_CREATOR_PER_THOUSAND),
         redeem_split_platform_per_thousand=sp.nat(REDEEM_SPLIT_PLATFORM_PER_THOUSAND),
+        redeem_platform_surcharge_per_thousand=sp.nat(REDEEM_PLATFORM_SURCHARGE_PER_THOUSAND),
         redeem_min_fee_community_per_thousand=sp.nat(
             REDEEM_MIN_FEE_COMMUNITY_PER_THOUSAND
         ),

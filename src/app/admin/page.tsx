@@ -31,6 +31,7 @@ import {
   getRedeemFeeSplit,
   getRedeemFeeDefault,
   getRedeemMinFeeSplit,
+  getRedeemPlatformSurcharge,
   getMaxCreateBurnItems,
   getMaxBurnBatchItems,
   getMaxRedeemQuantity,
@@ -47,6 +48,7 @@ import {
   setRedeemFeeSplit,
   setRedeemFeeDefault,
   setRedeemMinFeeSplit,
+  setRedeemPlatformSurcharge,
   setMaxCreateBurnItems,
   setMaxBurnBatchItems,
   setMaxRedeemQuantity,
@@ -224,6 +226,9 @@ export default function AdminPage() {
   const [redeemPlatformOnlyCommunity, setRedeemPlatformOnlyCommunityState] = useState<
     number | null
   >(null)
+  const [redeemPlatformSurcharge, setRedeemPlatformSurchargeState] = useState<number | null>(
+    null,
+  )
   const [maxCreateBurnItems, setMaxCreateBurnItemsState] = useState<number | null>(null)
   const [maxBurnBatchItems, setMaxBurnBatchItemsState] = useState<number | null>(null)
   const [maxRedeemQuantity, setMaxRedeemQuantityState] = useState<number | null>(null)
@@ -238,6 +243,7 @@ export default function AdminPage() {
   const [redeemSplitCreatorInput, setRedeemSplitCreatorInput] = useState('')
   const [redeemSplitPlatformInput, setRedeemSplitPlatformInput] = useState('')
   const [redeemPlatformOnlyCommunityInput, setRedeemPlatformOnlyCommunityInput] = useState('')
+  const [redeemPlatformSurchargeInput, setRedeemPlatformSurchargeInput] = useState('')
   const [maxCreateBurnItemsInput, setMaxCreateBurnItemsInput] = useState('')
   const [maxBurnBatchItemsInput, setMaxBurnBatchItemsInput] = useState('')
   const [maxRedeemQuantityInput, setMaxRedeemQuantityInput] = useState('')
@@ -263,6 +269,7 @@ export default function AdminPage() {
         split,
         min,
         platformOnly,
+        platformSurcharge,
         createCap,
         burnCap,
         redeemCap,
@@ -275,6 +282,7 @@ export default function AdminPage() {
           getRedeemFeeSplit(tezos).catch(() => null),
           getRedeemFeeDefault(tezos).catch(() => null),
           getRedeemMinFeeSplit(tezos).catch(() => null),
+          getRedeemPlatformSurcharge(tezos).catch(() => null),
           getMaxCreateBurnItems(tezos).catch(() => null),
           getMaxBurnBatchItems(tezos).catch(() => null),
           getMaxRedeemQuantity(tezos).catch(() => null),
@@ -287,6 +295,7 @@ export default function AdminPage() {
       setRedeemFeeSplitState(split)
       setRedeemFeeDefaultState(min)
       setRedeemPlatformOnlyCommunityState(platformOnly)
+      setRedeemPlatformSurchargeState(platformSurcharge)
       setMaxCreateBurnItemsState(createCap)
       setMaxBurnBatchItemsState(burnCap)
       setMaxRedeemQuantityState(redeemCap)
@@ -540,6 +549,29 @@ export default function AdminPage() {
     }
   }
 
+  const handleSetRedeemPlatformSurcharge = async () => {
+    if (!tezos || redeemPlatformSurchargeInput === '') return
+    const surchargeCheck = parsePercentToPerThousand(
+      redeemPlatformSurchargeInput,
+      'Platform surcharge',
+    )
+    if (surchargeCheck.error || surchargeCheck.value == null) {
+      setError(surchargeCheck.error)
+      return
+    }
+    setPendingOp('set_platform_surcharge')
+    setError(null)
+    try {
+      await setRedeemPlatformSurcharge(tezos, surchargeCheck.value)
+      setRedeemPlatformSurchargeInput('')
+      await loadDashboard()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to set platform surcharge')
+    } finally {
+      setPendingOp(null)
+    }
+  }
+
   const handleSetMaxCreateBurnItems = async () => {
     if (!tezos || maxCreateBurnItemsInput === '') return
     const n = Number(maxCreateBurnItemsInput)
@@ -703,6 +735,7 @@ export default function AdminPage() {
     redeemFeeSplit,
     redeemFeeDefault,
     redeemPlatformOnlyCommunity,
+    redeemPlatformSurcharge,
     maxCreateBurnItems,
     maxBurnBatchItems,
     maxRedeemQuantity,
@@ -723,6 +756,8 @@ export default function AdminPage() {
     setRedeemSplitPlatformInput,
     redeemPlatformOnlyCommunityInput,
     setRedeemPlatformOnlyCommunityInput,
+    redeemPlatformSurchargeInput,
+    setRedeemPlatformSurchargeInput,
     maxCreateBurnItemsInput,
     setMaxCreateBurnItemsInput,
     maxBurnBatchItemsInput,
@@ -748,6 +783,7 @@ export default function AdminPage() {
     onSetRedeemFeeMin: handleSetRedeemFeeMin,
     onSetRedeemFeeSplit: handleSetRedeemFeeSplit,
     onSetRedeemPlatformOnlySplit: handleSetRedeemPlatformOnlySplit,
+    onSetRedeemPlatformSurcharge: handleSetRedeemPlatformSurcharge,
     onSetMaxCreateBurnItems: handleSetMaxCreateBurnItems,
     onSetMaxBurnBatchItems: handleSetMaxBurnBatchItems,
     onSetMaxRedeemQuantity: handleSetMaxRedeemQuantity,

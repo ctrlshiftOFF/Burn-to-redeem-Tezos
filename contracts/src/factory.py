@@ -9,7 +9,9 @@ Key design decisions:
 - Users send tokens to burn TO the factory; the factory forwards them to the
   burn address and grants redeem credits.
 - Redeem is 100% on-chain: user calls redeem(campaign_id, quantity), factory transfers
-  the reward token from its custody. Fee in tez is charged once per call regardless of quantity.
+  the reward token from its custody. Fee model:
+  - creator_fee = 0   -> charge redeem_fee_default once
+  - creator_fee > 0   -> charge (quantity * creator_fee) + platform surcharge
 
 Roles (naming):
 - platform_wallet: single privileged address. It is BOTH the operator (only address
@@ -177,9 +179,10 @@ def factory_module():
         - platform_wallet: address — operator + platform treasury
         - pending_platform_wallet: option(address) — two-step transfer target
         - community_wallet: address — community treasury
-        - redeem_fee_default: mutez — minimum redeem fee when creator picks 0
+        - redeem_fee_default: mutez — redeem fee charged once when creator fee is 0
         - redeem_split_community/creator/platform_per_thousand: nat — custom-fee split
         - redeem_min_fee_community_per_thousand: nat — community share of the minimum fee
+        - redeem_platform_surcharge_per_thousand: nat — platform extra (per-thousand of creator fee) when creator fee > 0
         - max_create_burn_items: nat — max burn_items length on create_and_deposit (1..20)
         - max_burn_batch_items: nat — max burn_items length on burn_batch (1..20)
         - max_redeem_quantity: nat — max redeem quantity per call (1..20)
@@ -197,6 +200,7 @@ def factory_module():
             redeem_split_creator_per_thousand,
             redeem_split_platform_per_thousand,
             redeem_min_fee_community_per_thousand,
+            redeem_platform_surcharge_per_thousand,
             max_create_burn_items,
             max_burn_batch_items,
             max_redeem_quantity,
@@ -210,6 +214,7 @@ def factory_module():
                 == 1000
             ), "SPLIT_MUST_SUM_1000"
             assert redeem_min_fee_community_per_thousand <= 1000, "INVALID_PERCENT"
+            assert redeem_platform_surcharge_per_thousand <= 1000, "INVALID_PERCENT"
             assert max_create_burn_items > 0, "MAX_BURN_ITEMS_OUT_OF_RANGE"
             assert max_create_burn_items <= MAX_BURN_ITEMS_HARD_CAP, "MAX_BURN_ITEMS_OUT_OF_RANGE"
             assert max_burn_batch_items > 0, "MAX_BURN_ITEMS_OUT_OF_RANGE"
@@ -243,6 +248,9 @@ def factory_module():
             self.data.redeem_split_platform_per_thousand = redeem_split_platform_per_thousand
             self.data.redeem_min_fee_community_per_thousand = (
                 redeem_min_fee_community_per_thousand
+            )
+            self.data.redeem_platform_surcharge_per_thousand = (
+                redeem_platform_surcharge_per_thousand
             )
             self.data.locked_tokens = sp.cast(
                 sp.big_map(), sp.big_map[t_locked_key, sp.nat]
@@ -444,9 +452,8 @@ def factory_module():
                 assert not (token_id in burn_amount_by_token_id), "DUPLICATE_TOKEN_ID"
                 burn_amount_by_token_id[token_id] = sp.snd(item)
 
-            # --- Redeem fee: creator sets > 0 gets split; 0 uses platform min, creator gets nothing ---
+            # --- Redeem fee: store creator fee as-is (0 allowed) ---
             uses_custom_redeem_fee = params.redeem_fee > sp.mutez(0)
-            campaign_redeem_fee = params.redeem_fee if params.redeem_fee > sp.mutez(0) else self.data.redeem_fee_default
 
             # --- Effects ---
             campaign_id = self.data.next_campaign_id
@@ -471,7 +478,7 @@ def factory_module():
                 per_address_max=params.per_address_max,
                 redeem_quantity_total=sp.nat(0),
                 ended_at=None,
-                redeem_fee=campaign_redeem_fee,
+                redeem_fee=params.redeem_fee,
                 uses_custom_redeem_fee=uses_custom_redeem_fee,
                 credits_outstanding=sp.nat(0),
             )
@@ -699,7 +706,10 @@ def factory_module():
             """
             Redeem reward editions after burning. User passes quantity (batch size).
 
-            redeem_fee (mutez in sp.amount) is charged once per call regardless of quantity.
+            Fee model:
+            - campaign.redeem_fee == 0: charge redeem_fee_default once per call.
+            - campaign.redeem_fee > 0: charge quantity * campaign.redeem_fee plus
+              a platform surcharge computed from campaign.redeem_fee.
 
             Checks:
             - quantity in [1, max_redeem_quantity]
@@ -761,7 +771,23 @@ def factory_module():
             reward_out = qty * campaign.reward_amount
             assert campaign.reward_balance >= reward_out, "REWARD_EXHAUSTED"
 
-            assert sp.amount == campaign.redeem_fee, "INCORRECT_REDEEM_FEE"
+            creator_fee = campaign.redeem_fee
+            creator_fee_total = sp.split_tokens(creator_fee, qty, 1)
+            platform_surcharge = (
+                sp.split_tokens(
+                    creator_fee,
+                    self.data.redeem_platform_surcharge_per_thousand,
+                    1000,
+                )
+                if creator_fee > sp.mutez(0)
+                else sp.mutez(0)
+            )
+            expected_fee = (
+                self.data.redeem_fee_default
+                if creator_fee == sp.mutez(0)
+                else creator_fee_total + platform_surcharge
+            )
+            assert sp.amount == expected_fee, "INCORRECT_REDEEM_FEE"
 
             # --- Effects (before interactions) ---
             self.data.redeem_credits_by_user[key] = sp.as_nat(credits - credits_needed_total)
@@ -797,26 +823,36 @@ def factory_module():
                 )
             )
 
-            if campaign.redeem_fee > sp.mutez(0):
-                fee = campaign.redeem_fee
-                if campaign.uses_custom_redeem_fee:
-                    to_community = sp.split_tokens(fee, self.data.redeem_split_community_per_thousand, 1000)
-                    to_creator = sp.split_tokens(fee, self.data.redeem_split_creator_per_thousand, 1000)
-                    to_platform = sp.split_tokens(fee, self.data.redeem_split_platform_per_thousand, 1000)
-                    remainder = fee - (to_community + to_creator + to_platform)
-                    if to_community > sp.mutez(0):
-                        sp.send(self.data.community_wallet, to_community)
-                    if to_creator > sp.mutez(0):
-                        sp.send(campaign.creator, to_creator)
-                    if to_platform + remainder > sp.mutez(0):
-                        sp.send(self.data.platform_wallet, to_platform + remainder)
-                else:
-                    to_community = sp.split_tokens(fee, self.data.redeem_min_fee_community_per_thousand, 1000)
+            if creator_fee == sp.mutez(0):
+                fee = self.data.redeem_fee_default
+                if fee > sp.mutez(0):
+                    to_community = sp.split_tokens(
+                        fee, self.data.redeem_min_fee_community_per_thousand, 1000
+                    )
                     to_platform = fee - to_community
                     if to_community > sp.mutez(0):
                         sp.send(self.data.community_wallet, to_community)
                     if to_platform > sp.mutez(0):
                         sp.send(self.data.platform_wallet, to_platform)
+            else:
+                to_community = sp.split_tokens(
+                    creator_fee_total, self.data.redeem_split_community_per_thousand, 1000
+                )
+                to_creator = sp.split_tokens(
+                    creator_fee_total, self.data.redeem_split_creator_per_thousand, 1000
+                )
+                to_platform = sp.split_tokens(
+                    creator_fee_total, self.data.redeem_split_platform_per_thousand, 1000
+                )
+                remainder = creator_fee_total - (to_community + to_creator + to_platform)
+                if to_community > sp.mutez(0):
+                    sp.send(self.data.community_wallet, to_community)
+                if to_creator > sp.mutez(0):
+                    sp.send(campaign.creator, to_creator)
+                if to_platform + remainder > sp.mutez(0):
+                    sp.send(self.data.platform_wallet, to_platform + remainder)
+                if platform_surcharge > sp.mutez(0):
+                    sp.send(self.data.platform_wallet, platform_surcharge)
 
             sp.emit(sp.record(
                 campaign_id=campaign_id,
@@ -1155,6 +1191,17 @@ def factory_module():
                 community_per_thousand
             )
 
+        @sp.entrypoint
+        def set_redeem_platform_surcharge(self, surcharge_per_thousand):
+            """
+            Set platform surcharge (per thousand of creator fee) when creator fee > 0.
+            Applied once per redeem call (not multiplied by quantity). Only platform_wallet.
+            """
+            sp.cast(surcharge_per_thousand, sp.nat)
+            assert sp.sender == self.data.platform_wallet, "NOT_PLATFORM_WALLET"
+            assert surcharge_per_thousand <= 1000, "INVALID_PERCENT"
+            self.data.redeem_platform_surcharge_per_thousand = surcharge_per_thousand
+
         # ----------------------------------------------------------------
         # Entrypoint: recover_tez
         # ----------------------------------------------------------------
@@ -1304,3 +1351,8 @@ def factory_module():
         def get_redeem_min_fee_split(self):
             """Returns community per thousand of the minimum fee (rest = platform)."""
             return self.data.redeem_min_fee_community_per_thousand
+
+        @sp.onchain_view
+        def get_redeem_platform_surcharge(self):
+            """Returns platform surcharge per thousand of creator fee."""
+            return self.data.redeem_platform_surcharge_per_thousand

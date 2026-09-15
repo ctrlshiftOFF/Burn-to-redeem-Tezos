@@ -14,6 +14,7 @@ import { BatchRedeemSheet } from './batch-redeem-sheet'
 import { MobilePowerPill } from './mobile-power-pill'
 import { MobileConfirmDialog } from './mobile-confirm-dialog'
 import { BURN_BLOCKED_BY_REDEEM_LIMIT_LINES } from '../lcd-terminal/terminal-messages'
+import { computeRedeemAmountMutez } from '@/lib/factory'
 
 export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
   const [guidedStep, setGuidedStep] = React.useState<GuidedStep>('burn')
@@ -253,6 +254,12 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
         const reward = state.effectiveRedeemTokens[0]
         const qty = state.redeemConfirm.qty
         const editions = qty * (campaign.campaignData.reward_amount || 1)
+        const redeemAmountMutez = computeRedeemAmountMutez({
+          creatorFeeMutez: campaign.campaignData.redeem_fee || 0,
+          quantity: qty,
+          defaultFeeMutez: campaign.redeemDefaultFeeMutez ?? 0,
+          platformSurchargePerThousand: campaign.redeemPlatformSurchargePerThousand ?? 0,
+        })
         return (
           <TxConfirmDialog
             open
@@ -266,7 +273,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
                   }
                 : undefined
             }
-            payTez={(campaign.campaignData.redeem_fee || 0) / 1_000_000}
+            payTez={redeemAmountMutez / 1_000_000}
             payLabel="Redeem fee"
             confirmLabel="Redeem"
             busy={state.redeemStatus === 'redeeming'}

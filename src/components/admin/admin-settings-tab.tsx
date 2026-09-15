@@ -27,6 +27,7 @@ interface AdminSettingsTabProps {
   redeemFeeSplit: { community: number; creator: number; platform: number } | null
   redeemFeeDefault: number | null
   redeemPlatformOnlyCommunity: number | null
+  redeemPlatformSurcharge: number | null
   maxCreateBurnItems: number | null
   maxBurnBatchItems: number | null
   maxRedeemQuantity: number | null
@@ -47,6 +48,8 @@ interface AdminSettingsTabProps {
   setRedeemSplitPlatformInput: (v: string) => void
   redeemPlatformOnlyCommunityInput: string
   setRedeemPlatformOnlyCommunityInput: (v: string) => void
+  redeemPlatformSurchargeInput: string
+  setRedeemPlatformSurchargeInput: (v: string) => void
   maxCreateBurnItemsInput: string
   setMaxCreateBurnItemsInput: (v: string) => void
   maxBurnBatchItemsInput: string
@@ -77,6 +80,7 @@ interface AdminSettingsTabProps {
   onSetRedeemFeeMin: () => void
   onSetRedeemFeeSplit: () => void
   onSetRedeemPlatformOnlySplit: () => void
+  onSetRedeemPlatformSurcharge: () => void
   onSetMaxCreateBurnItems: () => void
   onSetMaxBurnBatchItems: () => void
   onSetMaxRedeemQuantity: () => void
@@ -122,6 +126,7 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
     redeemFeeSplit,
     redeemFeeDefault,
     redeemPlatformOnlyCommunity,
+    redeemPlatformSurcharge,
     maxCreateBurnItems,
     maxBurnBatchItems,
     maxRedeemQuantity,
@@ -142,6 +147,8 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
     setRedeemSplitPlatformInput,
     redeemPlatformOnlyCommunityInput,
     setRedeemPlatformOnlyCommunityInput,
+    redeemPlatformSurchargeInput,
+    setRedeemPlatformSurchargeInput,
     maxCreateBurnItemsInput,
     setMaxCreateBurnItemsInput,
     maxBurnBatchItemsInput,
@@ -167,6 +174,7 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
     onSetRedeemFeeMin,
     onSetRedeemFeeSplit,
     onSetRedeemPlatformOnlySplit,
+    onSetRedeemPlatformSurcharge,
     onSetMaxCreateBurnItems,
     onSetMaxBurnBatchItems,
     onSetMaxRedeemQuantity,
@@ -201,6 +209,9 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
   const platformOnlyCommunityValue = Number(redeemPlatformOnlyCommunityInput)
   const platformOnlyCommunityValid =
     redeemPlatformOnlyCommunityInput !== '' && isValidPercentInput(platformOnlyCommunityValue)
+  const platformSurchargeValue = Number(redeemPlatformSurchargeInput)
+  const platformSurchargeValid =
+    redeemPlatformSurchargeInput !== '' && isValidPercentInput(platformSurchargeValue)
 
   const tokenIdValue = Number(stuckTokensTokenIdInput)
   const amountValue = Number(stuckTokensAmountInput)
@@ -473,6 +484,34 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
               className="sm:shrink-0"
             >
               {pendingOp === 'set_default_fee_split' ? 'Saving…' : 'Set split'}
+            </AdminButtonPrimary>
+          </div>
+        </AdminSection>
+
+        <AdminSection
+          title="Creator fee surcharge"
+          description="Platform extra charged once per redeem call when creator fee is above 0."
+        >
+          <p className="text-sm font-semibold text-[#b8ffc0]">
+            Current surcharge:{' '}
+            {redeemPlatformSurcharge != null
+              ? `${redeemPlatformSurcharge / 10}%`
+              : '—'}
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="number"
+              value={redeemPlatformSurchargeInput}
+              onChange={(e) => setRedeemPlatformSurchargeInput(e.target.value)}
+              placeholder="20"
+              className={`${adminInput} sm:max-w-[8rem]`}
+            />
+            <AdminButtonPrimary
+              onClick={onSetRedeemPlatformSurcharge}
+              disabled={pendingOp !== null || !platformSurchargeValid}
+              className="sm:shrink-0"
+            >
+              {pendingOp === 'set_platform_surcharge' ? 'Saving…' : 'Set surcharge'}
             </AdminButtonPrimary>
           </div>
         </AdminSection>

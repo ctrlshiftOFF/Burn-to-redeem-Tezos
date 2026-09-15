@@ -36,6 +36,7 @@ TEST_REDEEM_COMMUNITY = sp.nat(200)
 TEST_REDEEM_CREATOR = sp.nat(750)
 TEST_REDEEM_PLATFORM = sp.nat(50)
 TEST_REDEEM_MIN_FEE_COMMUNITY = sp.nat(200)
+TEST_REDEEM_PLATFORM_SURCHARGE = sp.nat(0)
 
 
 def _factory(admin_addr, community_addr, platform_fee=sp.mutez(0)):
@@ -48,6 +49,7 @@ def _factory(admin_addr, community_addr, platform_fee=sp.mutez(0)):
         redeem_split_creator_per_thousand=TEST_REDEEM_CREATOR,
         redeem_split_platform_per_thousand=TEST_REDEEM_PLATFORM,
         redeem_min_fee_community_per_thousand=TEST_REDEEM_MIN_FEE_COMMUNITY,
+        redeem_platform_surcharge_per_thousand=TEST_REDEEM_PLATFORM_SURCHARGE,
         max_create_burn_items=sp.nat(20),
         max_burn_batch_items=sp.nat(20),
         max_redeem_quantity=sp.nat(20),

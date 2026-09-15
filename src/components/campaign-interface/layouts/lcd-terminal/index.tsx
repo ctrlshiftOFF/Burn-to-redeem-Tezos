@@ -10,6 +10,7 @@ import { TxConfirmDialog } from '@/components/ui/tx-confirm-dialog'
 import { rewardMediaCandidates } from '@/lib/reward-media-url'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
 import type { useBurnRedeemState } from '@/hooks/use-burn-redeem-state'
+import { computeRedeemAmountMutez } from '@/lib/factory'
 
 type BurnRedeemState = ReturnType<typeof useBurnRedeemState>
 
@@ -158,6 +159,12 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
         const reward = state.effectiveRedeemTokens[0]
         const qty = state.redeemConfirm.qty
         const editions = qty * (campaign.campaignData.reward_amount || 1)
+        const redeemAmountMutez = computeRedeemAmountMutez({
+          creatorFeeMutez: campaign.campaignData.redeem_fee || 0,
+          quantity: qty,
+          defaultFeeMutez: campaign.redeemDefaultFeeMutez ?? 0,
+          platformSurchargePerThousand: campaign.redeemPlatformSurchargePerThousand ?? 0,
+        })
         return (
           <TxConfirmDialog
             open
@@ -171,7 +178,7 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
                   }
                 : undefined
             }
-            payTez={(campaign.campaignData.redeem_fee || 0) / 1_000_000}
+            payTez={redeemAmountMutez / 1_000_000}
             payLabel="Redeem fee"
             confirmLabel="Redeem"
             busy={state.redeemStatus === 'redeeming'}

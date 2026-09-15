@@ -25,7 +25,7 @@ Specs for features in flight or planned. Status headers follow the consolidation
 
 | Document | Description |
 |----------|-------------|
-| [redeem-fee-stacking-and-batch.md](redeem-fee-stacking-and-batch.md) | Stacked toll + creator fee — **model accepted**, values and batch pricing **not decided**; no contract/UI work started |
+| [redeem-fee-stacking-and-batch.md](redeem-fee-stacking-and-batch.md) | Creator fee + platform surcharge (batch-aware) — contract/config **in progress on test branch**, deploy pending |
 
 ## Post-production
 

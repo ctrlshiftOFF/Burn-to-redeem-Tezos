@@ -9,10 +9,13 @@ import CampaignInterface, { type CampaignProps } from '@/components/campaign-int
 import { AppChrome } from '@/components/layout/app-chrome'
 import { PageLoadingState } from '@/components/layout/page-loading-state'
 import {
+  computeRedeemAmountMutez,
   getCampaign,
   getCampaignBySlug,
   getCampaignIdBySlug,
   getRedeemCredits,
+  getRedeemFeeDefault,
+  getRedeemPlatformSurcharge,
   getRedeemsForUser,
   burnBatchForCampaign,
   redeemForCampaign,
@@ -82,6 +85,8 @@ export default function CampaignPage() {
   const [rewardToken, setRewardToken] = useState<NFTToken | null>(null)
   const [redeemCredits, setRedeemCredits] = useState(0)
   const [userRedeems, setUserRedeems] = useState(0)
+  const [redeemDefaultFeeMutez, setRedeemDefaultFeeMutez] = useState(0)
+  const [redeemPlatformSurchargePerThousand, setRedeemPlatformSurchargePerThousand] = useState(0)
 
   const readTezos = typeof window !== 'undefined' ? new TezosToolkit(RPC_URL) : null
 
@@ -120,6 +125,13 @@ export default function CampaignPage() {
           setState({ status: 'not_found' })
           return null
         }
+
+        const [defaultFeeMutez, platformSurchargePerThousand] = await Promise.all([
+          getRedeemFeeDefault(toolkit).catch(() => 0),
+          getRedeemPlatformSurcharge(toolkit).catch(() => 0),
+        ])
+        setRedeemDefaultFeeMutez(defaultFeeMutez)
+        setRedeemPlatformSurchargePerThousand(platformSurchargePerThousand)
 
         setState({ status: 'ready', campaignId, campaignData: data })
 
@@ -222,8 +234,17 @@ export default function CampaignPage() {
     if (!tezos || state.status !== 'ready') {
       throw new Error('Wallet not connected')
     }
-    const redeemFeeMutez = state.campaignData.redeem_fee ?? 0
-    await redeemForCampaign(tezos, state.campaignId, redeemFeeMutez, quantity)
+    const [defaultFeeMutez, platformSurchargePerThousand] = await Promise.all([
+      getRedeemFeeDefault(tezos).catch(() => 0),
+      getRedeemPlatformSurcharge(tezos).catch(() => 0),
+    ])
+    const redeemAmountMutez = computeRedeemAmountMutez({
+      creatorFeeMutez: state.campaignData.redeem_fee ?? 0,
+      quantity,
+      defaultFeeMutez,
+      platformSurchargePerThousand,
+    })
+    await redeemForCampaign(tezos, state.campaignId, redeemAmountMutez, quantity)
     const loaded = await loadCampaign({ silent: true })
     if (loaded) await loadUserData(loaded)
   }
@@ -276,6 +297,8 @@ export default function CampaignPage() {
   const campaignProps: CampaignProps = {
     campaignId: state.campaignId,
     campaignData: state.campaignData,
+    redeemDefaultFeeMutez,
+    redeemPlatformSurchargePerThousand,
     burnTokens: userBurnTokens,
     rewardToken: rewardToken ?? {
       id: String(state.campaignData.reward_token_id),

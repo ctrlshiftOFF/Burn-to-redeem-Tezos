@@ -130,7 +130,7 @@ Canonical ADRs for Burn-to-Redeem Tezos. Source: [documentation-and-roadmap-cons
 | D-17 | v1 build order | **B4 → A5 → A3**; analytics before mobile shell |
 | D-18 | Leaderboard v1 scope | **Undecided**; global platform rank (participants + creators) under review — do not ship per-campaign draft without decision |
 | D-19 | Credits legacy / future FA2 + airdrop | **Suggested** — see [ADR-008](#adr-008); no v1 contract work for this path |
-| D-20 | Redeem fee model | **Accepted direction**: stacked toll (community/platform) + optional creator fee on top, replacing today's either/or split. Values (toll amount, splits) and **batch pricing not decided yet** — see [redeem-fee-stacking-and-batch.md](../updates/redeem-fee-stacking-and-batch.md) |
+| D-20 | Redeem fee model | **Accepted**: if creator fee is 0, redeem charges `redeem_fee_default`; if creator fee is > 0, redeem charges `quantity × creator_fee` plus a one-time platform surcharge derived from creator fee (admin-configurable). Contract/config coded on test branch, deployment pending — [redeem-fee-stacking-and-batch.md](../updates/redeem-fee-stacking-and-batch.md) §10 |
 
 Full tables: [documentation-and-roadmap-consolidation.md](documentation-and-roadmap-consolidation.md) §3 and §16.
 

@@ -54,6 +54,7 @@ export interface CampaignData {
   per_address_max: number
   total_redeems: number
   ended_at: string | null
+  /** Creator-defined redeem fee per unit (mutez). 0 means default fee path. */
   redeem_fee: number
   creatorGetsSplit: boolean
 }
@@ -78,6 +79,13 @@ export interface CreateAndDepositParams {
 export interface BurnItem {
   tokenId: number
   amount: number
+}
+
+export interface RedeemAmountParams {
+  creatorFeeMutez: number
+  quantity: number
+  defaultFeeMutez: number
+  platformSurchargePerThousand: number
 }
 
 interface CampaignCacheEntry {
@@ -322,6 +330,25 @@ function matchesCreateParams(
   )
 }
 
+/** Compute required mutez for redeem under Factory surcharge model. */
+export function computeRedeemAmountMutez({
+  creatorFeeMutez,
+  quantity,
+  defaultFeeMutez,
+  platformSurchargePerThousand,
+}: RedeemAmountParams): number {
+  const safeQuantity = Math.max(1, Math.floor(quantity))
+  const creatorFee = Math.max(0, Math.floor(creatorFeeMutez))
+  const defaultFee = Math.max(0, Math.floor(defaultFeeMutez))
+  const surchargePerThousand = Math.max(0, Math.floor(platformSurchargePerThousand))
+
+  if (creatorFee === 0) return defaultFee
+
+  const creatorTotal = creatorFee * safeQuantity
+  const platformSurcharge = Math.floor((creatorFee * surchargePerThousand) / 1000)
+  return creatorTotal + platformSurcharge
+}
+
 /**
  * Read a campaign from the factory via on-chain view.
  * Returns null if the campaign does not exist.
@@ -512,6 +539,18 @@ export async function getRedeemMinFeeSplit(
   const contract = await tezos.contract.at(factoryAddress)
   const raw = await contract.contractViews
     .get_redeem_min_fee_split()
+    .executeView({ viewCaller: factoryAddress })
+  return num(raw)
+}
+
+/** Read platform surcharge per thousand of creator fee when creator fee > 0. */
+export async function getRedeemPlatformSurcharge(
+  tezos: TezosToolkit,
+): Promise<number> {
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.contract.at(factoryAddress)
+  const raw = await contract.contractViews
+    .get_redeem_platform_surcharge()
     .executeView({ viewCaller: factoryAddress })
   return num(raw)
 }
@@ -756,8 +795,9 @@ export async function burnBatchForCampaign(
 
 /**
  * Redeem reward for a campaign. No approval needed (factory holds the tokens).
- * When campaign has redeem_fee > 0, pass amountMutez once — the fee is charged
- * once per transaction regardless of quantity.
+ * amountMutez must match contract formula exactly:
+ * - creator fee = 0  -> default fee
+ * - creator fee > 0  -> quantity * creator fee + platform surcharge
  */
 export async function redeemForCampaign(
   tezos: TezosToolkit,
@@ -979,6 +1019,20 @@ export async function setRedeemMinFeeSplit(
   const contract = await tezos.wallet.at(factoryAddress)
   const op = await contract.methodsObject
     .set_redeem_min_fee_split(communityPerThousand)
+    .send()
+  await op.confirmation(1)
+  return op.opHash
+}
+
+/** platform_wallet: set platform surcharge per thousand of creator fee. */
+export async function setRedeemPlatformSurcharge(
+  tezos: TezosToolkit,
+  surchargePerThousand: number,
+): Promise<string> {
+  const factoryAddress = getFactoryAddress()
+  const contract = await tezos.wallet.at(factoryAddress)
+  const op = await contract.methodsObject
+    .set_redeem_platform_surcharge(surchargePerThousand)
     .send()
   await op.confirmation(1)
   return op.opHash

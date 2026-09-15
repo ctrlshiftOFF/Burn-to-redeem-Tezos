@@ -48,6 +48,7 @@ TEST_REDEEM_COMMUNITY = sp.nat(200)
 TEST_REDEEM_CREATOR = sp.nat(750)
 TEST_REDEEM_PLATFORM = sp.nat(50)
 TEST_REDEEM_MIN_FEE_COMMUNITY = sp.nat(200)
+TEST_REDEEM_PLATFORM_SURCHARGE = sp.nat(0)
 
 
 def redeem_params(campaign_id, quantity=sp.nat(1)):
@@ -55,7 +56,12 @@ def redeem_params(campaign_id, quantity=sp.nat(1)):
     return sp.record(campaign_id=campaign_id, quantity=quantity)
 
 
-def setup_test_env(scenario, platform_fee=sp.mutez(0), redeem_fee_default=None):
+def setup_test_env(
+    scenario,
+    platform_fee=sp.mutez(0),
+    redeem_fee_default=None,
+    redeem_platform_surcharge_per_thousand=TEST_REDEEM_PLATFORM_SURCHARGE,
+):
     """
     Creates a test environment with:
     - admin, creator, user1, user2, community accounts
@@ -85,6 +91,7 @@ def setup_test_env(scenario, platform_fee=sp.mutez(0), redeem_fee_default=None):
         redeem_split_creator_per_thousand=TEST_REDEEM_CREATOR,
         redeem_split_platform_per_thousand=TEST_REDEEM_PLATFORM,
         redeem_min_fee_community_per_thousand=TEST_REDEEM_MIN_FEE_COMMUNITY,
+        redeem_platform_surcharge_per_thousand=redeem_platform_surcharge_per_thousand,
         max_create_burn_items=sp.nat(20),
         max_burn_batch_items=sp.nat(20),
         max_redeem_quantity=sp.nat(20),
@@ -114,7 +121,7 @@ def create_campaign_and_deposit(
 ):
     """Helper: creates a campaign atomically (create_and_deposit).
     burn_items: list of (token_id, amount_per_credit), default [(0, 1)] for token 0.
-    redeem_fee: 0 = use platform min (creator gets no split); > 0 = creator gets split.
+    redeem_fee: creator fee per unit. 0 means redeem uses platform default fee instead.
     reward_mint_existing: if True, use mint_existing(reward_token_id) instead of mint()
       (FA2TestToken assigns a new id on each mint; use for 2nd+ campaigns with same reward token id).
     """
@@ -714,16 +721,16 @@ def test_redeem_with_fee_split():
 
 @sp.add_test()
 def test_redeem_creator_no_split():
-    """Test: Creator chose 0; campaign uses fee_min; uses_custom_redeem_fee is False."""
+    """Test: Creator chose 0; campaign stores 0 and redeem charges fee_default."""
     scenario = sp.test_scenario("test_redeem_creator_no_split")
     env = setup_test_env(scenario, redeem_fee_default=sp.tez(1))
 
-    scenario.h1("Redeem when creator chose 0 (creator gets no split)")
+    scenario.h1("Redeem when creator chose 0 (default fee path)")
     create_campaign_and_deposit(scenario, env, redeem_fee=sp.mutez(0))
     mint_and_burn(scenario, env, env.user1, sp.nat(0))
 
     campaign = env.factory.get_campaign(sp.nat(0))
-    scenario.verify(campaign.redeem_fee == sp.tez(1))
+    scenario.verify(campaign.redeem_fee == sp.mutez(0))
     scenario.verify(campaign.uses_custom_redeem_fee == False)
 
     env.factory.redeem(redeem_params(sp.nat(0)), _sender=env.user1, _amount=sp.tez(1))
@@ -734,16 +741,16 @@ def test_redeem_creator_no_split():
 
 
 # ================================================================
-# Test 7c-bis: Redeem with quantity > 1 (single fee, one FA2 transfer)
+# Test 7c-bis: Redeem with quantity > 1 (fee scales by quantity for creator fee)
 # ================================================================
 
 @sp.add_test()
 def test_redeem_quantity_three_single_call():
-    """Test: quantity=3 debits 3 credits, transfers 3 reward units, one fee (when fee > 0)."""
+    """Test: quantity=3 debits 3 credits, transfers 3 reward units, and charges 3x creator fee."""
     scenario = sp.test_scenario("test_redeem_quantity_three_single_call")
     env = setup_test_env(scenario)
 
-    scenario.h1("Redeem batch quantity=3 with one fee")
+    scenario.h1("Redeem batch quantity=3 with creator fee multiplied by quantity")
     create_campaign_and_deposit(
         scenario, env, reward_supply=sp.nat(20), redeem_fee=sp.tez(1),
     )
@@ -769,7 +776,7 @@ def test_redeem_quantity_three_single_call():
     env.factory.redeem(
         redeem_params(sp.nat(0), sp.nat(3)),
         _sender=env.user1,
-        _amount=sp.tez(1),
+        _amount=sp.tez(3),
     )
 
     scenario.verify(
@@ -784,6 +791,75 @@ def test_redeem_quantity_three_single_call():
         == sp.nat(0)
     )
     scenario.verify(env.factory.balance == sp.mutez(0))
+
+
+@sp.add_test()
+def test_redeem_creator_fee_with_platform_surcharge():
+    """Test: For creator fee > 0, redeem amount = quantity * creator_fee + surcharge(creator_fee)."""
+    scenario = sp.test_scenario("test_redeem_creator_fee_with_platform_surcharge")
+    env = setup_test_env(scenario, redeem_platform_surcharge_per_thousand=sp.nat(200))
+
+    scenario.h1("Creator fee path: quantity multiplier + platform surcharge")
+    create_campaign_and_deposit(
+        scenario, env, reward_supply=sp.nat(20), redeem_fee=sp.tez(1),
+    )
+
+    env.burn_token.mint(to_=env.user1.address, amount=sp.nat(3), _sender=env.admin)
+    env.burn_token.update_operators(
+        [
+            sp.variant.add_operator(
+                sp.record(
+                    owner=env.user1.address,
+                    operator=env.factory.address,
+                    token_id=sp.nat(0),
+                )
+            )
+        ],
+        _sender=env.user1,
+    )
+    env.factory.burn_batch(
+        sp.record(campaign_id=sp.nat(0), burn_items=[sp.pair(sp.nat(0), sp.nat(3))]),
+        _sender=env.user1,
+    )
+
+    # Expected = 3 * 1 tez + 20% of 1 tez = 3.2 tez
+    env.factory.redeem(
+        redeem_params(sp.nat(0), sp.nat(3)),
+        _sender=env.user1,
+        _amount=sp.mutez(3_200_000),
+    )
+    scenario.verify(env.factory.balance == sp.mutez(0))
+
+
+@sp.add_test()
+def test_redeem_creator_fee_surcharge_wrong_amount_rejected():
+    """Test: Missing creator-fee multiplier or surcharge is rejected by exact amount check."""
+    scenario = sp.test_scenario("test_redeem_creator_fee_surcharge_wrong_amount_rejected")
+    env = setup_test_env(scenario, redeem_platform_surcharge_per_thousand=sp.nat(200))
+
+    scenario.h1("Creator fee path: exact amount enforcement with surcharge")
+    create_campaign_and_deposit(
+        scenario, env, reward_supply=sp.nat(20), redeem_fee=sp.tez(1),
+    )
+    mint_and_burn(scenario, env, env.user1, sp.nat(0), amount=sp.nat(3))
+
+    # Wrong: only 1x creator fee (no quantity scaling, no surcharge)
+    env.factory.redeem(
+        redeem_params(sp.nat(0), sp.nat(3)),
+        _sender=env.user1,
+        _amount=sp.tez(1),
+        _valid=False,
+        _exception="INCORRECT_REDEEM_FEE",
+    )
+
+    # Wrong: quantity scaling but no surcharge (3 tez)
+    env.factory.redeem(
+        redeem_params(sp.nat(0), sp.nat(3)),
+        _sender=env.user1,
+        _amount=sp.tez(3),
+        _valid=False,
+        _exception="INCORRECT_REDEEM_FEE",
+    )
 
 
 @sp.add_test()
@@ -1008,6 +1084,23 @@ def test_set_redeem_min_fee_split():
 
     env.factory.set_redeem_min_fee_split(sp.nat(300), _sender=env.admin)
     scenario.verify(env.factory.get_redeem_min_fee_split() == 300)
+
+
+# ================================================================
+# Test 7g: platform_wallet set_redeem_platform_surcharge
+# ================================================================
+
+@sp.add_test()
+def test_set_redeem_platform_surcharge():
+    """Test: platform_wallet alters surcharge applied to creator-defined redeem fee."""
+    scenario = sp.test_scenario("test_set_redeem_platform_surcharge")
+    env = setup_test_env(scenario)
+
+    scenario.h1("platform_wallet set_redeem_platform_surcharge")
+    scenario.verify(env.factory.get_redeem_platform_surcharge() == 0)
+
+    env.factory.set_redeem_platform_surcharge(sp.nat(250), _sender=env.admin)
+    scenario.verify(env.factory.get_redeem_platform_surcharge() == 250)
 
 
 # ================================================================
