@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useState } from 'react'
 import {
   validateBatchValue,
   type TerminalSession,
@@ -40,13 +41,23 @@ function buildSession(state: BurnRedeemState, campaign: CampaignProps | null): T
 }
 
 export function BatchRedeemSheet({ open, state, campaign, onClose }: BatchRedeemSheetProps) {
+  const max = Math.max(1, state.maxRedeemable)
+  const [draft, setDraft] = useState(state.redeemCount)
+
+  useEffect(() => {
+    if (open) setDraft(state.redeemCount)
+  }, [open, state.redeemCount])
+
   if (!open) return null
 
   const session = buildSession(state, campaign)
-  const max = Math.max(1, state.maxRedeemable)
 
-  function applyCount(next: number) {
-    const result = validateBatchValue(next, session)
+  function bump(delta: number) {
+    setDraft((n) => Math.min(max, Math.max(1, n + delta)))
+  }
+
+  function apply() {
+    const result = validateBatchValue(draft, session)
     result.lines.forEach((line) => state.addToDisplay(line))
     if (result.ok && result.count != null) {
       state.setRedeemCount(result.count)
@@ -81,20 +92,20 @@ export function BatchRedeemSheet({ open, state, campaign, onClose }: BatchRedeem
         <div className="flex items-center justify-center gap-4">
           <button
             type="button"
-            onClick={() => applyCount(Math.max(1, state.redeemCount - 1))}
-            disabled={state.redeemCount <= 1}
+            onClick={() => bump(-1)}
+            disabled={draft <= 1}
             className="flex h-11 w-11 items-center justify-center border border-[#65ff63] text-lg transition-colors enabled:hover:bg-[#1a5f1a] disabled:opacity-40"
             aria-label="Decrease batch size"
           >
             −
           </button>
           <span className="min-w-[3ch] text-center text-2xl tabular-nums">
-            {state.redeemCount}
+            {draft}
           </span>
           <button
             type="button"
-            onClick={() => applyCount(Math.min(max, state.redeemCount + 1))}
-            disabled={state.redeemCount >= max}
+            onClick={() => bump(1)}
+            disabled={draft >= max}
             className="flex h-11 w-11 items-center justify-center border border-[#65ff63] text-lg transition-colors enabled:hover:bg-[#1a5f1a] disabled:opacity-40"
             aria-label="Increase batch size"
           >
@@ -104,7 +115,7 @@ export function BatchRedeemSheet({ open, state, campaign, onClose }: BatchRedeem
 
         <button
           type="button"
-          onClick={() => applyCount(state.redeemCount)}
+          onClick={apply}
           className="mt-5 w-full min-h-11 border border-[#65ff63] text-sm uppercase tracking-widest transition-colors hover:bg-[#1a5f1a]"
         >
           Apply

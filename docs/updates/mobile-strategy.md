@@ -5,7 +5,7 @@
 **Depends on:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) — responsive tuning in progress; [campaign-revenue-analytics.md](campaign-revenue-analytics.md) — app shipped, verify blocked (B4)  
 **Related:** Horizon A5; [v1-production-scope.md](v1-production-scope.md)  
 **ADR:** D-04  
-**Last updated:** 2026-08-18 (command-session dividers in the activity feed; device review still open)
+**Last updated:** 2026-08-18 (mobile batch stepper stays open until Apply / Close)
 
 The burn-to-redeem **core experience** (`CampaignInterface`) now switches between `LcdTerminalLayout` (desktop / tablet landscape) and `MobileTerminalLayout` (phone portrait and narrow viewports). Desktop still uses three side-by-side panels sized with `vh` units; mobile uses a single-panel guided flow.
 
@@ -59,7 +59,7 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | Action chips | `action-chips.tsx` | Pill chips, centered scroll, equal `mt-2 mb-2`; **DEPLOY · INDEX · BATCH · STATUS · GUIDE** |
 | Burn steps | `mobile-burn-step.tsx` | Reuses `BurnSelectionGrid` + `BurnConfirmCarousel` |
 | Redeem step | `mobile-redeem-step.tsx` | Reward preview + credits |
-| Batch sheet | `batch-redeem-sheet.tsx` | Stepper instead of typed `BATCH` |
+| Batch sheet | `batch-redeem-sheet.tsx` | Stepper instead of typed `BATCH`; `+`/`−` edit a draft, Apply commits |
 | Touch targets | `burn-token-cell.tsx`, `burn-selection-grid.tsx` | `touchFriendly` prop — 44px steppers |
 
 **Phase E progress (2026-07-18 → 2026-07-20):**
