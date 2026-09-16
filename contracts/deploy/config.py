@@ -11,15 +11,15 @@ import smartpy as sp
 # Replace with your actual wallet address before mainnet deploy
 PLATFORM_WALLET = sp.address("tz1KpgSb8Pe7AcD3NjWddibzmNS6RhS6w8AU")
 
-# Platform fee: cost to create a campaign (0 for testnet/MVP)
-PLATFORM_FEE = sp.mutez(500_000)
+# Platform fee: cost to create a campaign.
+PLATFORM_FEE = sp.mutez(5_000_000)
 
 # Community wallet: receives unclaimed rewards after grace period / community fee share
 # Replace with your actual wallet address (configurable on-chain via set_community_wallet)
 COMMUNITY_WALLET = sp.address("tz1QzK1JPjRFb1conHLuXBKaotcuGdA1f9kq")
 
-# Redeem fee: when creator chooses 0, use this minimum (0.5 tez default)
-REDEEM_FEE_DEFAULT = sp.mutez(500_000)
+# Redeem fee: when creator chooses 0, use this minimum.
+REDEEM_FEE_DEFAULT = sp.mutez(5_000_000)
 
 # Split when creator defines a custom fee > 0 (community / creator / platform)
 REDEEM_SPLIT_COMMUNITY_PER_THOUSAND = 200

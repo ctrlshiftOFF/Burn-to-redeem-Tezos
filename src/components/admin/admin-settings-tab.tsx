@@ -188,8 +188,8 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
   const redeemSplitCreator = Number(redeemSplitCreatorInput)
   const redeemSplitPlatform = Number(redeemSplitPlatformInput)
 
-  function isValidPercentInput(value: number): boolean {
-    if (!Number.isFinite(value) || value < 0 || value > 100) return false
+  function isValidPercentInput(value: number, maxPercent: number = 100): boolean {
+    if (!Number.isFinite(value) || value < 0 || value > maxPercent) return false
     const perThousand = Math.round(value * 10)
     return Math.abs(value * 10 - perThousand) <= Number.EPSILON
   }
@@ -211,7 +211,7 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
     redeemPlatformOnlyCommunityInput !== '' && isValidPercentInput(platformOnlyCommunityValue)
   const platformSurchargeValue = Number(redeemPlatformSurchargeInput)
   const platformSurchargeValid =
-    redeemPlatformSurchargeInput !== '' && isValidPercentInput(platformSurchargeValue)
+    redeemPlatformSurchargeInput !== '' && isValidPercentInput(platformSurchargeValue, 25)
 
   const tokenIdValue = Number(stuckTokensTokenIdInput)
   const amountValue = Number(stuckTokensAmountInput)
@@ -490,7 +490,7 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
 
         <AdminSection
           title="Creator fee surcharge"
-          description="Platform extra charged once per redeem call when creator fee is above 0."
+          description="Platform extra charged once per redeem call when creator fee is above 0. Bound to 25% max and capped in mutez by the current default redeem fee."
         >
           <p className="text-sm font-semibold text-[#b8ffc0]">
             Current surcharge:{' '}
@@ -501,9 +501,12 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
           <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="number"
+              min={0}
+              max={25}
+              step={0.1}
               value={redeemPlatformSurchargeInput}
               onChange={(e) => setRedeemPlatformSurchargeInput(e.target.value)}
-              placeholder="20"
+              placeholder="0–25"
               className={`${adminInput} sm:max-w-[8rem]`}
             />
             <AdminButtonPrimary

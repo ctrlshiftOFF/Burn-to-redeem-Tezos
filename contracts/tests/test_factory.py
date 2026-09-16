@@ -797,7 +797,11 @@ def test_redeem_quantity_three_single_call():
 def test_redeem_creator_fee_with_platform_surcharge():
     """Test: For creator fee > 0, redeem amount = quantity * creator_fee + surcharge(creator_fee)."""
     scenario = sp.test_scenario("test_redeem_creator_fee_with_platform_surcharge")
-    env = setup_test_env(scenario, redeem_platform_surcharge_per_thousand=sp.nat(200))
+    env = setup_test_env(
+        scenario,
+        redeem_fee_default=sp.tez(5),
+        redeem_platform_surcharge_per_thousand=sp.nat(200),
+    )
 
     scenario.h1("Creator fee path: quantity multiplier + platform surcharge")
     create_campaign_and_deposit(
@@ -835,7 +839,11 @@ def test_redeem_creator_fee_with_platform_surcharge():
 def test_redeem_creator_fee_surcharge_wrong_amount_rejected():
     """Test: Missing creator-fee multiplier or surcharge is rejected by exact amount check."""
     scenario = sp.test_scenario("test_redeem_creator_fee_surcharge_wrong_amount_rejected")
-    env = setup_test_env(scenario, redeem_platform_surcharge_per_thousand=sp.nat(200))
+    env = setup_test_env(
+        scenario,
+        redeem_fee_default=sp.tez(5),
+        redeem_platform_surcharge_per_thousand=sp.nat(200),
+    )
 
     scenario.h1("Creator fee path: exact amount enforcement with surcharge")
     create_campaign_and_deposit(
@@ -860,6 +868,40 @@ def test_redeem_creator_fee_surcharge_wrong_amount_rejected():
         _valid=False,
         _exception="INCORRECT_REDEEM_FEE",
     )
+
+
+@sp.add_test()
+def test_redeem_creator_fee_surcharge_capped_by_default_fee():
+    """Test: For creator fee > 0, surcharge is capped by redeem_fee_default."""
+    scenario = sp.test_scenario("test_redeem_creator_fee_surcharge_capped_by_default_fee")
+    env = setup_test_env(
+        scenario,
+        redeem_fee_default=sp.tez(5),
+        redeem_platform_surcharge_per_thousand=sp.nat(250),
+    )
+
+    scenario.h1("Creator fee surcharge uses min(percent fee, default fee)")
+    create_campaign_and_deposit(
+        scenario, env, reward_supply=sp.nat(10), redeem_fee=sp.tez(50),
+    )
+    mint_and_burn(scenario, env, env.user1, sp.nat(0), amount=sp.nat(1))
+
+    # Uncapped value would be 50 + 12.5 = 62.5 tez, but surcharge cap is 5 tez.
+    env.factory.redeem(
+        redeem_params(sp.nat(0), sp.nat(1)),
+        _sender=env.user1,
+        _amount=sp.mutez(62_500_000),
+        _valid=False,
+        _exception="INCORRECT_REDEEM_FEE",
+    )
+
+    # Capped expected fee = 50 + 5 = 55 tez.
+    env.factory.redeem(
+        redeem_params(sp.nat(0), sp.nat(1)),
+        _sender=env.user1,
+        _amount=sp.tez(55),
+    )
+    scenario.verify(env.factory.balance == sp.mutez(0))
 
 
 @sp.add_test()
@@ -1100,6 +1142,14 @@ def test_set_redeem_platform_surcharge():
     scenario.verify(env.factory.get_redeem_platform_surcharge() == 0)
 
     env.factory.set_redeem_platform_surcharge(sp.nat(250), _sender=env.admin)
+    scenario.verify(env.factory.get_redeem_platform_surcharge() == 250)
+
+    env.factory.set_redeem_platform_surcharge(
+        sp.nat(251),
+        _sender=env.admin,
+        _valid=False,
+        _exception="INVALID_PERCENT",
+    )
     scenario.verify(env.factory.get_redeem_platform_surcharge() == 250)
 
 

@@ -115,14 +115,19 @@ export function StepRewardToken({
             step={0.01}
             className={`mt-1 w-32 ${LCD_INPUT}`}
           />
-          {redeemFeeDefaultTez != null && (
-            <span className={`mt-1 text-xs text-zinc-500`}>
-              If set to 0, collectors pay default redeem fee: {formatTez(redeemFeeDefaultTez)} TEZ per transaction.
-            </span>
-          )}
-          {redeemPlatformSurchargePerThousand != null && redeemPlatformSurchargePerThousand > 0 && (
-            <span className={`mt-1 text-xs text-zinc-500`}>
-              If above 0, collector total becomes Q × creator fee + one platform surcharge ({redeemPlatformSurchargePerThousand / 10}% of creator fee).
+          {redeemFeeTez <= 0 ? (
+            redeemFeeDefaultTez != null && (
+              <span className="mt-1 text-xs text-zinc-500">
+                Collectors pay {formatTez(redeemFeeDefaultTez)} TEZ per transaction (platform default). You don&apos;t earn a cut.
+              </span>
+            )
+          ) : (
+            <span className="mt-1 text-xs text-zinc-500">
+              Collector total appears in checkout/review and includes your per-unit fee
+              {redeemPlatformSurchargePerThousand != null && redeemPlatformSurchargePerThousand > 0
+                ? ` plus one ${redeemPlatformSurchargePerThousand / 10}% platform surcharge (capped by default fee)`
+                : ''}
+              .
             </span>
           )}
         </label>

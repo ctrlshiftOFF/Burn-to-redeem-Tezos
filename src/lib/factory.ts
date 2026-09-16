@@ -367,7 +367,10 @@ export function computeRedeemAmountBreakdown({
   }
 
   const creatorFeeTotal = creatorFeePerUnit * safeQuantity
-  const platformSurchargeMutez = Math.floor((creatorFeePerUnit * surchargePerThousand) / 1000)
+  const uncappedPlatformSurchargeMutez = Math.floor(
+    (creatorFeePerUnit * surchargePerThousand) / 1000,
+  )
+  const platformSurchargeMutez = Math.min(uncappedPlatformSurchargeMutez, defaultFee)
   return {
     totalMutez: creatorFeeTotal + platformSurchargeMutez,
     creatorFeePerUnitMutez: creatorFeePerUnit,
@@ -833,7 +836,7 @@ export async function burnBatchForCampaign(
  * Redeem reward for a campaign. No approval needed (factory holds the tokens).
  * amountMutez must match contract formula exactly:
  * - creator fee = 0  -> default fee
- * - creator fee > 0  -> quantity * creator fee + platform surcharge
+ * - creator fee > 0  -> quantity * creator fee + platform surcharge (capped by default fee)
  */
 export async function redeemForCampaign(
   tezos: TezosToolkit,

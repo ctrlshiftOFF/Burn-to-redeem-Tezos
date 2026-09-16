@@ -1,13 +1,13 @@
 # Redeem fee model: creator fee + platform surcharge
 
-**Status:** In progress — **contract/config branch coded, not deployed** (UI follow-up still open)  
-**Scope:** Next pass = Factory `redeem` / `create_and_deposit` + `contracts/deploy/config.py` (§10). App (wizard, redeem panel, admin, TzKT analytics) is follow-up, not this pass.  
-**Depends on:** `contracts/src/factory.py` `redeem` entrypoint, `contracts/deploy/config.py` fee constants  
+**Status:** In progress — **§11 live on Shadownet**; production switch pending  
+**Scope:** Active formula = capped surcharge (`min(% × F, redeem_fee_default)`) with admin bound at 25%. Remaining work is E2E + env/doc cleanup for production switch.  
+**Depends on:** `contracts/src/factory.py` `redeem` / `set_redeem_platform_surcharge`, `contracts/deploy/config.py`  
 **Related:** [factory-fees-donation.md](../architecture/contracts/factory-fees-donation.md), [factory-spec.md](../architecture/contracts/factory-spec.md) §3.3–§4, [campaign-revenue-analytics.md](campaign-revenue-analytics.md)  
 **ADR / decisions:** [D-20](../architecture/decisions.md#d-ids)  
-**Last updated:** 2026-09-15
+**Last updated:** 2026-09-16
 
-This document records the reasoning behind a pricing-model decision for the redeem fee, worked out interactively (numeric scenarios, not just a conclusion). §10 now reflects the test branch implementation plan (not deployed yet).
+This document records the reasoning behind a pricing-model decision for the redeem fee, worked out interactively (numeric scenarios, not just a conclusion). §10 originated as `KT1RPwbiFac6WpFRH6GEgvK7C9bd78ZRdgQK` (uncapped %). §11 is now deployed as `KT1UCkH7vrZSVrGBDWye5a1Z9NbtHKyqxsqR` with the capped surcharge model.
 
 ---
 
@@ -24,7 +24,7 @@ Both are pricing-model questions. This doc settles the fee **shape** and keeps a
 
 ## 2. Assumptions used throughout
 
-§4–§5 mutez are illustrative except where §6 / §10 name a seed. **1 tez = 1,000,000 mutez** (`sp.mutez(500_000)` is 0.5 tez, not 5; 5 tez is `sp.mutez(5_000_000)`).
+§4–§5 mutez are illustrative except where §6 / §10 / §11 name a seed. **1 tez = 1,000,000 mutez** (`sp.mutez(500_000)` is 0.5 tez, not 5; 5 tez is `sp.mutez(5_000_000)`).
 
 | Assumption | Value | Why |
 |---|---|---|
@@ -57,7 +57,10 @@ Both are pricing-model questions. This doc settles the fee **shape** and keeps a
 ```text
 fee = 0:     amount = redeem_fee_default
 fee > 0:     amount = (Q × F) + surcharge(F)
-             where surcharge(F) = floor(F × platform_surcharge_per_thousand / 1000)
+             where surcharge(F) = min(
+               floor(F × platform_surcharge_per_thousand / 1000),
+               redeem_fee_default
+             )
 ```
 
 The creator keeps their share of `Q × F`; surcharge is additional platform revenue.
@@ -167,10 +170,7 @@ Community is **flat** in this table only because `fee = 5` makes `20% × 5 XTZ �
 
 **Config seed (originate + admin-tunable afterwards):**
 
-- `REDEEM_FEE_DEFAULT` unchanged seed at `sp.mutez(500_000)` (0.5 tez); admin controls it with `set_redeem_fee_default`.
-- New `REDEEM_PLATFORM_SURCHARGE_PER_THOUSAND = 200` (20% of creator fee, once per tx).
-- `REDEEM_MIN_FEE_COMMUNITY_PER_THOUSAND` and `REDEEM_SPLIT_*` keep existing seeds.
-- `PLATFORM_FEE` (campaign creation) is not part of this change.
+Current deployed seed (`§11`) sets `REDEEM_FEE_DEFAULT` / `PLATFORM_FEE` to 5 tez, keeps surcharge seed at 20%, and caps surcharge mutez at `redeem_fee_default`.
 
 ---
 
@@ -179,7 +179,7 @@ Community is **flat** in this table only because `fee = 5` makes `20% × 5 XTZ �
 Issue 1 from §1 is settled by quantity multiplying creator fee.
 
 - `F = 0`: collector pays default fee once, regardless of quantity.
-- `F > 0`: collector pays `quantity × F`, plus one surcharge computed from `F`.
+- `F > 0`: collector pays `quantity × F`, plus one surcharge computed from `F`, **capped at `redeem_fee_default`** (§11).
 - Surcharge does not multiply by quantity (one platform checkout per call).
 - Hard ceiling `MAX_REDEEM_QUANTITY_HARD_CAP = 20` stays a scalability allowance.
 
@@ -187,9 +187,8 @@ Issue 1 from §1 is settled by quantity multiplying creator fee.
 
 ## 8. Out of this contract pass
 
-- App copy polishing around naming (“minimum” vs default fee + surcharge explanation), plus full UX review in wizard/redeem views.
-- `PLATFORM_FEE` / creation-fee mutez.
-- Renaming storage keys (`redeem_fee_default` → `redeem_toll`, drop `uses_custom_redeem_fee`) — keep names, change meaning (§10).
+- Renaming storage keys (`redeem_fee_default` → `redeem_toll`, drop `uses_custom_redeem_fee`) — keep names, change meaning.
+- Reverting paid campaigns to a **flat 5 TEZ** platform extra (rejected 2026-09-15: crushes small `F`).
 - Per-unit toll and discount-curve alternatives (this pass uses surcharge model).
 
 ---
@@ -199,15 +198,15 @@ Issue 1 from §1 is settled by quantity multiplying creator fee.
 | Document | Role |
 |---|---|
 | [factory-fees-donation.md](../architecture/contracts/factory-fees-donation.md) | Original fee/donation design options — predates this stacking decision |
-| [factory-spec.md](../architecture/contracts/factory-spec.md) §3.3, §4 | Current `redeem` fee behavior (Model A, as shipped) |
+| [factory-spec.md](../architecture/contracts/factory-spec.md) §3.3, §4 | Contract behavior reference (Model A history + Model B successor notes) |
 | [decisions.md](../architecture/decisions.md#d-ids) | D-20 |
 | [campaign-revenue-analytics.md](campaign-revenue-analytics.md) | Reads redeem fee flows via TzKT — will need updating once stacking ships |
 
 ---
 
-## 10. Contract + config changes (implemented on test branch, not deployed)
+## 10. First deployment snapshot (historical)
 
-Redeploy required. Existing campaigns are not migrated in place.
+§10 was the first Model B deployment on 2026-09-15 (`KT1RPwbiFac6WpFRH6GEgvK7C9bd78ZRdgQK`). It introduced `% × F` surcharge but without mutez cap and with surcharge admin bound up to 100%.
 
 ### 10.1 `contracts/deploy/config.py`
 
@@ -266,10 +265,84 @@ Payout:
 
 Compile path remains WSL-only (`contracts-wsl`).
 
-### 10.6 App follow-up (not deployed yet)
+### 10.6 Deploy record
 
-Contract changes were mirrored in app-side amount calculation and admin controls on this branch. UI copy now separates creator-facing config (creator fee per unit, default fee fallback, surcharge) from collector-facing checkout (total redeem cost), but a network deploy + full E2E pass is still pending before switching KT1 in production flows.
+Shadownet first deployment completed on 2026-09-15:
+
+- Origination operation: `ooddQdbuQs37dkeCo3RuDE6Tr52urxpWVjhtVMMNnDx57N1JiC9`
+- Factory address: `KT1RPwbiFac6WpFRH6GEgvK7C9bd78ZRdgQK`
+- Explorer: [https://shadownet.tzkt.io/KT1RPwbiFac6WpFRH6GEgvK7C9bd78ZRdgQK](https://shadownet.tzkt.io/KT1RPwbiFac6WpFRH6GEgvK7C9bd78ZRdgQK)
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-09-15*
+## 11. Capped surcharge deployment (current)
+
+**Status:** Implemented and deployed on 2026-09-16.
+
+### Why
+
+§10 surcharge is `% of F` with only a 100% admin bound. A 50 XTZ creator fee at 50% charges **25 XTZ** extra once per tx — too much. A flat 5 XTZ extra on every paid redeem was rejected: at `F = 1` the collector would pay 6 XTZ and the extra would dwarf the creator fee.
+
+Keep the percentage so cheap campaigns stay cheap. Cap the extra in mutez so expensive campaigns cannot explode.
+
+**Cap source:** `redeem_fee_default` (same storage, no new field). Raising/lowering the default-fee path also raises/lowers the paid-path ceiling.
+
+```text
+F = 0  → expected = redeem_fee_default
+F > 0  → expected = (Q × F) + min(% × F, redeem_fee_default)
+```
+
+`% × F` stays `floor(F * redeem_platform_surcharge_per_thousand / 1000)`, once per call (not × Q).
+
+Example with seed **20%** and default **5 TEZ**:
+
+| Creator fee F | Uncapped 20% | Capped surcharge | Collector Q=1 |
+|---|---|---|---|
+| 1 | 0.2 | 0.2 | 1.2 |
+| 5 | 1 | 1 | 6 |
+| 25 | 5 | 5 | 30 |
+| 50 | 10 | **5** | **55** |
+
+At 50%, uncapped extra is still too high in high-fee campaigns. §11 keeps the percent model but enforces on-chain bounds (25% max input + mutez cap).
+
+### Contract / config
+
+| Item | §10 (KT1RPw...) | §11 (KT1UCkH...) |
+|---|---|---|
+| `redeem` surcharge | `% × F` only | `min(% × F, redeem_fee_default)` |
+| `set_redeem_platform_surcharge` | `<= 1000` (100%) | **`<= 250` (25%)** |
+| `REDEEM_PLATFORM_SURCHARGE_PER_THOUSAND` | 200 | 200 (unchanged seed) |
+| `REDEEM_FEE_DEFAULT` | `sp.mutez(500_000)` (0.5) | **`sp.mutez(5_000_000)` (5 TEZ)** |
+| `PLATFORM_FEE` | `sp.mutez(500_000)` (0.5) | **`sp.mutez(5_000_000)` (5 TEZ)** |
+
+`set_redeem_fee_default` stays the single knob for both the F=0 charge and the F>0 mutez cap.
+
+Shadownet deployment completed on 2026-09-16:
+
+- Origination operation: `opYvUB8SS9qS6xpB66238WX6JGZy8ScjssgkxbN3DZQrWGM9Dko`
+- Factory address: `KT1UCkH7vrZSVrGBDWye5a1Z9NbtHKyqxsqR`
+- Explorer: [https://shadownet.tzkt.io/KT1UCkH7vrZSVrGBDWye5a1Z9NbtHKyqxsqR](https://shadownet.tzkt.io/KT1UCkH7vrZSVrGBDWye5a1Z9NbtHKyqxsqR)
+
+Redeploy note: campaigns on prior KT1 contracts are not migrated.
+
+### App
+
+- `computeRedeemAmountBreakdown` / `computeRedeemAmountMutez` must apply the same `min`.
+- Admin: reject surcharge input above 25%; show that the mutez cap equals the current default fee.
+- Wizard review: drop formula-heavy collector sentence; keep creator fee and concrete total examples.
+
+### Tests added in this pass
+
+- Surcharge `% × F` below default keeps the percent amount.
+- Surcharge `% × F` above default is capped by `redeem_fee_default`.
+- `set_redeem_platform_surcharge(251)` fails (`INVALID_PERCENT`).
+
+### Remaining before production switch
+
+1. Full E2E pass on `KT1UCkH7vrZSVrGBDWye5a1Z9NbtHKyqxsqR` (create, burn, redeem, revenue/API).
+2. Point runtime env (`NEXT_PUBLIC_FACTORY_ADDRESS`) to `KT1UCkH7vrZSVrGBDWye5a1Z9NbtHKyqxsqR`.
+3. Replace stale KT1 references in docs/guides still pinned to older test deployments.
+
+---
+
+*Burn-to-Redeem Tezos documentation · 2026-09-16*

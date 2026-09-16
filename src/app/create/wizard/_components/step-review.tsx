@@ -145,12 +145,19 @@ export function StepReview({
     defaultFeeMutez,
     platformSurchargePerThousand,
   });
+  const batchExampleQuantity = 5;
+  const canBatchExample =
+    maxRedeems >= batchExampleQuantity &&
+    (perAddressMax === 0 || perAddressMax >= batchExampleQuantity);
   const redeemCostQuantityFive = computeRedeemAmountBreakdown({
     creatorFeeMutez,
-    quantity: 5,
+    quantity: batchExampleQuantity,
     defaultFeeMutez,
     platformSurchargePerThousand,
   });
+  const showBatchExample =
+    canBatchExample &&
+    redeemCostQuantityFive.totalMutez !== redeemCostQuantityOne.totalMutez;
 
   return (
     <div className="flex flex-col gap-6">
@@ -238,38 +245,37 @@ export function StepReview({
           <span className="text-[#65ff63]">{rewardDeposit}</span> · Up to{' '}
           <span className="font-semibold text-[#65ff63]">{maxRedeems}</span> redeems
         </p>
-        <p className={LCD_HINT_TEXT}>
-          Creator fee per unit:{' '}
-          <span className="text-[#65ff63]">{formatTez(creatorFeeMutez / 1_000_000)} TEZ</span>
-        </p>
-        <p className={LCD_HINT_TEXT}>
-          Default redeem fee (used only when creator fee is 0):{' '}
-          <span className="text-[#65ff63]">{formatTez(defaultFeeMutez / 1_000_000)} TEZ</span>
-        </p>
-        <p className={LCD_HINT_TEXT}>
-          Platform surcharge when creator fee {'>'} 0:{' '}
-          <span className="text-[#65ff63]">{platformSurchargePerThousand / 10}%</span>
-        </p>
-        <p className={LCD_HINT_TEXT}>
-          Collector total example (Q=1):{' '}
-          <span className="text-[#65ff63]">
-            {formatTez(redeemCostQuantityOne.totalMutez / 1_000_000)} TEZ
-          </span>
-        </p>
-        <p className={LCD_HINT_TEXT}>
-          Collector total example (Q=5):{' '}
-          <span className="text-[#65ff63]">
-            {formatTez(redeemCostQuantityFive.totalMutez / 1_000_000)} TEZ
-          </span>
-        </p>
-        <p className={LCD_HINT_TEXT}>
-          Rule:{' '}
-          <span className="text-[#65ff63]">
-            {redeemCostQuantityOne.usesDefaultFee
-              ? 'Creator fee is 0 -> default redeem fee per transaction.'
-              : 'Creator fee above 0 -> collector pays Q x creator fee + one platform surcharge.'}
-          </span>
-        </p>
+        {redeemCostQuantityOne.usesDefaultFee ? (
+          <p className={LCD_HINT_TEXT}>
+            Collectors pay{' '}
+            <span className="text-[#65ff63]">
+              {formatTezLabelFromMutez(redeemCostQuantityOne.totalMutez)}
+            </span>{' '}
+            per transaction (platform default). You don&apos;t earn a cut.
+          </p>
+        ) : (
+          <>
+            <p className={LCD_HINT_TEXT}>
+              Your fee:{' '}
+              <span className="text-[#65ff63]">{formatTez(redeemFeeTez)} TEZ</span> per unit
+            </p>
+            <p className={LCD_HINT_TEXT}>
+              Collector total example (Q=1):{' '}
+              <span className="text-[#65ff63]">
+                {formatTezLabelFromMutez(redeemCostQuantityOne.totalMutez)}
+              </span>
+              {showBatchExample && (
+                <>
+                  {' '}
+                  · (Q={batchExampleQuantity}):{' '}
+                  <span className="text-[#65ff63]">
+                    {formatTezLabelFromMutez(redeemCostQuantityFive.totalMutez)}
+                  </span>
+                </>
+              )}
+            </p>
+          </>
+        )}
       </ReviewSection>
 
       <ReviewSection title="Time & Limits">

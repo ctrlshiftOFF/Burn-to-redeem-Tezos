@@ -55,6 +55,7 @@ def factory_module():
     # Hard ceilings for admin-configurable caps (and __init__ validation).
     MAX_REDEEM_QUANTITY_HARD_CAP = 20
     MAX_BURN_ITEMS_HARD_CAP = 20
+    MAX_REDEEM_PLATFORM_SURCHARGE_PER_THOUSAND = 250  # 25.0%
     BURN_ADDRESS = sp.address("tz1burnburnburnburnburnburnburjAYjjX")
     NAME_MAX_LEN = 64
     SLUG_BASE_MIN_LEN = 3
@@ -183,6 +184,7 @@ def factory_module():
         - redeem_split_community/creator/platform_per_thousand: nat — custom-fee split
         - redeem_min_fee_community_per_thousand: nat — community share of the minimum fee
         - redeem_platform_surcharge_per_thousand: nat — platform extra (per-thousand of creator fee) when creator fee > 0
+          (capped at MAX_REDEEM_PLATFORM_SURCHARGE_PER_THOUSAND and capped in mutez by redeem_fee_default)
         - max_create_burn_items: nat — max burn_items length on create_and_deposit (1..20)
         - max_burn_batch_items: nat — max burn_items length on burn_batch (1..20)
         - max_redeem_quantity: nat — max redeem quantity per call (1..20)
@@ -214,7 +216,10 @@ def factory_module():
                 == 1000
             ), "SPLIT_MUST_SUM_1000"
             assert redeem_min_fee_community_per_thousand <= 1000, "INVALID_PERCENT"
-            assert redeem_platform_surcharge_per_thousand <= 1000, "INVALID_PERCENT"
+            assert (
+                redeem_platform_surcharge_per_thousand
+                <= MAX_REDEEM_PLATFORM_SURCHARGE_PER_THOUSAND
+            ), "INVALID_PERCENT"
             assert max_create_burn_items > 0, "MAX_BURN_ITEMS_OUT_OF_RANGE"
             assert max_create_burn_items <= MAX_BURN_ITEMS_HARD_CAP, "MAX_BURN_ITEMS_OUT_OF_RANGE"
             assert max_burn_batch_items > 0, "MAX_BURN_ITEMS_OUT_OF_RANGE"
@@ -710,6 +715,7 @@ def factory_module():
             - campaign.redeem_fee == 0: charge redeem_fee_default once per call.
             - campaign.redeem_fee > 0: charge quantity * campaign.redeem_fee plus
               a platform surcharge computed from campaign.redeem_fee.
+              The surcharge is capped by redeem_fee_default.
 
             Checks:
             - quantity in [1, max_redeem_quantity]
@@ -773,7 +779,7 @@ def factory_module():
 
             creator_fee = campaign.redeem_fee
             creator_fee_total = sp.split_tokens(creator_fee, qty, 1)
-            platform_surcharge = (
+            uncapped_platform_surcharge = (
                 sp.split_tokens(
                     creator_fee,
                     self.data.redeem_platform_surcharge_per_thousand,
@@ -781,6 +787,11 @@ def factory_module():
                 )
                 if creator_fee > sp.mutez(0)
                 else sp.mutez(0)
+            )
+            platform_surcharge = (
+                self.data.redeem_fee_default
+                if uncapped_platform_surcharge > self.data.redeem_fee_default
+                else uncapped_platform_surcharge
             )
             expected_fee = (
                 self.data.redeem_fee_default
@@ -1196,10 +1207,14 @@ def factory_module():
             """
             Set platform surcharge (per thousand of creator fee) when creator fee > 0.
             Applied once per redeem call (not multiplied by quantity). Only platform_wallet.
+            Bound to 25.0% max (250 per-thousand).
             """
             sp.cast(surcharge_per_thousand, sp.nat)
             assert sp.sender == self.data.platform_wallet, "NOT_PLATFORM_WALLET"
-            assert surcharge_per_thousand <= 1000, "INVALID_PERCENT"
+            assert (
+                surcharge_per_thousand
+                <= MAX_REDEEM_PLATFORM_SURCHARGE_PER_THOUSAND
+            ), "INVALID_PERCENT"
             self.data.redeem_platform_surcharge_per_thousand = surcharge_per_thousand
 
         # ----------------------------------------------------------------

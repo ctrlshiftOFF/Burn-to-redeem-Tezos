@@ -67,12 +67,16 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'settings', label: 'Settings' },
 ]
 
-function parsePercentToPerThousand(input: string, label: string): { value: number | null; error: string | null } {
+function parsePercentToPerThousand(
+  input: string,
+  label: string,
+  maxPercent: number = 100,
+): { value: number | null; error: string | null } {
   const percent = Number(input)
   if (!Number.isFinite(percent))
-    return { value: null, error: `${label} must be a number between 0 and 100` }
-  if (percent < 0 || percent > 100)
-    return { value: null, error: `${label} must be between 0 and 100` }
+    return { value: null, error: `${label} must be a number between 0 and ${maxPercent}` }
+  if (percent < 0 || percent > maxPercent)
+    return { value: null, error: `${label} must be between 0 and ${maxPercent}` }
 
   const perThousand = Math.round(percent * 10)
   if (Math.abs(percent * 10 - perThousand) > Number.EPSILON)
@@ -554,6 +558,7 @@ export default function AdminPage() {
     const surchargeCheck = parsePercentToPerThousand(
       redeemPlatformSurchargeInput,
       'Platform surcharge',
+      25,
     )
     if (surchargeCheck.error || surchargeCheck.value == null) {
       setError(surchargeCheck.error)
