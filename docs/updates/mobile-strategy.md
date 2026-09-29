@@ -5,7 +5,7 @@
 **Depends on:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) — responsive tuning in progress; [campaign-revenue-analytics.md](campaign-revenue-analytics.md) — app shipped, verify blocked (B4)  
 **Related:** Horizon A5; [v1-production-scope.md](v1-production-scope.md)  
 **ADR:** D-04  
-**Last updated:** 2026-08-18 (mobile batch stepper stays open until Apply / Close)
+**Last updated:** 2026-09-29 (hub title slot; browser tabs; chip scroll gutter)
 
 The burn-to-redeem **core experience** (`CampaignInterface`) now switches between `LcdTerminalLayout` (desktop / tablet landscape) and `MobileTerminalLayout` (phone portrait and narrow viewports). Desktop still uses three side-by-side panels sized with `vh` units; mobile uses a single-panel guided flow.
 
@@ -51,12 +51,12 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | ----- | ---- | ----- |
 | Breakpoint hook | `src/hooks/use-layout-variant.ts` | `lg` 1024px; tablet landscape 768px → desktop |
 | Layout switch | `campaign-interface.tsx` | `MobileTerminalLayout` vs `LcdTerminalLayout` |
-| Shell | `layouts/mobile-terminal/index.tsx` | Step state, CTA (when powered), over-burn warning, `TxConfirmDialog` |
-| Power pill | `mobile-power-pill.tsx` | Fixed chrome-right ON/OFF (red OFF); menu left |
-| Step header | `guided-step-header.tsx` | Pill **Burn / Redeem** nav; redeem gated on credits |
-| Chrome menu | `layout/mobile-chrome-menu.tsx` | Mobile-only top-right menu; desktop footer unchanged |
+| Shell | `layouts/mobile-terminal/index.tsx` | Step state, CTA (power-on + actions), over-burn warning, `TxConfirmDialog` |
+| Power | CTA + chrome menu | **Connect wallet** boots system; **Power off** in hamburger menu; no chrome ON/OFF pill |
+| Step header | `guided-step-header.tsx` | Browser-style **Burn / Redeem** tabs above module bezel; redeem gated on credits |
+| Chrome menu | `layout/mobile-chrome-menu.tsx` | Mobile-only top-left menu (links + Power off when lit); desktop footer unchanged |
 | Activity feed | `activity-feed.tsx` | Collapsible terminal log strip; `kind: 'section'` lines render as `— CMD —` dividers |
-| Action chips | `action-chips.tsx` | Pill chips, centered scroll, equal `mt-2 mb-2`; **DEPLOY · INDEX · BATCH · STATUS · GUIDE** |
+| Action chips | `action-chips.tsx` | Pill chips, horizontal scroll with bottom gutter (no overlap); **DEPLOY · INDEX · BATCH · STATUS · GUIDE** |
 | Burn steps | `mobile-burn-step.tsx` | Reuses `BurnSelectionGrid` + `BurnConfirmCarousel` |
 | Redeem step | `mobile-redeem-step.tsx` | Reward preview + credits |
 | Batch sheet | `batch-redeem-sheet.tsx` | Stepper instead of typed `BATCH`; `+`/`−` edit a draft, Apply commits |
@@ -66,13 +66,13 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 
 | Item | Notes |
 | ---- | ----- |
-| Mobile campaign title | Centered in shell; `AppChrome` `chromeTitle` desktop-only |
+| Mobile campaign title | Always-on title slot under HUD: campaign name, or `BURN TO REDEEM` on landing; dim when power off. `AppChrome` `chromeTitle` desktop-only |
 | Mobile chrome menu sizing | Same HUD surface as brand chrome (`border` / `bg-black/50` / `py-1.5`) |
-| Power-off shell | Activity panel stays (label/log hidden). Ghost pills + ghost pill CTA. Displays `/55` green |
+| Power-off shell | Activity panel stays (label/log hidden). Ghost pills; CTA stays lit as **Connect wallet** (starts boot). Displays `/55` green |
 | Loading copy | Burn route loading shows `Loading campaign…` (no slug in spinner message) |
-| Shape hybrid | HUD / menu / ON-OFF = sharp; Burn·Redeem, action chips, CTAs = `rounded-full`; confirms stay sharp LCD glass |
-| Power pill | Chrome-right **ON/OFF** (fixed `h-9 w-12`, OFF red); menu chrome-left; shared `LCD_CHROME_MOBILE_SIDE_*` |
-| Footer / chrome | Desktop footer unchanged. On mobile: footer hidden; menu top-left + power top-right (matched size) |
+| Shape hybrid | HUD / menu / Burn·Redeem browser tabs = sharp LCD; action chips + CTAs = `rounded-full`; confirms stay sharp LCD glass |
+| Power control | No chrome ON/OFF. Bottom CTA boots + connects; menu **Power off** when powered (`mobile-terminal-power-bridge`) |
+| Footer / chrome | Desktop footer unchanged. On mobile: footer hidden; menu top-left only |
 | Activity feed | Fixed height (`h-[5.5rem]`) + internal scroll; More/Less expand removed; off state keeps empty feed body |
 | Confirm dialogs | `mobile-confirm-dialog.tsx` for DEPLOY / INDEX / over-burn (Yes/No LCD glass) |
 | Tap surface (plan B) | Chips use `surface: 'tap'` — no `>` echo; tap-oriented GUIDE copy |
@@ -80,15 +80,17 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | Beacon connect (desktop + mobile) | BeaconWallet uses `name` + `network` + Taquito-style `matrixNodes` (`octez.io` in `EUROPE_WEST`, non-EU regions empty) + `requestPermissions`. No WC / deep-link / noise-guard. **Verified on Vercel** (desktop Temple extension + phone Temple via Beacon Matrix). |
 | Redeem reward artwork | Mobile Redeem showed token name + empty panel after burn. Cause: single `<img>` + `opacity-0` until load, Objkt/IPFS hang, `placekitten` fallback, no `imageCandidates`. Fixed 2026-08-17: same `MediaImage` walk as burn cells (CDN → IPFS → local SVG), lazy load in a fixed-size square container. Re-test on phone still open. |
 | Burn selection grid spacing/scroll | Burn grid keeps the original 3-column Instagram look (2 columns only for exactly 2 tokens), keeps top alignment, uses visible internal scrollbars, places quantity controls as an image overlay with edge-aligned `−`/`+`, shows `selected/available` counts, and removes the green artwork tint in burn selection/confirm. |
+| Burn / Redeem step placement | Browser-style tabs sit above the module bezel (active tab merges into panel) (2026-09-29). |
+| Power CTA unify | Removed chrome ON/OFF pill. **Connect wallet** starts boot; **Power off** in menu; shell spacing via `gap-3` / `pt-12` (2026-09-29). |
+| Title slot + chip scroll | Landing fills title with `BURN TO REDEEM`; chip scrollbar uses bottom padding so it does not overlap pills (2026-09-29). |
 
 **Not yet done / deferred:**
 
 | Item | Phase | Notes |
 | ---- | ----- | ----- |
-| Burn / Redeem step placement | Review | Top pills feel wrong; redesign (e.g. tabs on module panel) still open |
 | `advanced-terminal-sheet.tsx` | Optional | Full log + typed input for power users — **deferred** |
 | `CablesCanvas` skip / simplify | E | Still uses desktop `Background` only on mobile |
-| `dvh` / safe-area pass | E | Partial — CTA uses `safe-area-inset-bottom`; HUD clearance `pt-14` |
+| `dvh` / safe-area pass | E | Partial — CTA uses `safe-area-inset-bottom`; HUD clearance `pt-12` |
 | Manual test matrix (§9) | Review | Wallet connect on phone **done**; rest of matrix not fully run |
 | UX polish | Review | Spacing, step transitions, iPad portrait — **needs review** |
 
@@ -178,17 +180,18 @@ Suggested starting breakpoint: `lg` **(1024px)** for three panels, with optional
 
 ```
 ┌─────────────────────────┐
-│  BRN    [logo]    RDM   │  AppChrome HUD
+│ [≡]  BRN  [logo]  RDM   │  AppChrome HUD (menu left; no ON/OFF)
 ├─────────────────────────┤
-│  BURN ── REDEEM         │  step indicator (active = brighter; no ●)
+│  ACTIVITY               │
 ├─────────────────────────┤
-│                         │
+│ DEPLOY · INDEX · …      │  action chips
+├─────────────────────────┤
+│ BURN │ REDEEM           │  browser tabs above module bezel
 │   active step content   │
 │   (grid / carousel /    │
 │    reward preview)      │
-│                         │
 ├─────────────────────────┤
-│  [ primary CTA ]        │  CONTINUE / BURN / REDEEM
+│   [ Connect wallet ]    │  power-on + actions CTA
 └─────────────────────────┘
 ```
 
@@ -223,7 +226,7 @@ On mobile, a full operator terminal is poor UX (keyboard covers half the screen;
 | Typed commands                        | **Action chips** — `DEPLOY`, `INDEX`, `BATCH`, `STATUS`, `GUIDE` (swipe row; no CONNECT) |
 | `BATCH` via terminal prompt           | Bottom sheet + stepper (no typed `batch N`)                                           |
 | Boot sequence (`VERIFYING HARDWARE…`) | Keep — short scripted sequence works on any screen                                    |
-| Physical ON/OFF knob                  | Chrome-right **ON/OFF** pill (tap toggles); menu left; no bottom Power CTA               |
+| Physical ON/OFF knob                  | Bottom **Connect wallet** CTA starts boot (+ wallet); **Power off** in hamburger menu |
 | `ERROR:` / `ACTION:` lines            | Inline banner or toast — same copy from `terminal-errors.ts`                          |
 | Y/N confirm prompts                   | Native-style dialog or sheet                                                          |
 
@@ -285,7 +288,7 @@ Build grid, carousel, and token cell **without hard-coded** `vh` **widths** wher
 | Safe area                      | `env(safe-area-inset-*)` for HUD, CTA bar, sheets                         |
 | `isCollapsed` (post-sign burn) | Revisit — lateral collapse meaningless on single-panel                    |
 | `TxConfirmDialog`              | Verify narrow screens                                                     |
-| Wizard                         | Minor: `grid-cols-3` on xs, keyboard vs sticky footer                     |
+| Wizard                         | Mobile: `grid-cols-2` token grid, compact Step N of 6, app-bar title; keyboard vs sticky footer still to watch |
 
 
 
@@ -303,13 +306,15 @@ src/components/campaign-interface/
     ├── lcd-terminal/               # existing desktop (unchanged)
     └── mobile-terminal/
         ├── index.tsx               # MobileTerminalLayout
-        ├── guided-step-header.tsx  # BURN ● REDEEM indicator
+        ├── guided-step-header.tsx  # Burn/Redeem browser tabs (above module bezel)
         ├── activity-feed.tsx       # log strip / collapsible
         ├── action-chips.tsx        # DEPLOY, INDEX, BATCH, STATUS, GUIDE (scroll)
         ├── mobile-burn-step.tsx    # grid + carousel steps
         ├── mobile-redeem-step.tsx  # reward preview
-        └── batch-redeem-sheet.tsx  # batch stepper sheet
+        ├── batch-redeem-sheet.tsx  # batch stepper sheet
+        └── mobile-confirm-dialog.tsx
 
+# Power bridge: src/lib/mobile-terminal-power-bridge.ts (menu Power off)
 # Shared burn components (touch-friendly prop):
 # lcd-terminal/burn/burn-selection-grid.tsx, burn-token-cell.tsx
 ```
@@ -344,9 +349,12 @@ Phase D — Adapt burn/redeem to mobile shell  ✅ DONE (first pass)
 
 Phase E — Polish + review  ← CURRENT
   ✅ title hierarchy, rectangular Burn/Redeem + action chips, equal chip gaps
-  ✅ green translucent displays (/55), loading without slug, ON/OFF chrome
+  ✅ green translucent displays (/55), loading without slug
   ✅ mobile redeem artwork (`MediaImage` candidates + local SVG, 2026-08-17)
   ✅ burn grid spacing/scroll tuning (desktop + mobile, 2026-08-17)
+  ✅ Burn/Redeem browser tabs above module bezel (2026-09-29)
+  ✅ Power via Connect wallet CTA; Power off in menu; chrome ON/OFF removed (2026-09-29)
+  ✅ Landing title slot (`BURN TO REDEEM`) + chip scroll gutter (2026-09-29)
   remaining: dvh/safe-area, cables perf, wizard xs, §9 device matrix, burn grid QA on devices
 ```
 

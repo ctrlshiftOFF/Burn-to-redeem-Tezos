@@ -21,7 +21,7 @@ Specs for features in flight or planned. Status headers follow the consolidation
 | [mobile-strategy.md](mobile-strategy.md) | Guided mobile flow (A5) — Phase E shell **largely landed**; wallet connect **verified** (desktop + mobile on Vercel via `octez.io`); rest of device review **open** |
 | [leaderboard.md](leaderboard.md) | Ranking scope still **undecided** for public v1; `/admin` ranking MVP (global + per-campaign filter) is **in app** |
 | [redeem-fee-stacking-and-batch.md](redeem-fee-stacking-and-batch.md) | Creator fee + platform surcharge — §11 deployed on Shadownet (`KT1UCkH7...`); production switch + E2E pending |
-| [ui-polish-pass.md](ui-polish-pass.md) | Final visual lapidation (overlaps, mobile, buttons, sizes, readability) — Pass 1 started |
+| [ui-polish-pass.md](ui-polish-pass.md) | Final visual lapidation — mobile app bar + wizard 2-col grid landed; device re-check open |
 
 ## Planned / undecided
 

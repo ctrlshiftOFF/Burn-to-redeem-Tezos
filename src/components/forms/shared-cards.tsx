@@ -83,7 +83,7 @@ export function TokenCard({
     <Wrapper
       type={disabled ? undefined : 'button'}
       onClick={disabled ? undefined : onSelect}
-      className={`flex flex-col items-center p-2 border transition-all ${
+      className={`flex w-full flex-col items-center p-2 border transition-all ${
         disabled
           ? 'border-[#65ff63]/15 bg-black/25 opacity-60 cursor-not-allowed'
           : isSelected
@@ -91,25 +91,27 @@ export function TokenCard({
             : 'border-[#65ff63]/20 bg-black/35 hover:border-[#65ff63]/45'
       }`}
     >
-      <div className="w-20 h-20 overflow-hidden bg-black/40 border border-[#65ff63]/15 flex items-center justify-center mb-1">
+      <div className="mb-1 flex aspect-square w-full items-center justify-center overflow-hidden border border-[#65ff63]/15 bg-black/40 sm:aspect-auto sm:h-20 sm:w-20">
         {imgCandidates.length > 0 ? (
           <MediaImage candidates={imgCandidates} alt={token.name ?? `#${token.tokenId}`} className="object-cover w-full h-full" />
         ) : (
-          <span className="text-[10px] text-zinc-500">#{token.tokenId}</span>
+          <span className="text-xs text-zinc-500 sm:text-[10px]">#{token.tokenId}</span>
         )}
       </div>
-      <p className="text-[10px] truncate w-full text-center">{token.name ?? `#${token.tokenId}`}</p>
-      <p className="text-[9px] text-zinc-500">
+      <p className="w-full truncate text-center text-xs sm:text-[10px]">
+        {token.name ?? `#${token.tokenId}`}
+      </p>
+      <p className="text-[11px] text-zinc-500 sm:text-[9px]">
         {token.availableEditions} ed.{userQuantity != null ? ` · you: ${userQuantity}` : ''}
       </p>
       {disabled && disabledReason && (
-        <span className="text-[9px] text-zinc-600 mt-0.5">{disabledReason}</span>
+        <span className="mt-0.5 text-[11px] text-zinc-600 sm:text-[9px]">{disabledReason}</span>
       )}
       {!disabled && isSelected && (
-        <div className="flex flex-col items-center gap-0.5 mt-0.5" onClick={e => e.stopPropagation()}>
+        <div className="mt-0.5 flex flex-col items-center gap-0.5" onClick={e => e.stopPropagation()}>
           {showAmountInput && (
             <>
-              <span className="text-[8px] text-zinc-500">editions → 1 credit</span>
+              <span className="text-[10px] text-zinc-500 sm:text-[8px]">editions → 1 credit</span>
               <div className="flex items-center gap-1">
                 <input
                   type="number"
@@ -117,15 +119,15 @@ export function TokenCard({
                   value={burnAmount}
                   onChange={e => onBurnAmountChange(Number(e.target.value) || 1)}
                   title={`${burnAmount} edition(s) of this token = 1 credit`}
-                  className="w-10 bg-black/40 border border-[#65ff63]/20 px-1 py-0.5 text-[10px] text-[#65ff63] text-center"
+                  className="min-h-11 w-14 border border-[#65ff63]/20 bg-black/40 px-1 py-0.5 text-center text-xs text-[#65ff63] sm:min-h-0 sm:w-10 sm:text-[10px]"
                 />
-                <span className="text-[#65ff63] text-xs">&#10003;</span>
+                <span className="text-xs text-[#65ff63]">&#10003;</span>
               </div>
             </>
           )}
           {showRewardDeposit && (
             <div className="flex flex-col items-center gap-0.5">
-              <span className="text-[8px] text-zinc-500">Deposit (max: {userQuantity ?? 0})</span>
+              <span className="text-[10px] text-zinc-500 sm:text-[8px]">Deposit (max: {userQuantity ?? 0})</span>
               <div className="flex items-center gap-1">
                 <input
                   type="number"
@@ -139,13 +141,13 @@ export function TokenCard({
                     onRewardDepositChange(Math.min(Math.max(min, val), max))
                   }}
                   title={`Total reward tokens to deposit (max: editions you own). Must be ≥ ${redeemAmount ?? 1}.`}
-                  className="w-12 bg-black/40 border border-[#65ff63]/20 px-1 py-0.5 text-[10px] text-[#65ff63] text-center"
+                  className="min-h-11 w-14 border border-[#65ff63]/20 bg-black/40 px-1 py-0.5 text-center text-xs text-[#65ff63] sm:min-h-0 sm:w-12 sm:text-[10px]"
                 />
-                <span className="text-[#65ff63] text-xs">&#10003;</span>
+                <span className="text-xs text-[#65ff63]">&#10003;</span>
               </div>
             </div>
           )}
-          {!showAmountInput && !showRewardDeposit && <span className="text-[#65ff63] text-xs">&#10003;</span>}
+          {!showAmountInput && !showRewardDeposit && <span className="text-xs text-[#65ff63]">&#10003;</span>}
         </div>
       )}
     </Wrapper>

@@ -10,7 +10,9 @@ interface StepHeaderProps {
 export function StepHeader({ title, description }: StepHeaderProps) {
   return (
     <div className="flex flex-col gap-1.5">
-      <h2 className="text-base font-semibold uppercase tracking-[0.18em] text-[#65ff63]">{title}</h2>
+      <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-[#65ff63] sm:text-base sm:tracking-[0.18em]">
+        {title}
+      </h2>
       <p className="text-sm text-zinc-400">{description}</p>
     </div>
   );

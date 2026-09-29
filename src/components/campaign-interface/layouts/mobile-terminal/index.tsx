@@ -11,10 +11,10 @@ import { ActionChips } from './action-chips'
 import { MobileBurnStep } from './mobile-burn-step'
 import { MobileRedeemStep } from './mobile-redeem-step'
 import { BatchRedeemSheet } from './batch-redeem-sheet'
-import { MobilePowerPill } from './mobile-power-pill'
 import { MobileConfirmDialog } from './mobile-confirm-dialog'
 import { BURN_BLOCKED_BY_REDEEM_LIMIT_LINES } from '../lcd-terminal/terminal-messages'
 import { computeRedeemAmountMutez } from '@/lib/factory'
+import { registerMobileTerminalPower } from '@/lib/mobile-terminal-power-bridge'
 
 export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
   const [guidedStep, setGuidedStep] = React.useState<GuidedStep>('burn')
@@ -24,6 +24,14 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
   const canJumpToRedeem =
     state.isCampaignMode && (campaign?.redeemCredits ?? 0) > 0
   const campaignTitle = campaign?.campaignData.name?.trim() || ''
+
+  React.useEffect(() => {
+    registerMobileTerminalPower({
+      systemPowered: state.systemPowered,
+      toggleSystemPower: state.toggleSystemPower,
+    })
+    return () => registerMobileTerminalPower(null)
+  }, [state.systemPowered, state.toggleSystemPower])
 
   React.useEffect(() => {
     if (state.burnedDisplayPhase === 'gone') {
@@ -75,17 +83,16 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
   ])
 
   function renderPrimaryCta() {
-    // Ghost CTA when off — same footprint / phosphor as action chips.
+    // Power off → Connect wallet starts boot (+ wallet when disconnected).
     if (!state.systemPowered) {
       return (
         <button
           type="button"
-          disabled
-          tabIndex={-1}
-          aria-hidden
-          className="w-full min-h-12 cursor-default rounded-full border border-[#65ff63]/15 font-mono text-sm uppercase tracking-widest text-[#65ff63]/20"
+          onClick={() => state.toggleSystemPower()}
+          disabled={state.isBooting}
+          className="w-full min-h-12 rounded-full border border-[#65ff63] font-mono text-sm uppercase tracking-widest text-[#65ff63] hover:bg-[#1a5f1a]/40 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Connect wallet
+          {state.isBooting ? 'Starting…' : 'Connect wallet'}
         </button>
       )
     }
@@ -95,10 +102,10 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
         <button
           type="button"
           onClick={() => void state.connectWallet()}
-          disabled={state.isConnecting}
+          disabled={state.isConnecting || state.isBooting}
           className="w-full min-h-12 rounded-full border border-[#65ff63] font-mono text-sm uppercase tracking-widest text-[#65ff63] hover:bg-[#1a5f1a]/40 disabled:opacity-50"
         >
-          {state.isConnecting ? 'Connecting…' : 'Connect wallet'}
+          {state.isConnecting || state.isBooting ? 'Connecting…' : 'Connect wallet'}
         </button>
       )
     }
@@ -178,30 +185,17 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
         severeGlitchMode={state.severeGlitchMode}
       />
 
-      <MobilePowerPill
-        systemPowered={state.systemPowered}
-        onToggle={state.toggleSystemPower}
-      />
-
-      <div className="relative z-20 flex min-h-0 flex-1 flex-col px-3 pt-14 pb-[env(safe-area-inset-bottom)]">
-        {campaignTitle ? (
-          <div className="flex items-center justify-center py-2">
-            <span
-              className="min-w-0 max-w-full truncate text-center font-mono text-sm uppercase tracking-[0.18em] text-[#65ff63]"
-              title={campaignTitle}
-            >
-              {campaignTitle}
-            </span>
-          </div>
-        ) : null}
-
-        <GuidedStepHeader
-          step={guidedStep}
-          burnSubPhase={state.burnSelectionPhase}
-          canJumpToRedeem={canJumpToRedeem}
-          onStepChange={setGuidedStep}
-          systemPowered={state.systemPowered}
-        />
+      <div className="relative z-20 flex min-h-0 flex-1 flex-col gap-3 px-3 pt-12 pb-[env(safe-area-inset-bottom)]">
+        <div className="flex min-h-8 shrink-0 items-center justify-center py-1">
+          <span
+            className={`min-w-0 max-w-full truncate text-center font-mono text-sm uppercase tracking-[0.18em] ${
+              state.systemPowered ? 'text-[#65ff63]' : 'text-[#65ff63]/25'
+            }`}
+            title={campaignTitle || 'Burn to Redeem'}
+          >
+            {campaignTitle || 'Burn to Redeem'}
+          </span>
+        </div>
 
         <ActivityFeed
           displayLog={state.displayLog}
@@ -217,15 +211,24 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           onGoToRedeem={() => setGuidedStep('redeem')}
         />
 
-        <div className="min-h-0 flex-1 overflow-hidden border border-[#65ff63]/20 bg-[#0a290a]/55 shadow-inner">
-          {guidedStep === 'burn' ? (
-            <MobileBurnStep campaign={campaign} state={state} />
-          ) : (
-            <MobileRedeemStep campaign={campaign} state={state} />
-          )}
+        <div className="flex min-h-0 flex-1 flex-col">
+          <GuidedStepHeader
+            step={guidedStep}
+            burnSubPhase={state.burnSelectionPhase}
+            canJumpToRedeem={canJumpToRedeem}
+            onStepChange={setGuidedStep}
+            systemPowered={state.systemPowered}
+          />
+          <div className="min-h-0 flex-1 overflow-hidden border border-[#65ff63]/20 bg-[#0a290a]/55 shadow-inner">
+            {guidedStep === 'burn' ? (
+              <MobileBurnStep campaign={campaign} state={state} />
+            ) : (
+              <MobileRedeemStep campaign={campaign} state={state} />
+            )}
+          </div>
         </div>
 
-        <div className="flex-shrink-0 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="flex-shrink-0 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {primaryCta}
         </div>
       </div>

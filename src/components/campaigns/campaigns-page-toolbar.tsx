@@ -29,34 +29,37 @@ export function CampaignsPageToolbar({
   onConnect,
   onDisconnect,
 }: CampaignsPageToolbarProps) {
+  const tablist = (
+    <div
+      className={`flex w-full items-center gap-1 border ${LCD_SURFACE_BORDER} bg-black/40 p-1 sm:w-auto`}
+      role="tablist"
+      aria-label="Campaign views"
+    >
+      <TabButton
+        id="active"
+        label="Active"
+        selected={tab === 'active'}
+        onSelect={() => onTabChange('active')}
+      />
+      <TabButton
+        id="yours"
+        label="Yours"
+        badge={isConnected && yoursCount > 0 ? yoursCount : undefined}
+        selected={tab === 'yours'}
+        onSelect={() => onTabChange('yours')}
+      />
+    </div>
+  )
+
   return (
     <SubpageToolbar
+      title="Campaigns"
+      secondary={tablist}
       isConnected={isConnected}
       isConnecting={isConnecting}
       userAddress={userAddress}
       onConnect={onConnect}
       onDisconnect={onDisconnect}
-      center={
-        <div
-          className={`flex items-center gap-1 border ${LCD_SURFACE_BORDER} bg-black/40 p-1`}
-          role="tablist"
-          aria-label="Campaign views"
-        >
-          <TabButton
-            id="active"
-            label="Active"
-            selected={tab === 'active'}
-            onSelect={() => onTabChange('active')}
-          />
-          <TabButton
-            id="yours"
-            label="Yours"
-            badge={isConnected && yoursCount > 0 ? yoursCount : undefined}
-            selected={tab === 'yours'}
-            onSelect={() => onTabChange('yours')}
-          />
-        </div>
-      }
     />
   )
 }
@@ -82,7 +85,7 @@ function TabButton({
       aria-selected={selected}
       aria-controls={`campaigns-panel-${id}`}
       onClick={onSelect}
-      className={`px-3 py-1.5 font-mono ${LCD_CHROME_HEADER_TEXT} transition-colors ${
+      className={`min-h-11 flex-1 px-3 py-1.5 font-mono sm:min-h-0 sm:flex-none ${LCD_CHROME_HEADER_TEXT} transition-colors ${
         selected
           ? 'border border-[#65ff63]/60 bg-[#65ff63]/10 text-[#65ff63]'
           : 'border border-transparent text-zinc-500 hover:text-[#65ff63]/80'

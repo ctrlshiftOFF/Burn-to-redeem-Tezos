@@ -18,6 +18,8 @@ import {
   getPlatformFee,
   getRedeemFeeDefault,
   getRedeemPlatformSurcharge,
+  getRedeemMinFeeSplit,
+  getRedeemFeeSplit,
   getMaxCreateBurnItems,
   createAndDeposit,
   getNextCampaignId,
@@ -93,41 +95,82 @@ const APP_RPC_URL = getRpcUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL);
 
 function ProgressBar({ currentStep, onStepClick }: { currentStep: number; onStepClick?: (step: number) => void }) {
   return (
-    <div className="flex items-center gap-1 w-full">
-      {Array.from({ length: TOTAL_STEPS }, (_, i) => {
-        const stepNum = i + 1;
-        const isActive = stepNum === currentStep;
-        const isDone = stepNum < currentStep;
-        return (
-          <button
-            key={stepNum}
-            type="button"
-            onClick={() => onStepClick?.(stepNum)}
-            aria-label={`Step ${stepNum}`}
-            aria-current={isActive ? 'step' : undefined}
-            className="flex-1 flex flex-col items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
-          >
-            <div
-              className={`w-full h-1 transition-colors ${
-                isDone
-                  ? 'bg-[#65ff63]'
-                  : isActive
-                    ? 'bg-[#65ff63]/60'
-                    : 'bg-[#65ff63]/15'
-              }`}
-            />
-            <span
-              className={`${LCD_CHROME_HEADER_TEXT} tabular-nums ${
-                isActive ? 'text-[#65ff63]' : isDone ? 'text-zinc-400' : 'text-zinc-600'
-              }`}
+    <>
+      {/* Mobile: compact Step N of 6 + single track (segments remain tappable) */}
+      <div className="flex flex-col gap-2 sm:hidden">
+        <p className={`${LCD_CHROME_HEADER_TEXT} text-center text-[#65ff63]`}>
+          Step {currentStep} of {TOTAL_STEPS}
+        </p>
+        <div
+          className="flex items-center gap-1"
+          role="navigation"
+          aria-label="Wizard steps"
+        >
+          {Array.from({ length: TOTAL_STEPS }, (_, i) => {
+            const stepNum = i + 1
+            const isActive = stepNum === currentStep
+            const isDone = stepNum < currentStep
+            return (
+              <button
+                key={stepNum}
+                type="button"
+                onClick={() => onStepClick?.(stepNum)}
+                aria-label={`Step ${stepNum}`}
+                aria-current={isActive ? 'step' : undefined}
+                className="min-h-11 flex-1 py-2"
+              >
+                <div
+                  className={`h-1.5 w-full transition-colors ${
+                    isDone
+                      ? 'bg-[#65ff63]'
+                      : isActive
+                        ? 'bg-[#65ff63]/60'
+                        : 'bg-[#65ff63]/15'
+                  }`}
+                />
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Desktop: numbered 01–06 rail */}
+      <div className="hidden items-center gap-1 w-full sm:flex">
+        {Array.from({ length: TOTAL_STEPS }, (_, i) => {
+          const stepNum = i + 1
+          const isActive = stepNum === currentStep
+          const isDone = stepNum < currentStep
+          return (
+            <button
+              key={stepNum}
+              type="button"
+              onClick={() => onStepClick?.(stepNum)}
+              aria-label={`Step ${stepNum}`}
+              aria-current={isActive ? 'step' : undefined}
+              className="flex flex-1 cursor-pointer flex-col items-center gap-1.5 transition-opacity hover:opacity-90"
             >
-              {String(stepNum).padStart(2, '0')}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
+              <div
+                className={`h-1 w-full transition-colors ${
+                  isDone
+                    ? 'bg-[#65ff63]'
+                    : isActive
+                      ? 'bg-[#65ff63]/60'
+                      : 'bg-[#65ff63]/15'
+                }`}
+              />
+              <span
+                className={`${LCD_CHROME_HEADER_TEXT} tabular-nums ${
+                  isActive ? 'text-[#65ff63]' : isDone ? 'text-zinc-400' : 'text-zinc-600'
+                }`}
+              >
+                {String(stepNum).padStart(2, '0')}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </>
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -169,9 +212,15 @@ export default function CreateWizardPage() {
   // Pre-signature cost-preview dialog for campaign creation.
   const [createConfirmOpen, setCreateConfirmOpen] = useState(false);
 
-  // Redeem fee min (when creator chooses 0)
+  // Redeem fee min (when creator chooses 0) + on-chain splits
   const [redeemFeeDefaultMutez, setRedeemFeeDefaultMutez] = useState<number | null>(null);
   const [redeemPlatformSurchargePerThousand, setRedeemPlatformSurchargePerThousand] = useState<number | null>(null);
+  const [redeemMinFeeCommunityPerThousand, setRedeemMinFeeCommunityPerThousand] = useState<number | null>(null);
+  const [redeemFeeSplit, setRedeemFeeSplit] = useState<{
+    community: number;
+    creator: number;
+    platform: number;
+  } | null>(null);
 
   // Collections & held tokens
   const [collections, setCollections] = useState<ObjktCollection[]>([]);
@@ -909,16 +958,12 @@ export default function CreateWizardPage() {
     <AppChrome fillViewport>
       <div className={`flex h-full min-h-0 flex-col pt-14 ${LCD_CHROME_BOTTOM_INSET} font-mono text-zinc-300`}>
         <SubpageToolbar
+          title="Deploy"
           isConnected={isConnected}
           isConnecting={isConnecting}
           userAddress={userAddress}
           onConnect={connectWallet}
           onDisconnect={disconnectWallet}
-          center={
-            <span className={`${LCD_CHROME_HEADER_TEXT} text-[#65ff63]`}>
-              DEPLOY · WIZARD
-            </span>
-          }
         />
 
         <div className="mx-auto flex w-full max-w-4xl min-h-0 flex-1 flex-col px-4">
@@ -927,7 +972,7 @@ export default function CreateWizardPage() {
           </div>
 
           <div className={`min-h-0 flex-1 overflow-y-auto py-4 ${LCD_SCROLLBAR}`}>
-            <div className={`border p-6 ${LCD_SURFACE_BORDER} ${LCD_SURFACE_GLASS}`}>
+            <div className={`border p-3 sm:p-6 ${LCD_SURFACE_BORDER} ${LCD_SURFACE_GLASS}`}>
               {renderStep()}
             </div>
           </div>
@@ -942,7 +987,7 @@ export default function CreateWizardPage() {
             type="button"
             onClick={() => setStep(s => Math.max(1, s - 1))}
             disabled={step === 1}
-            className={`${LCD_BUTTON_SECONDARY} px-5 py-2.5 text-sm disabled:opacity-30`}
+            className={`${LCD_BUTTON_SECONDARY} min-h-11 px-5 py-2.5 text-sm disabled:opacity-30`}
           >
             Back
           </button>
@@ -952,14 +997,14 @@ export default function CreateWizardPage() {
               type="button"
               onClick={() => setStep(s => Math.min(TOTAL_STEPS, s + 1))}
               disabled={!canProceed()}
-              className={`${LCD_BUTTON_PRIMARY} px-5 py-2.5 text-sm disabled:opacity-40`}
+              className={`${LCD_BUTTON_PRIMARY} min-h-11 px-5 py-2.5 text-sm disabled:opacity-40`}
             >
               Next
             </button>
           ) : createdCampaignSlug !== null ? (
             <Link
               href={`/burn/${createdCampaignSlug}`}
-              className={`${LCD_BUTTON_PRIMARY} px-5 py-2.5 text-sm`}
+              className={`${LCD_BUTTON_PRIMARY} inline-flex min-h-11 items-center px-5 py-2.5 text-sm`}
             >
               Open campaign
             </Link>
@@ -969,7 +1014,7 @@ export default function CreateWizardPage() {
                 type="button"
                 onClick={handlePreview}
                 disabled={isSubmitting}
-                className={`${LCD_BUTTON_SECONDARY} px-5 py-2.5 text-sm disabled:opacity-40`}
+                className={`${LCD_BUTTON_SECONDARY} min-h-11 px-5 py-2.5 text-sm disabled:opacity-40`}
               >
                 Preview
               </button>
@@ -977,7 +1022,7 @@ export default function CreateWizardPage() {
                 type="button"
                 onClick={handleSubmit}
                 disabled={isSubmitting || platformFee === null}
-                className={`${LCD_BUTTON_PRIMARY} px-5 py-2.5 text-sm disabled:opacity-40`}
+                className={`${LCD_BUTTON_PRIMARY} min-h-11 px-5 py-2.5 text-sm disabled:opacity-40`}
               >
                 {isSubmitting ? 'Creating…' : 'Create campaign'}
               </button>

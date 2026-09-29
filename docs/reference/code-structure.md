@@ -34,7 +34,7 @@ src/
 │   │   └── layouts/
 │   │       ├── lcd-terminal/  # Panels, terminal modules, burn/ grid+carousel
 │   │       │   └── burn/      # burn-selection-grid, burn-confirm-carousel, …
-│   │       └── mobile-terminal/  # Guided mobile shell (A5): steps, chips, power pill, confirms
+│   │       └── mobile-terminal/  # Guided mobile shell (A5): steps, chips, confirms
 │   ├── layout/                # AppChrome, mobile-chrome-menu (mobile only), chrome bar, loading, subpage toolbar
 │   ├── admin/                 # Admin dashboard tabs and UI primitives
 │   ├── forms/
@@ -60,7 +60,8 @@ src/
     ├── tezos-address.ts
     ├── explorer-url.ts
     ├── burn-redeem-types.ts
-    ├── lcd-chrome.ts          # Shared LCD chrome tokens (incl. mobile side pills)
+    ├── lcd-chrome.ts          # Shared LCD chrome tokens (incl. mobile side controls)
+    ├── mobile-terminal-power-bridge.ts  # Registers power API for mobile chrome Power off
     └── redeem-math.ts
 ```
 

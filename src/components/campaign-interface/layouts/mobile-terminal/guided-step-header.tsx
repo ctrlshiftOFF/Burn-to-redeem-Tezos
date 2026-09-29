@@ -1,4 +1,4 @@
-"use client"
+'use client'
 
 export type GuidedStep = 'burn' | 'redeem'
 
@@ -12,7 +12,8 @@ interface GuidedStepHeaderProps {
 }
 
 /**
- * Mobile step nav — pill chips (Burn / Redeem). HUD bezel stays rectangular.
+ * Browser-style Burn / Redeem tabs that sit above the module bezel.
+ * Active tab shares the panel fill and merges into the top border.
  * Select vs confirm stays on the primary CTA, not in these labels.
  */
 export function GuidedStepHeader({
@@ -27,51 +28,47 @@ export function GuidedStepHeader({
   const redeemActive = step === 'redeem'
   const lit = systemPowered
 
-  const chipBase =
-    'min-h-11 shrink-0 rounded-full border px-3.5 font-mono text-[11px] uppercase tracking-wider transition-colors'
+  const tabBase =
+    'relative z-10 -mb-px flex min-h-9 items-center justify-center px-4 font-mono text-[11px] uppercase tracking-[0.18em] transition-colors'
+
+  function tabClass(active: boolean, enabled: boolean): string {
+    if (!lit) {
+      return `${tabBase} cursor-default border border-b-0 border-[#65ff63]/15 text-[#65ff63]/20`
+    }
+    if (active) {
+      return `${tabBase} border border-b-0 border-[#65ff63]/20 bg-[#0a290a]/55 text-[#65ff63]`
+    }
+    if (enabled) {
+      return `${tabBase} border border-[#65ff63]/20 bg-black/30 text-[#65ff63]/55 hover:text-[#65ff63]/85`
+    }
+    return `${tabBase} cursor-not-allowed border border-[#65ff63]/15 bg-transparent text-[#65ff63]/25`
+  }
 
   return (
     <nav
-      className="flex items-center justify-center gap-2.5 py-2"
+      className="flex shrink-0 items-end justify-start gap-0.5 px-0"
       aria-label="Burn and redeem steps"
       aria-disabled={!lit}
+      role="tablist"
     >
       <button
         type="button"
+        role="tab"
+        aria-selected={burnActive}
         onClick={() => lit && onStepChange('burn')}
         disabled={!lit}
-        ref={(el) => {
-          // #region agent log
-          if (el) {
-            const r = el.getBoundingClientRect()
-            fetch('http://127.0.0.1:7477/ingest/de49f23b-592b-4b96-b520-f80f087f445a',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'236fe6'},body:JSON.stringify({sessionId:'236fe6',runId:'post-fix',hypothesisId:'P2',location:'guided-step-header.tsx:burn',message:'burn pill size',data:{w:Math.round(r.width),h:Math.round(r.height)},timestamp:Date.now()})}).catch(()=>{})
-          }
-          // #endregion
-        }}
-        className={`${chipBase} ${
-          !lit
-            ? 'cursor-default border-[#65ff63]/15 text-[#65ff63]/20'
-            : burnActive
-              ? 'border-[#65ff63] bg-[#1a5f1a]/40 text-[#65ff63]'
-              : 'border-[#65ff63]/50 text-[#65ff63]/70 hover:border-[#65ff63] hover:bg-[#1a5f1a]/30'
-        }`}
+        className={tabClass(burnActive, true)}
       >
         Burn
       </button>
 
       <button
         type="button"
+        role="tab"
+        aria-selected={redeemActive}
         onClick={() => lit && canJumpToRedeem && onStepChange('redeem')}
         disabled={!lit || !canJumpToRedeem}
-        className={`${chipBase} ${
-          !lit
-            ? 'cursor-default border-[#65ff63]/15 text-[#65ff63]/20'
-            : redeemActive
-              ? 'border-[#65ff63] bg-[#1a5f1a]/40 text-[#65ff63]'
-              : canJumpToRedeem
-                ? 'border-[#65ff63]/50 text-[#65ff63]/70 hover:border-[#65ff63] hover:bg-[#1a5f1a]/30'
-                : 'cursor-not-allowed border-[#65ff63]/20 text-[#65ff63]/25'
-        }`}
+        className={tabClass(redeemActive, canJumpToRedeem)}
       >
         Redeem
       </button>

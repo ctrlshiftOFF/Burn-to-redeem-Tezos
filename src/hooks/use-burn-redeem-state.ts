@@ -72,6 +72,8 @@ function runTimeline(
 
 export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const [systemPowered, setSystemPowered] = useState(false)
+  /** True only while the boot timeline is running (UI: disable power CTA). */
+  const [isBooting, setIsBooting] = useState(false)
   const [isButtonPressed, setIsButtonPressed] = useState(false)
   const [displayLog, setDisplayLog] = useState<DisplayLogItem[]>([])
   const displayRef = useRef<HTMLDivElement>(null)
@@ -181,6 +183,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     bootTimeoutsRef.current.forEach(clearTimeout)
     bootTimeoutsRef.current = []
     isBootingRef.current = false
+    setIsBooting(false)
   }, [])
 
   const clearAllBurnTimeouts = useCallback(() => {
@@ -385,6 +388,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       return
     }
     isBootingRef.current = true
+    setIsBooting(true)
     setDisplayLog([])
     displayAppendChainRef.current = Promise.resolve()
     progressiveBurnGuideRef.current = { selectionShown: false, previewShown: false }
@@ -435,6 +439,8 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
         },
       )
     }
+
+    bootScript.push({ delay: 100, run: () => setIsBooting(false) })
 
     runTimeline(bootScript, {
       register: id => bootTimeoutsRef.current.push(id),
@@ -889,6 +895,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
 
   return {
     systemPowered,
+    isBooting,
     isButtonPressed,
     displayLog,
     displayRef,

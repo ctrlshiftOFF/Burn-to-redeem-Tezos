@@ -21,7 +21,7 @@ export function ActivityFeed({ displayLog, displayRef, systemPowered }: Activity
   }, [displayLog, displayRef, systemPowered])
 
   return (
-    <div className="border border-[#65ff63]/20 bg-[#0a290a]/55">
+    <div className="shrink-0 border border-[#65ff63]/20 bg-[#0a290a]/55">
       <div className="flex items-center justify-between border-b border-zinc-800 px-3 py-1.5">
         <span
           className={`font-mono text-[10px] uppercase tracking-widest text-[#65ff63]/70 ${

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { ChromeBar } from '@/components/layout/chrome-bar'
 import {
   LCD_BUTTON_PRIMARY,
@@ -13,7 +13,14 @@ import {
 } from '@/lib/lcd-chrome'
 
 interface SubpageToolbarProps {
-  center: ReactNode
+  /** Short page name for the mobile app-bar center (and desktop when no secondary). */
+  title: string
+  /**
+   * Campaigns tabs, etc.
+   * Mobile: full-width row below the app-bar actions.
+   * `sm+`: centered in the single-row bar.
+   */
+  secondary?: ReactNode
   isConnected: boolean
   isConnecting: boolean
   userAddress: string | null
@@ -21,84 +28,33 @@ interface SubpageToolbarProps {
   onDisconnect: () => void
 }
 
+function ToolbarTitle({ title }: { title: string }) {
+  return (
+    <span
+      data-toolbar="title"
+      className={`${LCD_CHROME_HEADER_TEXT} truncate text-[#65ff63]`}
+    >
+      {title}
+    </span>
+  )
+}
+
 /**
- * Subpage HUD: Home + optional center (tabs/title) + wallet.
- * Mobile stacks actions and center so a connected wallet cannot crush
- * the center column (flex-1 min-w-0 overflow) over ← Home.
+ * Subpage HUD — mobile app bar (Back · Title · Connect) + optional secondary row.
+ * Desktop: one row Home | secondary-or-title | wallet.
+ * Title/secondary each mount once per breakpoint (separate nodes, not reused elements).
  */
 export function SubpageToolbar({
-  center,
+  title,
+  secondary,
   isConnected,
   isConnecting,
   userAddress,
   onConnect,
   onDisconnect,
 }: SubpageToolbarProps) {
-  const rootRef = useRef<HTMLDivElement | null>(null)
-
-  useLayoutEffect(() => {
-    const root = rootRef.current
-    if (!root) return
-    const home = root.querySelector<HTMLElement>('[data-toolbar="home"]')
-    const tabs = root.querySelector<HTMLElement>('[role="tablist"]')
-    const wallet = root.querySelector<HTMLElement>('[data-toolbar="wallet"]')
-    function box(el: HTMLElement | null) {
-      if (!el) return null
-      const r = el.getBoundingClientRect()
-      return {
-        left: Math.round(r.left),
-        right: Math.round(r.right),
-        top: Math.round(r.top),
-        bottom: Math.round(r.bottom),
-        w: Math.round(r.width),
-        h: Math.round(r.height),
-      }
-    }
-    function hit(
-      a: ReturnType<typeof box>,
-      b: ReturnType<typeof box>,
-    ) {
-      if (!a || !b) return false
-      const ox = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left))
-      const oy = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
-      return ox > 2 && oy > 2
-    }
-    const homeBox = box(home)
-    const tabsBox = box(tabs)
-    const walletBox = box(wallet)
-    // #region agent log
-    fetch('http://127.0.0.1:7477/ingest/de49f23b-592b-4b96-b520-f80f087f445a', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Debug-Session-Id': '236fe6',
-      },
-      body: JSON.stringify({
-        sessionId: '236fe6',
-        runId: 'post-fix',
-        hypothesisId: 'P5',
-        location: 'subpage-toolbar.tsx:measure',
-        message: 'toolbar overlap check',
-        data: {
-          vw: window.innerWidth,
-          connected: isConnected,
-          home: homeBox,
-          tabs: tabsBox,
-          wallet: walletBox,
-          homeVsTabs: hit(homeBox, tabsBox),
-          tabsVsWallet: hit(tabsBox, walletBox),
-        },
-        timestamp: Date.now(),
-      }),
-    }).catch(() => {})
-    // #endregion
-  }, [isConnected, userAddress, center])
-
   const walletCluster = (
-    <div
-      data-toolbar="wallet"
-      className="flex shrink-0 items-center gap-2"
-    >
+    <div data-toolbar="wallet" className="flex shrink-0 items-center gap-2">
       {isConnected && userAddress ? (
         <>
           <span
@@ -129,27 +85,37 @@ export function SubpageToolbar({
   )
 
   return (
-    <div ref={rootRef}>
-      <ChromeBar
-        inset
-        innerClassName="flex flex-col gap-3 px-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4"
-      >
-        {/* Mobile: Home | wallet on one row. Desktop: dissolve into row via contents. */}
-        <div className="flex items-center justify-between gap-2 sm:contents">
-          <Link
-            href="/"
-            data-toolbar="home"
-            className={`order-1 shrink-0 ${LCD_CHROME_LINK} text-[10px] uppercase tracking-[0.2em] sm:text-xs`}
-          >
-            ← Home
-          </Link>
-          <div className="order-3 sm:order-3">{walletCluster}</div>
+    <ChromeBar
+      inset
+      innerClassName="flex flex-col gap-2 px-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4"
+    >
+      {/*
+        Mobile: DOM order Home | title | wallet (no flex order on xs).
+        Desktop: sm:contents unwraps; sm:order-* → Home | secondary/title | wallet.
+      */}
+      <div className="flex items-center justify-between gap-2 sm:contents">
+        <Link
+          href="/"
+          data-toolbar="home"
+          className={`shrink-0 sm:order-1 ${LCD_CHROME_LINK} text-[10px] uppercase tracking-[0.15em] sm:tracking-[0.2em] sm:text-xs`}
+        >
+          ← Home
+        </Link>
+        <div className="min-w-0 flex-1 text-center sm:hidden">
+          <ToolbarTitle title={title} />
         </div>
+        <div className="shrink-0 sm:order-3">{walletCluster}</div>
+      </div>
 
-        <div className="order-2 flex w-full justify-center sm:min-w-0 sm:flex-1">
-          {center}
+      {secondary ? (
+        <div className="flex w-full justify-center sm:order-2 sm:min-w-0 sm:flex-1">
+          {secondary}
         </div>
-      </ChromeBar>
-    </div>
+      ) : (
+        <div className="hidden min-w-0 flex-1 justify-center sm:order-2 sm:flex">
+          <ToolbarTitle title={title} />
+        </div>
+      )}
+    </ChromeBar>
   )
 }

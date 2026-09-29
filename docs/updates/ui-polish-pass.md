@@ -1,12 +1,14 @@
 # UI polish pass — final lapidation
 
-**Status:** In progress — Pass 1 (visual audit) started  
+**Status:** In progress — Pass 2 mobile chrome + wizard lapidation landed  
 **Scope:** App UI only — overlaps, mobile structure, buttons, sizes, readability across all product surfaces  
 **Depends on:** [mobile-strategy.md](mobile-strategy.md) §9, [campaign-wizard-preview.md](campaign-wizard-preview.md), [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md)  
 **Related:** [v1-production-scope.md](v1-production-scope.md) A5 device review; production-review Sessions 03–05 (functional; this pass is visual)  
 **Last updated:** 2026-09-29
 
 Systematic visual QA before Session 06 release gate. No new features — find and fix layout friction.
+
+**2026-09-29 mobile pass:** Subpage app bar (`title` + `secondary` below on xs); campaigns tabs full-width under bar; wizard **2-col** token grid + responsive `TokenCard`; compact “Step N of 6”; footer `min-h-11`.
 
 ---
 
@@ -31,9 +33,9 @@ Viewports to sample: **desktop** (≥1280), **tablet landscape** (~1024), **phon
 | S0 | `/` home / attract | partial | partial | Off-state audited; power-on + wallet still open |
 | S1 | `/burn/[id]` LCD (3-panel) | partial | n/a | **P1** clip at 1280×900 measured; need live campaign content |
 | S2 | `/burn/[id]` guided mobile | n/a | partial | **P2/P6** chrome sizes; burn/redeem steps need wallet |
-| S3 | `/create/wizard` steps | ☐ | partial | **P3** step rail / Connect heights |
+| S3 | `/create/wizard` steps | ☐ | partial | **P3** fixed (2-col + Step N of 6); device re-check open |
 | S4 | `/create/preview` | ☐ | ☐ | Not opened yet |
-| S5 | `/campaigns` | ☐ | partial | Loading / empty state only |
+| S5 | `/campaigns` | ☐ | partial | **P5** app-bar + secondary tabs; connected re-check open |
 | S6 | `/admin` | ☐ | partial | Gate screen only (no wallet) |
 | S7 | Shared chrome (connect, menu, footer) | partial | partial | Covered with S0–S3 |
 
@@ -47,9 +49,9 @@ Severity: `blocker` | `major` | `minor` | `nit`.
 |----|---------|----------|-------|--------|
 | P1 | S1 LCD desktop | **major** | Three panels used fixed `52vh`/`75vh`/`8vh` and clipped on laptop widths (e.g. 1280×900). | **fixed** — `useLcdPanelFit` scales uniformly; post-fix 1280×900: span 1253, no clip |
 | P2 | S0/S2 mobile chrome | **major** | Burn/Redeem + action chips ~36px tall. | **fixed** — `min-h-11` / chrome `h-11`; post-test all ≥44px at 390×844 |
-| P3 | S3 wizard mobile | **major** | Step rail buttons **25px** tall; six steps packed across 390px. Connect **34px** tall. Footer Back/Next **38px**. | open |
+| P3 | S3 wizard mobile | **major** | Step rail + 4-col grid + tiny type on xs. | **fixed** — Step N of 6 + 2-col grid + responsive TokenCard + footer min-h-11 |
 | P4 | S0/S2 mobile | **minor** | Off-state: empty activity + empty main panels leave large dead green space; hierarchy OK but little guidance until CONNECT. | open |
-| P5 | S3/S5 chrome | **major** | `/campaigns` toolbar: with wallet connected, `flex-1 min-w-0` center crushed; Active/Yours overflow over ← Home and address (user screenshot + CDP: homeVsTabs hit). | **fixed** — mobile stacks Home\|wallet then tabs; address hidden below `sm` |
+| P5 | S3/S5 chrome | **major** | Toolbar crush / awkward stack on mobile. | **fixed** — app bar Back·Title·Connect; secondary (tabs) full-width under bar on xs |
 | P6 | S2 mobile | **minor** (known) | Burn/Redeem pill placement at top of shell — already flagged in mobile-strategy; still open. | open |
 
 ---
