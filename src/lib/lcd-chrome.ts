@@ -14,7 +14,7 @@ export const LCD_CHROME_HUD_HEADER =
  * text length does not resize the hit target. Aligns with HUD `top-4` / `sm:top-5`.
  */
 export const LCD_CHROME_MOBILE_SIDE_BTN =
-  'pointer-events-auto z-50 inline-flex h-9 w-12 shrink-0 items-center justify-center border bg-black/50 backdrop-blur-sm transition-colors'
+  'pointer-events-auto z-50 inline-flex h-11 w-12 shrink-0 items-center justify-center border bg-black/50 backdrop-blur-sm transition-colors'
 
 export const LCD_CHROME_MOBILE_SIDE_TOP = 'top-4 sm:top-5'
 export const LCD_CHROME_MOBILE_SIDE_LEFT = `left-3 sm:left-4 ${LCD_CHROME_MOBILE_SIDE_TOP}`

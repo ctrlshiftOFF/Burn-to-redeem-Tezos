@@ -11,6 +11,7 @@ import { rewardMediaCandidates } from '@/lib/reward-media-url'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
 import type { useBurnRedeemState } from '@/hooks/use-burn-redeem-state'
 import { computeRedeemAmountMutez } from '@/lib/factory'
+import { useLcdPanelFit } from '@/hooks/use-lcd-panel-fit'
 
 type BurnRedeemState = ReturnType<typeof useBurnRedeemState>
 
@@ -23,6 +24,8 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
   const [isCollapsed, setIsCollapsed] = React.useState(false)
   const [isImpacting, setIsImpacting] = React.useState(false)
   const impactTimerRef = React.useRef<NodeJS.Timeout | null>(null)
+  const panelRowRef = React.useRef<HTMLDivElement | null>(null)
+  const panelFit = useLcdPanelFit(panelRowRef)
 
   const handleImpact = React.useCallback(() => {
     if (!state.severeGlitchMode) return
@@ -55,7 +58,19 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
         onImpact={handleImpact}
       />
       <div className="relative z-20 flex flex-col flex-1 min-h-0 w-full mx-auto px-2 py-1 sm:p-3 overflow-hidden">
-        <div className="flex-1 min-h-0 flex flex-row items-center justify-center w-full gap-[8vh] py-[2vh]">
+        <div
+          ref={panelRowRef}
+          className="flex min-h-0 w-full flex-1 flex-row items-center justify-center py-[2vh]"
+          style={
+            {
+              gap: panelFit.gapPx > 0 ? panelFit.gapPx : undefined,
+              ['--lcd-panel-w' as string]:
+                panelFit.panelWidthPx > 0 ? `${panelFit.panelWidthPx}px` : '52vh',
+              ['--lcd-panel-h' as string]:
+                panelFit.panelHeightPx > 0 ? `${panelFit.panelHeightPx}px` : '75vh',
+            } as React.CSSProperties
+          }
+        >
           <ControlPanel
             systemPowered={state.systemPowered}
             isButtonPressed={state.isButtonPressed}

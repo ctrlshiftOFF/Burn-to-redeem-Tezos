@@ -161,15 +161,28 @@ export function ActionChips({
         className="-mx-1 mt-2 mb-2 overflow-x-auto overscroll-x-contain px-1 [scrollbar-width:thin] [scrollbar-color:rgba(101,255,99,0.35)_transparent]"
         aria-hidden={!lit}
       >
-        <div className="mx-auto flex w-max min-w-full flex-nowrap justify-center gap-2">
+        <div className="mx-auto flex w-max min-w-full flex-nowrap justify-center gap-2.5">
           {chips.map((chip) => (
             <button
               key={chip.label}
               type="button"
-              onClick={chip.onClick}
+              onClick={() => {
+                // #region agent log
+                fetch('http://127.0.0.1:7477/ingest/de49f23b-592b-4b96-b520-f80f087f445a',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'236fe6'},body:JSON.stringify({sessionId:'236fe6',runId:'post-fix',hypothesisId:'P2',location:'action-chips.tsx:click',message:'action chip tap',data:{label:chip.label,h:undefined},timestamp:Date.now()})}).catch(()=>{});
+                // #endregion
+                chip.onClick()
+              }}
               disabled={!lit || chip.disabled}
               tabIndex={lit ? undefined : -1}
-              className={`min-h-9 shrink-0 rounded-full border px-3 font-mono text-[10px] uppercase tracking-wider transition-colors disabled:cursor-not-allowed ${
+              ref={(el) => {
+                // #region agent log
+                if (el && chip.label === 'DEPLOY') {
+                  const r = el.getBoundingClientRect()
+                  fetch('http://127.0.0.1:7477/ingest/de49f23b-592b-4b96-b520-f80f087f445a',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'236fe6'},body:JSON.stringify({sessionId:'236fe6',runId:'post-fix',hypothesisId:'P2',location:'action-chips.tsx:mount',message:'chip size',data:{label:chip.label,w:Math.round(r.width),h:Math.round(r.height)},timestamp:Date.now()})}).catch(()=>{})
+                }
+                // #endregion
+              }}
+              className={`min-h-11 shrink-0 rounded-full border px-3.5 font-mono text-[11px] uppercase tracking-wider transition-colors disabled:cursor-not-allowed ${
                 lit
                   ? 'border-[#65ff63]/50 text-[#65ff63] enabled:hover:bg-[#1a5f1a]/60 disabled:opacity-40'
                   : 'border-[#65ff63]/15 text-[#65ff63]/20'

@@ -381,7 +381,11 @@ export function ControlPanel({
       animate={{
         rotate: 0,
       }}
-      className="h-[75vh] w-[52vh] flex-shrink-0 relative z-10"
+      style={{
+        width: 'var(--lcd-panel-w, 52vh)',
+        height: 'var(--lcd-panel-h, 75vh)',
+      }}
+      className="relative z-10 flex-shrink-0"
     >
       <div className={`absolute inset-0 bg-zinc-800 rounded-lg border-2 border-zinc-600 p-2 sm:p-3 shadow-xl flex flex-col ${severeGlitchMode ? 'animate-intense-shake' : ''}`}>
         <div className="absolute top-3 left-3 w-4 h-4 bg-zinc-600 rounded-full border-2 border-zinc-500" />

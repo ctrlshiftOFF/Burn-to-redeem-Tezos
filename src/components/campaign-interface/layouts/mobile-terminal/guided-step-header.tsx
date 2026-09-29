@@ -28,11 +28,11 @@ export function GuidedStepHeader({
   const lit = systemPowered
 
   const chipBase =
-    'min-h-9 shrink-0 rounded-full border px-3 font-mono text-[10px] uppercase tracking-wider transition-colors'
+    'min-h-11 shrink-0 rounded-full border px-3.5 font-mono text-[11px] uppercase tracking-wider transition-colors'
 
   return (
     <nav
-      className="flex items-center justify-center gap-2 py-2"
+      className="flex items-center justify-center gap-2.5 py-2"
       aria-label="Burn and redeem steps"
       aria-disabled={!lit}
     >
@@ -40,6 +40,14 @@ export function GuidedStepHeader({
         type="button"
         onClick={() => lit && onStepChange('burn')}
         disabled={!lit}
+        ref={(el) => {
+          // #region agent log
+          if (el) {
+            const r = el.getBoundingClientRect()
+            fetch('http://127.0.0.1:7477/ingest/de49f23b-592b-4b96-b520-f80f087f445a',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'236fe6'},body:JSON.stringify({sessionId:'236fe6',runId:'post-fix',hypothesisId:'P2',location:'guided-step-header.tsx:burn',message:'burn pill size',data:{w:Math.round(r.width),h:Math.round(r.height)},timestamp:Date.now()})}).catch(()=>{})
+          }
+          // #endregion
+        }}
         className={`${chipBase} ${
           !lit
             ? 'cursor-default border-[#65ff63]/15 text-[#65ff63]/20'
