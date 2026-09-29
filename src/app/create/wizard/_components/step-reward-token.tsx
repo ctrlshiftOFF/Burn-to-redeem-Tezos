@@ -3,9 +3,16 @@
 import { TokenCard, SectionLoader } from '@/components/forms/shared-cards';
 import { StepHeader, DetailsHelp } from './step-layout';
 import { LCD_HINT_TEXT, LCD_INPUT } from '@/lib/lcd-chrome';
-import { formatTez } from '@/lib/format-tez';
+import { formatTez, formatTezFromMutez, tezInputToMutez } from '@/lib/format-tez';
+import { computeRedeemAmountBreakdown } from '@/lib/factory';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
 import type { ObjktToken } from '@/lib/objkt';
+
+interface RedeemFeeSplit {
+  community: number;
+  creator: number;
+  platform: number;
+}
 
 interface StepRewardTokenProps {
   redeemContract: string;
@@ -16,6 +23,8 @@ interface StepRewardTokenProps {
   redeemFeeTez: number;
   redeemFeeDefaultTez: number | null;
   redeemPlatformSurchargePerThousand: number | null;
+  redeemMinFeeCommunityPerThousand: number | null;
+  redeemFeeSplit: RedeemFeeSplit | null;
   redeemTokens: ObjktToken[];
   isLoadingRedeemTokens: boolean;
   collectionEmpty?: boolean;
@@ -29,6 +38,41 @@ interface StepRewardTokenProps {
   getUserQuantity: (contract: string, tokenId: string) => number | undefined;
 }
 
+function perThousandToPercent(perThousand: number): number {
+  return perThousand / 10;
+}
+
+interface DefaultFeeBreakdown {
+  kind: 'default';
+  collectorTez: string;
+  youEarnTez: string;
+  communityPct: number;
+  platformPct: number;
+  communityTez: string;
+  platformTez: string;
+}
+
+interface CustomFeeBreakdown {
+  kind: 'custom';
+  collectorTez: string;
+  youEarnTez: string;
+  feeTez: string;
+  surchargeTez: string;
+  creatorPct: number;
+  communityPct: number;
+  platformPct: number;
+  surchargePct: number;
+  defaultCapTez: string;
+  creatorTez: string;
+  communityTez: string;
+  platformShareTez: string;
+  uncappedSurchargeTez: string;
+  isSurchargeCapped: boolean;
+  platformTotalTez: string;
+}
+
+type FeeBreakdown = DefaultFeeBreakdown | CustomFeeBreakdown;
+
 export function StepRewardToken({
   redeemContract,
   redeemTokenId,
@@ -38,6 +82,8 @@ export function StepRewardToken({
   redeemFeeTez,
   redeemFeeDefaultTez,
   redeemPlatformSurchargePerThousand,
+  redeemMinFeeCommunityPerThousand,
+  redeemFeeSplit,
   redeemTokens,
   isLoadingRedeemTokens,
   collectionEmpty = false,
@@ -51,6 +97,74 @@ export function StepRewardToken({
   getUserQuantity,
 }: StepRewardTokenProps) {
   const isDisabled = (tokenId: string) => disabledTokenIds.includes(String(tokenId));
+  const usesDefaultFee = redeemFeeTez <= 0;
+
+  const feeBreakdown: FeeBreakdown | null = (() => {
+    if (usesDefaultFee) {
+      if (redeemFeeDefaultTez == null || redeemMinFeeCommunityPerThousand == null) return null;
+      const defaultMutez = tezInputToMutez(redeemFeeDefaultTez);
+      const communityPct = perThousandToPercent(redeemMinFeeCommunityPerThousand);
+      const platformPct = perThousandToPercent(1000 - redeemMinFeeCommunityPerThousand);
+      const toCommunity = Math.floor(
+        (defaultMutez * redeemMinFeeCommunityPerThousand) / 1000,
+      );
+      return {
+        kind: 'default',
+        collectorTez: formatTez(redeemFeeDefaultTez),
+        youEarnTez: '0',
+        communityPct,
+        platformPct,
+        communityTez: formatTezFromMutez(toCommunity),
+        platformTez: formatTezFromMutez(defaultMutez - toCommunity),
+      };
+    }
+
+    if (
+      redeemFeeSplit == null ||
+      redeemPlatformSurchargePerThousand == null ||
+      redeemFeeDefaultTez == null
+    ) {
+      return null;
+    }
+
+    const { creator, community, platform } = redeemFeeSplit;
+    const defaultMutez = tezInputToMutez(redeemFeeDefaultTez);
+    const breakdown = computeRedeemAmountBreakdown({
+      creatorFeeMutez: tezInputToMutez(redeemFeeTez),
+      quantity: 1,
+      defaultFeeMutez: defaultMutez,
+      platformSurchargePerThousand: redeemPlatformSurchargePerThousand,
+    });
+    const feeMutez = breakdown.creatorFeeTotalMutez;
+    const surchargeMutez = breakdown.platformSurchargeMutez;
+    const uncappedSurchargeMutez = Math.floor(
+      (feeMutez * redeemPlatformSurchargePerThousand) / 1000,
+    );
+    const toCreator = Math.floor((feeMutez * creator) / 1000);
+    const toCommunity = Math.floor((feeMutez * community) / 1000);
+    const toPlatformShare = Math.floor((feeMutez * platform) / 1000);
+    const remainder = feeMutez - (toCreator + toCommunity + toPlatformShare);
+    const toPlatformFromFee = toPlatformShare + remainder;
+
+    return {
+      kind: 'custom',
+      collectorTez: formatTezFromMutez(breakdown.totalMutez),
+      youEarnTez: formatTezFromMutez(toCreator),
+      feeTez: formatTezFromMutez(feeMutez),
+      surchargeTez: formatTezFromMutez(surchargeMutez),
+      creatorPct: perThousandToPercent(creator),
+      communityPct: perThousandToPercent(community),
+      platformPct: perThousandToPercent(platform),
+      surchargePct: perThousandToPercent(redeemPlatformSurchargePerThousand),
+      defaultCapTez: formatTez(redeemFeeDefaultTez),
+      creatorTez: formatTezFromMutez(toCreator),
+      communityTez: formatTezFromMutez(toCommunity),
+      platformShareTez: formatTezFromMutez(toPlatformFromFee),
+      uncappedSurchargeTez: formatTezFromMutez(uncappedSurchargeMutez),
+      isSurchargeCapped: surchargeMutez < uncappedSurchargeMutez,
+      platformTotalTez: formatTezFromMutez(toPlatformFromFee + surchargeMutez),
+    };
+  })();
 
   return (
     <div className="flex flex-col gap-4">
@@ -105,32 +219,92 @@ export function StepRewardToken({
       )}
 
       <div className="flex flex-wrap gap-4">
-        <label className="flex flex-col text-sm" title="Creator-defined fee charged per redeemed unit (tez)">
-          <span className="font-medium">Creator fee per unit (TEZ)</span>
-          <input
-            type="number"
-            value={redeemFeeTez}
-            onChange={e => onSetRedeemFeeTez(Number(e.target.value) || 0)}
-            min={0}
-            step={0.01}
-            className={`mt-1 w-32 ${LCD_INPUT}`}
-          />
-          {redeemFeeTez <= 0 ? (
-            redeemFeeDefaultTez != null && (
-              <span className="mt-1 text-xs text-zinc-500">
-                Collectors pay {formatTez(redeemFeeDefaultTez)} TEZ per transaction (platform default). You don&apos;t earn a cut.
-              </span>
-            )
+        <div className="flex w-full min-w-0 flex-col text-sm sm:min-w-[16rem] sm:w-auto">
+          <label className="flex flex-col" title="Creator-defined fee charged per redeemed unit (tez)">
+            <span className="font-medium">Creator fee per unit (TEZ)</span>
+            <input
+              type="number"
+              value={redeemFeeTez}
+              onChange={e => onSetRedeemFeeTez(Number(e.target.value) || 0)}
+              min={0}
+              step={0.01}
+              className={`mt-1 w-32 ${LCD_INPUT}`}
+            />
+          </label>
+          {feeBreakdown == null ? (
+            <p className="mt-1 text-xs text-zinc-500">Loading fee…</p>
           ) : (
-            <span className="mt-1 text-xs text-zinc-500">
-              Collector total appears in checkout/review and includes your per-unit fee
-              {redeemPlatformSurchargePerThousand != null && redeemPlatformSurchargePerThousand > 0
-                ? ` plus one ${redeemPlatformSurchargePerThousand / 10}% platform surcharge (capped by default fee)`
-                : ''}
-              .
-            </span>
+            <div className="mt-1 w-full max-w-sm space-y-0.5 text-xs text-zinc-500">
+              <p>
+                Collector pays{' '}
+                <strong className="text-zinc-300">{feeBreakdown.collectorTez} TEZ</strong>
+                {' '}per redeem
+              </p>
+              <details className="relative w-full">
+                <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-1.5 [&::-webkit-details-marker]:hidden">
+                  <span>
+                    You earn{' '}
+                    <strong className="text-zinc-300">{feeBreakdown.youEarnTez} TEZ</strong>
+                    {' '}per redeem
+                  </span>
+                  <span className="text-[#65ff63] hover:opacity-90" aria-hidden>(?)</span>
+                </summary>
+                <div className="mt-1 w-full border border-[#65ff63]/25 bg-black/95 p-3 text-xs leading-relaxed text-zinc-400 sm:absolute sm:left-0 sm:z-20 sm:max-w-sm sm:w-72 sm:shadow-lg sm:backdrop-blur-sm">
+                  {feeBreakdown.kind === 'default' ? (
+                    <div className="space-y-1.5">
+                      <p>
+                        Leave at 0 to charge the platform default ({feeBreakdown.collectorTez} TEZ once per redeem).
+                        You earn 0.
+                      </p>
+                      <p className="text-zinc-500">Share of default ({feeBreakdown.collectorTez} TEZ)</p>
+                      <ul className="list-disc space-y-0.5 pl-4">
+                        <li>Creator (0%) = 0 TEZ</li>
+                        <li>
+                          Community ({feeBreakdown.communityPct}%) = {feeBreakdown.communityTez} TEZ
+                        </li>
+                        <li>
+                          Platform ({feeBreakdown.platformPct}%) = {feeBreakdown.platformTez} TEZ
+                        </li>
+                      </ul>
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <p>
+                        Collector = {feeBreakdown.collectorTez} TEZ
+                        {' '}(your fee {feeBreakdown.feeTez} + surcharge {feeBreakdown.surchargeTez})
+                      </p>
+                      <p className="text-zinc-500">Share of your fee ({feeBreakdown.feeTez} TEZ)</p>
+                      <ul className="list-disc space-y-0.5 pl-4">
+                        <li>
+                          Creator ({feeBreakdown.creatorPct}%) = {feeBreakdown.creatorTez} TEZ
+                        </li>
+                        <li>
+                          Community ({feeBreakdown.communityPct}%) = {feeBreakdown.communityTez} TEZ
+                        </li>
+                        <li>
+                          Platform fee share ({feeBreakdown.platformPct}%) = {feeBreakdown.platformShareTez} TEZ
+                        </li>
+                      </ul>
+                      <ul className="list-disc space-y-0.5 pl-4">
+                        <li>
+                          Platform surcharge ({feeBreakdown.surchargePct}% of F, cap {feeBreakdown.defaultCapTez}) ={' '}
+                          {feeBreakdown.surchargeTez} TEZ
+                          {feeBreakdown.isSurchargeCapped
+                            ? ` · uncapped ${feeBreakdown.uncappedSurchargeTez}`
+                            : ''}
+                        </li>
+                        <li>
+                          Platform total = {feeBreakdown.platformTotalTez} TEZ
+                          {' '}({feeBreakdown.platformShareTez} share + {feeBreakdown.surchargeTez} surcharge)
+                        </li>
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </details>
+            </div>
           )}
-        </label>
+        </div>
         <label className="flex flex-col text-sm" title="Credits needed per redeem">
           <span className="font-medium">Credits per redeem</span>
           <input
@@ -140,6 +314,9 @@ export function StepRewardToken({
             min={1}
             className={`mt-1 w-32 ${LCD_INPUT}`}
           />
+          <span className="mt-1 text-xs text-zinc-500">
+            Credits are earned by burning (Step 3) and spent here. More credits per redeem encourages more burns.
+          </span>
         </label>
         <label className="flex flex-col text-sm" title="Editions received per redeem">
           <span className="font-medium">Editions per redeem</span>
@@ -154,8 +331,29 @@ export function StepRewardToken({
       </div>
 
       <DetailsHelp>
-        <p><strong>Credits per redeem:</strong> How many credits the user spends for one redeem. <strong>Editions per redeem:</strong> How many editions the user receives each redeem (e.g. 1 = one NFT, 2 = two NFTs). <strong>Deposit:</strong> The total editions you lock in the factory as the reward pool. Each redeem deducts editions from this pool, so deposit must be ≥ editions per redeem. Example: 2 editions per redeem, deposit 100 → each redeem gives 2 NFTs; pool allows up to 50 redeems (100 ÷ 2). You must own enough editions.</p>
-        <p><strong>Same collection:</strong> When burn and reward use the same collection, tokens selected for burn cannot be the reward — users burn those; they receive a different token. <strong>On submit:</strong> You approve the factory as <a href={WIZARD_LINKS.fa2} target="_blank" rel="noopener noreferrer">FA2</a> operator so it can transfer your reward tokens to redeemers.</p>
+        <p>
+          <strong>Credits:</strong> Virtual balance users earn by burning tokens (Step 3) and spend to redeem rewards.
+        </p>
+        <p>
+          <strong>Credits per redeem:</strong> How many credits one redeem costs.
+          More credits per redeem encourages more burns before a reward.
+        </p>
+        <p>
+          <strong>Editions per redeem:</strong> How many editions the user receives each redeem
+          (e.g. 1 = one NFT, 2 = two NFTs).
+        </p>
+        <p>
+          <strong>Deposit:</strong> The total editions you lock in the factory as the reward pool.
+          Each redeem deducts editions from this pool, so deposit must be ≥ editions per redeem.
+          Example: 2 editions per redeem, deposit 100 → each redeem gives 2 NFTs; pool allows up to 50 redeems (100 ÷ 2).
+          You must own enough editions.
+        </p>
+        <p>
+          <strong>Same collection:</strong> When burn and reward use the same collection, tokens selected for burn cannot be the reward — users burn those; they receive a different token.{' '}
+          <strong>On submit:</strong> You approve the factory as{' '}
+          <a href={WIZARD_LINKS.fa2} target="_blank" rel="noopener noreferrer">FA2</a>
+          {' '}operator so it can transfer your reward tokens to redeemers.
+        </p>
       </DetailsHelp>
     </div>
   );

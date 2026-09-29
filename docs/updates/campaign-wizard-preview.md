@@ -1,10 +1,10 @@
 # Campaign wizard preview (`/create/preview`)
 
-**Status:** In progress — polish chunk landed (restore + banner + empty state); Shadownet E2E + mobile re-test still open  
+**Status:** In progress — polish chunk landed (restore + banner + empty state); Step 4 fee/credits copy uses on-chain splits; Shadownet E2E + mobile re-test still open  
 **Scope:** App only (`/create/wizard` → `/create/preview`); no contract changes  
 **Depends on:** Wizard form data + `sessionStorage` draft  
 **Related:** [campaign-name-slug.md](campaign-name-slug.md) (name/slug in draft); [v1-production-scope.md](v1-production-scope.md)  
-**Last updated:** 2026-07-18
+**Last updated:** 2026-09-29
 
 Lets the creator **see the full burn/redeem UI** with the real tokens and settings chosen in the wizard **before** paying the platform fee and calling `create_and_deposit`. Preview is local only — **not** a shareable live link.
 
@@ -35,6 +35,7 @@ Lets the creator **see the full burn/redeem UI** with the real tokens and settin
 | Wizard restore | Mount hydrates form + stubs from draft; reloads token lists when wallet/collections ready |
 | Draft clear | `clearCampaignPreviewDraft()` after successful `create_and_deposit` |
 | Props | `CampaignProps.isPreview` — blocks on-chain burn/redeem |
+| Step 4 fee/credits copy | Hint: live **Collector pays X · You earn Y (?)**; fee split popover expands **inline on mobile**, absolute on `sm+`. Learn more: credits / editions / deposit. Splits not in preview draft. |
 
 ---
 
@@ -65,4 +66,4 @@ Lets the creator **see the full burn/redeem UI** with the real tokens and settin
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-07-18*
+*Burn-to-Redeem Tezos documentation · 2026-09-29*

@@ -347,12 +347,16 @@ export default function CreateWizardPage() {
       getPlatformFee(tezos),
       getRedeemFeeDefault(tezos).catch(() => 0),
       getRedeemPlatformSurcharge(tezos).catch(() => 0),
+      getRedeemMinFeeSplit(tezos).catch(() => null),
+      getRedeemFeeSplit(tezos).catch(() => null),
       getMaxCreateBurnItems(tezos).catch(() => DEFAULT_MAX_CREATE_BURN_ITEMS),
     ])
-      .then(([fee, min, surcharge, createCap]) => {
+      .then(([fee, min, surcharge, minFeeCommunity, feeSplit, createCap]) => {
         setPlatformFee(fee);
         setRedeemFeeDefaultMutez(min);
         setRedeemPlatformSurchargePerThousand(surcharge);
+        setRedeemMinFeeCommunityPerThousand(minFeeCommunity);
+        setRedeemFeeSplit(feeSplit);
         setMaxCreateBurnItems(createCap);
       })
       .catch(err => console.warn('Could not load fees:', err))
@@ -842,6 +846,8 @@ export default function CreateWizardPage() {
             redeemFeeTez={formData.redeemFeeTez}
             redeemFeeDefaultTez={redeemFeeDefaultMutez != null ? redeemFeeDefaultMutez / 1_000_000 : null}
             redeemPlatformSurchargePerThousand={redeemPlatformSurchargePerThousand}
+            redeemMinFeeCommunityPerThousand={redeemMinFeeCommunityPerThousand}
+            redeemFeeSplit={redeemFeeSplit}
             redeemTokens={displayedRedeemTokens}
             isLoadingRedeemTokens={isLoadingRedeemTokens}
             collectionEmpty={redeemCollectionEmpty}
