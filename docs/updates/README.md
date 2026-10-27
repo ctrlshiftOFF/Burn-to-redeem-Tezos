@@ -21,6 +21,12 @@ Specs for features in flight or planned. Status headers follow the consolidation
 | [mobile-strategy.md](mobile-strategy.md) | Guided mobile flow (A5) — Phase E shell **largely landed**; wallet connect **verified** (desktop + mobile on Vercel via `octez.io`); rest of device review **open** |
 | [leaderboard.md](leaderboard.md) | Ranking scope still **undecided** for public v1; `/admin` ranking MVP (global + per-campaign filter) is **in app** |
 
+## In progress (not on the v1 build order)
+
+| Document | Description |
+|----------|-------------|
+| [terminal-audio.md](terminal-audio.md) | Procedural terminal ambience — room, lights, fans, fluid, glitch. Listening pass still open. |
+
 ## Planned / undecided
 
 | Document | Description |
@@ -45,4 +51,4 @@ Long-term tokenomics / staking / DAO stay in plans until platform token scope is
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-08-02*
+*Burn-to-Redeem Tezos documentation · 2026-10-27*

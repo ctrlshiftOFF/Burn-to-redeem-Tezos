@@ -1,11 +1,14 @@
 "use client"
 
 import { useRef, useEffect } from "react"
+import type { CableFlowSample } from "@/lib/terminal-audio/cues"
 
 interface CablesCanvasProps {
   systemPowered: boolean
   severeGlitchMode: boolean
   onImpact?: () => void
+  onFlowSample?: (sample: CableFlowSample) => void
+  onPulseCross?: () => void
 }
 
 const CABLE_PATHS = [
@@ -34,15 +37,25 @@ interface FlowState {
   direction: "left" | "right"
 }
 
-export function CablesCanvas({ systemPowered, severeGlitchMode, onImpact }: CablesCanvasProps) {
+export function CablesCanvas({
+  systemPowered,
+  severeGlitchMode,
+  onImpact,
+  onFlowSample,
+  onPulseCross,
+}: CablesCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const severeGlitchModeRef = useRef(severeGlitchMode)
   const systemPoweredRef = useRef(systemPowered)
   const onImpactRef = useRef(onImpact)
+  const onFlowSampleRef = useRef(onFlowSample)
+  const onPulseCrossRef = useRef(onPulseCross)
 
   severeGlitchModeRef.current = severeGlitchMode
   systemPoweredRef.current = systemPowered
   onImpactRef.current = onImpact
+  onFlowSampleRef.current = onFlowSample
+  onPulseCrossRef.current = onPulseCross
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -286,6 +299,7 @@ export function CablesCanvas({ systemPowered, severeGlitchMode, onImpact }: Cabl
               flow.pulsePosition += speed
               if (oldPos < 0.5 && flow.pulsePosition >= 0.5) {
                 onImpactRef.current?.()
+                onPulseCrossRef.current?.()
               }
               if (flow.pulsePosition >= 0.5) flow.pulsePosition = 0
             } else {
@@ -293,10 +307,16 @@ export function CablesCanvas({ systemPowered, severeGlitchMode, onImpact }: Cabl
               flow.pulsePosition -= speed
               if (oldPos > 0.5 && flow.pulsePosition <= 0.5) {
                 onImpactRef.current?.()
+                onPulseCrossRef.current?.()
               }
               if (flow.pulsePosition <= 0.5) flow.pulsePosition = 1
             }
           })
+        })
+        onFlowSampleRef.current?.({
+          cables: flowStates.map(flows => ({
+            positions: flows.map(flow => flow.pulsePosition),
+          })),
         })
       }
 

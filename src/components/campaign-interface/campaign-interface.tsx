@@ -3,6 +3,7 @@
 import React from 'react'
 import { useBurnRedeemState } from '@/hooks/use-burn-redeem-state'
 import { useLayoutVariant } from '@/hooks/use-layout-variant'
+import { useTerminalAudio } from '@/hooks/use-terminal-audio'
 import { LcdTerminalLayout, MobileTerminalLayout } from './layouts'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
 
@@ -23,6 +24,7 @@ function LayoutBootstrap() {
 
 export default function CampaignInterface({ campaign }: { campaign?: CampaignProps }) {
   const state = useBurnRedeemState(campaign ?? null)
+  useTerminalAudio(state)
   const variant = useLayoutVariant()
 
   if (variant === null) {

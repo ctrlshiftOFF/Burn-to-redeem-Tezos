@@ -12,6 +12,8 @@ import { MobileBurnStep } from './mobile-burn-step'
 import { MobileRedeemStep } from './mobile-redeem-step'
 import { BatchRedeemSheet } from './batch-redeem-sheet'
 import { MobilePowerPill } from './mobile-power-pill'
+import { TerminalAudioMute } from '@/components/campaign-interface/terminal-audio-mute'
+import { LCD_CHROME_MOBILE_SIDE_BTN } from '@/lib/lcd-chrome'
 import { MobileConfirmDialog } from './mobile-confirm-dialog'
 import { BURN_BLOCKED_BY_REDEEM_LIMIT_LINES } from '../lcd-terminal/terminal-messages'
 
@@ -177,6 +179,14 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
         severeGlitchMode={state.severeGlitchMode}
       />
 
+      <TerminalAudioMute
+        compact
+        className={`fixed ${LCD_CHROME_MOBILE_SIDE_BTN} right-3 top-14 font-mono text-[10px] uppercase tracking-normal sm:right-4 sm:top-[3.75rem] ${
+          state.systemPowered
+            ? 'border-[#39ff14]/50 text-[#39ff14]'
+            : 'border-[#65ff63]/30 text-[#65ff63]/70'
+        }`}
+      />
       <MobilePowerPill
         systemPowered={state.systemPowered}
         onToggle={state.toggleSystemPower}

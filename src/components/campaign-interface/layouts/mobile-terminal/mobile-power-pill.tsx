@@ -4,6 +4,7 @@ import {
   LCD_CHROME_MOBILE_SIDE_BTN,
   LCD_CHROME_MOBILE_SIDE_RIGHT,
 } from '@/lib/lcd-chrome'
+import { playPowerClick, unlockTerminalAudio } from '@/lib/terminal-audio/engine'
 
 interface MobilePowerPillProps {
   systemPowered: boolean
@@ -18,7 +19,11 @@ export function MobilePowerPill({ systemPowered, onToggle }: MobilePowerPillProp
   return (
     <button
       type="button"
-      onClick={onToggle}
+      onClick={() => {
+        unlockTerminalAudio()
+        playPowerClick()
+        onToggle()
+      }}
       aria-label={systemPowered ? 'Power off' : 'Power on'}
       aria-pressed={systemPowered}
       className={`fixed ${LCD_CHROME_MOBILE_SIDE_BTN} ${LCD_CHROME_MOBILE_SIDE_RIGHT} font-mono text-[10px] uppercase tracking-[0.2em] ${

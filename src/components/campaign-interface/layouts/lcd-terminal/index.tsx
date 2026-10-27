@@ -3,6 +3,7 @@
 import React from 'react'
 import { Background } from './background'
 import { CablesCanvas } from './cables-canvas'
+import { noteCableCross, pushCableFlowSample } from '@/lib/terminal-audio/engine'
 import { ControlPanel } from './control-panel'
 import { BurnPanel } from './burn-panel'
 import { RedeemPanel } from './redeem-panel'
@@ -52,6 +53,8 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
         systemPowered={state.systemPowered}
         severeGlitchMode={state.severeGlitchMode}
         onImpact={handleImpact}
+        onFlowSample={pushCableFlowSample}
+        onPulseCross={noteCableCross}
       />
       <div className="relative z-20 flex flex-col flex-1 min-h-0 w-full mx-auto px-2 py-1 sm:p-3 overflow-hidden">
         <div className="flex-1 min-h-0 flex flex-row items-center justify-center w-full gap-[8vh] py-[2vh]">

@@ -4,6 +4,8 @@ import React, { useState, useCallback, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
+import { TerminalAudioMute } from '@/components/campaign-interface/terminal-audio-mute'
+import { playPowerClick, unlockTerminalAudio } from '@/lib/terminal-audio/engine'
 import { LcdDisplayPanel } from './lcd-display-panel'
 import {
   runTerminalCommand,
@@ -550,7 +552,11 @@ export function ControlPanel({
               className={`absolute inset-2 rounded-full flex items-center justify-center focus:outline-none z-20
               ${systemPowered ? 'bg-green-500' : 'bg-green-800'} 
               ${isButtonPressed ? 'scale-95' : 'scale-100'}`}
-              onClick={toggleSystemPower}
+              onClick={() => {
+                unlockTerminalAudio()
+                playPowerClick()
+                toggleSystemPower()
+              }}
               whileTap={{ scale: 0.92 }}
               transition={{ type: 'spring', stiffness: 500, damping: 15 }}
               animate={{
@@ -576,8 +582,9 @@ export function ControlPanel({
           </div>
         </div>
         <div className="flex justify-center w-full mt-2 text-xs text-zinc-400">
-          <div className="flex flex-col items-center w-20">
+          <div className="flex items-center gap-3">
             <span className="mt-1">ON/OFF</span>
+            <TerminalAudioMute className="mt-1 border border-[#65ff63]/30 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-[#65ff63]/80 hover:bg-[#1a5f1a]/40" />
           </div>
         </div>
       </div>

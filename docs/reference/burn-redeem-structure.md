@@ -89,11 +89,14 @@ Under `lcd-terminal/burn/`: Instagram-style **selection grid** and swipe **confi
 - Boot and burn **timelines** via `runTimeline(steps, …)`.
 - Redeem limits delegated to `lib/redeem-math.ts`.
 
+`useTerminalAudio` (`src/hooks/use-terminal-audio.ts`) watches the same flags and turns rising edges into cues. Synthesis lives in `src/lib/terminal-audio/` and is not part of this hook. Spec: [terminal-audio.md](../updates/terminal-audio.md).
+
 ## Data Flow
 
 ```
 CampaignInterface (campaign?)
   → useBurnRedeemState(campaign)
+  → useTerminalAudio(state)
   → useLayoutVariant() → desktop | mobile
   → LcdTerminalLayout (lg+ / tablet landscape)
       → Background, CablesCanvas, ControlPanel, BurnPanel, RedeemPanel

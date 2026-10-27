@@ -45,7 +45,8 @@ src/
 │   └── tezos-context.tsx      # TezosProvider, useTezos; curated octez matrixNodes (desktop + mobile connect verified)
 ├── hooks/
 │   ├── use-burn-redeem-state.ts  # State + boot/burn/redeem logic
-│   └── use-layout-variant.ts     # desktop vs mobile breakpoint (A5)
+│   ├── use-layout-variant.ts     # desktop vs mobile breakpoint (A5)
+│   └── use-terminal-audio.ts     # Rising-edge cues into the terminal audio engine
 └── lib/
     ├── api-protection.ts
     ├── beacon-wc-noise.ts     # Legacy WC noise helpers (unused by provider after WC config removal)
@@ -61,6 +62,7 @@ src/
     ├── explorer-url.ts
     ├── burn-redeem-types.ts
     ├── lcd-chrome.ts          # Shared LCD chrome tokens (incl. mobile side pills)
+    ├── terminal-audio/        # Procedural room, fluid, and glitch voices
     └── redeem-math.ts
 ```
 
@@ -84,4 +86,4 @@ Home is `CampaignInterface` without a campaign (landing/attract). Full descripti
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-07-17*
+*Burn-to-Redeem Tezos documentation · 2026-10-27*
