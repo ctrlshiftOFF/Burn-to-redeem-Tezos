@@ -99,6 +99,21 @@ export interface RedeemAmountBreakdown {
   usesDefaultFee: boolean
 }
 
+/** Custom-fee split (per thousand) when the creator fee is above 0. */
+export interface RedeemFeeSplit {
+  community: number
+  creator: number
+  platform: number
+}
+
+/** Where a redeem payment goes, in mutez. The three shares sum to `totalMutez`. */
+export interface RedeemPayoutMutez {
+  totalMutez: number
+  creatorMutez: number
+  communityMutez: number
+  platformMutez: number
+}
+
 interface CampaignCacheEntry {
   nextCampaignId: number
   campaignsById: Map<number, CampaignData>
@@ -388,6 +403,80 @@ export function computeRedeemAmountMutez(params: RedeemAmountParams): number {
   return computeRedeemAmountBreakdown(params).totalMutez
 }
 
+function splitMutezPerThousand(amountMutez: number, perThousand: number): number {
+  const amount = Math.max(0, Math.floor(amountMutez))
+  const share = Math.max(0, Math.floor(perThousand))
+  return Math.floor((amount * share) / 1000)
+}
+
+/**
+ * Split a redeem payment the same way the Factory does.
+ * Creator fee 0: default fee once, community share then the rest to platform.
+ * Creator fee above 0: that fee times quantity is split creator/community/platform,
+ * and the one-time platform surcharge is added to the platform share.
+ */
+export function computeRedeemPayoutMutez(
+  params: RedeemAmountParams & {
+    customSplit: RedeemFeeSplit
+    minFeeCommunityPerThousand: number
+  },
+): RedeemPayoutMutez {
+  const breakdown = computeRedeemAmountBreakdown(params)
+  if (breakdown.usesDefaultFee) {
+    const communityMutez = splitMutezPerThousand(
+      breakdown.totalMutez,
+      params.minFeeCommunityPerThousand,
+    )
+    return {
+      totalMutez: breakdown.totalMutez,
+      creatorMutez: 0,
+      communityMutez,
+      platformMutez: breakdown.totalMutez - communityMutez,
+    }
+  }
+
+  const fee = breakdown.creatorFeeTotalMutez
+  const creatorMutez = splitMutezPerThousand(fee, params.customSplit.creator)
+  const communityMutez = splitMutezPerThousand(fee, params.customSplit.community)
+  const platformShareMutez = splitMutezPerThousand(fee, params.customSplit.platform)
+  const remainderMutez = fee - (communityMutez + creatorMutez + platformShareMutez)
+  return {
+    totalMutez: breakdown.totalMutez,
+    creatorMutez,
+    communityMutez,
+    platformMutez: platformShareMutez + remainderMutez + breakdown.platformSurchargeMutez,
+  }
+}
+
+/**
+ * Redeem confirm payout. Returns null until the split that applies to this
+ * campaign has been read from the Factory.
+ */
+export function computeRedeemConfirmPayout(input: {
+  creatorFeeMutez: number
+  quantity: number
+  defaultFeeMutez: number
+  platformSurchargePerThousand: number
+  customSplit?: RedeemFeeSplit | null
+  minFeeCommunityPerThousand?: number | null
+}): RedeemPayoutMutez | null {
+  const creatorFeeMutez = Math.max(0, Math.floor(input.creatorFeeMutez))
+  if (creatorFeeMutez > 0) {
+    if (!input.customSplit) return null
+  } else if (input.minFeeCommunityPerThousand == null) {
+    return null
+  }
+
+  return computeRedeemPayoutMutez({
+    creatorFeeMutez,
+    quantity: input.quantity,
+    defaultFeeMutez: input.defaultFeeMutez,
+    platformSurchargePerThousand: input.platformSurchargePerThousand,
+    customSplit: input.customSplit ?? { community: 0, creator: 0, platform: 0 },
+    minFeeCommunityPerThousand: input.minFeeCommunityPerThousand ?? 0,
+  })
+}
+
 /**
  * Read a campaign from the factory via on-chain view.
  * Returns null if the campaign does not exist.
@@ -545,9 +634,7 @@ export async function getNextCampaignId(tezos: TezosToolkit): Promise<number> {
 }
 
 /** Read redeem fee split (community, creator, platform per thousand) when creator defines fee. */
-export async function getRedeemFeeSplit(
-  tezos: TezosToolkit,
-): Promise<{ community: number; creator: number; platform: number }> {
+export async function getRedeemFeeSplit(tezos: TezosToolkit): Promise<RedeemFeeSplit> {
   const factoryAddress = getFactoryAddress()
   const contract = await tezos.contract.at(factoryAddress)
   const raw = await contract.contractViews

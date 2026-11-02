@@ -15,7 +15,7 @@ describe('formatTez', () => {
 
   it('converts mutez to tez label', () => {
     expect(formatTezFromMutez(5_000_000)).toBe('5')
-    expect(formatTezLabelFromMutez(5_000_000)).toBe('5 TEZ')
+    expect(formatTezLabelFromMutez(5_000_000)).toBe('5 ꜩ')
   })
 
   it('converts tez input to mutez', () => {

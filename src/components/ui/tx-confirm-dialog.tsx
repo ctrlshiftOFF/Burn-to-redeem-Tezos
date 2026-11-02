@@ -1,7 +1,7 @@
 "use client"
 
 import { MediaImage } from '@/components/ui/media-image'
-import { formatTez } from '@/lib/format-tez'
+import { formatTezAmount, formatTezLabelFromMutez } from '@/lib/format-tez'
 import {
   LCD_BUTTON_PRIMARY,
   LCD_BUTTON_SECONDARY,
@@ -21,6 +21,12 @@ export interface TxConfirmReceiveItem {
   sub?: string
 }
 
+export interface TxConfirmPayout {
+  creatorMutez: number
+  communityMutez: number
+  platformMutez: number
+}
+
 interface TxConfirmDialogProps {
   open: boolean
   title: string
@@ -30,11 +36,22 @@ interface TxConfirmDialogProps {
   payTez: number
   /** Label for the paid amount, e.g. "Redeem fee" or "Platform fee". */
   payLabel: string
+  /** How `payTez` is split. Shown under the total when present. */
+  payout?: TxConfirmPayout | null
   confirmLabel?: string
   cancelLabel?: string
   busy?: boolean
   onConfirm: () => void
   onCancel: () => void
+}
+
+function PayoutLine({ label, mutez }: { label: string; mutez: number }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 text-[11px] text-zinc-500">
+      <span>{label}</span>
+      <span className="tabular-nums text-zinc-300">{formatTezLabelFromMutez(mutez)}</span>
+    </div>
+  )
 }
 
 /**
@@ -48,6 +65,7 @@ export function TxConfirmDialog({
   receive,
   payTez,
   payLabel,
+  payout,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   busy = false,
@@ -106,18 +124,24 @@ export function TxConfirmDialog({
             <div className="flex items-baseline justify-between gap-3">
               <span className={`${LCD_CHROME_HEADER_TEXT} text-zinc-500`}>{payLabel}</span>
               <span className="text-lg font-bold tabular-nums text-[#65ff63]">
-                {formatTez(payTez)} TEZ
+                {formatTezAmount(payTez)}
               </span>
             </div>
-            <p className={`${LCD_HINT_TEXT} mt-2 leading-snug text-zinc-500`}>
+            {payout ? (
+              <div className="mt-2 flex flex-col gap-1 border-t border-[#65ff63]/15 pt-2">
+                <PayoutLine label="Creator" mutez={payout.creatorMutez} />
+                <PayoutLine label="Community" mutez={payout.communityMutez} />
+                <PayoutLine label="Platform" mutez={payout.platformMutez} />
+              </div>
+            ) : null}
+            <p className="text-[10px] leading-snug text-zinc-600">
               + network fee (small, set by the network and shown separately in your wallet).
             </p>
           </div>
 
-          <p className={`${LCD_HINT_TEXT} leading-snug text-zinc-500`}>
-            Your wallet may show only the network fee in its summary. The{' '}
-            <span className="text-[#65ff63]">{formatTez(payTez)} TEZ</span> above is sent with this
-            transaction (visible under <span className="text-[#65ff63]">Advanced → amount</span>).
+          <p className="text-[10px] leading-snug text-zinc-600">
+            Your wallet may show only the network fee in its summary. The {formatTezAmount(payTez)}{' '}
+            above is sent with this transaction (visible under Advanced → amount).
           </p>
         </div>
 

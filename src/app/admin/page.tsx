@@ -20,7 +20,7 @@ import {
   truncateAddress,
 } from '@/components/admin/admin-ui'
 import { isCampaignClosed } from '@/lib/campaign-lifecycle'
-import { tezInputToMutez } from '@/lib/format-tez'
+import { TEZ_SIGN, tezInputToMutez } from '@/lib/format-tez'
 import { isValidKt1Address, isValidTezosAddress } from '@/lib/tezos-address'
 import {
   FACTORY_ADDRESS,
@@ -324,7 +324,7 @@ export default function AdminPage() {
     if (!tezos || newFeeInput === '') return
     const tez = Number(newFeeInput)
     if (Number.isNaN(tez) || tez < 0) {
-      setError('Invalid fee — enter a non-negative number in TEZ')
+      setError(`Invalid fee — enter a non-negative number in ${TEZ_SIGN}`)
       return
     }
     setPendingOp('set_fee')
@@ -400,7 +400,7 @@ export default function AdminPage() {
     const confirmed =
       typeof window === 'undefined' ||
       window.confirm(
-        'Withdraw all available TEZ from the factory to the platform wallet? This action impacts live treasury balances.',
+        `Withdraw all available ${TEZ_SIGN} from the factory to the platform wallet? This action impacts live treasury balances.`,
       )
     if (!confirmed) return
     setPendingOp('withdraw')
@@ -409,7 +409,7 @@ export default function AdminPage() {
       await recoverTez(tezos)
       await loadDashboard()
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to withdraw TEZ')
+      setError(err instanceof Error ? err.message : `Failed to withdraw ${TEZ_SIGN}`)
     } finally {
       setPendingOp(null)
     }
@@ -472,7 +472,7 @@ export default function AdminPage() {
     if (!tezos || redeemFeeDefaultInput === '') return
     const tez = Number(redeemFeeDefaultInput)
     if (Number.isNaN(tez) || tez < 0) {
-      setError('Invalid fee — enter a non-negative number in TEZ')
+      setError(`Invalid fee — enter a non-negative number in ${TEZ_SIGN}`)
       return
     }
     setPendingOp('set_redeem_fee_default')

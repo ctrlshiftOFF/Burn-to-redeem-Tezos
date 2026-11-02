@@ -19,7 +19,7 @@ describe('mapTxError', () => {
   })
 
   it('detects insufficient tez for fees', () => {
-    expect(mapTxError(new Error('balance_too_low'))[0]).toBe('ERROR: NOT ENOUGH TEZ FOR FEES')
+    expect(mapTxError(new Error('balance_too_low'))[0]).toBe('ERROR: NOT ENOUGH ꜩ FOR FEES')
   })
 
   it('detects an expired wallet session', () => {

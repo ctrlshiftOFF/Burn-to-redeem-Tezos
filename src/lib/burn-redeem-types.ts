@@ -1,5 +1,5 @@
 import type { NFTToken } from '@/context/tezos-context'
-import type { CampaignData } from '@/lib/factory'
+import type { CampaignData, RedeemFeeSplit } from '@/lib/factory'
 
 export interface CampaignProps {
   campaignId: number
@@ -8,6 +8,10 @@ export interface CampaignProps {
   redeemDefaultFeeMutez?: number
   /** Platform surcharge per-thousand of creator fee when creator fee is above 0. */
   redeemPlatformSurchargePerThousand?: number
+  /** Custom-fee split. Required to show the redeem confirm payout when the creator fee is above 0. */
+  redeemFeeSplit?: RedeemFeeSplit | null
+  /** Community share of the default fee. Required to show the payout when the creator fee is 0. */
+  redeemMinFeeCommunityPerThousand?: number | null
   burnTokens: NFTToken[]
   rewardToken: NFTToken
   redeemCredits: number

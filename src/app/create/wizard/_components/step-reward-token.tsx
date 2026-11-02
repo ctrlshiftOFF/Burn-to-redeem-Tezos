@@ -3,7 +3,7 @@
 import { TokenCard, SectionLoader } from '@/components/forms/shared-cards';
 import { StepHeader, DetailsHelp } from './step-layout';
 import { LCD_HINT_TEXT, LCD_INPUT } from '@/lib/lcd-chrome';
-import { formatTez, formatTezFromMutez, tezInputToMutez } from '@/lib/format-tez';
+import { formatTez, formatTezFromMutez, TEZ_SIGN, tezInputToMutez } from '@/lib/format-tez';
 import { computeRedeemAmountBreakdown } from '@/lib/factory';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
 import type { ObjktToken } from '@/lib/objkt';
@@ -220,8 +220,8 @@ export function StepRewardToken({
 
       <div className="flex flex-wrap gap-4">
         <div className="flex w-full min-w-0 flex-col text-sm sm:min-w-[16rem] sm:w-auto">
-          <label className="flex flex-col" title="Creator-defined fee charged per redeemed unit (tez)">
-            <span className="font-medium">Creator fee per unit (TEZ)</span>
+          <label className="flex flex-col" title={`Creator-defined fee charged per redeemed unit (${TEZ_SIGN})`}>
+            <span className="font-medium">Creator fee per unit ({TEZ_SIGN})</span>
             <input
               type="number"
               value={redeemFeeTez}
@@ -237,14 +237,14 @@ export function StepRewardToken({
             <div className="mt-1 w-full max-w-sm space-y-0.5 text-xs text-zinc-500">
               <p>
                 Collector pays{' '}
-                <strong className="text-zinc-300">{feeBreakdown.collectorTez} TEZ</strong>
+                <strong className="text-zinc-300">{feeBreakdown.collectorTez} {TEZ_SIGN}</strong>
                 {' '}per redeem
               </p>
               <details className="relative w-full">
                 <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-1.5 [&::-webkit-details-marker]:hidden">
                   <span>
                     You earn{' '}
-                    <strong className="text-zinc-300">{feeBreakdown.youEarnTez} TEZ</strong>
+                    <strong className="text-zinc-300">{feeBreakdown.youEarnTez} {TEZ_SIGN}</strong>
                     {' '}per redeem
                   </span>
                   <span className="text-[#65ff63] hover:opacity-90" aria-hidden>(?)</span>
@@ -253,49 +253,49 @@ export function StepRewardToken({
                   {feeBreakdown.kind === 'default' ? (
                     <div className="space-y-1.5">
                       <p>
-                        Leave at 0 to charge the platform default ({feeBreakdown.collectorTez} TEZ once per redeem).
+                        Leave at 0 to charge the platform default ({feeBreakdown.collectorTez} {TEZ_SIGN} once per redeem).
                         You earn 0.
                       </p>
-                      <p className="text-zinc-500">Share of default ({feeBreakdown.collectorTez} TEZ)</p>
+                      <p className="text-zinc-500">Share of default ({feeBreakdown.collectorTez} {TEZ_SIGN})</p>
                       <ul className="list-disc space-y-0.5 pl-4">
-                        <li>Creator (0%) = 0 TEZ</li>
+                        <li>Creator (0%) = 0 {TEZ_SIGN}</li>
                         <li>
-                          Community ({feeBreakdown.communityPct}%) = {feeBreakdown.communityTez} TEZ
+                          Community ({feeBreakdown.communityPct}%) = {feeBreakdown.communityTez} {TEZ_SIGN}
                         </li>
                         <li>
-                          Platform ({feeBreakdown.platformPct}%) = {feeBreakdown.platformTez} TEZ
+                          Platform ({feeBreakdown.platformPct}%) = {feeBreakdown.platformTez} {TEZ_SIGN}
                         </li>
                       </ul>
                     </div>
                   ) : (
                     <div className="space-y-1.5">
                       <p>
-                        Collector = {feeBreakdown.collectorTez} TEZ
-                        {' '}(your fee {feeBreakdown.feeTez} + surcharge {feeBreakdown.surchargeTez})
+                        Collector = {feeBreakdown.collectorTez} {TEZ_SIGN}
+                        {' '}(your fee {feeBreakdown.feeTez} {TEZ_SIGN} + surcharge {feeBreakdown.surchargeTez} {TEZ_SIGN})
                       </p>
-                      <p className="text-zinc-500">Share of your fee ({feeBreakdown.feeTez} TEZ)</p>
+                      <p className="text-zinc-500">Share of your fee ({feeBreakdown.feeTez} {TEZ_SIGN})</p>
                       <ul className="list-disc space-y-0.5 pl-4">
                         <li>
-                          Creator ({feeBreakdown.creatorPct}%) = {feeBreakdown.creatorTez} TEZ
+                          Creator ({feeBreakdown.creatorPct}%) = {feeBreakdown.creatorTez} {TEZ_SIGN}
                         </li>
                         <li>
-                          Community ({feeBreakdown.communityPct}%) = {feeBreakdown.communityTez} TEZ
+                          Community ({feeBreakdown.communityPct}%) = {feeBreakdown.communityTez} {TEZ_SIGN}
                         </li>
                         <li>
-                          Platform fee share ({feeBreakdown.platformPct}%) = {feeBreakdown.platformShareTez} TEZ
+                          Platform fee share ({feeBreakdown.platformPct}%) = {feeBreakdown.platformShareTez} {TEZ_SIGN}
                         </li>
                       </ul>
                       <ul className="list-disc space-y-0.5 pl-4">
                         <li>
                           Platform surcharge ({feeBreakdown.surchargePct}% of F, cap {feeBreakdown.defaultCapTez}) ={' '}
-                          {feeBreakdown.surchargeTez} TEZ
+                          {feeBreakdown.surchargeTez} {TEZ_SIGN}
                           {feeBreakdown.isSurchargeCapped
-                            ? ` · uncapped ${feeBreakdown.uncappedSurchargeTez}`
+                            ? ` · uncapped ${feeBreakdown.uncappedSurchargeTez} ${TEZ_SIGN}`
                             : ''}
                         </li>
                         <li>
-                          Platform total = {feeBreakdown.platformTotalTez} TEZ
-                          {' '}({feeBreakdown.platformShareTez} share + {feeBreakdown.surchargeTez} surcharge)
+                          Platform total = {feeBreakdown.platformTotalTez} {TEZ_SIGN}
+                          {' '}({feeBreakdown.platformShareTez} {TEZ_SIGN} share + {feeBreakdown.surchargeTez} {TEZ_SIGN} surcharge)
                         </li>
                       </ul>
                     </div>

@@ -15,11 +15,14 @@ import {
   getCampaignIdBySlug,
   getRedeemCredits,
   getRedeemFeeDefault,
+  getRedeemFeeSplit,
+  getRedeemMinFeeSplit,
   getRedeemPlatformSurcharge,
   getRedeemsForUser,
   burnBatchForCampaign,
   redeemForCampaign,
   type CampaignData,
+  type RedeemFeeSplit,
 } from '@/lib/factory'
 import {
   parseBurnRouteParam,
@@ -87,6 +90,10 @@ export default function CampaignPage() {
   const [userRedeems, setUserRedeems] = useState(0)
   const [redeemDefaultFeeMutez, setRedeemDefaultFeeMutez] = useState(0)
   const [redeemPlatformSurchargePerThousand, setRedeemPlatformSurchargePerThousand] = useState(0)
+  const [redeemFeeSplit, setRedeemFeeSplit] = useState<RedeemFeeSplit | null>(null)
+  const [redeemMinFeeCommunityPerThousand, setRedeemMinFeeCommunityPerThousand] = useState<
+    number | null
+  >(null)
 
   const readTezos = typeof window !== 'undefined' ? new TezosToolkit(RPC_URL) : null
 
@@ -126,12 +133,17 @@ export default function CampaignPage() {
           return null
         }
 
-        const [defaultFeeMutez, platformSurchargePerThousand] = await Promise.all([
-          getRedeemFeeDefault(toolkit).catch(() => 0),
-          getRedeemPlatformSurcharge(toolkit).catch(() => 0),
-        ])
+        const [defaultFeeMutez, platformSurchargePerThousand, feeSplit, minFeeCommunity] =
+          await Promise.all([
+            getRedeemFeeDefault(toolkit).catch(() => 0),
+            getRedeemPlatformSurcharge(toolkit).catch(() => 0),
+            getRedeemFeeSplit(toolkit).catch(() => null),
+            getRedeemMinFeeSplit(toolkit).catch(() => null),
+          ])
         setRedeemDefaultFeeMutez(defaultFeeMutez)
         setRedeemPlatformSurchargePerThousand(platformSurchargePerThousand)
+        setRedeemFeeSplit(feeSplit)
+        setRedeemMinFeeCommunityPerThousand(minFeeCommunity)
 
         setState({ status: 'ready', campaignId, campaignData: data })
 
@@ -299,6 +311,8 @@ export default function CampaignPage() {
     campaignData: state.campaignData,
     redeemDefaultFeeMutez,
     redeemPlatformSurchargePerThousand,
+    redeemFeeSplit,
+    redeemMinFeeCommunityPerThousand,
     burnTokens: userBurnTokens,
     rewardToken: rewardToken ?? {
       id: String(state.campaignData.reward_token_id),

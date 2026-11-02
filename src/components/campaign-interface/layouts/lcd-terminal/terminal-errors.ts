@@ -67,7 +67,7 @@ export function mapTxError(err: unknown, context: TxErrorContext = 'generic'): s
     raw.includes('insufficient balance') ||
     raw.includes('empty_implicit')
   ) {
-    return ['ERROR: NOT ENOUGH TEZ FOR FEES', 'ACTION: ADD TEZ TO YOUR WALLET']
+    return ['ERROR: NOT ENOUGH ꜩ FOR FEES', 'ACTION: ADD ꜩ TO YOUR WALLET']
   }
 
   // Contract guards (mirror Factory failwith strings).

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Suspense } from 'react'
+import { TezosToolkit } from '@taquito/taquito'
 import { useTezos } from '@/context/tezos-context'
 import CampaignInterface from '@/components/campaign-interface'
 import { CampaignPreviewBanner } from '@/components/campaign-preview-banner'
@@ -18,6 +19,14 @@ import {
   type CampaignPreviewDraft,
 } from '@/lib/campaign-preview-draft'
 import { fetchHeldTokens } from '@/lib/objkt'
+import { getRpcUrl } from '@/lib/objkt-endpoint'
+import {
+  getRedeemFeeDefault,
+  getRedeemFeeSplit,
+  getRedeemMinFeeSplit,
+  getRedeemPlatformSurcharge,
+  type RedeemFeeSplit,
+} from '@/lib/factory'
 import {
   LCD_BUTTON_PRIMARY,
   LCD_CHROME_HEADER_TEXT,
@@ -37,10 +46,18 @@ type HeldQuantitiesState =
   | { status: 'ready'; byId: Record<string, number> }
   | { status: 'error' }
 
+interface PreviewFeeConfig {
+  redeemDefaultFeeMutez: number
+  redeemPlatformSurchargePerThousand: number
+  redeemFeeSplit: RedeemFeeSplit | null
+  redeemMinFeeCommunityPerThousand: number | null
+}
+
 export default function CreatePreviewPage() {
   const { userAddress } = useTezos()
   const [state, setState] = useState<PreviewState>({ status: 'loading' })
   const [heldState, setHeldState] = useState<HeldQuantitiesState>({ status: 'idle' })
+  const [feeConfig, setFeeConfig] = useState<PreviewFeeConfig | null>(null)
 
   useEffect(() => {
     const draft = loadCampaignPreviewDraft()
@@ -49,6 +66,30 @@ export default function CreatePreviewPage() {
       return
     }
     setState({ status: 'ready', draft })
+  }, [])
+
+  useEffect(() => {
+    const tezos = new TezosToolkit(getRpcUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL))
+    let cancelled = false
+    void (async () => {
+      const [redeemDefaultFeeMutez, redeemPlatformSurchargePerThousand, redeemFeeSplit, minFee] =
+        await Promise.all([
+          getRedeemFeeDefault(tezos).catch(() => 0),
+          getRedeemPlatformSurcharge(tezos).catch(() => 0),
+          getRedeemFeeSplit(tezos).catch(() => null),
+          getRedeemMinFeeSplit(tezos).catch(() => null),
+        ])
+      if (cancelled) return
+      setFeeConfig({
+        redeemDefaultFeeMutez,
+        redeemPlatformSurchargePerThousand,
+        redeemFeeSplit,
+        redeemMinFeeCommunityPerThousand: minFee,
+      })
+    })()
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const loadHeldQuantities = useCallback(async (draft: CampaignPreviewDraft, address: string) => {
@@ -90,6 +131,10 @@ export default function CreatePreviewPage() {
     return {
       campaignId: PREVIEW_CAMPAIGN_ID,
       campaignData,
+      redeemDefaultFeeMutez: feeConfig?.redeemDefaultFeeMutez,
+      redeemPlatformSurchargePerThousand: feeConfig?.redeemPlatformSurchargePerThousand,
+      redeemFeeSplit: feeConfig?.redeemFeeSplit,
+      redeemMinFeeCommunityPerThousand: feeConfig?.redeemMinFeeCommunityPerThousand,
       burnTokens: buildBurnTokensFromDraft(draft, heldQuantities),
       rewardToken: buildRewardTokenFromDraft(draft),
       // Enough credits to explore the redeem panel; on-chain actions stay blocked.
@@ -103,7 +148,7 @@ export default function CreatePreviewPage() {
         throw new Error('Preview only')
       },
     }
-  }, [state, userAddress, heldState])
+  }, [state, userAddress, heldState, feeConfig])
 
   if (state.status === 'loading') {
     return (

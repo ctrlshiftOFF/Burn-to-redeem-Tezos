@@ -6,7 +6,7 @@ import { SectionLoader } from '@/components/forms/shared-cards';
 import { StepHeader, DetailsHelp } from './step-layout';
 import { tokenImageCandidates, type ObjktToken } from '@/lib/objkt';
 import { FACTORY_ADDRESS, computeRedeemAmountBreakdown } from '@/lib/factory';
-import { formatTez, formatTezLabelFromMutez } from '@/lib/format-tez';
+import { formatTezAmount, formatTezLabelFromMutez } from '@/lib/format-tez';
 import {
   LCD_BUTTON_SECONDARY,
   LCD_CHROME_HEADER_LABEL,
@@ -257,7 +257,7 @@ export function StepReview({
           <>
             <p className={LCD_HINT_TEXT}>
               Your fee:{' '}
-              <span className="text-[#65ff63]">{formatTez(redeemFeeTez)} TEZ</span> per unit
+              <span className="text-[#65ff63]">{formatTezAmount(redeemFeeTez)}</span> per unit
             </p>
             <p className={LCD_HINT_TEXT}>
               Collector total example (Q=1):{' '}

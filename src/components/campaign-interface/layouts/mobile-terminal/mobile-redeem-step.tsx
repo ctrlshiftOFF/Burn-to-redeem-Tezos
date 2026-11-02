@@ -5,7 +5,7 @@ import { TypewriterText } from '../lcd-terminal/typewriter-text'
 import { LandingAttractDisplay } from '../lcd-terminal/landing-attract-display'
 import { useAttractPhrase } from '@/hooks/use-attract-phrase'
 import { REDEEM_ATTRACT_PHRASES } from '../lcd-terminal/landing-attract'
-import { formatTezFromMutez } from '@/lib/format-tez'
+import { formatTezLabelFromMutez } from '@/lib/format-tez'
 import { MediaImage } from '@/components/ui/media-image'
 import { rewardMediaCandidates } from '@/lib/reward-media-url'
 import { applyTextGlitch as applyLetterGlitch } from '@/lib/glitch-utils'
@@ -152,7 +152,7 @@ export function MobileRedeemStep({ campaign, state }: MobileRedeemStepProps) {
         <span>Credits {campaign?.redeemCredits ?? 0}</span>
         <span>
           {redeemCost != null && redeemCost.totalMutez > 0
-            ? `Cost ${formatTezFromMutez(redeemCost.totalMutez)} TEZ`
+            ? `Cost ${formatTezLabelFromMutez(redeemCost.totalMutez)}`
             : 'No cost'}
         </span>
         {rewardBalance > 0 && (

@@ -10,7 +10,7 @@ import { TxConfirmDialog } from '@/components/ui/tx-confirm-dialog'
 import { rewardMediaCandidates } from '@/lib/reward-media-url'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
 import type { useBurnRedeemState } from '@/hooks/use-burn-redeem-state'
-import { computeRedeemAmountMutez } from '@/lib/factory'
+import { computeRedeemAmountMutez, computeRedeemConfirmPayout } from '@/lib/factory'
 import { useLcdPanelFit } from '@/hooks/use-lcd-panel-fit'
 
 type BurnRedeemState = ReturnType<typeof useBurnRedeemState>
@@ -180,6 +180,14 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           defaultFeeMutez: campaign.redeemDefaultFeeMutez ?? 0,
           platformSurchargePerThousand: campaign.redeemPlatformSurchargePerThousand ?? 0,
         })
+        const payout = computeRedeemConfirmPayout({
+          creatorFeeMutez: campaign.campaignData.redeem_fee || 0,
+          quantity: qty,
+          defaultFeeMutez: campaign.redeemDefaultFeeMutez ?? 0,
+          platformSurchargePerThousand: campaign.redeemPlatformSurchargePerThousand ?? 0,
+          customSplit: campaign.redeemFeeSplit,
+          minFeeCommunityPerThousand: campaign.redeemMinFeeCommunityPerThousand,
+        })
         return (
           <TxConfirmDialog
             open
@@ -193,8 +201,9 @@ export function LcdTerminalLayout({ campaign, state }: CampaignLayoutProps) {
                   }
                 : undefined
             }
-            payTez={redeemAmountMutez / 1_000_000}
+            payTez={(payout?.totalMutez ?? redeemAmountMutez) / 1_000_000}
             payLabel="Total redeem cost"
+            payout={payout}
             confirmLabel="Redeem"
             busy={state.redeemStatus === 'redeeming'}
             onConfirm={state.confirmRedeem}

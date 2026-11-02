@@ -13,7 +13,7 @@ import { MobileRedeemStep } from './mobile-redeem-step'
 import { BatchRedeemSheet } from './batch-redeem-sheet'
 import { MobileConfirmDialog } from './mobile-confirm-dialog'
 import { BURN_BLOCKED_BY_REDEEM_LIMIT_LINES } from '../lcd-terminal/terminal-messages'
-import { computeRedeemAmountMutez } from '@/lib/factory'
+import { computeRedeemAmountMutez, computeRedeemConfirmPayout } from '@/lib/factory'
 import { registerMobileTerminalPower } from '@/lib/mobile-terminal-power-bridge'
 
 export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
@@ -263,6 +263,14 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           defaultFeeMutez: campaign.redeemDefaultFeeMutez ?? 0,
           platformSurchargePerThousand: campaign.redeemPlatformSurchargePerThousand ?? 0,
         })
+        const payout = computeRedeemConfirmPayout({
+          creatorFeeMutez: campaign.campaignData.redeem_fee || 0,
+          quantity: qty,
+          defaultFeeMutez: campaign.redeemDefaultFeeMutez ?? 0,
+          platformSurchargePerThousand: campaign.redeemPlatformSurchargePerThousand ?? 0,
+          customSplit: campaign.redeemFeeSplit,
+          minFeeCommunityPerThousand: campaign.redeemMinFeeCommunityPerThousand,
+        })
         return (
           <TxConfirmDialog
             open
@@ -276,8 +284,9 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
                   }
                 : undefined
             }
-            payTez={redeemAmountMutez / 1_000_000}
+            payTez={(payout?.totalMutez ?? redeemAmountMutez) / 1_000_000}
             payLabel="Total redeem cost"
+            payout={payout}
             confirmLabel="Redeem"
             busy={state.redeemStatus === 'redeeming'}
             onConfirm={state.confirmRedeem}

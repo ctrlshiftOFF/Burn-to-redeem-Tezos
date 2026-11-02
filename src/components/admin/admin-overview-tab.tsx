@@ -1,4 +1,5 @@
 import { AdminMetricCard, AdminTabHeader } from '@/components/admin/admin-ui'
+import { TEZ_SIGN } from '@/lib/format-tez'
 
 interface AdminOverviewTabProps {
   platformFee: number | null
@@ -23,7 +24,7 @@ export function AdminOverviewTab({
     <section className="flex flex-col gap-6">
       <AdminTabHeader
         title="Overview"
-        description="Factory metrics at a glance. All monetary values are shown in TEZ."
+        description={`Factory metrics at a glance. All monetary values are shown in ${TEZ_SIGN}.`}
       />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <AdminMetricCard label="Platform fee" tezMutez={platformFee} value="—" />

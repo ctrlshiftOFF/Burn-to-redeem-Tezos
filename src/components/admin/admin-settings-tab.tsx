@@ -10,6 +10,7 @@ import {
   adminLabel,
   truncateAddress,
 } from '@/components/admin/admin-ui'
+import { TEZ_SIGN } from '@/lib/format-tez'
 import type { FactoryWallets } from '@/lib/factory'
 import {
   GRACE_PERIOD_MAX_DAYS,
@@ -235,7 +236,7 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
     <section className="flex flex-col gap-6">
       <AdminTabHeader
         title="Settings"
-        description="Factory configuration. Fee amounts are entered and shown in TEZ unless noted as %."
+        description={`Factory configuration. Fee amounts are entered and shown in ${TEZ_SIGN} unless noted as %.`}
       />
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
@@ -244,7 +245,7 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
           description="One-time fee charged when a creator launches a campaign."
         >
           <AdminTezStat label="Current platform fee" mutez={platformFee} />
-          <AdminField label="New platform fee (TEZ)" hint="Amount creators pay per new campaign.">
+          <AdminField label={`New platform fee (${TEZ_SIGN})`} hint="Amount creators pay per new campaign.">
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
@@ -388,7 +389,7 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
           description="Applied when a creator sets their campaign redeem fee to 0."
         >
           <AdminTezStat label="Current minimum" mutez={redeemFeeDefault} />
-          <AdminField label="New minimum (TEZ)">
+          <AdminField label={`New minimum (${TEZ_SIGN})`}>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
@@ -583,8 +584,8 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
         </AdminSection>
 
         <AdminSection
-          title="Withdraw contract TEZ"
-          description="Sends the full TEZ balance of the Factory to the platform wallet."
+          title={`Withdraw contract ${TEZ_SIGN}`}
+          description={`Sends the full ${TEZ_SIGN} balance of the Factory to the platform wallet.`}
           variant="warning"
         >
           <AdminTezStat label="Current balance" mutez={contractBalance} />
@@ -592,7 +593,7 @@ export function AdminSettingsTab(props: AdminSettingsTabProps) {
             onClick={onWithdrawExcess}
             disabled={pendingOp !== null || (contractBalance != null && contractBalance === 0)}
           >
-            {pendingOp === 'withdraw' ? 'Withdrawing…' : 'Withdraw TEZ'}
+            {pendingOp === 'withdraw' ? 'Withdrawing…' : `Withdraw ${TEZ_SIGN}`}
           </AdminButtonDanger>
         </AdminSection>
 
