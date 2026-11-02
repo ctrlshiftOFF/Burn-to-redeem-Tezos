@@ -2,6 +2,7 @@
 
 import { MediaImage } from '@/components/ui/media-image';
 import {
+  collectionImageCandidates,
   tokenImageCandidates,
   type ObjktCollection,
   type ObjktToken,
@@ -16,9 +17,7 @@ export function CollectionCard({
   isSelected: boolean;
   onSelect: () => void;
 }) {
-  const imgCandidates = [collection.logo, collection.previewUri].filter(
-    (u): u is string => !!u,
-  );
+  const imgCandidates = collectionImageCandidates(collection);
   return (
     <button
       type="button"
@@ -30,11 +29,7 @@ export function CollectionCard({
       }`}
     >
       <div className="shrink-0 w-12 h-12 overflow-hidden bg-black/40 border border-[#65ff63]/15 flex items-center justify-center">
-        {imgCandidates.length > 0 ? (
-          <MediaImage candidates={imgCandidates} alt={collection.name ?? ''} className="object-cover w-full h-full" />
-        ) : (
-          <span className="text-xs text-zinc-500">FA2</span>
-        )}
+        <MediaImage candidates={imgCandidates} alt={collection.name ?? ''} className="object-cover w-full h-full" />
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium truncate">{collection.name ?? 'Unnamed'}</p>

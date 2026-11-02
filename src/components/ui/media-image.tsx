@@ -28,12 +28,20 @@ export function MediaImage({ candidates, alt, className }: MediaImageProps) {
 
   return (
     <img
+      key={src}
       src={src}
       alt={alt}
       className={className}
       loading="lazy"
       decoding="async"
-      onError={() => setIndex(i => i + 1)}
+      onError={() => {
+        setIndex((current) => {
+          const failed = candidates[current]
+          let next = current + 1
+          while (next < candidates.length && candidates[next] === failed) next += 1
+          return next
+        })
+      }}
     />
   )
 }

@@ -81,7 +81,7 @@ export interface ObjktCollection {
   floorPrice: number | null
   creatorAddress: string | null
   timestamp: string | null
-  // first token thumbnail as fallback when logo is missing
+  /** Token thumbnail, only when it is a different image from `logo`. */
   previewUri: string | null
 }
 
@@ -191,6 +191,36 @@ export function pickImageUri(token: { thumbnailUri?: string | null; displayUri?:
   return tokenImageCandidates(token)[0] ?? PLACEHOLDER_TOKEN_IMAGE
 }
 
+/**
+ * Ordered logo URLs for a collection card.
+ * On Shadownet the CID is loaded from objkt's CDN (public gateways 429 or
+ * time out, and a repeated ipfs.io URL leaves the broken `<img>` on screen).
+ * The local SVG is always last so the thumbnail never stays on the alt text.
+ */
+export function collectionImageCandidates(collection: {
+  logo?: string | null
+  previewUri?: string | null
+}): string[] {
+  const out: string[] = []
+  const push = (url: string | null | undefined) => {
+    if (url && !out.includes(url)) out.push(url)
+  }
+  const sources = [collection.logo, collection.previewUri]
+
+  if (isShadownet(RPC_URL)) {
+    for (const uri of sources) {
+      const cid = ipfsCid(uri)
+      if (!cid) continue
+      push(objktShadownetUrl(cid, 'thumb288'))
+      push(objktShadownetUrl(cid, 'artifact'))
+    }
+  }
+
+  for (const uri of sources) push(ipfsToHttp(uri))
+  push(PLACEHOLDER_TOKEN_IMAGE)
+  return out
+}
+
 async function gql<T = any>(query: string, variables: Record<string, any> = {}): Promise<T> {
   const res = await fetch(objktGraphql(), {
     method: 'POST',
@@ -240,7 +270,7 @@ async function fetchCollectionsFromApi(address: string): Promise<ObjktCollection
     floorPrice: null,
     creatorAddress: null,
     timestamp: null,
-    previewUri: ipfsToHttp(collection.logo) ?? null,
+    previewUri: null,
   }))
 }
 
