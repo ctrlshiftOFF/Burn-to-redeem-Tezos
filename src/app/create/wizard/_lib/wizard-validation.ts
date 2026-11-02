@@ -48,6 +48,204 @@ interface SubmitValidationInput {
   platformFee: number | null;
   campaignName?: string;
   slugBase?: string;
+  /**
+   * Max credits the selected burn supply can print today.
+   * Omit while token metadata is still loading — the supply check is skipped.
+   */
+  maxCredits?: number;
+  creditsPerRedeem?: number;
+}
+
+export interface BurnCreditSupplyItem {
+  availableEditions: number;
+  editionsPerCredit: number;
+}
+
+/** Credits if every edition that exists today is burned at the configured ratio. */
+export function maxCreditsFromBurnSupply(items: BurnCreditSupplyItem[]): number {
+  return items.reduce((sum, item) => {
+    const editions = Math.max(0, Math.floor(item.availableEditions) || 0);
+    const perCredit = Math.max(1, Math.floor(item.editionsPerCredit) || 1);
+    return sum + Math.floor(editions / perCredit);
+  }, 0);
+}
+
+export interface RewardCapacityInput {
+  maxCredits: number;
+  creditsPerRedeem: number;
+  editionsPerRedeem: number;
+  rewardDeposit: number;
+}
+
+export interface RewardCapacity {
+  maxCredits: number;
+  creditsPerRedeem: number;
+  editionsPerRedeem: number;
+  rewardDeposit: number;
+  redeemsByCredits: number;
+  redeemsByDeposit: number;
+  editionsCoveredByCredits: number;
+  strandedEditions: number;
+}
+
+/**
+ * How many reward editions the burn supply can take off the shelf.
+ * `floor(C / K) * A` compared with the deposit.
+ */
+export function computeRewardCapacity(input: RewardCapacityInput): RewardCapacity {
+  const maxCredits = Math.max(0, Math.floor(input.maxCredits) || 0);
+  const creditsPerRedeem = Math.max(1, Math.floor(input.creditsPerRedeem) || 1);
+  const editionsPerRedeem = Math.max(1, Math.floor(input.editionsPerRedeem) || 1);
+  const rewardDeposit = Math.max(0, Math.floor(input.rewardDeposit) || 0);
+  const redeemsByCredits = Math.floor(maxCredits / creditsPerRedeem);
+  const redeemsByDeposit = Math.floor(rewardDeposit / editionsPerRedeem);
+  const editionsCoveredByCredits = redeemsByCredits * editionsPerRedeem;
+  return {
+    maxCredits,
+    creditsPerRedeem,
+    editionsPerRedeem,
+    rewardDeposit,
+    redeemsByCredits,
+    redeemsByDeposit,
+    editionsCoveredByCredits,
+    strandedEditions: Math.max(0, rewardDeposit - editionsCoveredByCredits),
+  };
+}
+
+/** Deposit cannot be fully redeemed with the burn editions that exist today. */
+export function getRewardCapacityError(capacity: RewardCapacity): string | null {
+  if (capacity.strandedEditions <= 0) return null;
+  if (capacity.maxCredits === 0) {
+    return 'Burn supply cannot generate a credit with the current editions-per-credit. No redeem can be completed.';
+  }
+  if (capacity.redeemsByCredits === 0) {
+    return `Credits per redeem (${capacity.creditsPerRedeem}) is higher than the burn supply can generate (${capacity.maxCredits} credits). No redeem can be completed.`;
+  }
+  return `Burn supply can fund ${capacity.redeemsByCredits} redeems (${capacity.maxCredits} credits, ${capacity.creditsPerRedeem} per redeem). This deposit locks ${capacity.strandedEditions} editions that cannot be redeemed.`;
+}
+
+/** Reward pool runs out before the burn supply. Allowed — burns stop on-chain. */
+export function getRewardCapacityNotice(capacity: RewardCapacity): string | null {
+  if (capacity.strandedEditions > 0) return null;
+  if (capacity.editionsPerRedeem < 1 || capacity.rewardDeposit < capacity.editionsPerRedeem) return null;
+  if (capacity.rewardDeposit % capacity.editionsPerRedeem !== 0) return null;
+  if (capacity.redeemsByCredits <= capacity.redeemsByDeposit) return null;
+  return `This deposit covers ${capacity.redeemsByDeposit} redeems. Burn supply could fund ${capacity.redeemsByCredits}, so burns stop once the pool is fully backed.`;
+}
+
+export function getRewardDepositError(rewardAmount: number, rewardDeposit: number): string | null {
+  if (rewardAmount < 1) return 'Editions per redeem must be at least 1.';
+  if (rewardDeposit < 1) return 'Reward deposit must be at least 1 edition.';
+  if (rewardDeposit < rewardAmount) {
+    return `Reward deposit (${rewardDeposit}) must be >= reward amount (${rewardAmount}).`;
+  }
+  if (rewardDeposit % rewardAmount !== 0) {
+    return `Reward deposit (${rewardDeposit}) must be a multiple of reward amount (${rewardAmount}).`;
+  }
+  return null;
+}
+
+export type WizardStepIssueCode =
+  | 'burn-collection'
+  | 'burn-tokens'
+  | 'reward-collection'
+  | 'reward-token'
+  | 'reward-deposit'
+  | 'reward-capacity'
+  | 'identity'
+  | 'time';
+
+export interface WizardStepIssue {
+  step: number;
+  code: WizardStepIssueCode;
+  message: string;
+}
+
+export interface WizardStepCheckInput {
+  burnContract: string;
+  burnTokenCount: number;
+  maxBurnTokens?: number;
+  redeemContract: string;
+  redeemTokenId: string;
+  rewardTokenBlocked: boolean;
+  rewardAmount: number;
+  rewardDeposit: number;
+  /** False only when the connected wallet's balance is known and the deposit exceeds it. */
+  depositWithinLimit: boolean;
+  /** Null while burn-token metadata is still loading. */
+  maxCredits: number | null;
+  creditsPerRedeem: number;
+  startTime: string;
+  endTime: string;
+  campaignName: string;
+  slugBase: string;
+}
+
+/** Every reason Create stays disabled. One row per problem, in step order. */
+export function getWizardStepIssues(input: WizardStepCheckInput): WizardStepIssue[] {
+  const issues: WizardStepIssue[] = [];
+
+  if (!input.burnContract) {
+    issues.push({ step: 1, code: 'burn-collection', message: 'Select a burn collection.' });
+  }
+
+  const maxBurnTokens = Math.min(
+    Math.max(1, input.maxBurnTokens ?? DEFAULT_MAX_CREATE_BURN_ITEMS),
+    MAX_BURN_ITEMS_HARD_CAP,
+  );
+  if (input.burnTokenCount === 0) {
+    issues.push({ step: 2, code: 'burn-tokens', message: 'Select at least one burn token.' });
+  } else if (input.burnTokenCount > maxBurnTokens) {
+    issues.push({
+      step: 2,
+      code: 'burn-tokens',
+      message: `You can select up to ${maxBurnTokens} burn tokens.`,
+    });
+  }
+
+  if (!input.redeemContract) {
+    issues.push({ step: 3, code: 'reward-collection', message: 'Select a reward collection.' });
+  }
+
+  if (!input.redeemTokenId) {
+    issues.push({ step: 4, code: 'reward-token', message: 'Select a reward token.' });
+  } else if (input.rewardTokenBlocked) {
+    issues.push({
+      step: 4,
+      code: 'reward-token',
+      message: 'This token is selected for burn. Choose another reward.',
+    });
+  } else {
+    const depositError = getRewardDepositError(input.rewardAmount, input.rewardDeposit);
+    if (depositError) {
+      issues.push({ step: 4, code: 'reward-deposit', message: depositError });
+    } else if (!input.depositWithinLimit) {
+      issues.push({
+        step: 4,
+        code: 'reward-deposit',
+        message: 'Deposit is higher than the editions you hold.',
+      });
+    } else if (input.maxCredits != null) {
+      const capacityError = getRewardCapacityError(computeRewardCapacity({
+        maxCredits: input.maxCredits,
+        creditsPerRedeem: input.creditsPerRedeem,
+        editionsPerRedeem: input.rewardAmount,
+        rewardDeposit: input.rewardDeposit,
+      }));
+      if (capacityError) {
+        issues.push({ step: 4, code: 'reward-capacity', message: capacityError });
+      }
+    }
+  }
+
+  const nameError = validateCampaignName(input.campaignName);
+  if (nameError) issues.push({ step: 5, code: 'identity', message: nameError });
+  const slugError = validateSlugBase(input.slugBase);
+  if (slugError) issues.push({ step: 5, code: 'identity', message: slugError });
+  const timeWindowError = getTimeWindowError(input.startTime, input.endTime);
+  if (timeWindowError) issues.push({ step: 5, code: 'time', message: timeWindowError });
+
+  return issues;
 }
 
 export function getSubmitValidationError(input: SubmitValidationInput): string | null {
@@ -64,17 +262,16 @@ export function getSubmitValidationError(input: SubmitValidationInput): string |
   if (input.burnTokenCount > maxBurnTokens) {
     return `You can select up to ${maxBurnTokens} burn tokens.`;
   }
-  if (input.rewardAmount < 1) {
-    return 'Editions per redeem must be at least 1.';
-  }
-  if (input.rewardDeposit < 1) {
-    return 'Reward deposit must be at least 1 edition.';
-  }
-  if (input.rewardDeposit < input.rewardAmount) {
-    return `Reward deposit (${input.rewardDeposit}) must be >= reward amount (${input.rewardAmount}).`;
-  }
-  if (input.rewardDeposit % input.rewardAmount !== 0) {
-    return `Reward deposit (${input.rewardDeposit}) must be a multiple of reward amount (${input.rewardAmount}).`;
+  const depositError = getRewardDepositError(input.rewardAmount, input.rewardDeposit);
+  if (depositError) return depositError;
+  if (input.maxCredits != null) {
+    const capacityError = getRewardCapacityError(computeRewardCapacity({
+      maxCredits: input.maxCredits,
+      creditsPerRedeem: input.creditsPerRedeem ?? 1,
+      editionsPerRedeem: input.rewardAmount,
+      rewardDeposit: input.rewardDeposit,
+    }));
+    if (capacityError) return capacityError;
   }
   const timeWindowError = getTimeWindowError(input.startTime, input.endTime);
   if (timeWindowError) return timeWindowError;
@@ -92,9 +289,12 @@ export function getSubmitValidationError(input: SubmitValidationInput): string |
   return null;
 }
 
-/** Same rules as submit, without requiring the platform fee (preview is off-chain). */
+/**
+ * Same rules as submit, without the platform fee (preview is off-chain).
+ * Burn-supply coverage is not applied here — preview still opens when the deposit outruns credits.
+ */
 export function getPreviewValidationError(
-  input: Omit<SubmitValidationInput, 'platformFee'>,
+  input: Omit<SubmitValidationInput, 'platformFee' | 'maxCredits'>,
 ): string | null {
   return getSubmitValidationError({ ...input, platformFee: 0 });
 }

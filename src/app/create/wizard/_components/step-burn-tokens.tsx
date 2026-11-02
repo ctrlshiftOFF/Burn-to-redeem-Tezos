@@ -1,9 +1,10 @@
 "use client";
 
-import { TokenCard, SectionLoader } from '@/components/forms/shared-cards';
+import { TokenCard, SectionLoader, wizardTokenGridClass } from '@/components/forms/shared-cards';
 import { StepHeader, DetailsHelp } from './step-layout';
 import { LCD_HINT_TEXT } from '@/lib/lcd-chrome';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
+import { maxCreditsFromBurnSupply } from '../_lib/wizard-validation';
 import type { ObjktToken } from '@/lib/objkt';
 
 interface StepBurnTokensProps {
@@ -37,15 +38,16 @@ export function StepBurnTokens({
 }: StepBurnTokensProps) {
   const allSelected = burnTokens.length > 0 && burnTokenIds.length === burnTokens.length;
 
-  const totalMaxCredits =
-    burnTokenIds.length > 0
-      ? burnTokenIds.reduce((sum, tid) => {
-          const token = burnTokens.find(t => t.tokenId === tid);
-          const burnAmount = burnAmountByTokenId[tid] ?? 1;
-          if (!token || burnAmount <= 0) return sum;
-          return sum + Math.floor((token.availableEditions ?? 0) / burnAmount);
-        }, 0)
-      : 0;
+  const totalMaxCredits = maxCreditsFromBurnSupply(
+    burnTokenIds.flatMap(tid => {
+      const token = burnTokens.find(t => t.tokenId === tid);
+      if (!token) return [];
+      return [{
+        availableEditions: token.availableEditions ?? 0,
+        editionsPerCredit: burnAmountByTokenId[tid] ?? 1,
+      }];
+    }),
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -85,7 +87,7 @@ export function StepBurnTokens({
                   </span>
                 )}
               </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
+              <div className={wizardTokenGridClass(burnTokens.length)}>
                 {burnTokens.map(token => (
                   <TokenCard
                     key={token.pk}

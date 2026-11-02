@@ -4,7 +4,7 @@
 **Scope:** App UI only — overlaps, mobile structure, buttons, sizes, readability across all product surfaces  
 **Depends on:** [mobile-strategy.md](mobile-strategy.md) §9, [campaign-wizard-preview.md](campaign-wizard-preview.md), [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md)  
 **Related:** [v1-production-scope.md](v1-production-scope.md) A5 device review; production-review Sessions 03–05 (functional; this pass is visual)  
-**Last updated:** 2026-09-29
+**Last updated:** 2026-11-02
 
 Systematic visual QA before Session 06 release gate. No new features — find and fix layout friction.
 
@@ -33,7 +33,7 @@ Viewports to sample: **desktop** (≥1280), **tablet landscape** (~1024), **phon
 | S0 | `/` home / attract | partial | partial | Off-state audited; power-on + wallet still open |
 | S1 | `/burn/[id]` LCD (3-panel) | partial | n/a | **P1** clip at 1280×900 measured; need live campaign content |
 | S2 | `/burn/[id]` guided mobile | n/a | partial | **P2/P6** chrome sizes; burn/redeem steps need wallet |
-| S3 | `/create/wizard` steps | ☐ | partial | **P3** fixed (2-col + Step N of 6); device re-check open |
+| S3 | `/create/wizard` steps | partial | partial | **P3** mobile fixed; **P7** desktop token grid in progress (device re-check open) |
 | S4 | `/create/preview` | ☐ | ☐ | Not opened yet |
 | S5 | `/campaigns` | ☐ | partial | **P5** app-bar + secondary tabs; connected re-check open |
 | S6 | `/admin` | ☐ | partial | Gate screen only (no wallet) |
@@ -53,6 +53,7 @@ Severity: `blocker` | `major` | `minor` | `nit`.
 | P4 | S0/S2 mobile | **minor** | Off-state: empty activity + empty main panels leave large dead green space; hierarchy OK but little guidance until CONNECT. | open |
 | P5 | S3/S5 chrome | **major** | Toolbar crush / awkward stack on mobile. | **fixed** — app bar Back·Title·Connect; secondary (tabs) full-width under bar on xs |
 | P6 | S2 mobile | **minor** (known) | Burn/Redeem pill placement at top of shell — already flagged in mobile-strategy; still open. | open |
+| P7 | S3 wizard desktop | **major** | Token grid jumped to 8 columns and `TokenCard` shrank the number field (`sm:min-h-0`, 10px type, native spinner inside the card button). Hard to click, clear, or type the editions ratio. | **in progress** — desktop caps at 4 columns and scales with token count; ratio/deposit use a `−` input `+` stepper outside the select button. Phone grid stays 2 columns. Device re-check open. |
 
 ---
 

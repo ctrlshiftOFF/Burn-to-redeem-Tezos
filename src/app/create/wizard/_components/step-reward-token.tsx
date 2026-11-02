@@ -1,11 +1,16 @@
 "use client";
 
-import { TokenCard, SectionLoader } from '@/components/forms/shared-cards';
+import { TokenCard, SectionLoader, wizardTokenGridClass } from '@/components/forms/shared-cards';
 import { StepHeader, DetailsHelp } from './step-layout';
 import { LCD_HINT_TEXT, LCD_INPUT } from '@/lib/lcd-chrome';
 import { formatTez, formatTezFromMutez, TEZ_SIGN, tezInputToMutez } from '@/lib/format-tez';
 import { computeRedeemAmountBreakdown } from '@/lib/factory';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
+import {
+  getRewardCapacityError,
+  getRewardCapacityNotice,
+  type RewardCapacity,
+} from '../_lib/wizard-validation';
 import type { ObjktToken } from '@/lib/objkt';
 
 interface RedeemFeeSplit {
@@ -29,6 +34,8 @@ interface StepRewardTokenProps {
   isLoadingRedeemTokens: boolean;
   collectionEmpty?: boolean;
   errorMessage?: string | null;
+  /** Null until burn supply and a reward token are both known. */
+  rewardCapacity?: RewardCapacity | null;
   disabledTokenIds?: string[];
   onSelectRedeemToken: (token: ObjktToken) => void;
   onSetRedeemAmount: (amount: number) => void;
@@ -88,6 +95,7 @@ export function StepRewardToken({
   isLoadingRedeemTokens,
   collectionEmpty = false,
   errorMessage,
+  rewardCapacity = null,
   disabledTokenIds = [],
   onSelectRedeemToken,
   onSetRedeemAmount,
@@ -98,6 +106,11 @@ export function StepRewardToken({
 }: StepRewardTokenProps) {
   const isDisabled = (tokenId: string) => disabledTokenIds.includes(String(tokenId));
   const usesDefaultFee = redeemFeeTez <= 0;
+  const depositReady = redeemAmount >= 1 && rewardDeposit >= redeemAmount && rewardDeposit % redeemAmount === 0;
+  const capacityError = rewardCapacity && depositReady ? getRewardCapacityError(rewardCapacity) : null;
+  const capacityNotice = rewardCapacity && depositReady && !capacityError
+    ? getRewardCapacityNotice(rewardCapacity)
+    : null;
 
   const feeBreakdown: FeeBreakdown | null = (() => {
     if (usesDefaultFee) {
@@ -186,7 +199,7 @@ export function StepRewardToken({
           ) : redeemTokens.length === 0 ? (
             <p className={LCD_HINT_TEXT}>No tokens you own in this collection.</p>
           ) : (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
+            <div className={wizardTokenGridClass(redeemTokens.length)}>
               {redeemTokens.map(token => (
                 <TokenCard
                   key={token.pk}
@@ -212,11 +225,24 @@ export function StepRewardToken({
         </p>
       )}
 
-      {redeemAmount >= 1 && rewardDeposit >= redeemAmount && (
+      {capacityError ? (
+        <p className="border border-amber-400/40 bg-amber-400/5 px-3 py-2 text-sm text-amber-400">
+          {capacityError}
+        </p>
+      ) : rewardCapacity && depositReady ? (
+        <div className="flex flex-col gap-1">
+          <p className="text-sm text-[#65ff63]">
+            Your campaign allows <strong>{rewardCapacity.redeemsByDeposit}</strong> redeems with this configuration.
+          </p>
+          {capacityNotice && (
+            <p className="text-sm text-zinc-400">{capacityNotice}</p>
+          )}
+        </div>
+      ) : redeemAmount >= 1 && rewardDeposit >= redeemAmount ? (
         <p className="text-sm text-[#65ff63]">
           Your campaign allows <strong>{Math.floor(rewardDeposit / redeemAmount)}</strong> redeems with this configuration.
         </p>
-      )}
+      ) : null}
 
       <div className="flex flex-wrap gap-4">
         <div className="flex w-full min-w-0 flex-col text-sm sm:min-w-[16rem] sm:w-auto">
@@ -286,13 +312,7 @@ export function StepRewardToken({
                         </li>
                       </ul>
                       <ul className="list-disc space-y-0.5 pl-4">
-                        <li>
-                          Platform surcharge ({feeBreakdown.surchargePct}% of F, cap {feeBreakdown.defaultCapTez}) ={' '}
-                          {feeBreakdown.surchargeTez} {TEZ_SIGN}
-                          {feeBreakdown.isSurchargeCapped
-                            ? ` · uncapped ${feeBreakdown.uncappedSurchargeTez} ${TEZ_SIGN}`
-                            : ''}
-                        </li>
+                        
                         <li>
                           Platform total = {feeBreakdown.platformTotalTez} {TEZ_SIGN}
                           {' '}({feeBreakdown.platformShareTez} {TEZ_SIGN} share + {feeBreakdown.surchargeTez} {TEZ_SIGN} surcharge)

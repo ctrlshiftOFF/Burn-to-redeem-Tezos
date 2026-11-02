@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
-  getSubmitValidationError,
+  computeRewardCapacity,
   getPreviewValidationError,
+  getRewardCapacityNotice,
+  getSubmitValidationError,
   getTimeWindowError,
+  getWizardStepIssues,
+  maxCreditsFromBurnSupply,
   MAX_BURN_TOKENS,
   normalizeNat,
+  type WizardStepCheckInput,
 } from './wizard-validation';
 
 describe('wizard-validation', () => {
@@ -69,6 +74,36 @@ describe('wizard-validation', () => {
     expect(err).toContain('must be a multiple');
   });
 
+  it('rejects a deposit the burn supply cannot redeem', () => {
+    const err = getSubmitValidationError({
+      burnContract: 'KT1AAA',
+      redeemContract: 'KT1BBB',
+      redeemTokenId: '0',
+      burnTokenCount: 1,
+      rewardAmount: 1,
+      rewardDeposit: 100,
+      startTime: '',
+      endTime: '',
+      platformFee: 1,
+      maxCredits: 50,
+      creditsPerRedeem: 1,
+    });
+    expect(err).toContain('locks 50 editions');
+  });
+
+  it('does not apply burn-supply coverage to preview', () => {
+    expect(getPreviewValidationError({
+      burnContract: 'KT1AAA',
+      redeemContract: 'KT1BBB',
+      redeemTokenId: '0',
+      burnTokenCount: 1,
+      rewardAmount: 1,
+      rewardDeposit: 100,
+      startTime: '',
+      endTime: '',
+    })).toBeNull();
+  });
+
   it('allows preview validation without platform fee loaded', () => {
     expect(
       getPreviewValidationError({
@@ -82,5 +117,89 @@ describe('wizard-validation', () => {
         endTime: '',
       }),
     ).toBeNull();
+  });
+});
+
+function readyStep(overrides: Partial<WizardStepCheckInput> = {}): WizardStepCheckInput {
+  return {
+    burnContract: 'KT1AAA',
+    burnTokenCount: 1,
+    redeemContract: 'KT1BBB',
+    redeemTokenId: '2',
+    rewardTokenBlocked: false,
+    rewardAmount: 1,
+    rewardDeposit: 100,
+    depositWithinLimit: true,
+    maxCredits: 50,
+    creditsPerRedeem: 1,
+    startTime: '',
+    endTime: '',
+    campaignName: 'Drop',
+    slugBase: 'drop',
+    ...overrides,
+  };
+}
+
+describe('reward capacity', () => {
+  it('counts credits from each burn token ratio', () => {
+    expect(maxCreditsFromBurnSupply([
+      { availableEditions: 100, editionsPerCredit: 2 },
+      { availableEditions: 10, editionsPerCredit: 3 },
+    ])).toBe(53);
+  });
+
+  it('locks editions when credits per redeem cannot cover the deposit', () => {
+    const capacity = computeRewardCapacity({
+      maxCredits: 50,
+      creditsPerRedeem: 1,
+      editionsPerRedeem: 1,
+      rewardDeposit: 100,
+    });
+    expect(capacity.strandedEditions).toBe(50);
+    expect(capacity.redeemsByCredits).toBe(50);
+    const issues = getWizardStepIssues(readyStep());
+    expect(issues.map(issue => issue.code)).toEqual(['reward-capacity']);
+    expect(issues[0]?.message).toContain('locks 50 editions');
+  });
+
+  it('treats a higher editions-per-redeem as using the same deposit', () => {
+    const capacity = computeRewardCapacity({
+      maxCredits: 50,
+      creditsPerRedeem: 1,
+      editionsPerRedeem: 2,
+      rewardDeposit: 100,
+    });
+    expect(capacity.strandedEditions).toBe(0);
+    expect(capacity.redeemsByDeposit).toBe(50);
+    expect(getWizardStepIssues(readyStep({ rewardAmount: 2 }))).toEqual([]);
+  });
+
+  it('blocks a campaign that cannot complete a single redeem', () => {
+    const message = getWizardStepIssues(readyStep({ creditsPerRedeem: 51 }))[0]?.message;
+    expect(message).toContain('No redeem can be completed');
+  });
+
+  it('does not block a scarcer reward pool', () => {
+    const capacity = computeRewardCapacity({
+      maxCredits: 50,
+      creditsPerRedeem: 1,
+      editionsPerRedeem: 1,
+      rewardDeposit: 30,
+    });
+    expect(getRewardCapacityNotice(capacity)).toContain('burns stop');
+    expect(getWizardStepIssues(readyStep({ rewardDeposit: 30 }))).toEqual([]);
+  });
+
+  it('lists every empty step when nothing is filled', () => {
+    const steps = getWizardStepIssues(readyStep({
+      burnContract: '',
+      burnTokenCount: 0,
+      redeemContract: '',
+      redeemTokenId: '',
+      maxCredits: null,
+      campaignName: '',
+      slugBase: '',
+    })).map(issue => issue.step);
+    expect(steps).toEqual([1, 2, 3, 4, 5, 5]);
   });
 });

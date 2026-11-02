@@ -7,6 +7,17 @@ interface StepHeaderProps {
   description: string;
 }
 
+export function StepIssueBanner({ messages }: { messages: string[] }) {
+  if (messages.length === 0) return null;
+  return (
+    <div role="status" className="border border-amber-400/40 bg-amber-400/5 px-3 py-2">
+      {messages.map(message => (
+        <p key={message} className="text-sm text-amber-400">{message}</p>
+      ))}
+    </div>
+  );
+}
+
 export function StepHeader({ title, description }: StepHeaderProps) {
   return (
     <div className="flex flex-col gap-1.5">

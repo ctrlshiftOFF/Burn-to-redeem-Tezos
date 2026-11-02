@@ -16,6 +16,7 @@ import {
   LCD_SURFACE_BORDER,
 } from '@/lib/lcd-chrome';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
+import type { WizardStepIssue } from '../_lib/wizard-validation';
 
 function ReviewSection({
   title,
@@ -103,6 +104,10 @@ interface StepReviewProps {
   isSubmitting: boolean;
   createdCampaignId: number | null;
   createdCampaignSlug: string | null;
+  stepIssues?: WizardStepIssue[];
+  onGoToStep?: (step: number) => void;
+  /** Redeems the current burn supply can fund. Null while that supply is unknown. */
+  fundedRedeems?: number | null;
 }
 
 export function StepReview({
@@ -132,10 +137,14 @@ export function StepReview({
   isSubmitting,
   createdCampaignId,
   createdCampaignSlug,
+  stepIssues = [],
+  onGoToStep,
+  fundedRedeems = null,
 }: StepReviewProps) {
   const rewardImgCandidates = rewardToken ? tokenImageCandidates(rewardToken) : [];
   const selectedBurnTokens = burnTokens.filter(t => burnTokenIds.includes(t.tokenId));
-  const maxRedeems = redeemAmount > 0 ? Math.floor(rewardDeposit / redeemAmount) : 0;
+  const depositRedeems = redeemAmount > 0 ? Math.floor(rewardDeposit / redeemAmount) : 0;
+  const maxRedeems = fundedRedeems == null ? depositRedeems : Math.min(depositRedeems, fundedRedeems);
   const creatorFeeMutez = Math.round(Math.max(0, redeemFeeTez) * 1_000_000);
   const defaultFeeMutez = Math.round(Math.max(0, redeemFeeDefaultTez ?? 0) * 1_000_000);
   const platformSurchargePerThousand = Math.max(0, redeemPlatformSurchargePerThousand ?? 0);
@@ -165,6 +174,27 @@ export function StepReview({
         title="Review & Create"
         description="Review your campaign. You will approve FA2 and pay the platform fee to submit."
       />
+
+      {stepIssues.length > 0 && (
+        <div className="border border-amber-400/40 bg-amber-400/5 px-3 py-3">
+          <p className="text-sm text-amber-300">Review these steps before creating the campaign.</p>
+          <ul className="mt-2 flex flex-col gap-1.5">
+            {stepIssues.map(issue => (
+              <li key={`${issue.step}-${issue.code}-${issue.message}`}>
+                <button
+                  type="button"
+                  onClick={() => onGoToStep?.(issue.step)}
+                  className="text-left text-sm text-amber-400 hover:text-amber-300"
+                >
+                  <span className="font-semibold tabular-nums">{String(issue.step).padStart(2, '0')}</span>
+                  {' — '}
+                  {issue.message}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {isSubmitting && (
         <p className={`${LCD_HINT_TEXT} text-[#65ff63]`}>Creating campaign on-chain…</p>

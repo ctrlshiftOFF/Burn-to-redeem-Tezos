@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from 'react';
 import { MediaImage } from '@/components/ui/media-image';
 import {
   collectionImageCandidates,
@@ -41,6 +42,101 @@ export function CollectionCard({
   );
 }
 
+/** Wizard token grid. Phones stay at 2 columns; desktop grows with the count and caps at 4. */
+export function wizardTokenGridClass(tokenCount: number): string {
+  const base = 'grid grid-cols-2 gap-2'
+  if (tokenCount <= 1) return `${base} md:grid-cols-1 md:max-w-[16rem] md:gap-3`
+  if (tokenCount === 2) return `${base} md:max-w-[34rem] md:gap-3`
+  if (tokenCount === 3) return `${base} md:grid-cols-3 md:gap-3`
+  return `${base} md:grid-cols-3 md:gap-3 xl:grid-cols-4`
+}
+
+function clampQuantity(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return min
+  return Math.min(max, Math.max(min, Math.floor(value)))
+}
+
+function QuantityStepper({
+  value,
+  min,
+  max = Infinity,
+  onChange,
+  label,
+  inputLabel,
+}: {
+  value: number
+  min: number
+  max?: number
+  onChange: (value: number) => void
+  label: string
+  inputLabel: string
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const shown = draft ?? String(value)
+  const ceiling = Number.isFinite(max) ? max : Infinity
+
+  function commit(next: number) {
+    onChange(clampQuantity(next, min, ceiling))
+    setDraft(null)
+  }
+
+  const parsedDraft = draft == null || draft === '' ? null : Number(draft)
+  const effective = parsedDraft ?? value
+
+  function step(direction: -1 | 1) {
+    commit(effective + direction)
+  }
+
+  const controlClass =
+    'flex h-11 w-10 shrink-0 items-center justify-center border border-[#65ff63]/40 bg-black/40 text-lg leading-none text-[#65ff63] transition-colors hover:bg-[#65ff63]/15 disabled:cursor-not-allowed disabled:opacity-30 md:w-11'
+
+  return (
+    <div className="flex w-full flex-col items-center gap-1 px-2 pb-2">
+      <span className="text-center text-xs text-zinc-500">{label}</span>
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => step(-1)}
+          disabled={effective <= min}
+          aria-label={`Decrease ${inputLabel}`}
+          className={controlClass}
+        >
+          −
+        </button>
+        <input
+          type="text"
+          inputMode="numeric"
+          aria-label={inputLabel}
+          value={shown}
+          onFocus={event => {
+            setDraft(String(value))
+            const input = event.currentTarget
+            requestAnimationFrame(() => input.select())
+          }}
+          onChange={event => setDraft(event.target.value.replace(/\D/g, ''))}
+          onBlur={event => {
+            const raw = event.target.value.replace(/\D/g, '')
+            commit(raw === '' ? min : Number(raw))
+          }}
+          onKeyDown={event => {
+            if (event.key === 'Enter') event.currentTarget.blur()
+          }}
+          className="h-11 w-12 border border-[#65ff63]/20 bg-black/40 text-center font-mono text-sm text-[#65ff63] outline-none focus:border-[#65ff63]/60 focus:ring-2 focus:ring-[#65ff63]/20 md:w-16"
+        />
+        <button
+          type="button"
+          onClick={() => step(1)}
+          disabled={ceiling !== Infinity && effective >= ceiling}
+          aria-label={`Increase ${inputLabel}`}
+          className={controlClass}
+        >
+          +
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function TokenCard({
   token,
   isSelected,
@@ -73,12 +169,35 @@ export function TokenCard({
   const imgCandidates = tokenImageCandidates(token);
   const showAmountInput = burnAmount != null && onBurnAmountChange != null && !disabled;
   const showRewardDeposit = rewardDeposit != null && onRewardDepositChange != null && !disabled && isSelected;
-  const Wrapper = disabled ? 'div' : 'button';
+  const face = (
+    <>
+      <div className="relative mb-1 flex aspect-square w-full items-center justify-center overflow-hidden border border-[#65ff63]/15 bg-black/40">
+        {imgCandidates.length > 0 ? (
+          <MediaImage candidates={imgCandidates} alt={token.name ?? `#${token.tokenId}`} className="object-cover w-full h-full" />
+        ) : (
+          <span className="text-xs text-zinc-500">#{token.tokenId}</span>
+        )}
+        {isSelected && !disabled && (
+          <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center border border-[#65ff63] bg-black/70 text-xs text-[#65ff63]">
+            &#10003;
+          </span>
+        )}
+      </div>
+      <p className="w-full truncate text-center text-xs">
+        {token.name ?? `#${token.tokenId}`}
+      </p>
+      <p className="text-[11px] text-zinc-500">
+        {token.availableEditions} ed.{userQuantity != null ? ` · you: ${userQuantity}` : ''}
+      </p>
+      {disabled && disabledReason && (
+        <span className="mt-0.5 text-[11px] text-zinc-600">{disabledReason}</span>
+      )}
+    </>
+  );
+
   return (
-    <Wrapper
-      type={disabled ? undefined : 'button'}
-      onClick={disabled ? undefined : onSelect}
-      className={`flex w-full flex-col items-center p-2 border transition-all ${
+    <div
+      className={`flex w-full flex-col border transition-all ${
         disabled
           ? 'border-[#65ff63]/15 bg-black/25 opacity-60 cursor-not-allowed'
           : isSelected
@@ -86,66 +205,38 @@ export function TokenCard({
             : 'border-[#65ff63]/20 bg-black/35 hover:border-[#65ff63]/45'
       }`}
     >
-      <div className="mb-1 flex aspect-square w-full items-center justify-center overflow-hidden border border-[#65ff63]/15 bg-black/40 sm:aspect-auto sm:h-20 sm:w-20">
-        {imgCandidates.length > 0 ? (
-          <MediaImage candidates={imgCandidates} alt={token.name ?? `#${token.tokenId}`} className="object-cover w-full h-full" />
-        ) : (
-          <span className="text-xs text-zinc-500 sm:text-[10px]">#{token.tokenId}</span>
-        )}
-      </div>
-      <p className="w-full truncate text-center text-xs sm:text-[10px]">
-        {token.name ?? `#${token.tokenId}`}
-      </p>
-      <p className="text-[11px] text-zinc-500 sm:text-[9px]">
-        {token.availableEditions} ed.{userQuantity != null ? ` · you: ${userQuantity}` : ''}
-      </p>
-      {disabled && disabledReason && (
-        <span className="mt-0.5 text-[11px] text-zinc-600 sm:text-[9px]">{disabledReason}</span>
+      {disabled ? (
+        <div className="flex flex-col items-center p-2">{face}</div>
+      ) : (
+        <button
+          type="button"
+          onClick={onSelect}
+          aria-pressed={isSelected}
+          className="flex w-full flex-col items-center p-2"
+        >
+          {face}
+        </button>
       )}
-      {!disabled && isSelected && (
-        <div className="mt-0.5 flex flex-col items-center gap-0.5" onClick={e => e.stopPropagation()}>
-          {showAmountInput && (
-            <>
-              <span className="text-[10px] text-zinc-500 sm:text-[8px]">editions → 1 credit</span>
-              <div className="flex items-center gap-1">
-                <input
-                  type="number"
-                  min={1}
-                  value={burnAmount}
-                  onChange={e => onBurnAmountChange(Number(e.target.value) || 1)}
-                  title={`${burnAmount} edition(s) of this token = 1 credit`}
-                  className="min-h-11 w-14 border border-[#65ff63]/20 bg-black/40 px-1 py-0.5 text-center text-xs text-[#65ff63] sm:min-h-0 sm:w-10 sm:text-[10px]"
-                />
-                <span className="text-xs text-[#65ff63]">&#10003;</span>
-              </div>
-            </>
-          )}
-          {showRewardDeposit && (
-            <div className="flex flex-col items-center gap-0.5">
-              <span className="text-[10px] text-zinc-500 sm:text-[8px]">Deposit (max: {userQuantity ?? 0})</span>
-              <div className="flex items-center gap-1">
-                <input
-                  type="number"
-                  min={redeemAmount ?? 1}
-                  max={userQuantity ?? undefined}
-                  value={rewardDeposit}
-                  onChange={e => {
-                    const min = redeemAmount ?? 1
-                    const max = userQuantity ?? Infinity
-                    const val = Number(e.target.value) || 1
-                    onRewardDepositChange(Math.min(Math.max(min, val), max))
-                  }}
-                  title={`Total reward tokens to deposit (max: editions you own). Must be ≥ ${redeemAmount ?? 1}.`}
-                  className="min-h-11 w-14 border border-[#65ff63]/20 bg-black/40 px-1 py-0.5 text-center text-xs text-[#65ff63] sm:min-h-0 sm:w-12 sm:text-[10px]"
-                />
-                <span className="text-xs text-[#65ff63]">&#10003;</span>
-              </div>
-            </div>
-          )}
-          {!showAmountInput && !showRewardDeposit && <span className="text-xs text-[#65ff63]">&#10003;</span>}
-        </div>
+      {isSelected && showAmountInput && onBurnAmountChange && (
+        <QuantityStepper
+          value={burnAmount ?? 1}
+          min={1}
+          onChange={onBurnAmountChange}
+          label="editions → 1 credit"
+          inputLabel={`${burnAmount ?? 1} editions of this token equal 1 credit`}
+        />
       )}
-    </Wrapper>
+      {showRewardDeposit && onRewardDepositChange && (
+        <QuantityStepper
+          value={rewardDeposit ?? redeemAmount ?? 1}
+          min={redeemAmount ?? 1}
+          max={userQuantity}
+          onChange={onRewardDepositChange}
+          label={`Deposit (max: ${userQuantity ?? 0})`}
+          inputLabel="Reward editions to deposit"
+        />
+      )}
+    </div>
   );
 }
 

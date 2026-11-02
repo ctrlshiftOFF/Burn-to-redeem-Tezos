@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useTezos } from '@/context/tezos-context';
 import {
   fetchAllUserCollections,
@@ -38,6 +38,7 @@ import { StepRewardCollection } from './_components/step-reward-collection';
 import { StepRewardToken } from './_components/step-reward-token';
 import { StepLimits } from './_components/step-limits';
 import { StepReview } from './_components/step-review';
+import { StepIssueBanner } from './_components/step-layout';
 import { TxConfirmDialog } from '@/components/ui/tx-confirm-dialog';
 import { AppChrome } from '@/components/layout/app-chrome';
 import { ChromeBar } from '@/components/layout/chrome-bar';
@@ -55,6 +56,9 @@ import {
   getSubmitValidationError,
   getPreviewValidationError,
   getTimeWindowError,
+  getWizardStepIssues,
+  computeRewardCapacity,
+  maxCreditsFromBurnSupply,
   normalizeNat,
 } from './_lib/wizard-validation';
 import {
@@ -89,16 +93,33 @@ interface WizardFormData {
 
 const APP_RPC_URL = getRpcUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL);
 
+function stepSegmentClass(stepNum: number, currentStep: number, hasError: boolean): string {
+  if (hasError && stepNum === currentStep) return 'bg-amber-400';
+  if (hasError) return 'bg-amber-400/70';
+  if (stepNum === currentStep) return 'bg-[#65ff63]/60';
+  if (stepNum < currentStep) return 'bg-[#65ff63]';
+  return 'bg-[#65ff63]/15';
+}
+
 // ---------------------------------------------------------------------------
 // Progress bar
 // ---------------------------------------------------------------------------
 
-function ProgressBar({ currentStep, onStepClick }: { currentStep: number; onStepClick?: (step: number) => void }) {
+function ProgressBar({
+  currentStep,
+  errorSteps = [],
+  onStepClick,
+}: {
+  currentStep: number;
+  errorSteps?: number[];
+  onStepClick?: (step: number) => void;
+}) {
+  const currentHasError = errorSteps.includes(currentStep);
   return (
     <>
       {/* Mobile: compact Step N of 6 + single track (segments remain tappable) */}
       <div className="flex flex-col gap-2 sm:hidden">
-        <p className={`${LCD_CHROME_HEADER_TEXT} text-center text-[#65ff63]`}>
+        <p className={`${LCD_CHROME_HEADER_TEXT} text-center ${currentHasError ? 'text-amber-400' : 'text-[#65ff63]'}`}>
           Step {currentStep} of {TOTAL_STEPS}
         </p>
         <div
@@ -109,7 +130,7 @@ function ProgressBar({ currentStep, onStepClick }: { currentStep: number; onStep
           {Array.from({ length: TOTAL_STEPS }, (_, i) => {
             const stepNum = i + 1
             const isActive = stepNum === currentStep
-            const isDone = stepNum < currentStep
+            const hasError = errorSteps.includes(stepNum)
             return (
               <button
                 key={stepNum}
@@ -117,17 +138,10 @@ function ProgressBar({ currentStep, onStepClick }: { currentStep: number; onStep
                 onClick={() => onStepClick?.(stepNum)}
                 aria-label={`Step ${stepNum}`}
                 aria-current={isActive ? 'step' : undefined}
+                aria-invalid={hasError || undefined}
                 className="min-h-11 flex-1 py-2"
               >
-                <div
-                  className={`h-1.5 w-full transition-colors ${
-                    isDone
-                      ? 'bg-[#65ff63]'
-                      : isActive
-                        ? 'bg-[#65ff63]/60'
-                        : 'bg-[#65ff63]/15'
-                  }`}
-                />
+                <div className={`h-1.5 w-full transition-colors ${stepSegmentClass(stepNum, currentStep, hasError)}`} />
               </button>
             )
           })}
@@ -140,6 +154,7 @@ function ProgressBar({ currentStep, onStepClick }: { currentStep: number; onStep
           const stepNum = i + 1
           const isActive = stepNum === currentStep
           const isDone = stepNum < currentStep
+          const hasError = errorSteps.includes(stepNum)
           return (
             <button
               key={stepNum}
@@ -147,20 +162,19 @@ function ProgressBar({ currentStep, onStepClick }: { currentStep: number; onStep
               onClick={() => onStepClick?.(stepNum)}
               aria-label={`Step ${stepNum}`}
               aria-current={isActive ? 'step' : undefined}
+              aria-invalid={hasError || undefined}
               className="flex flex-1 cursor-pointer flex-col items-center gap-1.5 transition-opacity hover:opacity-90"
             >
-              <div
-                className={`h-1 w-full transition-colors ${
-                  isDone
-                    ? 'bg-[#65ff63]'
-                    : isActive
-                      ? 'bg-[#65ff63]/60'
-                      : 'bg-[#65ff63]/15'
-                }`}
-              />
+              <div className={`h-1 w-full transition-colors ${stepSegmentClass(stepNum, currentStep, hasError)}`} />
               <span
                 className={`${LCD_CHROME_HEADER_TEXT} tabular-nums ${
-                  isActive ? 'text-[#65ff63]' : isDone ? 'text-zinc-400' : 'text-zinc-600'
+                  hasError
+                    ? 'text-amber-400'
+                    : isActive
+                      ? 'text-[#65ff63]'
+                      : isDone
+                        ? 'text-zinc-400'
+                        : 'text-zinc-600'
                 }`}
               >
                 {String(stepNum).padStart(2, '0')}
@@ -183,6 +197,8 @@ export default function CreateWizardPage() {
 
   // Current step (1-based)
   const [step, setStep] = useState(1);
+  /** Steps the user has opened. Tabs stay quiet until then; review reveals every step. */
+  const [revealedSteps, setRevealedSteps] = useState<number[]>([]);
 
   // Form data
   const [formData, setFormData] = useState<WizardFormData>({
@@ -270,6 +286,7 @@ export default function CreateWizardPage() {
 
     setFormData({ ...draft.form });
     setStep(PREVIEW_RESTORE_WIZARD_STEP);
+    setRevealedSteps([1, 2, 3, 4, 5, 6]);
     if (draft.form.slugBase) setSlugBaseTouched(true);
     if (draft.redeemFeeDefaultMutez != null) {
       setRedeemFeeDefaultMutez(draft.redeemFeeDefaultMutez);
@@ -424,6 +441,82 @@ export default function CreateWizardPage() {
       ? formData.burnTokenIds.map(id => String(id))
       : [];
   const timeWindowError = getTimeWindowError(formData.startTime, formData.endTime);
+
+  const maxCredits = useMemo(() => {
+    if (formData.burnTokenIds.length === 0) return null;
+    const items: { availableEditions: number; editionsPerCredit: number }[] = [];
+    for (const tokenId of formData.burnTokenIds) {
+      const token = burnTokens.find(t => t.tokenId === tokenId);
+      if (!token || token.availableEditions == null) return null;
+      items.push({
+        availableEditions: token.availableEditions,
+        editionsPerCredit: formData.burnAmountByTokenId[tokenId] ?? 1,
+      });
+    }
+    return maxCreditsFromBurnSupply(items);
+  }, [burnTokens, formData.burnAmountByTokenId, formData.burnTokenIds]);
+
+  const rewardQty = formData.redeemTokenId
+    ? getUserQuantity(formData.redeemContract, formData.redeemTokenId)
+    : undefined;
+
+  const stepIssues = useMemo(() => getWizardStepIssues({
+    burnContract: formData.burnContract,
+    burnTokenCount: formData.burnTokenIds.length,
+    maxBurnTokens: maxCreateBurnItems,
+    redeemContract: formData.redeemContract,
+    redeemTokenId: formData.redeemTokenId,
+    rewardTokenBlocked: rewardStepDisabledTokenIds.includes(formData.redeemTokenId),
+    rewardAmount: formData.redeemAmount,
+    rewardDeposit: formData.rewardDeposit,
+    depositWithinLimit: rewardQty == null || formData.rewardDeposit <= rewardQty,
+    maxCredits,
+    creditsPerRedeem: formData.creditsPerRedeem,
+    startTime: formData.startTime,
+    endTime: formData.endTime,
+    campaignName: formData.campaignName,
+    slugBase: formData.slugBase,
+  }), [
+    formData,
+    maxCreateBurnItems,
+    maxCredits,
+    rewardQty,
+    rewardStepDisabledTokenIds,
+  ]);
+
+  const revealedSet = useMemo(() => new Set(revealedSteps), [revealedSteps]);
+  const errorSteps = useMemo(
+    () => [...new Set(stepIssues.filter(issue => revealedSet.has(issue.step)).map(issue => issue.step))],
+    [revealedSet, stepIssues],
+  );
+  const bannerMessages = step === TOTAL_STEPS || step === 5
+    ? []
+    : stepIssues
+      .filter(issue => issue.step === step && revealedSet.has(step) && issue.code !== 'reward-capacity')
+      .map(issue => issue.message);
+  const rewardCapacity = formData.redeemTokenId && maxCredits != null
+    ? computeRewardCapacity({
+      maxCredits,
+      creditsPerRedeem: formData.creditsPerRedeem,
+      editionsPerRedeem: formData.redeemAmount,
+      rewardDeposit: formData.rewardDeposit,
+    })
+    : null;
+
+  function navigateTo(nextStep: number) {
+    const target = Math.min(TOTAL_STEPS, Math.max(1, nextStep));
+    setRevealedSteps(prev => {
+      const merged = new Set(prev);
+      if (target === TOTAL_STEPS) {
+        for (let i = 1; i <= TOTAL_STEPS; i += 1) merged.add(i);
+      } else {
+        merged.add(step);
+        merged.add(target);
+      }
+      return [...merged];
+    });
+    setStep(target);
+  }
 
   // -----------------------------------------------------------------------
   // Token loading helpers
@@ -615,43 +708,6 @@ export default function CreateWizardPage() {
   }
 
   // -----------------------------------------------------------------------
-  // Validation per step
-  // -----------------------------------------------------------------------
-  function canProceed(): boolean {
-    switch (step) {
-      case 1:
-        return !!formData.burnContract;
-      case 2:
-        return formData.burnTokenIds.length > 0 && formData.burnTokenIds.length <= maxCreateBurnItems;
-      case 3:
-        return !!formData.redeemContract;
-      case 4:
-        const rewardQty = formData.redeemTokenId
-          ? getUserQuantity(formData.redeemContract, formData.redeemTokenId)
-          : undefined;
-        const depositWithinLimit = rewardQty == null || formData.rewardDeposit <= rewardQty;
-        return (
-          !!formData.redeemTokenId &&
-          formData.redeemAmount >= 1 &&
-          formData.rewardDeposit >= formData.redeemAmount &&
-          formData.rewardDeposit % formData.redeemAmount === 0 &&
-          depositWithinLimit &&
-          !rewardStepDisabledTokenIds.includes(formData.redeemTokenId)
-        );
-      case 5:
-        return (
-          !timeWindowError &&
-          !validateCampaignName(formData.campaignName) &&
-          !validateSlugBase(formData.slugBase)
-        );
-      case 6:
-        return true;
-      default:
-        return true;
-    }
-  }
-
-  // -----------------------------------------------------------------------
   // Submit
   // -----------------------------------------------------------------------
   // Validate inputs, then open the cost-preview dialog. The wallet only opens
@@ -678,8 +734,11 @@ export default function CreateWizardPage() {
       platformFee,
       campaignName: formData.campaignName,
       slugBase: formData.slugBase,
+      maxCredits: maxCredits ?? undefined,
+      creditsPerRedeem: formData.creditsPerRedeem,
     });
     if (validationError) {
+      setRevealedSteps([1, 2, 3, 4, 5, 6]);
       alert(validationError);
       return;
     }
@@ -852,6 +911,7 @@ export default function CreateWizardPage() {
             isLoadingRedeemTokens={isLoadingRedeemTokens}
             collectionEmpty={redeemCollectionEmpty}
             errorMessage={redeemTokensError}
+            rewardCapacity={rewardCapacity}
             disabledTokenIds={rewardStepDisabledTokenIds}
             onSelectRedeemToken={selectRedeemToken}
             onSetRedeemAmount={val => setFormData(prev => {
@@ -902,6 +962,7 @@ export default function CreateWizardPage() {
             endTime={formData.endTime}
             perAddressMax={formData.perAddressMax}
             timeWindowError={timeWindowError}
+            showIssues={revealedSet.has(5)}
             onSetCampaignName={val => {
               setFormData(prev => ({
                 ...prev,
@@ -950,6 +1011,9 @@ export default function CreateWizardPage() {
             isSubmitting={isSubmitting}
             createdCampaignId={createdCampaignId}
             createdCampaignSlug={createdCampaignSlug}
+            stepIssues={stepIssues}
+            onGoToStep={navigateTo}
+            fundedRedeems={maxCredits == null ? null : Math.floor(maxCredits / Math.max(1, formData.creditsPerRedeem))}
           />
         );
       default:
@@ -974,11 +1038,12 @@ export default function CreateWizardPage() {
 
         <div className="mx-auto flex w-full max-w-4xl min-h-0 flex-1 flex-col px-4">
           <div className="shrink-0 pt-4 pb-2">
-            <ProgressBar currentStep={step} onStepClick={setStep} />
+            <ProgressBar currentStep={step} errorSteps={errorSteps} onStepClick={navigateTo} />
           </div>
 
           <div className={`min-h-0 flex-1 overflow-y-auto py-4 ${LCD_SCROLLBAR}`}>
-            <div className={`border p-3 sm:p-6 ${LCD_SURFACE_BORDER} ${LCD_SURFACE_GLASS}`}>
+            <div className={`flex flex-col gap-4 border p-3 sm:p-6 ${LCD_SURFACE_BORDER} ${LCD_SURFACE_GLASS}`}>
+              <StepIssueBanner messages={bannerMessages} />
               {renderStep()}
             </div>
           </div>
@@ -991,7 +1056,7 @@ export default function CreateWizardPage() {
         >
           <button
             type="button"
-            onClick={() => setStep(s => Math.max(1, s - 1))}
+            onClick={() => navigateTo(step - 1)}
             disabled={step === 1}
             className={`${LCD_BUTTON_SECONDARY} min-h-11 px-5 py-2.5 text-sm disabled:opacity-30`}
           >
@@ -1001,9 +1066,8 @@ export default function CreateWizardPage() {
           {step < TOTAL_STEPS ? (
             <button
               type="button"
-              onClick={() => setStep(s => Math.min(TOTAL_STEPS, s + 1))}
-              disabled={!canProceed()}
-              className={`${LCD_BUTTON_PRIMARY} min-h-11 px-5 py-2.5 text-sm disabled:opacity-40`}
+              onClick={() => navigateTo(step + 1)}
+              className={`${LCD_BUTTON_PRIMARY} min-h-11 px-5 py-2.5 text-sm`}
             >
               Next
             </button>
@@ -1027,7 +1091,7 @@ export default function CreateWizardPage() {
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={isSubmitting || platformFee === null}
+                disabled={isSubmitting || platformFee === null || stepIssues.length > 0}
                 className={`${LCD_BUTTON_PRIMARY} min-h-11 px-5 py-2.5 text-sm disabled:opacity-40`}
               >
                 {isSubmitting ? 'Creating…' : 'Create campaign'}

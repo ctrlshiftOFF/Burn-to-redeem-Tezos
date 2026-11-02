@@ -12,6 +12,8 @@ interface StepLimitsProps {
   endTime: string;
   perAddressMax: number;
   timeWindowError?: string | null;
+  /** After the step has been opened, required-field errors show even on empty inputs. */
+  showIssues?: boolean;
   onSetCampaignName: (val: string) => void;
   onSetSlugBase: (val: string) => void;
   onSetStartTime: (val: string) => void;
@@ -27,6 +29,7 @@ export function StepLimits({
   endTime,
   perAddressMax,
   timeWindowError,
+  showIssues = false,
   onSetCampaignName,
   onSetSlugBase,
   onSetStartTime,
@@ -55,7 +58,7 @@ export function StepLimits({
             className={`mt-1 ${LCD_INPUT}`}
           />
         </label>
-        {nameError && campaignName.length > 0 && (
+        {nameError && (showIssues || campaignName.length > 0) && (
           <p className="text-sm text-amber-400">{nameError}</p>
         )}
 
@@ -74,7 +77,7 @@ export function StepLimits({
           Final URL will be <code className="text-[#65ff63]">/burn/{slugBase || '…'}-id{'{N}'}</code>
           {!slugBaseTouched && ' (auto from name; edit anytime)'}
         </p>
-        {slugError && slugBase.length > 0 && (
+        {slugError && (showIssues || slugBase.length > 0) && (
           <p className="text-sm text-amber-400">{slugError}</p>
         )}
 
