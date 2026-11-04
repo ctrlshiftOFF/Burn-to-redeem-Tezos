@@ -9,10 +9,10 @@ import smartpy as sp
 
 # Platform wallet: receives the creation fee
 # Replace with your actual wallet address before mainnet deploy
-PLATFORM_WALLET = sp.address("tz1KpgSb8Pe7AcD3NjWddibzmNS6RhS6w8AU")
+PLATFORM_WALLET = sp.address("tz1QeJiNerLuL7pFHfg9kVju2b4WB3KXBy1p")
 
 # Platform fee: cost to create a campaign.
-PLATFORM_FEE = sp.mutez(5_000_000)
+PLATFORM_FEE = sp.mutez(0)
 
 # Community wallet: receives unclaimed rewards after grace period / community fee share
 # Replace with your actual wallet address (configurable on-chain via set_community_wallet)
@@ -31,7 +31,7 @@ REDEEM_SPLIT_PLATFORM_PER_THOUSAND = 50
 REDEEM_PLATFORM_SURCHARGE_PER_THOUSAND = 200
 
 # Community share (per thousand) of the minimum fee when creator chose 0 (rest = platform)
-REDEEM_MIN_FEE_COMMUNITY_PER_THOUSAND = 200
+REDEEM_MIN_FEE_COMMUNITY_PER_THOUSAND = 500
 
 # Initial storage values (admin can change on-chain after originate; must respect
 # contract bounds: grace 1–14 days; burn/redeem caps 1..HARD_CAP 20).
