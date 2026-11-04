@@ -64,31 +64,7 @@ export function StepBurnTokens({
           />
           <div className="flex flex-col">
             <StepConfigDropdown
-              label="Selection tools"
-              summary={`${burnTokenIds.length} selected`}
-              defaultOpen={burnTokenIds.length === 0}
-            >
-              {!isLoadingBurnTokens && burnTokens.length > 0 ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onSelectAllBurnTokens(allSelected)}
-                    className="min-h-11 border border-[#65ff63]/20 px-3 py-1.5 text-sm transition-colors hover:border-[#65ff63]/45"
-                  >
-                    {allSelected ? 'Deselect all' : 'Select all'}
-                  </button>
-                  <span className="text-xs text-zinc-400">
-                    {burnTokenIds.length} token{burnTokenIds.length !== 1 ? 's' : ''} selected
-                  </span>
-                </div>
-              ) : (
-                <p className="text-xs text-zinc-500">Select a burn collection and tokens to enable bulk actions.</p>
-              )}
-              {selectionWarning && (
-                <p className="mt-2 text-sm text-amber-300">{selectionWarning}</p>
-              )}
-            </StepConfigDropdown>
-            <StepConfigDropdown
+              leading
               label="Credit capacity"
               summary={burnTokenIds.length > 0 ? `${totalMaxCredits} max` : 'No tokens selected'}
               defaultOpen={burnTokenIds.length > 0}
@@ -120,7 +96,17 @@ export function StepBurnTokens({
             <p className={LCD_HINT_TEXT}>No tokens in this collection (or all editions burned).</p>
           )}
           {!isLoadingBurnTokens && burnTokens.length > 0 && (
-            <div className={wizardTokenGridClass(burnTokens.length)}>
+            <div className="flex flex-col gap-2">
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => onSelectAllBurnTokens(allSelected)}
+                  className="min-h-11 border border-[#65ff63]/20 px-3 py-1.5 text-sm transition-colors hover:border-[#65ff63]/45"
+                >
+                  {allSelected ? 'Deselect all' : 'Select all'}
+                </button>
+              </div>
+              <div className={wizardTokenGridClass(burnTokens.length)}>
               {burnTokens.map(token => (
                 <TokenCard
                   key={token.pk}
@@ -132,6 +118,7 @@ export function StepBurnTokens({
                   onBurnAmountChange={v => onSetBurnAmountForToken(token.tokenId, v)}
                 />
               ))}
+              </div>
             </div>
           )}
         </>
@@ -139,6 +126,9 @@ export function StepBurnTokens({
       right={
         <>
           <StepIssueBanner messages={issueMessages} />
+          {selectionWarning && (
+            <p className="text-sm text-amber-300">{selectionWarning}</p>
+          )}
           {errorMessage && (
             <p className="text-sm text-amber-400">{errorMessage}</p>
           )}

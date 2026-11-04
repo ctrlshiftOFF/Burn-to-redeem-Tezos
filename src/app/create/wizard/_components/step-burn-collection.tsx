@@ -39,6 +39,7 @@ export function StepBurnCollection({
             description="Choose the collection from which tokens will be burned."
           />
           <StepConfigDropdown
+            leading
             label="Selection status"
             summary={selected ? (selected.name ?? selected.contract) : 'Not selected'}
             defaultOpen={!selected}

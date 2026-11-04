@@ -191,6 +191,7 @@ export function StepLimits({
           />
           <div className="flex flex-col">
             <StepConfigDropdown
+              leading
               id="name"
               label="Campaign name"
               summary={campaignName || 'Unset'}

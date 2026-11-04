@@ -107,6 +107,8 @@ interface StepConfigDropdownProps {
   children?: ReactNode;
   defaultOpen?: boolean;
   attention?: boolean;
+  /** First row in a step: extra space and a rule under the subtitle. */
+  leading?: boolean;
 }
 
 interface WizardStepShellProps {
@@ -159,15 +161,13 @@ export function WizardStepShell({ left, center, right, footerActions, help }: Wi
           <div className="flex min-w-0 flex-col gap-3">{center}</div>
         </div>
         {(right || footerActions) && (
-          <div className="mt-3 flex shrink-0 flex-col gap-2 border border-[#65ff63]/15 bg-black/70 px-3 py-2 xl:mt-2 xl:flex-row xl:items-center xl:gap-3">
-            <div className={`min-w-0 flex-1 max-h-16 overflow-y-auto text-sm ${LCD_SCROLLBAR}`}>
-              <div className="flex min-w-0 flex-col gap-1.5">{right}</div>
-            </div>
-            {footerActions ? (
-              <div className="shrink-0 border-t border-[#65ff63]/15 pt-2 xl:border-l xl:border-t-0 xl:pl-3 xl:pt-0">
-                {footerActions}
+          <div className="mt-2 flex shrink-0 items-center gap-2">
+            {right ? (
+              <div className={`h-20 min-h-20 min-w-0 flex-1 overflow-y-auto border border-[#65ff63]/20 bg-black/40 px-2 py-1 font-mono text-[11px] leading-[14px] text-zinc-300 [&_p]:text-[11px] [&_p]:leading-[14px] ${LCD_SCROLLBAR}`}>
+                {right}
               </div>
             ) : null}
+            {footerActions ? <div className="shrink-0">{footerActions}</div> : null}
           </div>
         )}
       </section>
@@ -191,14 +191,14 @@ export function WizardStepActions({
         type="button"
         onClick={onBack}
         disabled={!canGoBack}
-        className={`${LCD_BUTTON_SECONDARY} min-h-11 px-4 text-sm disabled:opacity-30`}
+        className={`${LCD_BUTTON_SECONDARY} inline-flex h-20 min-h-20 items-center justify-center px-4 text-sm disabled:opacity-30`}
       >
         Back
       </button>
       <button
         type="button"
         onClick={onNext}
-        className={`${LCD_BUTTON_PRIMARY} min-h-11 px-4 text-sm`}
+        className={`${LCD_BUTTON_PRIMARY} inline-flex h-20 min-h-20 items-center justify-center px-4 text-sm`}
       >
         Next
       </button>
@@ -226,14 +226,14 @@ export function WizardReviewActions({
       <button
         type="button"
         onClick={onBack}
-        className={`${LCD_BUTTON_SECONDARY} min-h-11 px-4 text-sm`}
+        className={`${LCD_BUTTON_SECONDARY} inline-flex h-20 min-h-20 items-center justify-center px-4 text-sm`}
       >
         Back
       </button>
       {createdCampaignSlug ? (
         <Link
           href={`/burn/${createdCampaignSlug}`}
-          className={`${LCD_BUTTON_PRIMARY} inline-flex min-h-11 items-center px-4 text-sm`}
+          className={`${LCD_BUTTON_PRIMARY} inline-flex h-20 min-h-20 items-center justify-center px-4 text-sm`}
         >
           Open campaign
         </Link>
@@ -243,7 +243,7 @@ export function WizardReviewActions({
             type="button"
             onClick={onPreview}
             disabled={isSubmitting}
-            className={`${LCD_BUTTON_SECONDARY} min-h-11 px-4 text-sm disabled:opacity-40`}
+            className={`${LCD_BUTTON_SECONDARY} inline-flex h-20 min-h-20 items-center justify-center px-4 text-sm disabled:opacity-40`}
           >
             Preview
           </button>
@@ -251,7 +251,7 @@ export function WizardReviewActions({
             type="button"
             onClick={onCreate}
             disabled={!canCreate}
-            className={`${LCD_BUTTON_PRIMARY} min-h-11 px-4 text-sm disabled:opacity-40`}
+            className={`${LCD_BUTTON_PRIMARY} inline-flex h-20 min-h-20 items-center justify-center px-4 text-sm disabled:opacity-40`}
           >
             {isSubmitting ? 'Creating…' : 'Create campaign'}
           </button>
@@ -269,6 +269,7 @@ export function StepConfigDropdown({
   body = 'inline',
   defaultOpen = false,
   attention = false,
+  leading = false,
 }: StepConfigDropdownProps) {
   const autoId = useId();
   const panelId = id ?? autoId;
@@ -283,7 +284,7 @@ export function StepConfigDropdown({
   }, [claimDefault, defaultOpen, panelId]);
 
   return (
-    <div className="border-b border-[#65ff63]/20 py-1 first:mt-3">
+    <div className={`border-b border-[#65ff63]/20 py-1 ${leading ? 'mt-6 border-t' : ''}`}>
       <button
         type="button"
         aria-expanded={open}

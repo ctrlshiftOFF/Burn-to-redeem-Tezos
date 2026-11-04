@@ -216,6 +216,7 @@ export function StepRewardToken({
           />
           <div className="flex flex-col">
             <StepConfigDropdown
+              leading
               label={`Creator fee per unit (${TEZ_SIGN})`}
               summary={creatorFeeSummary}
             >

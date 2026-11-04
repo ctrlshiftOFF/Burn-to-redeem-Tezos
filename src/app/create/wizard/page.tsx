@@ -1072,7 +1072,7 @@ export default function CreateWizardPage() {
             <ProgressBar currentStep={step} errorSteps={errorSteps} onStepClick={navigateTo} />
           </div>
 
-          <div className={`flex min-h-0 flex-1 flex-col overflow-hidden border p-3 sm:p-6 ${LCD_SURFACE_BORDER} ${LCD_SURFACE_GLASS}`}>
+          <div className={`flex min-h-0 flex-1 flex-col overflow-hidden border px-3 pb-1.5 pt-3 sm:px-6 sm:pb-3 sm:pt-6 ${LCD_SURFACE_BORDER} ${LCD_SURFACE_GLASS}`}>
             {renderStep()}
           </div>
         </div>

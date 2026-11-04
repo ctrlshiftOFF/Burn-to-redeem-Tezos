@@ -39,6 +39,7 @@ export function StepRewardCollection({
             description="Choose the collection where the reward token lives."
           />
           <StepConfigDropdown
+            leading
             label="Selection status"
             summary={selected ? (selected.name ?? selected.contract) : 'Not selected'}
             defaultOpen={!selected}
