@@ -1,7 +1,8 @@
 "use client";
 
+import type { ReactNode } from 'react';
 import { TokenCard, SectionLoader, wizardTokenGridClass } from '@/components/forms/shared-cards';
-import { StepHeader, DetailsHelp } from './step-layout';
+import { StepHeader, StepIssueBanner, DetailsHelp, StepConfigDropdown, WizardStepShell } from './step-layout';
 import { LCD_BUTTON_SECONDARY, LCD_HINT_TEXT, LCD_INPUT } from '@/lib/lcd-chrome';
 import { formatTez, formatTezFromMutez, TEZ_SIGN, tezInputToMutez } from '@/lib/format-tez';
 import { computeRedeemAmountBreakdown } from '@/lib/factory';
@@ -34,6 +35,8 @@ interface StepRewardTokenProps {
   isLoadingRedeemTokens: boolean;
   collectionEmpty?: boolean;
   errorMessage?: string | null;
+  issueMessages?: string[];
+  actions?: ReactNode;
   /** Null until burn supply and a reward token are both known. */
   rewardCapacity?: RewardCapacity | null;
   disabledTokenIds?: string[];
@@ -95,6 +98,8 @@ export function StepRewardToken({
   isLoadingRedeemTokens,
   collectionEmpty = false,
   errorMessage,
+  issueMessages = [],
+  actions,
   rewardCapacity = null,
   disabledTokenIds = [],
   onSelectRedeemToken,
@@ -108,6 +113,9 @@ export function StepRewardToken({
   const usesDefaultFee = redeemFeeTez <= 0;
   const defaultFeeTez = redeemFeeDefaultTez != null ? Math.max(0, redeemFeeDefaultTez) : null;
   const defaultFeeLabel = defaultFeeTez != null ? formatTez(defaultFeeTez) : '...';
+  const creatorFeeSummary = usesDefaultFee
+    ? `default ${defaultFeeLabel} ${TEZ_SIGN}`
+    : `custom ${formatTez(redeemFeeTez)} ${TEZ_SIGN}`;
   const customFeeError =
     !usesDefaultFee
     && defaultFeeTez != null
@@ -199,25 +207,122 @@ export function StepRewardToken({
   })();
 
   return (
-    <div className="flex flex-col gap-4">
-      <StepHeader
-        title="Select Reward Token"
-        description="Pick the token users receive when redeeming. Set credits per redeem, editions per redeem, and deposit."
-      />
-
-      {isLoadingRedeemTokens && <SectionLoader text="Loading tokens..." />}
-      {errorMessage && (
-        <p className="text-sm text-amber-400 py-1">{errorMessage}</p>
-      )}
-      {!isLoadingRedeemTokens && redeemContract && (
+    <WizardStepShell
+      left={
         <>
-          {collectionEmpty ? (
+          <StepHeader
+            title="Select Reward Token"
+            description="Pick the token users receive when redeeming. Set credits per redeem, editions per redeem, and deposit."
+          />
+          <div className="flex flex-col">
+            <StepConfigDropdown
+              label={`Creator fee per unit (${TEZ_SIGN})`}
+              summary={creatorFeeSummary}
+            >
+              <div className="flex flex-col gap-2 text-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={enableDefaultFeeMode}
+                    className={`${LCD_BUTTON_SECONDARY} px-3 py-1.5 ${usesDefaultFee ? 'border-[#65ff63]/60 bg-[#65ff63]/10 text-[#65ff63]' : ''}`}
+                  >
+                    Default (0)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={enableCustomFeeMode}
+                    className={`${LCD_BUTTON_SECONDARY} px-3 py-1.5 ${!usesDefaultFee ? 'border-[#65ff63]/60 bg-[#65ff63]/10 text-[#65ff63]' : ''}`}
+                  >
+                    Custom
+                  </button>
+                </div>
+                <input
+                  type="number"
+                  value={redeemFeeTez}
+                  onChange={e => onSetRedeemFeeTez(Number(e.target.value) || 0)}
+                  min={0}
+                  step={0.01}
+                  disabled={usesDefaultFee}
+                  className={`w-32 ${LCD_INPUT} disabled:cursor-not-allowed disabled:opacity-60`}
+                />
+                <p className="text-xs text-zinc-500">
+                  Allowed values: 0 or at least {defaultFeeLabel} {TEZ_SIGN}.
+                </p>
+                {customFeeError && (
+                  <p className="text-xs text-amber-400">{customFeeError}</p>
+                )}
+                {feeBreakdown == null ? (
+                  <p className="text-xs text-zinc-500">Loading fee…</p>
+                ) : (
+                  <>
+                    <p className="text-xs text-zinc-400">
+                      Collector pays{' '}
+                      <strong className="text-zinc-300">{feeBreakdown.collectorTez} {TEZ_SIGN}</strong>
+                      {' '}per redeem.
+                    </p>
+                    <p className="text-xs text-zinc-400">
+                      You earn{' '}
+                      <strong className="text-zinc-300">{feeBreakdown.youEarnTez} {TEZ_SIGN}</strong>
+                      {' '}per redeem.
+                    </p>
+                  </>
+                )}
+              </div>
+            </StepConfigDropdown>
+
+            <StepConfigDropdown
+              label="Credits per redeem"
+              summary={`${creditsPerRedeem}`}
+            >
+              <label className="flex flex-col text-sm">
+                <input
+                  type="number"
+                  value={creditsPerRedeem}
+                  onChange={e => onSetCreditsPerRedeem(Math.max(1, Number(e.target.value) || 1))}
+                  min={1}
+                  className={`w-32 ${LCD_INPUT}`}
+                />
+                <span className="mt-1 text-xs text-zinc-500">
+                  Credits are earned by burning (Step 3) and spent here. More credits per redeem encourages more burns.
+                </span>
+              </label>
+            </StepConfigDropdown>
+
+            <StepConfigDropdown
+              label="Editions per redeem"
+              summary={`${redeemAmount}`}
+            >
+              <label className="flex flex-col text-sm">
+                <input
+                  type="number"
+                  value={redeemAmount}
+                  onChange={e => onSetRedeemAmount(Number(e.target.value) || 1)}
+                  min={1}
+                  className={`w-32 ${LCD_INPUT}`}
+                />
+                <span className="mt-1 text-xs text-zinc-500">
+                  How many editions a user receives per redeem.
+                </span>
+              </label>
+            </StepConfigDropdown>
+          </div>
+        </>
+      }
+      center={
+        <>
+          {isLoadingRedeemTokens && <SectionLoader text="Loading tokens..." />}
+          {!isLoadingRedeemTokens && !redeemContract && (
+            <p className={LCD_HINT_TEXT}>Select a reward collection first.</p>
+          )}
+          {!isLoadingRedeemTokens && redeemContract && collectionEmpty && (
             <p className={LCD_HINT_TEXT}>
               This collection has no tokens yet. Mint tokens in this contract or choose another collection.
             </p>
-          ) : redeemTokens.length === 0 ? (
+          )}
+          {!isLoadingRedeemTokens && redeemContract && !collectionEmpty && redeemTokens.length === 0 && (
             <p className={LCD_HINT_TEXT}>No tokens you own in this collection.</p>
-          ) : (
+          )}
+          {!isLoadingRedeemTokens && redeemTokens.length > 0 && (
             <div className={wizardTokenGridClass(redeemTokens.length)}>
               {redeemTokens.map(token => (
                 <TokenCard
@@ -236,8 +341,13 @@ export function StepRewardToken({
             </div>
           )}
         </>
+      }
+      right={
+        <>
+      <StepIssueBanner messages={issueMessages} />
+      {errorMessage && (
+        <p className="text-sm text-amber-400">{errorMessage}</p>
       )}
-
       {redeemTokenId && (
         <p className={LCD_HINT_TEXT}>
           Selected: <span className="text-[#65ff63]">{redeemTokenId}</span>. Set deposit in the card above.
@@ -262,170 +372,36 @@ export function StepRewardToken({
           Your campaign allows <strong>{Math.floor(rewardDeposit / redeemAmount)}</strong> redeems with this configuration.
         </p>
       ) : null}
-
-      <div className="flex flex-wrap gap-4">
-        <div className="flex w-full min-w-0 flex-col text-sm sm:min-w-[16rem] sm:w-auto">
-          <label className="flex flex-col gap-1" title={`Creator-defined fee charged per redeemed unit (${TEZ_SIGN})`}>
-            <span className="font-medium">Creator fee per unit ({TEZ_SIGN})</span>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={enableDefaultFeeMode}
-                className={`${LCD_BUTTON_SECONDARY} px-3 py-1.5 ${usesDefaultFee ? 'border-[#65ff63]/60 bg-[#65ff63]/10 text-[#65ff63]' : ''}`}
-              >
-                Default (0)
-              </button>
-              <button
-                type="button"
-                onClick={enableCustomFeeMode}
-                className={`${LCD_BUTTON_SECONDARY} px-3 py-1.5 ${!usesDefaultFee ? 'border-[#65ff63]/60 bg-[#65ff63]/10 text-[#65ff63]' : ''}`}
-              >
-                Custom
-              </button>
-              <details className="relative">
-                <summary className="cursor-pointer list-none text-xs text-[#65ff63] hover:opacity-90 [&::-webkit-details-marker]:hidden">
-                  (?)
-                </summary>
-                <div className="mt-1 w-72 border border-[#65ff63]/25 bg-black/95 p-2 text-xs leading-relaxed text-zinc-400 sm:absolute sm:left-0 sm:z-20 sm:shadow-lg sm:backdrop-blur-sm">
-                  Default (0) means the collector pays the platform default fee ({defaultFeeLabel} {TEZ_SIGN}) per redeem.
-                  Creator earns 0 in this mode. Custom mode must be 0 or at least {defaultFeeLabel} {TEZ_SIGN}.
-                </div>
-              </details>
-            </div>
-            <input
-              type="number"
-              value={redeemFeeTez}
-              onChange={e => onSetRedeemFeeTez(Number(e.target.value) || 0)}
-              min={0}
-              step={0.01}
-              disabled={usesDefaultFee}
-              className={`mt-1 w-32 ${LCD_INPUT} disabled:cursor-not-allowed disabled:opacity-60`}
-            />
-            <span className="text-xs text-zinc-500">
-              Allowed values: 0 or at least {defaultFeeLabel} {TEZ_SIGN}.
-            </span>
-            {customFeeError && (
-              <span className="text-xs text-amber-400">{customFeeError}</span>
-            )}
-          </label>
-          {feeBreakdown == null ? (
-            <p className="mt-1 text-xs text-zinc-500">Loading fee…</p>
-          ) : (
-            <div className="mt-1 w-full max-w-sm space-y-0.5 text-xs text-zinc-500">
-              <p>
-                Collector pays{' '}
-                <strong className="text-zinc-300">{feeBreakdown.collectorTez} {TEZ_SIGN}</strong>
-                {' '}per redeem
-              </p>
-              <details className="relative w-full">
-                <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-1.5 [&::-webkit-details-marker]:hidden">
-                  <span>
-                    You earn{' '}
-                    <strong className="text-zinc-300">{feeBreakdown.youEarnTez} {TEZ_SIGN}</strong>
-                    {' '}per redeem
-                  </span>
-                  <span className="text-[#65ff63] hover:opacity-90" aria-hidden>(?)</span>
-                </summary>
-                <div className="mt-1 w-full border border-[#65ff63]/25 bg-black/95 p-3 text-xs leading-relaxed text-zinc-400 sm:absolute sm:left-0 sm:z-20 sm:max-w-sm sm:w-72 sm:shadow-lg sm:backdrop-blur-sm">
-                  {feeBreakdown.kind === 'default' ? (
-                    <div className="space-y-1.5">
-                      <p>
-                        Leave at 0 to charge the platform default ({feeBreakdown.collectorTez} {TEZ_SIGN} once per redeem).
-                        You earn 0.
-                      </p>
-                      <p className="text-zinc-500">Share of default ({feeBreakdown.collectorTez} {TEZ_SIGN})</p>
-                      <ul className="list-disc space-y-0.5 pl-4">
-                        <li>Creator (0%) = 0 {TEZ_SIGN}</li>
-                        <li>
-                          Community ({feeBreakdown.communityPct}%) = {feeBreakdown.communityTez} {TEZ_SIGN}
-                        </li>
-                        <li>
-                          Platform ({feeBreakdown.platformPct}%) = {feeBreakdown.platformTez} {TEZ_SIGN}
-                        </li>
-                      </ul>
-                    </div>
-                  ) : (
-                    <div className="space-y-1.5">
-                      <p>
-                        Collector = {feeBreakdown.collectorTez} {TEZ_SIGN}
-                        {' '}(your fee {feeBreakdown.feeTez} {TEZ_SIGN} + surcharge {feeBreakdown.surchargeTez} {TEZ_SIGN})
-                      </p>
-                      <p className="text-zinc-500">Share of your fee ({feeBreakdown.feeTez} {TEZ_SIGN})</p>
-                      <ul className="list-disc space-y-0.5 pl-4">
-                        <li>
-                          Creator ({feeBreakdown.creatorPct}%) = {feeBreakdown.creatorTez} {TEZ_SIGN}
-                        </li>
-                        <li>
-                          Community ({feeBreakdown.communityPct}%) = {feeBreakdown.communityTez} {TEZ_SIGN}
-                        </li>
-                        <li>
-                          Platform fee share ({feeBreakdown.platformPct}%) = {feeBreakdown.platformShareTez} {TEZ_SIGN}
-                        </li>
-                      </ul>
-                      <ul className="list-disc space-y-0.5 pl-4">
-                        
-                        <li>
-                          Platform total = {feeBreakdown.platformTotalTez} {TEZ_SIGN}
-                          {' '}({feeBreakdown.platformShareTez} {TEZ_SIGN} share + {feeBreakdown.surchargeTez} {TEZ_SIGN} surcharge)
-                        </li>
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              </details>
-            </div>
-          )}
-        </div>
-        <label className="flex flex-col text-sm" title="Credits needed per redeem">
-          <span className="font-medium">Credits per redeem</span>
-          <input
-            type="number"
-            value={creditsPerRedeem}
-            onChange={e => onSetCreditsPerRedeem(Math.max(1, Number(e.target.value) || 1))}
-            min={1}
-            className={`mt-1 w-32 ${LCD_INPUT}`}
-          />
-          <span className="mt-1 text-xs text-zinc-500">
-            Credits are earned by burning (Step 3) and spent here. More credits per redeem encourages more burns.
-          </span>
-        </label>
-        <label className="flex flex-col text-sm" title="Editions received per redeem">
-          <span className="font-medium">Editions per redeem</span>
-          <input
-            type="number"
-            value={redeemAmount}
-            onChange={e => onSetRedeemAmount(Number(e.target.value) || 1)}
-            min={1}
-            className={`mt-1 w-32 ${LCD_INPUT}`}
-          />
-        </label>
-      </div>
-
-      <DetailsHelp>
-        <p>
-          <strong>Credits:</strong> Virtual balance users earn by burning tokens (Step 3) and spend to redeem rewards.
-        </p>
-        <p>
-          <strong>Credits per redeem:</strong> How many credits one redeem costs.
-          More credits per redeem encourages more burns before a reward.
-        </p>
-        <p>
-          <strong>Editions per redeem:</strong> How many editions the user receives each redeem
-          (e.g. 1 = one NFT, 2 = two NFTs).
-        </p>
-        <p>
-          <strong>Deposit:</strong> The total editions you lock in the factory as the reward pool.
-          Each redeem deducts editions from this pool, so deposit must be ≥ editions per redeem.
-          Example: 2 editions per redeem, deposit 100 → each redeem gives 2 NFTs; pool allows up to 50 redeems (100 ÷ 2).
-          You must own enough editions.
-        </p>
-        <p>
-          <strong>Same collection:</strong> When burn and reward use the same collection, tokens selected for burn cannot be the reward — users burn those; they receive a different token.{' '}
-          <strong>On submit:</strong> You approve the factory as{' '}
-          <a href={WIZARD_LINKS.fa2} target="_blank" rel="noopener noreferrer">FA2</a>
-          {' '}operator so it can transfer your reward tokens to redeemers.
-        </p>
-      </DetailsHelp>
-    </div>
+        </>
+      }
+      footerActions={actions}
+      help={
+        <DetailsHelp expand="up">
+          <p>
+            <strong>Credits:</strong> Virtual balance users earn by burning tokens (Step 3) and spend to redeem rewards.
+          </p>
+          <p>
+            <strong>Credits per redeem:</strong> How many credits one redeem costs.
+            More credits per redeem encourages more burns before a reward.
+          </p>
+          <p>
+            <strong>Editions per redeem:</strong> How many editions the user receives each redeem
+            (e.g. 1 = one NFT, 2 = two NFTs).
+          </p>
+          <p>
+            <strong>Deposit:</strong> The total editions you lock in the factory as the reward pool.
+            Each redeem deducts editions from this pool, so deposit must be ≥ editions per redeem.
+            Example: 2 editions per redeem, deposit 100 → each redeem gives 2 NFTs; pool allows up to 50 redeems (100 ÷ 2).
+            You must own enough editions.
+          </p>
+          <p>
+            <strong>Same collection:</strong> When burn and reward use the same collection, tokens selected for burn cannot be the reward — users burn those; they receive a different token.{' '}
+            <strong>On submit:</strong> You approve the factory as{' '}
+            <a href={WIZARD_LINKS.fa2} target="_blank" rel="noopener noreferrer">FA2</a>
+            {' '}operator so it can transfer your reward tokens to redeemers.
+          </p>
+        </DetailsHelp>
+      }
+    />
   );
 }

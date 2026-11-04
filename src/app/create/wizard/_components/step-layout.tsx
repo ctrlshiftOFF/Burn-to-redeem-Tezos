@@ -1,6 +1,62 @@
 "use client";
 
-import { LCD_CHROME_HEADER_TEXT, LCD_SURFACE_BORDER } from '@/lib/lcd-chrome';
+import Link from 'next/link';
+import {
+  cloneElement,
+  createContext,
+  isValidElement,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
+import { LCD_BUTTON_PRIMARY, LCD_BUTTON_SECONDARY, LCD_CHROME_HEADER_TEXT, LCD_SCROLLBAR, LCD_SURFACE_BORDER } from '@/lib/lcd-chrome';
+
+/** Shell Learn more and every config row share this so only one panel is open. */
+const WIZARD_HELP_ID = 'learn-more';
+
+interface WizardAccordionApi {
+  openId: string | null;
+  isOpen: (id: string) => boolean;
+  toggle: (id: string) => void;
+  /** Opens this panel only when nothing else is open yet. */
+  claimDefault: (id: string) => void;
+}
+
+const WizardAccordionContext = createContext<WizardAccordionApi | null>(null);
+
+export function useWizardAccordion(): WizardAccordionApi {
+  const api = useContext(WizardAccordionContext);
+  if (!api) {
+    throw new Error('useWizardAccordion must be used inside WizardStepShell');
+  }
+  return api;
+}
+
+function WizardAccordion({ children }: { children: ReactNode }) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const toggle = useCallback((id: string) => {
+    setOpenId(current => (current === id ? null : id));
+  }, []);
+  const claimDefault = useCallback((id: string) => {
+    setOpenId(current => (current == null ? id : current));
+  }, []);
+  const isOpen = useCallback((id: string) => openId === id, [openId]);
+  const value = useMemo(
+    () => ({ openId, isOpen, toggle, claimDefault }),
+    [openId, isOpen, toggle, claimDefault],
+  );
+  return (
+    <WizardAccordionContext.Provider value={value}>
+      {children}
+    </WizardAccordionContext.Provider>
+  );
+}
 
 interface StepHeaderProps {
   title: string;
@@ -31,19 +87,268 @@ export function StepHeader({ title, description }: StepHeaderProps) {
 
 interface DetailsHelpProps {
   summary?: string;
+  /**
+   * `up` opens a floating panel above the summary (mobile).
+   * `column` grows upward inside the desktop left column.
+   */
+  expand?: 'up' | 'down' | 'column';
+  /** Stable accordion id. The shell Learn more always uses `learn-more`. */
+  panelId?: string;
   children: React.ReactNode;
 }
 
-export function DetailsHelp({ summary = "Learn more", children }: DetailsHelpProps) {
+interface StepConfigDropdownProps {
+  /** Stable id when another region needs to know which row is open. */
+  id?: string;
+  label: string;
+  summary: string;
+  /** `detached` keeps the row as a selector; the field renders elsewhere. */
+  body?: 'inline' | 'detached';
+  children?: ReactNode;
+  defaultOpen?: boolean;
+  attention?: boolean;
+}
+
+interface WizardStepShellProps {
+  left: ReactNode;
+  center: ReactNode;
+  right?: ReactNode;
+  footerActions?: ReactNode;
+  /** Pinned to the bottom-left of the step frame. */
+  help?: ReactNode;
+}
+
+function HelpSlot({ help }: { help: ReactNode }) {
+  const { isOpen } = useWizardAccordion();
+  const open = isOpen(WIZARD_HELP_ID);
   return (
-    <details className={`mt-4 border px-3 py-2 ${LCD_SURFACE_BORDER} bg-black/40 backdrop-blur-sm`}>
-      <summary className={`cursor-pointer text-zinc-400 hover:text-[#65ff63] transition-colors list-none flex items-center gap-2 [&::-webkit-details-marker]:hidden ${LCD_CHROME_HEADER_TEXT}`}>
-        <span className="text-[#65ff63] shrink-0" aria-hidden>(?)</span>
-        {summary}
-      </summary>
-      <div className="mt-2 border border-[#65ff63]/15 bg-black/35 p-3 text-xs text-zinc-400 space-y-1.5 [&>p]:leading-relaxed [&_a]:text-[#65ff63] [&_a]:underline [&_a:hover]:opacity-90">
-        {children}
+    <div className={open
+      ? 'flex min-h-0 w-full flex-1 flex-col overflow-hidden'
+      : 'mt-auto w-full shrink-0'}>
+      <div className={open ? 'hidden h-full min-h-0 xl:block' : 'hidden xl:block'}>
+        {withHelpProps(help, 'column')}
       </div>
-    </details>
+      <div className="xl:hidden">{withHelpProps(help, 'up')}</div>
+    </div>
+  );
+}
+
+function withHelpProps(help: ReactNode, expand: DetailsHelpProps['expand']) {
+  if (isValidElement(help)) {
+    return cloneElement(help as ReactElement<DetailsHelpProps>, {
+      expand,
+      panelId: WIZARD_HELP_ID,
+    });
+  }
+  return help;
+}
+
+/** Desktop: context column | selection column with a bottom bar under the selection only. */
+export function WizardStepShell({ left, center, right, footerActions, help }: WizardStepShellProps) {
+  const columnRule = 'xl:border-l xl:border-[#65ff63]/15 xl:pl-4';
+  const desktopScroll = `xl:h-full xl:min-h-0 xl:overflow-y-auto ${LCD_SCROLLBAR}`;
+  return (
+    <WizardAccordion>
+    <div className={`grid h-full min-h-0 flex-1 grid-cols-1 items-start gap-6 overflow-y-auto xl:grid-cols-[minmax(0,0.95fr)_minmax(0,2.55fr)] xl:items-stretch xl:gap-5 xl:overflow-hidden ${LCD_SCROLLBAR}`}>
+      <section className="flex min-w-0 flex-col gap-3 xl:h-full xl:min-h-0 xl:gap-2 xl:overflow-hidden">
+        <div className="shrink-0">{left}</div>
+        {help ? <HelpSlot help={help} /> : null}
+      </section>
+      <section className={`flex min-h-0 min-w-0 flex-col xl:h-full ${columnRule}`}>
+        <div className={`min-h-0 flex-1 ${desktopScroll}`}>
+          <div className="flex min-w-0 flex-col gap-3">{center}</div>
+        </div>
+        {(right || footerActions) && (
+          <div className="mt-3 flex shrink-0 flex-col gap-2 border border-[#65ff63]/15 bg-black/70 px-3 py-2 xl:mt-2 xl:flex-row xl:items-center xl:gap-3">
+            <div className={`min-w-0 flex-1 max-h-16 overflow-y-auto text-sm ${LCD_SCROLLBAR}`}>
+              <div className="flex min-w-0 flex-col gap-1.5">{right}</div>
+            </div>
+            {footerActions ? (
+              <div className="shrink-0 border-t border-[#65ff63]/15 pt-2 xl:border-l xl:border-t-0 xl:pl-3 xl:pt-0">
+                {footerActions}
+              </div>
+            ) : null}
+          </div>
+        )}
+      </section>
+    </div>
+    </WizardAccordion>
+  );
+}
+
+export function WizardStepActions({
+  canGoBack,
+  onBack,
+  onNext,
+}: {
+  canGoBack: boolean;
+  onBack: () => void;
+  onNext: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        onClick={onBack}
+        disabled={!canGoBack}
+        className={`${LCD_BUTTON_SECONDARY} min-h-11 px-4 text-sm disabled:opacity-30`}
+      >
+        Back
+      </button>
+      <button
+        type="button"
+        onClick={onNext}
+        className={`${LCD_BUTTON_PRIMARY} min-h-11 px-4 text-sm`}
+      >
+        Next
+      </button>
+    </div>
+  );
+}
+
+export function WizardReviewActions({
+  onBack,
+  onPreview,
+  onCreate,
+  isSubmitting,
+  canCreate,
+  createdCampaignSlug,
+}: {
+  onBack: () => void;
+  onPreview: () => void;
+  onCreate: () => void;
+  isSubmitting: boolean;
+  canCreate: boolean;
+  createdCampaignSlug: string | null;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        onClick={onBack}
+        className={`${LCD_BUTTON_SECONDARY} min-h-11 px-4 text-sm`}
+      >
+        Back
+      </button>
+      {createdCampaignSlug ? (
+        <Link
+          href={`/burn/${createdCampaignSlug}`}
+          className={`${LCD_BUTTON_PRIMARY} inline-flex min-h-11 items-center px-4 text-sm`}
+        >
+          Open campaign
+        </Link>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={onPreview}
+            disabled={isSubmitting}
+            className={`${LCD_BUTTON_SECONDARY} min-h-11 px-4 text-sm disabled:opacity-40`}
+          >
+            Preview
+          </button>
+          <button
+            type="button"
+            onClick={onCreate}
+            disabled={!canCreate}
+            className={`${LCD_BUTTON_PRIMARY} min-h-11 px-4 text-sm disabled:opacity-40`}
+          >
+            {isSubmitting ? 'Creating…' : 'Create campaign'}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function StepConfigDropdown({
+  id,
+  label,
+  summary,
+  children,
+  body = 'inline',
+  defaultOpen = false,
+  attention = false,
+}: StepConfigDropdownProps) {
+  const autoId = useId();
+  const panelId = id ?? autoId;
+  const { isOpen, toggle, claimDefault } = useWizardAccordion();
+  const open = isOpen(panelId);
+  const claimed = useRef(false);
+
+  useEffect(() => {
+    if (!defaultOpen || claimed.current) return;
+    claimed.current = true;
+    claimDefault(panelId);
+  }, [claimDefault, defaultOpen, panelId]);
+
+  return (
+    <div className="border-b border-[#65ff63]/20 py-1 first:mt-3">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => toggle(panelId)}
+        className="flex w-full cursor-pointer items-center justify-between gap-3 py-1.5 text-left text-sm text-zinc-300"
+      >
+        <span className={`truncate ${open ? 'text-[#65ff63]' : ''}`}>{label}</span>
+        <span className="flex min-w-0 items-center gap-2 text-xs">
+          <span className={`truncate ${attention ? 'text-amber-400' : 'text-zinc-500'}`}>{summary}</span>
+          <span className={`text-[#65ff63] transition-transform duration-150 ${open ? 'rotate-90' : ''}`} aria-hidden>{'>'}</span>
+        </span>
+      </button>
+      {open && body === 'inline' && children ? (
+        <div className="pb-2 pt-1">{children}</div>
+      ) : null}
+    </div>
+  );
+}
+
+export function DetailsHelp({ summary = "Learn more", expand = "down", panelId, children }: DetailsHelpProps) {
+  const autoId = useId();
+  const id = panelId ?? autoId;
+  const { isOpen, toggle } = useWizardAccordion();
+  const open = isOpen(id);
+  const summaryClass = `w-full cursor-pointer flex items-center gap-2 text-left text-zinc-400 transition-colors hover:text-[#65ff63] ${LCD_CHROME_HEADER_TEXT}`;
+  const bodyTextClass = "text-xs text-zinc-400 space-y-1.5 [&>p]:leading-relaxed [&_a]:text-[#65ff63] [&_a]:underline [&_a:hover]:opacity-90";
+  const boxedBodyClass = `border border-[#65ff63]/15 bg-black/95 p-3 ${bodyTextClass}`;
+
+  const summaryButton = (
+    <button type="button" aria-expanded={open} onClick={() => toggle(id)} className={summaryClass}>
+      <span className="shrink-0 text-[#65ff63]" aria-hidden>(?)</span>
+      {summary}
+    </button>
+  );
+
+  if (expand === "column") {
+    return (
+      <div className={`learn-more-column w-full border px-3 py-2 ${LCD_SURFACE_BORDER} bg-black/80 ${open ? 'h-full min-h-0' : ''}`}>
+        {summaryButton}
+        {open ? (
+          <div className={`learn-more-body mb-2 min-h-0 flex-1 border-b border-[#65ff63]/15 pb-2 pr-1 ${bodyTextClass} ${LCD_SCROLLBAR}`}>
+            {children}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (expand === "up") {
+    return (
+      <div className={`border px-3 py-2 ${LCD_SURFACE_BORDER} bg-black/80`}>
+        {summaryButton}
+        {open ? (
+          <div className={`mt-2 max-h-48 overflow-y-auto border-t border-[#65ff63]/15 pt-2 pr-1 ${bodyTextClass} ${LCD_SCROLLBAR}`}>
+            {children}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <div className={`border px-3 py-2 ${LCD_SURFACE_BORDER} bg-black/40 backdrop-blur-sm`}>
+      {summaryButton}
+      {open ? <div className={`mt-2 max-h-48 overflow-y-auto ${boxedBodyClass} ${LCD_SCROLLBAR}`}>{children}</div> : null}
+    </div>
   );
 }

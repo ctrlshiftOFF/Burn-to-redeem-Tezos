@@ -42,13 +42,11 @@ export function CollectionCard({
   );
 }
 
-/** Wizard token grid. Phones stay at 2 columns; desktop grows with the count and caps at 4. */
+/** Token grid inside the wizard center column. Three artworks per row once the column is wide enough. */
 export function wizardTokenGridClass(tokenCount: number): string {
-  const base = 'grid grid-cols-2 gap-2'
-  if (tokenCount <= 1) return `${base} md:grid-cols-1 md:max-w-[16rem] md:gap-3`
-  if (tokenCount === 2) return `${base} md:max-w-[34rem] md:gap-3`
-  if (tokenCount === 3) return `${base} md:grid-cols-3 md:gap-3`
-  return `${base} md:grid-cols-3 md:gap-3 xl:grid-cols-4`
+  if (tokenCount <= 1) return 'grid grid-cols-1 gap-3 max-w-[16rem]'
+  if (tokenCount === 2) return 'grid grid-cols-2 gap-2 md:gap-3'
+  return 'grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3'
 }
 
 function clampQuantity(value: number, min: number, max: number): number {

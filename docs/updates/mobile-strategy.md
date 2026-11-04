@@ -101,7 +101,7 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 
 | Route              | Notes                                                               |
 | ------------------ | ------------------------------------------------------------------- |
-| `/create` (wizard) | `max-w-4xl`, vertical scroll, responsive token grids (`sm:`, `md:`) |
+| `/create` (wizard) | `max-w-6xl`, vertical scroll; 3 columns from `xl`, stacked below |
 | `/campaigns`       | List + scroll, `max-w-4xl`                                          |
 | `/admin`           | Responsive grids                                                    |
 | `AppChrome`        | HUD header; corner brackets off on burn/home/preview terminals      |
@@ -288,7 +288,7 @@ Build grid, carousel, and token cell **without hard-coded** `vh` **widths** wher
 | Safe area                      | `env(safe-area-inset-*)` for HUD, CTA bar, sheets                         |
 | `isCollapsed` (post-sign burn) | Revisit — lateral collapse meaningless on single-panel                    |
 | `TxConfirmDialog`              | Verify narrow screens                                                     |
-| Wizard                         | Mobile: `grid-cols-2` token grid, compact Step N of 6, app-bar title; keyboard vs sticky footer still to watch |
+| Wizard                         | Mobile: `grid-cols-2` token grid below `sm`, three per row from `sm` up; compact Step N of 6, app-bar title; keyboard vs sticky footer still to watch |
 
 
 

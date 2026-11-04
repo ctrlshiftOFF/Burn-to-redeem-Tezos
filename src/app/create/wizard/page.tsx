@@ -1,6 +1,5 @@
 "use client";
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useTezos } from '@/context/tezos-context';
@@ -38,19 +37,14 @@ import { StepRewardCollection } from './_components/step-reward-collection';
 import { StepRewardToken } from './_components/step-reward-token';
 import { StepLimits } from './_components/step-limits';
 import { StepReview } from './_components/step-review';
-import { StepIssueBanner } from './_components/step-layout';
+import { WizardReviewActions, WizardStepActions } from './_components/step-layout';
 import { TxConfirmDialog } from '@/components/ui/tx-confirm-dialog';
 import { AppChrome } from '@/components/layout/app-chrome';
-import { ChromeBar } from '@/components/layout/chrome-bar';
-import { SubpageToolbar } from '@/components/layout/subpage-toolbar';
+import { ChromeWalletControl } from '@/components/layout/chrome-wallet';
 import {
-  LCD_BUTTON_PRIMARY,
-  LCD_BUTTON_SECONDARY,
   LCD_CHROME_HEADER_TEXT,
   LCD_SURFACE_BORDER,
   LCD_SURFACE_GLASS,
-  LCD_SCROLLBAR,
-  LCD_CHROME_BOTTOM_INSET,
 } from '@/lib/lcd-chrome';
 import {
   getSubmitValidationError,
@@ -857,6 +851,23 @@ export default function CreateWizardPage() {
     }
   }
 
+  const stepActions = step < TOTAL_STEPS ? (
+    <WizardStepActions
+      canGoBack={step > 1}
+      onBack={() => navigateTo(step - 1)}
+      onNext={() => navigateTo(step + 1)}
+    />
+  ) : (
+    <WizardReviewActions
+      onBack={() => navigateTo(TOTAL_STEPS - 1)}
+      onPreview={handlePreview}
+      onCreate={handleSubmit}
+      isSubmitting={isSubmitting}
+      canCreate={!isSubmitting && platformFee !== null && stepIssues.length === 0}
+      createdCampaignSlug={createdCampaignSlug}
+    />
+  );
+
   // -----------------------------------------------------------------------
   // Render current step
   // -----------------------------------------------------------------------
@@ -870,6 +881,8 @@ export default function CreateWizardPage() {
             isConnected={isConnected}
             selectedContract={formData.burnContract}
             errorMessage={collectionsError}
+            issueMessages={bannerMessages}
+            actions={stepActions}
             onSelectCollection={selectBurnCollection}
           />
         );
@@ -884,6 +897,8 @@ export default function CreateWizardPage() {
             collectionEmpty={burnCollectionEmpty}
             errorMessage={burnTokensError}
             selectionWarning={burnSelectionWarning}
+            issueMessages={bannerMessages}
+            actions={stepActions}
             onSelectBurnToken={selectBurnToken}
             onSelectAllBurnTokens={selectAllBurnTokens}
             onSetBurnAmountForToken={setBurnAmountForToken}
@@ -898,6 +913,8 @@ export default function CreateWizardPage() {
             isConnected={isConnected}
             selectedContract={formData.redeemContract}
             errorMessage={collectionsError}
+            issueMessages={bannerMessages}
+            actions={stepActions}
             onSelectCollection={selectRedeemCollection}
           />
         );
@@ -918,6 +935,8 @@ export default function CreateWizardPage() {
             isLoadingRedeemTokens={isLoadingRedeemTokens}
             collectionEmpty={redeemCollectionEmpty}
             errorMessage={redeemTokensError}
+            issueMessages={bannerMessages}
+            actions={stepActions}
             rewardCapacity={rewardCapacity}
             disabledTokenIds={rewardStepDisabledTokenIds}
             onSelectRedeemToken={selectRedeemToken}
@@ -964,12 +983,12 @@ export default function CreateWizardPage() {
           <StepLimits
             campaignName={formData.campaignName}
             slugBase={formData.slugBase}
-            slugBaseTouched={slugBaseTouched}
             startTime={formData.startTime}
             endTime={formData.endTime}
             perAddressMax={formData.perAddressMax}
             timeWindowError={timeWindowError}
             showIssues={revealedSet.has(5)}
+            actions={stepActions}
             onSetCampaignName={val => {
               setFormData(prev => ({
                 ...prev,
@@ -1019,6 +1038,7 @@ export default function CreateWizardPage() {
             createdCampaignId={createdCampaignId}
             createdCampaignSlug={createdCampaignSlug}
             stepIssues={stepIssues}
+            actions={stepActions}
             onGoToStep={navigateTo}
             fundedRedeems={maxCredits == null ? null : Math.floor(maxCredits / Math.max(1, formData.creditsPerRedeem))}
           />
@@ -1032,80 +1052,30 @@ export default function CreateWizardPage() {
   // Render
   // -----------------------------------------------------------------------
   return (
-    <AppChrome fillViewport>
-      <div className={`flex h-full min-h-0 flex-col pt-14 ${LCD_CHROME_BOTTOM_INSET} font-mono text-zinc-300`}>
-        <SubpageToolbar
-          title="Deploy"
+    <AppChrome
+      fillViewport
+      chromeTitle="Deploy"
+      chromeTitleAlign="brackets"
+      chromeTrailing={
+        <ChromeWalletControl
           isConnected={isConnected}
           isConnecting={isConnecting}
           userAddress={userAddress}
           onConnect={connectWallet}
           onDisconnect={disconnectWallet}
         />
-
-        <div className="mx-auto flex w-full max-w-4xl min-h-0 flex-1 flex-col px-4">
-          <div className="shrink-0 pt-4 pb-2">
+      }
+    >
+      <div className="flex h-full min-h-0 flex-col px-8 pb-8 pt-20 font-mono text-zinc-300 sm:px-10 sm:pb-10">
+        <div className="mx-auto flex w-full max-w-6xl min-h-0 flex-1 flex-col">
+          <div className="shrink-0 pb-3 pt-2">
             <ProgressBar currentStep={step} errorSteps={errorSteps} onStepClick={navigateTo} />
           </div>
 
-          <div className={`min-h-0 flex-1 overflow-y-auto py-4 ${LCD_SCROLLBAR}`}>
-            <div className={`flex flex-col gap-4 border p-3 sm:p-6 ${LCD_SURFACE_BORDER} ${LCD_SURFACE_GLASS}`}>
-              <StepIssueBanner messages={bannerMessages} />
-              {renderStep()}
-            </div>
+          <div className={`flex min-h-0 flex-1 flex-col overflow-hidden border p-3 sm:p-6 ${LCD_SURFACE_BORDER} ${LCD_SURFACE_GLASS}`}>
+            {renderStep()}
           </div>
         </div>
-
-        <ChromeBar
-          inset
-          position="bottom"
-          innerClassName="flex items-center justify-between gap-3 px-4"
-        >
-          <button
-            type="button"
-            onClick={() => navigateTo(step - 1)}
-            disabled={step === 1}
-            className={`${LCD_BUTTON_SECONDARY} min-h-11 px-5 py-2.5 text-sm disabled:opacity-30`}
-          >
-            Back
-          </button>
-
-          {step < TOTAL_STEPS ? (
-            <button
-              type="button"
-              onClick={() => navigateTo(step + 1)}
-              className={`${LCD_BUTTON_PRIMARY} min-h-11 px-5 py-2.5 text-sm`}
-            >
-              Next
-            </button>
-          ) : createdCampaignSlug !== null ? (
-            <Link
-              href={`/burn/${createdCampaignSlug}`}
-              className={`${LCD_BUTTON_PRIMARY} inline-flex min-h-11 items-center px-5 py-2.5 text-sm`}
-            >
-              Open campaign
-            </Link>
-          ) : (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handlePreview}
-                disabled={isSubmitting}
-                className={`${LCD_BUTTON_SECONDARY} min-h-11 px-5 py-2.5 text-sm disabled:opacity-40`}
-              >
-                Preview
-              </button>
-              <button
-                type="button"
-                onClick={handleSubmit}
-                disabled={isSubmitting || platformFee === null || stepIssues.length > 0}
-                className={`${LCD_BUTTON_PRIMARY} min-h-11 px-5 py-2.5 text-sm disabled:opacity-40`}
-              >
-                {isSubmitting ? 'Creating…' : 'Create campaign'}
-              </button>
-            </div>
-          )}
-        </ChromeBar>
 
         <TxConfirmDialog
           open={createConfirmOpen}
