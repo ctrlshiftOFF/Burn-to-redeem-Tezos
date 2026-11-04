@@ -1,11 +1,11 @@
 # Redeem fee model: creator fee + platform surcharge
 
-**Status:** In progress — **§11 live on Shadownet**; production switch pending  
-**Scope:** Active formula = capped surcharge (`min(% × F, redeem_fee_default)`) with admin bound at 25%. Remaining work is E2E + env/doc cleanup for production switch.  
+**Status:** In progress — **§11 live on Shadownet**; branch adds create-time fee floor guard; production switch pending  
+**Scope:** Active formula = capped surcharge (`min(% × F, redeem_fee_default)`) with admin bound at 25%. Branch now enforces custom fee floor at create (`F == 0` or `F >= redeem_fee_default`). Remaining work is E2E + env/doc cleanup for production switch.  
 **Depends on:** `contracts/src/factory.py` `redeem` / `set_redeem_platform_surcharge`, `contracts/deploy/config.py`  
 **Related:** [factory-fees-donation.md](../architecture/contracts/factory-fees-donation.md), [factory-spec.md](../architecture/contracts/factory-spec.md) §3.3–§4, [campaign-revenue-analytics.md](campaign-revenue-analytics.md)  
 **ADR / decisions:** [D-20](../architecture/decisions.md#d-ids)  
-**Last updated:** 2026-09-16
+**Last updated:** 2026-11-04
 
 This document records the reasoning behind a pricing-model decision for the redeem fee, worked out interactively (numeric scenarios, not just a conclusion). §10 originated as `KT1RPwbiFac6WpFRH6GEgvK7C9bd78ZRdgQK` (uncapped %). §11 is now deployed as `KT1UCkH7vrZSVrGBDWye5a1Z9NbtHKyqxsqR` with the capped surcharge model.
 
@@ -345,4 +345,39 @@ Redeploy note: campaigns on prior KT1 contracts are not migrated.
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-09-16*
+## 12. Create-time custom fee floor (branch hardening)
+
+**Status:** Implemented in branch, not deployed.
+
+### Why
+
+Without a floor, any `F > 0` bypasses the `F = 0` default-fee path. That allows dust custom fees (for example `0.001 tez`) to avoid the default fee and make redeems effectively near-free.
+
+### Rule
+
+At campaign creation (`create_and_deposit`), `redeem_fee` must satisfy:
+
+```text
+redeem_fee == 0  OR  redeem_fee >= redeem_fee_default
+```
+
+Otherwise the call fails with `REDEEM_FEE_BELOW_DEFAULT`.
+
+### Effects
+
+- Keeps existing Model B redeem math untouched.
+- Binds the custom-fee floor to the same admin knob (`set_redeem_fee_default`).
+- If admin sets default fee to 5 tez, creators can choose either:
+  - `F = 0` (default-fee path), or
+  - `F >= 5 tez` (custom-fee path).
+
+### Tests
+
+`contracts/tests/test_factory.py` now includes:
+
+- `test_create_redeem_fee_must_be_zero_or_at_least_default` (accepts `0` and `== default`, rejects `0.001 tez`).
+- Updated surcharge tests to use `F = default` when `redeem_fee_default = 5 tez`.
+
+---
+
+*Burn-to-Redeem Tezos documentation · 2026-11-04*

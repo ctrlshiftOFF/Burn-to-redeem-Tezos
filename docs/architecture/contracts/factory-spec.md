@@ -34,7 +34,7 @@ Everything is on-chain. No dependency on an indexer, backend, or the creator’s
 ### 3.1 Create campaign
 
 1. Creator approves the factory as **FA2 operator** for the reward token (if not already).
-2. Creator calls **`create_and_deposit(params)`** in a single transaction, sending `sp.amount == platform_fee` (exact fee). Params include: `burn_items: [(token_id, amount), ...]` (length ≤ `max_create_burn_items`, admin-configurable 1–20; each `token_id` unique or `DUPLICATE_TOKEN_ID`), `credits_per_redeem`, `redeem_fee` (mutez), `reward_deposit`, limits, dates. If `redeem_fee = 0`, the platform min is used and creator gets no split; if `redeem_fee > 0`, creator can receive a share of redeem fees.
+2. Creator calls **`create_and_deposit(params)`** in a single transaction, sending `sp.amount == platform_fee` (exact fee). Params include: `burn_items: [(token_id, amount), ...]` (length ≤ `max_create_burn_items`, admin-configurable 1–20; each `token_id` unique or `DUPLICATE_TOKEN_ID`), `credits_per_redeem`, `redeem_fee` (mutez), `reward_deposit`, limits, dates. `redeem_fee` must be either `0` or `>= redeem_fee_default` (`REDEEM_FEE_BELOW_DEFAULT` otherwise). If `redeem_fee = 0`, the platform min is used and creator gets no split; if `redeem_fee > 0`, creator can receive a share of redeem fees.
 3. The factory validates everything (params, fee, `reward_deposit >= reward_amount`), creates the campaign in `campaigns[next_campaign_id]`, sends the fee to `platform_wallet` and pulls reward tokens from the creator into its custody.
 
 Creation is **atomic**: if any step fails (validation, FA2 transfer), the transaction reverts and the creator pays nothing. No “pending” state; the campaign appears in storage only when the call succeeds.
@@ -49,7 +49,7 @@ Creation is **atomic**: if any step fails (validation, FA2 transfer), the transa
 
 ### 3.3 Redeem
 
-1. User calls **`redeem({ campaign_id, quantity })`**, sending `sp.amount == campaign.redeem_fee` (exact tez fee per call).
+1. User calls **`redeem({ campaign_id, quantity })`**, sending the exact expected amount: if `campaign.redeem_fee == 0`, `sp.amount == redeem_fee_default`; if `campaign.redeem_fee > 0`, `sp.amount == (quantity × campaign.redeem_fee) + min(% × campaign.redeem_fee, redeem_fee_default)`.
 2. The factory checks eligibility (see §4), debits `quantity × credits_per_redeem` credits and `quantity × reward_amount` from campaign balance, transfers reward tokens to the user, and distributes the redeem fee (community / creator / platform when `uses_custom_redeem_fee`; else community / platform).
 
 > **As-shipped on the previous Factory (Model A).** Successor Model B is live on Shadownet: `F = 0` charges `redeem_fee_default`; `F > 0` charges `quantity × F` plus a one-time `%` surcharge of `F`. Current deployed pass (`KT1UCkH7vrZSVrGBDWye5a1Z9NbtHKyqxsqR`) caps that surcharge to `min(% × F, redeem_fee_default)` and limits admin surcharge input to 25% — [redeem-fee-stacking-and-batch.md](../../updates/redeem-fee-stacking-and-batch.md) ([D-20](../decisions.md#d-ids)).
@@ -100,7 +100,7 @@ The user can call `redeem({ campaign_id, quantity })` successfully if and only i
 4. `redeem_quantity_by_user[campaign_id, sender] + quantity <= per_address_max` (if `per_address_max > 0`).
 5. `redeem_credits_by_user[campaign_id, sender] >= quantity × credits_per_redeem`.
 6. `reward_balance >= quantity × reward_amount`.
-7. `sp.amount == campaign.redeem_fee` (exact fee, no under/overpayment).
+7. `sp.amount` matches the exact fee formula (no under/overpayment): `redeem_fee_default` when campaign fee is `0`, otherwise `quantity × campaign.redeem_fee + min(% × campaign.redeem_fee, redeem_fee_default)`.
 
 All checked on-chain. No indexer required.
 
@@ -118,9 +118,9 @@ All checked on-chain. No indexer required.
 
 | Entrypoint | Who | Description |
 |------------|-----|-------------|
-| `create_and_deposit(params)` | Creator | Atomic create + fee + reward deposit. Params include `name`, `slug_base` (validated; contract builds `slug`), `burn_items` with unique `token_id`s (`DUPLICATE_TOKEN_ID`). `sp.amount == platform_fee`. |
+| `create_and_deposit(params)` | Creator | Atomic create + fee + reward deposit. Params include `name`, `slug_base` (validated; contract builds `slug`), `burn_items` with unique `token_id`s (`DUPLICATE_TOKEN_ID`), and `redeem_fee` that must be `0` or `>= redeem_fee_default` (`REDEEM_FEE_BELOW_DEFAULT`). `sp.amount == platform_fee`. |
 | `burn_batch(params)` | User | Burn tokens; params: `{ campaign_id, burn_items: [(token_id, amount), ...] }` (≤ `max_burn_batch_items`; unique `token_id`s or `DUPLICATE_TOKEN_ID_IN_BATCH`). Credits = `sum(amount_i / burn_amount_i)`. Rejects if pending+new credits would exceed `per_address_max` / `total_max` redeem slots (AR-1) or if outstanding redeem units would exceed `reward_balance` backing (AR-2). |
-| `redeem({ campaign_id, quantity })` | User | Redeem rewards in batch (`quantity` up to 20). Must send exact `sp.amount == campaign.redeem_fee`. |
+| `redeem({ campaign_id, quantity })` | User | Redeem rewards in batch (`quantity` up to 20). Must send exact amount per fee mode (`redeem_fee_default` when creator fee is `0`, else `quantity × creator_fee + capped surcharge`). |
 | `withdraw(campaign_id, mode)` | Creator | Close campaign; send **uncommitted** tokens (creator / community / burn). Committed = `floor(credits_outstanding / credits_per_redeem) × reward_amount`. Starts post-close `grace_period` for credit holders. |
 | `claim_expired(campaign_id)` | Anyone | After `grace_period` from natural `end_time` **or** from creator `ended_at`, send remaining tokens to `community_wallet`. |
 | `set_platform_fee`, `propose_platform_wallet`, `accept_platform_wallet`, `set_community_wallet` | `platform_wallet` / pending | Configure fee and platform/community wallets (two-step `platform_wallet` transfer). |

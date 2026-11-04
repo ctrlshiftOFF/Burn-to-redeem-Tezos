@@ -130,7 +130,7 @@ Canonical ADRs for Burn-to-Redeem Tezos. Source: [documentation-and-roadmap-cons
 | D-17 | v1 build order | **B4 → A5 → A3**; analytics before mobile shell |
 | D-18 | Leaderboard v1 scope | **Undecided**; global platform rank (participants + creators) under review — do not ship per-campaign draft without decision |
 | D-19 | Credits legacy / future FA2 + airdrop | **Suggested** — see [ADR-008](#adr-008); no v1 contract work for this path |
-| D-20 | Redeem fee model | **Accepted and deployed (Shadownet):** if creator fee is 0, redeem charges `redeem_fee_default`; if creator fee is > 0, redeem charges `quantity × creator_fee` plus a one-time platform surcharge derived from creator fee, **capped at `redeem_fee_default`**, with admin surcharge bound at 25%. See §10/§11 deployment notes — [redeem-fee-stacking-and-batch.md](../updates/redeem-fee-stacking-and-batch.md) |
+| D-20 | Redeem fee model | **Accepted and deployed (Shadownet):** if creator fee is 0, redeem charges `redeem_fee_default`; if creator fee is > 0, redeem charges `quantity × creator_fee` plus a one-time platform surcharge derived from creator fee, **capped at `redeem_fee_default`**, with admin surcharge bound at 25%. **Branch hardening (pending redeploy):** create-time guard enforces `creator_fee == 0` or `creator_fee >= redeem_fee_default` to block dust-fee bypass. See §10/§11/§12 notes — [redeem-fee-stacking-and-batch.md](../updates/redeem-fee-stacking-and-batch.md) |
 
 Full tables: [documentation-and-roadmap-consolidation.md](documentation-and-roadmap-consolidation.md) §3 and §16.
 

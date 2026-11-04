@@ -12,6 +12,7 @@ Key design decisions:
   the reward token from its custody. Fee model:
   - creator_fee = 0   -> charge redeem_fee_default once
   - creator_fee > 0   -> charge (quantity * creator_fee) + platform surcharge
+  - creation guard     -> creator_fee must be 0 or >= redeem_fee_default
 
 Roles (naming):
 - platform_wallet: single privileged address. It is BOTH the operator (only address
@@ -457,7 +458,11 @@ def factory_module():
                 assert not (token_id in burn_amount_by_token_id), "DUPLICATE_TOKEN_ID"
                 burn_amount_by_token_id[token_id] = sp.snd(item)
 
-            # --- Redeem fee: store creator fee as-is (0 allowed) ---
+            # --- Redeem fee: allow 0, or enforce floor tied to redeem_fee_default ---
+            assert (
+                params.redeem_fee == sp.mutez(0)
+                or params.redeem_fee >= self.data.redeem_fee_default
+            ), "REDEEM_FEE_BELOW_DEFAULT"
             uses_custom_redeem_fee = params.redeem_fee > sp.mutez(0)
 
             # --- Effects ---

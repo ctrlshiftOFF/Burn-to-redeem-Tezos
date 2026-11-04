@@ -2,7 +2,7 @@
 
 import { TokenCard, SectionLoader, wizardTokenGridClass } from '@/components/forms/shared-cards';
 import { StepHeader, DetailsHelp } from './step-layout';
-import { LCD_HINT_TEXT, LCD_INPUT } from '@/lib/lcd-chrome';
+import { LCD_BUTTON_SECONDARY, LCD_HINT_TEXT, LCD_INPUT } from '@/lib/lcd-chrome';
 import { formatTez, formatTezFromMutez, TEZ_SIGN, tezInputToMutez } from '@/lib/format-tez';
 import { computeRedeemAmountBreakdown } from '@/lib/factory';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
@@ -106,11 +106,30 @@ export function StepRewardToken({
 }: StepRewardTokenProps) {
   const isDisabled = (tokenId: string) => disabledTokenIds.includes(String(tokenId));
   const usesDefaultFee = redeemFeeTez <= 0;
+  const defaultFeeTez = redeemFeeDefaultTez != null ? Math.max(0, redeemFeeDefaultTez) : null;
+  const defaultFeeLabel = defaultFeeTez != null ? formatTez(defaultFeeTez) : '...';
+  const customFeeError =
+    !usesDefaultFee
+    && defaultFeeTez != null
+    && defaultFeeTez > 0
+    && redeemFeeTez < defaultFeeTez
+      ? `Custom fee must be at least ${defaultFeeLabel} ${TEZ_SIGN}, or 0 to use the default fee.`
+      : null;
   const depositReady = redeemAmount >= 1 && rewardDeposit >= redeemAmount && rewardDeposit % redeemAmount === 0;
   const capacityError = rewardCapacity && depositReady ? getRewardCapacityError(rewardCapacity) : null;
   const capacityNotice = rewardCapacity && depositReady && !capacityError
     ? getRewardCapacityNotice(rewardCapacity)
     : null;
+
+  function enableDefaultFeeMode() {
+    onSetRedeemFeeTez(0);
+  }
+
+  function enableCustomFeeMode() {
+    if (!usesDefaultFee) return;
+    const nextValue = defaultFeeTez != null && defaultFeeTez > 0 ? defaultFeeTez : 0.01;
+    onSetRedeemFeeTez(nextValue);
+  }
 
   const feeBreakdown: FeeBreakdown | null = (() => {
     if (usesDefaultFee) {
@@ -246,16 +265,48 @@ export function StepRewardToken({
 
       <div className="flex flex-wrap gap-4">
         <div className="flex w-full min-w-0 flex-col text-sm sm:min-w-[16rem] sm:w-auto">
-          <label className="flex flex-col" title={`Creator-defined fee charged per redeemed unit (${TEZ_SIGN})`}>
+          <label className="flex flex-col gap-1" title={`Creator-defined fee charged per redeemed unit (${TEZ_SIGN})`}>
             <span className="font-medium">Creator fee per unit ({TEZ_SIGN})</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={enableDefaultFeeMode}
+                className={`${LCD_BUTTON_SECONDARY} px-3 py-1.5 ${usesDefaultFee ? 'border-[#65ff63]/60 bg-[#65ff63]/10 text-[#65ff63]' : ''}`}
+              >
+                Default (0)
+              </button>
+              <button
+                type="button"
+                onClick={enableCustomFeeMode}
+                className={`${LCD_BUTTON_SECONDARY} px-3 py-1.5 ${!usesDefaultFee ? 'border-[#65ff63]/60 bg-[#65ff63]/10 text-[#65ff63]' : ''}`}
+              >
+                Custom
+              </button>
+              <details className="relative">
+                <summary className="cursor-pointer list-none text-xs text-[#65ff63] hover:opacity-90 [&::-webkit-details-marker]:hidden">
+                  (?)
+                </summary>
+                <div className="mt-1 w-72 border border-[#65ff63]/25 bg-black/95 p-2 text-xs leading-relaxed text-zinc-400 sm:absolute sm:left-0 sm:z-20 sm:shadow-lg sm:backdrop-blur-sm">
+                  Default (0) means the collector pays the platform default fee ({defaultFeeLabel} {TEZ_SIGN}) per redeem.
+                  Creator earns 0 in this mode. Custom mode must be 0 or at least {defaultFeeLabel} {TEZ_SIGN}.
+                </div>
+              </details>
+            </div>
             <input
               type="number"
               value={redeemFeeTez}
               onChange={e => onSetRedeemFeeTez(Number(e.target.value) || 0)}
               min={0}
               step={0.01}
-              className={`mt-1 w-32 ${LCD_INPUT}`}
+              disabled={usesDefaultFee}
+              className={`mt-1 w-32 ${LCD_INPUT} disabled:cursor-not-allowed disabled:opacity-60`}
             />
+            <span className="text-xs text-zinc-500">
+              Allowed values: 0 or at least {defaultFeeLabel} {TEZ_SIGN}.
+            </span>
+            {customFeeError && (
+              <span className="text-xs text-amber-400">{customFeeError}</span>
+            )}
           </label>
           {feeBreakdown == null ? (
             <p className="mt-1 text-xs text-zinc-500">Loading fee…</p>

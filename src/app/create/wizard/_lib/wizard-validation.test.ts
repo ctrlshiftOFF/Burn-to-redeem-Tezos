@@ -118,6 +118,54 @@ describe('wizard-validation', () => {
       }),
     ).toBeNull();
   });
+
+  it('rejects custom redeem fee below default', () => {
+    const err = getSubmitValidationError({
+      burnContract: 'KT1AAA',
+      redeemContract: 'KT1BBB',
+      redeemTokenId: '0',
+      burnTokenCount: 1,
+      rewardAmount: 1,
+      rewardDeposit: 10,
+      startTime: '',
+      endTime: '',
+      platformFee: 1,
+      redeemFeeTez: 1,
+      redeemFeeDefaultTez: 5,
+    });
+    expect(err).toContain('Custom creator fee must be at least 5 XTZ');
+  });
+
+  it('accepts redeem fee as 0 or at least default', () => {
+    const asDefault = getSubmitValidationError({
+      burnContract: 'KT1AAA',
+      redeemContract: 'KT1BBB',
+      redeemTokenId: '0',
+      burnTokenCount: 1,
+      rewardAmount: 1,
+      rewardDeposit: 10,
+      startTime: '',
+      endTime: '',
+      platformFee: 1,
+      redeemFeeTez: 0,
+      redeemFeeDefaultTez: 5,
+    });
+    const asCustom = getSubmitValidationError({
+      burnContract: 'KT1AAA',
+      redeemContract: 'KT1BBB',
+      redeemTokenId: '0',
+      burnTokenCount: 1,
+      rewardAmount: 1,
+      rewardDeposit: 10,
+      startTime: '',
+      endTime: '',
+      platformFee: 1,
+      redeemFeeTez: 5,
+      redeemFeeDefaultTez: 5,
+    });
+    expect(asDefault).toBeNull();
+    expect(asCustom).toBeNull();
+  });
 });
 
 function readyStep(overrides: Partial<WizardStepCheckInput> = {}): WizardStepCheckInput {
@@ -129,6 +177,8 @@ function readyStep(overrides: Partial<WizardStepCheckInput> = {}): WizardStepChe
     rewardTokenBlocked: false,
     rewardAmount: 1,
     rewardDeposit: 100,
+    redeemFeeTez: 0,
+    redeemFeeDefaultTez: 5,
     depositWithinLimit: true,
     maxCredits: 50,
     creditsPerRedeem: 1,
@@ -201,5 +251,20 @@ describe('reward capacity', () => {
       slugBase: '',
     })).map(issue => issue.step);
     expect(steps).toEqual([1, 2, 3, 4, 5, 5]);
+  });
+
+  it('flags redeem fee below default on step 4', () => {
+    const issues = getWizardStepIssues(readyStep({
+      redeemFeeTez: 1,
+      redeemFeeDefaultTez: 5,
+      maxCredits: null,
+      rewardDeposit: 1,
+    }));
+    expect(issues).toEqual([
+      expect.objectContaining({
+        step: 4,
+        code: 'redeem-fee',
+      }),
+    ]);
   });
 });

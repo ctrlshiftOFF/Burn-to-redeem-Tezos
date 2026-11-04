@@ -741,6 +741,70 @@ def test_redeem_creator_no_split():
 
 
 # ================================================================
+# Test 7c-ter: create fee floor for custom redeem_fee
+# ================================================================
+
+@sp.add_test()
+def test_create_redeem_fee_must_be_zero_or_at_least_default():
+    """Test: redeem_fee on create must be 0 or >= redeem_fee_default."""
+    scenario = sp.test_scenario("test_create_redeem_fee_must_be_zero_or_at_least_default")
+    env = setup_test_env(scenario, redeem_fee_default=sp.tez(5))
+
+    scenario.h1("Create enforces custom redeem fee floor tied to default fee")
+
+    # 0 is allowed (default-fee path at redeem)
+    create_campaign_and_deposit(
+        scenario, env, slug_base="fee-zero", redeem_fee=sp.mutez(0),
+    )
+
+    # Exactly default is allowed
+    create_campaign_and_deposit(
+        scenario, env, slug_base="fee-at-floor", redeem_fee=sp.tez(5), reward_mint_existing=True,
+    )
+
+    # Dust value below default is rejected
+    env.reward_token.mint_existing(
+        to_=env.creator.address,
+        token_id=sp.nat(0),
+        amount=sp.nat(10),
+        _sender=env.admin,
+    )
+    env.reward_token.update_operators(
+        [
+            sp.variant.add_operator(
+                sp.record(
+                    owner=env.creator.address,
+                    operator=env.factory.address,
+                    token_id=sp.nat(0),
+                )
+            )
+        ],
+        _sender=env.creator,
+    )
+    env.factory.create_and_deposit(
+        sp.record(
+            name="Test Campaign",
+            slug_base="fee-below-floor",
+            burn_token_contract=env.burn_token.address,
+            burn_items=[sp.pair(sp.nat(0), sp.nat(1))],
+            credits_per_redeem=sp.nat(1),
+            reward_token_contract=env.reward_token.address,
+            reward_token_id=sp.nat(0),
+            reward_amount=sp.nat(1),
+            reward_deposit=sp.nat(10),
+            start_time=None,
+            end_time=None,
+            total_max=sp.nat(0),
+            per_address_max=sp.nat(0),
+            redeem_fee=sp.mutez(1_000),  # 0.001 tez
+        ),
+        _sender=env.creator,
+        _valid=False,
+        _exception="REDEEM_FEE_BELOW_DEFAULT",
+    )
+
+
+# ================================================================
 # Test 7c-bis: Redeem with quantity > 1 (fee scales by quantity for creator fee)
 # ================================================================
 
@@ -805,7 +869,7 @@ def test_redeem_creator_fee_with_platform_surcharge():
 
     scenario.h1("Creator fee path: quantity multiplier + platform surcharge")
     create_campaign_and_deposit(
-        scenario, env, reward_supply=sp.nat(20), redeem_fee=sp.tez(1),
+        scenario, env, reward_supply=sp.nat(20), redeem_fee=sp.tez(5),
     )
 
     env.burn_token.mint(to_=env.user1.address, amount=sp.nat(3), _sender=env.admin)
@@ -826,11 +890,11 @@ def test_redeem_creator_fee_with_platform_surcharge():
         _sender=env.user1,
     )
 
-    # Expected = 3 * 1 tez + 20% of 1 tez = 3.2 tez
+    # Expected = 3 * 5 tez + 20% of 5 tez = 16 tez
     env.factory.redeem(
         redeem_params(sp.nat(0), sp.nat(3)),
         _sender=env.user1,
-        _amount=sp.mutez(3_200_000),
+        _amount=sp.tez(16),
     )
     scenario.verify(env.factory.balance == sp.mutez(0))
 
@@ -847,7 +911,7 @@ def test_redeem_creator_fee_surcharge_wrong_amount_rejected():
 
     scenario.h1("Creator fee path: exact amount enforcement with surcharge")
     create_campaign_and_deposit(
-        scenario, env, reward_supply=sp.nat(20), redeem_fee=sp.tez(1),
+        scenario, env, reward_supply=sp.nat(20), redeem_fee=sp.tez(5),
     )
     mint_and_burn(scenario, env, env.user1, sp.nat(0), amount=sp.nat(3))
 
@@ -855,16 +919,16 @@ def test_redeem_creator_fee_surcharge_wrong_amount_rejected():
     env.factory.redeem(
         redeem_params(sp.nat(0), sp.nat(3)),
         _sender=env.user1,
-        _amount=sp.tez(1),
+        _amount=sp.tez(5),
         _valid=False,
         _exception="INCORRECT_REDEEM_FEE",
     )
 
-    # Wrong: quantity scaling but no surcharge (3 tez)
+    # Wrong: quantity scaling but no surcharge (15 tez)
     env.factory.redeem(
         redeem_params(sp.nat(0), sp.nat(3)),
         _sender=env.user1,
-        _amount=sp.tez(3),
+        _amount=sp.tez(15),
         _valid=False,
         _exception="INCORRECT_REDEEM_FEE",
     )

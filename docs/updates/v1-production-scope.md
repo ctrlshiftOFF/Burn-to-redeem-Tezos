@@ -68,6 +68,7 @@ Execute in this order. Steps are **sequential priorities**, not calendar estimat
 |------|--------|------|
 | Wizard `/create/preview` polish + QA | Polish chunk landed; Shadownet E2E + mobile re-test open | [campaign-wizard-preview.md](campaign-wizard-preview.md) |
 | Factory nomenclature redeploy (ADR-007) | **Done 2026-07-28** — `KT1FJnNCFRinjmFSabjNgdfHo5BT6NLAscoW` (includes AR-1/AR-2) | [decisions.md](../architecture/decisions.md#adr-007), [deploy-shadownet.md](../guides/deploy-shadownet.md) |
+| Redeem custom-fee floor hardening | **In branch** — create now enforces `F == 0` or `F >= redeem_fee_default`; redeploy still pending | [redeem-fee-stacking-and-batch.md](redeem-fee-stacking-and-batch.md) §12 |
 | Refresh consolidation doc §2 / §5 / §6 / §13.3 | **Queued** — not started | [documentation-and-roadmap-consolidation.md](../architecture/documentation-and-roadmap-consolidation.md) (banner at top) |
 
 ### B4 verification blockers (detail)

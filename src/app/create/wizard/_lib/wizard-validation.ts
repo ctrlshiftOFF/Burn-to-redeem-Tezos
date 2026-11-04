@@ -46,6 +46,8 @@ interface SubmitValidationInput {
   startTime: string;
   endTime: string;
   platformFee: number | null;
+  redeemFeeTez?: number;
+  redeemFeeDefaultTez?: number | null;
   campaignName?: string;
   slugBase?: string;
   /**
@@ -150,6 +152,7 @@ export type WizardStepIssueCode =
   | 'burn-tokens'
   | 'reward-collection'
   | 'reward-token'
+  | 'redeem-fee'
   | 'reward-deposit'
   | 'reward-capacity'
   | 'identity'
@@ -170,6 +173,8 @@ export interface WizardStepCheckInput {
   rewardTokenBlocked: boolean;
   rewardAmount: number;
   rewardDeposit: number;
+  redeemFeeTez?: number;
+  redeemFeeDefaultTez?: number | null;
   /** False only when the connected wallet's balance is known and the deposit exceeds it. */
   depositWithinLimit: boolean;
   /** Null while burn-token metadata is still loading. */
@@ -179,6 +184,22 @@ export interface WizardStepCheckInput {
   endTime: string;
   campaignName: string;
   slugBase: string;
+}
+
+function getCustomRedeemFeeError(
+  redeemFeeTez: number | null | undefined,
+  redeemFeeDefaultTez: number | null | undefined,
+): string | null {
+  if (redeemFeeTez == null || !Number.isFinite(redeemFeeTez) || redeemFeeTez <= 0) return null;
+  if (
+    redeemFeeDefaultTez == null
+    || !Number.isFinite(redeemFeeDefaultTez)
+    || redeemFeeDefaultTez <= 0
+  ) {
+    return null;
+  }
+  if (redeemFeeTez >= redeemFeeDefaultTez) return null;
+  return `Custom creator fee must be at least ${redeemFeeDefaultTez} XTZ, or 0 to use the default fee.`;
 }
 
 /** Every reason Create stays disabled. One row per problem, in step order. */
@@ -237,6 +258,10 @@ export function getWizardStepIssues(input: WizardStepCheckInput): WizardStepIssu
       }
     }
   }
+  const customFeeError = getCustomRedeemFeeError(input.redeemFeeTez, input.redeemFeeDefaultTez);
+  if (customFeeError) {
+    issues.push({ step: 4, code: 'redeem-fee', message: customFeeError });
+  }
 
   const nameError = validateCampaignName(input.campaignName);
   if (nameError) issues.push({ step: 5, code: 'identity', message: nameError });
@@ -264,6 +289,8 @@ export function getSubmitValidationError(input: SubmitValidationInput): string |
   }
   const depositError = getRewardDepositError(input.rewardAmount, input.rewardDeposit);
   if (depositError) return depositError;
+  const customFeeError = getCustomRedeemFeeError(input.redeemFeeTez, input.redeemFeeDefaultTez);
+  if (customFeeError) return customFeeError;
   if (input.maxCredits != null) {
     const capacityError = getRewardCapacityError(computeRewardCapacity({
       maxCredits: input.maxCredits,

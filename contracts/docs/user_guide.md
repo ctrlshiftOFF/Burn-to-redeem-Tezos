@@ -23,6 +23,7 @@ To start a campaign, you need to call the `create_and_deposit` entrypoint. You w
 
 ### 2. Redeeming Fees
 If you choose to charge a fee for users to redeem the rewards, you can set the `redeem_fee` parameter (in `mutez`):
+- **Create-time guard:** `redeem_fee` must be either `0` or at least the current contract `redeem_fee_default` (`REDEEM_FEE_BELOW_DEFAULT` otherwise).
 - **If `redeem_fee > 0`**: The fee will be split between you (the Creator), the Platform, and the Community Wallet.
 - **If `redeem_fee = 0`**: You will not earn fees from redeems. However, the platform may still apply a small default fee to the user to cover maintenance (split only between Platform and Community).
 
