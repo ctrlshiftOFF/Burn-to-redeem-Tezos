@@ -1,10 +1,16 @@
 'use client'
 
+import Link from 'next/link'
+import type { ReactNode } from 'react'
 import { getObjktApiDocsUrl, SITE_LINKS } from '@/lib/site-links'
 import { useLayoutVariant } from '@/hooks/use-layout-variant'
 import { MobileChromeMenu } from '@/components/layout/mobile-chrome-menu'
 import {
   LCD_CHROME_BRACKET,
+  LCD_CHROME_BRACKET_FLANK_LEFT,
+  LCD_CHROME_BRACKET_FLANK_MAX,
+  LCD_CHROME_BRACKET_FLANK_RIGHT,
+  LCD_CHROME_BRACKET_FLANK_TOP,
   LCD_CHROME_FOOTER_STACK,
   LCD_CHROME_FOOTER_POSITION,
   LCD_CHROME_HUD_HEADER,
@@ -30,10 +36,14 @@ interface AppChromeProps {
    */
   showBrackets?: boolean
   /**
-   * Campaign name at chrome height, left-aligned with the terminal panels —
-   * live `/burn/[id]` (desktop only; mobile shows the name in the shell).
+   * Page title at chrome height, in its own capsule beside the brand badge.
+   * `panels`: left edge of the LCD row (live `/burn/[id]`, desktop only).
+   * `brackets`: inner corner of the left viewport L (wizard). Shown on mobile too.
    */
   chromeTitle?: string
+  chromeTitleAlign?: 'panels' | 'brackets'
+  /** Wallet control at the inner corner of the right viewport L. Own capsule, outside the brand badge. */
+  chromeTrailing?: ReactNode
 }
 
 function CornerBrackets() {
@@ -65,12 +75,20 @@ export function AppChrome({
   showFooter = false,
   showBrackets = true,
   chromeTitle,
+  chromeTitleAlign = 'panels',
+  chromeTrailing,
 }: AppChromeProps) {
   const objktApiDocsUrl = getObjktApiDocsUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL)
   const layoutVariant = useLayoutVariant()
   const title = chromeTitle?.trim() || ''
-  // Wait until breakpoint is known — avoid flashing desktop title on phone.
-  const showChromeTitle = Boolean(title) && layoutVariant === 'desktop'
+  const titleAtBrackets = chromeTitleAlign === 'brackets'
+  const flanked = titleAtBrackets || Boolean(chromeTrailing)
+  // Panel titles wait for the desktop breakpoint — avoid flashing on phone.
+  // Bracket titles use CSS insets, so they can render before the variant resolves.
+  const showChromeTitle = Boolean(title) && (titleAtBrackets || layoutVariant === 'desktop')
+  const titlePosition = titleAtBrackets
+    ? `${LCD_CHROME_BRACKET_FLANK_LEFT} ${LCD_CHROME_BRACKET_FLANK_TOP}`
+    : 'top-4 left-[max(0.75rem,calc(50%-86vh))] sm:top-5'
   // Footer stays desktop-only; mobile uses the top-right chrome menu instead.
   const showDesktopFooter = showFooter && layoutVariant === 'desktop'
   const showMobileMenu = showFooter && layoutVariant === 'mobile'
@@ -95,7 +113,7 @@ export function AppChrome({
         {showBrackets ? <CornerBrackets /> : null}
 
         {showChromeTitle ? (
-          <div className="pointer-events-auto absolute top-4 z-50 max-w-[min(18rem,calc(50%-9rem))] left-[max(0.75rem,calc(50%-86vh))] sm:top-5">
+          <div className={`pointer-events-none absolute z-50 ${LCD_CHROME_BRACKET_FLANK_MAX} ${titlePosition}`}>
             <div className={LCD_CHROME_HUD_TITLE}>
               <h1
                 className={`${LCD_CHROME_HEADER_TEXT} min-w-0 truncate text-zinc-400`}
@@ -105,34 +123,46 @@ export function AppChrome({
               </h1>
             </div>
           </div>
-        ) : null}
+        ) : (
+          <h1 className="sr-only">{title || 'Burn to Redeem'}</h1>
+        )}
 
-        <header className="pointer-events-auto absolute left-1/2 top-4 z-50 -translate-x-1/2 sm:top-5">
-          <div className={LCD_CHROME_HUD_HEADER}>
-            <span className={`${LCD_CHROME_HEADER_SIDE} text-right`} aria-hidden>
-              {formatHudAbbr('BRN')}
-            </span>
+        <header className={`pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 ${flanked ? LCD_CHROME_BRACKET_FLANK_TOP : 'top-4 sm:top-5'}`}>
+          <Link
+            href="/"
+            aria-label="Home"
+            className="group pointer-events-auto block outline-none focus-visible:ring-2 focus-visible:ring-[#65ff63]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+          >
+            <div className={`${LCD_CHROME_HUD_HEADER} transition-colors group-hover:border-[#65ff63]/50`}>
+              <span className={`${LCD_CHROME_HEADER_SIDE} text-right ${flanked ? 'max-sm:hidden' : ''}`} aria-hidden>
+                {formatHudAbbr('BRN')}
+              </span>
 
-            <span className={LCD_CHROME_HUD_LOGO_SLOT} aria-hidden>
-              <span className={LCD_CHROME_HUD_LOGO_SPACER} />
-              <img
-                src="/tezos-logo.svg"
-                alt=""
-                width={38}
-                height={38}
-                className={LCD_CHROME_HUD_LOGO}
-              />
-            </span>
+              <span className={LCD_CHROME_HUD_LOGO_SLOT} aria-hidden>
+                <span className={LCD_CHROME_HUD_LOGO_SPACER} />
+                <img
+                  src="/tezos-logo.svg"
+                  alt=""
+                  width={38}
+                  height={38}
+                  className={LCD_CHROME_HUD_LOGO}
+                />
+              </span>
 
-            <span className={`${LCD_CHROME_HEADER_SIDE} text-left`} aria-hidden>
-              {formatHudAbbr('RDM')}
-            </span>
-
-            {!showChromeTitle ? (
-              <h1 className="sr-only">{title || 'Burn to Redeem'}</h1>
-            ) : null}
-          </div>
+              <span className={`${LCD_CHROME_HEADER_SIDE} text-left ${flanked ? 'max-sm:hidden' : ''}`} aria-hidden>
+                {formatHudAbbr('RDM')}
+              </span>
+            </div>
+          </Link>
         </header>
+
+        {chromeTrailing ? (
+          <div
+            className={`pointer-events-none absolute z-50 flex justify-end ${LCD_CHROME_BRACKET_FLANK_RIGHT} ${LCD_CHROME_BRACKET_FLANK_TOP} ${LCD_CHROME_BRACKET_FLANK_MAX}`}
+          >
+            {chromeTrailing}
+          </div>
+        ) : null}
 
         {showDesktopFooter ? (
           <footer className={LCD_CHROME_FOOTER_POSITION}>

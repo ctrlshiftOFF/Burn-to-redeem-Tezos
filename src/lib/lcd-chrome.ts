@@ -21,6 +21,19 @@ export const LCD_CHROME_MOBILE_SIDE_LEFT = `left-3 sm:left-4 ${LCD_CHROME_MOBILE
 export const LCD_CHROME_MOBILE_SIDE_RIGHT = `right-3 sm:right-4 ${LCD_CHROME_MOBILE_SIDE_TOP}`
 
 /**
+ * Wizard HUD flanks — inner corner of the viewport L, same row as the brand badge.
+ * Bracket origin is `left-3` / `sm:left-4`; the arm is `w-5` / `sm:w-6`.
+ * 0.75rem + 1.25rem = 2rem; 1rem + 1.5rem = 2.5rem.
+ * Top inset matches the side inset (`top-8` / `sm:top-10`), so the row clears the L the same way it clears the side arm.
+ * Max width stops the flank before the centered badge (~16rem).
+ */
+export const LCD_CHROME_BRACKET_FLANK_TOP = 'top-8 sm:top-10'
+export const LCD_CHROME_BRACKET_FLANK_LEFT = 'left-8 sm:left-10'
+export const LCD_CHROME_BRACKET_FLANK_RIGHT = 'right-8 sm:right-10'
+export const LCD_CHROME_BRACKET_FLANK_MAX =
+  'max-w-[calc(50%-3.25rem)] sm:max-w-[min(18rem,calc(50%-9rem))]'
+
+/**
  * Campaign-name capsule (live burn) — same surface/padding language as
  * `LCD_CHROME_HUD_HEADER`, separate element (not stacked into the brand row).
  * Positioned at chrome height, left-aligned with the OPERATOR panel

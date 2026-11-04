@@ -3,7 +3,7 @@ import { PageLoadingState } from '@/components/layout/page-loading-state'
 
 export default function WizardLoading() {
   return (
-    <AppChrome fillViewport>
+    <AppChrome fillViewport chromeTitle="Deploy" chromeTitleAlign="brackets">
       <PageLoadingState message="Loading wizard…" />
     </AppChrome>
   )

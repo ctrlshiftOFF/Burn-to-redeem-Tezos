@@ -8,7 +8,7 @@ Simulation mode (localStorage scheme) was removed ([ADR-006](../architecture/dec
 
 - **Root:** `src/app/page.tsx` — `AppChrome` (`showBrackets={false}`) + `Suspense` around `<CampaignInterface />`.
 - **Component:** `src/components/campaign-interface/` → `LcdTerminalLayout` (three LCD panels on desktop).
-- **Chrome:** Shared HUD via `src/components/layout/app-chrome.tsx`. Corner brackets are off on `/`, `/burn/[id]`, and `/create/preview` (kept on wizard / campaigns). Live campaigns pass `chromeTitle` (campaign name) in a HUD capsule at chrome height, left-aligned with the OPERATOR panel on `/burn/[id]` (desktop). On mobile the name lives in the guided shell, not the HUD capsule.
+- **Chrome:** Shared HUD via `src/components/layout/app-chrome.tsx`. The brand badge links to `/`. Corner brackets are off on `/`, `/burn/[id]`, and `/create/preview` (kept on wizard / campaigns). Live campaigns pass `chromeTitle` (campaign name) in its own capsule at chrome height, left-aligned with the OPERATOR panel on `/burn/[id]` (desktop). On mobile the name lives in the guided shell, not the HUD capsule. The wizard uses `chromeTitleAlign="brackets"`: **Deploy**, the brand badge, and `ChromeWalletControl` share one row whose top inset matches the side inset (inner corner of the L). Nothing is placed inside the brand badge. Below `sm`, the wizard hides the `B·R·N` / `R·D·M` letters so the flanks clear the logo.
 
 ## Interface blocks
 

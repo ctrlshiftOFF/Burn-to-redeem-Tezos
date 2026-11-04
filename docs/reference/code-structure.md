@@ -35,7 +35,7 @@ src/
 │   │       ├── lcd-terminal/  # Panels, terminal modules, burn/ grid+carousel
 │   │       │   └── burn/      # burn-selection-grid, burn-confirm-carousel, …
 │   │       └── mobile-terminal/  # Guided mobile shell (A5): steps, chips, confirms
-│   ├── layout/                # AppChrome, mobile-chrome-menu (mobile only), chrome bar, loading, subpage toolbar
+│   ├── layout/                # AppChrome (home link + title/wallet flanks), mobile-chrome-menu, chrome bar, loading, subpage toolbar
 │   ├── admin/                 # Admin dashboard tabs and UI primitives
 │   ├── forms/
 │   │   └── shared-cards.tsx   # CollectionCard, TokenCard, SectionLoader (wizard)
