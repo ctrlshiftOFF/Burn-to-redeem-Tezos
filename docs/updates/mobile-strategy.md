@@ -56,7 +56,7 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | Step header | `guided-step-header.tsx` | Browser-style **Burn / Redeem** tabs above module bezel; redeem gated on credits |
 | Chrome menu | `layout/mobile-chrome-menu.tsx` | Mobile-only top-left menu (links + Power off when lit); desktop footer unchanged |
 | Activity feed | `activity-feed.tsx` | Collapsible terminal log strip; `kind: 'section'` lines render as `— CMD —` dividers |
-| Action chips | `action-chips.tsx` | Text labels (no pill); **DEPLOY · INDEX · BATCH · STATUS · GUIDE** |
+| Action chips | `action-chips.tsx` | Text labels on a darker green band attached to the bottom of the activity panel; **DEPLOY · INDEX · BATCH · STATUS · GUIDE** |
 | Burn steps | `mobile-burn-step.tsx` | Reuses `BurnSelectionGrid` + `BurnConfirmCarousel` |
 | Redeem step | `mobile-redeem-step.tsx` | Reward preview + credits |
 | Batch sheet | `batch-redeem-sheet.tsx` | Stepper instead of typed `BATCH`; `+`/`−` edit a draft, Apply commits |
@@ -68,20 +68,20 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | ---- | ----- |
 | Mobile campaign title | Always-on title slot under HUD: campaign name, or `BURN TO REDEEM` on landing; dim when power off. `AppChrome` `chromeTitle` desktop-only |
 | Mobile chrome menu sizing | Same HUD surface as brand chrome (`border` / `bg-black/50` / `py-1.5`) |
-| Power-off shell | Activity window stays `h-40` (label hidden). Text labels dimmed. CTA stays lit as **Connect wallet** (starts boot), fixed to the bottom. Module window keeps the same size as when on (`#0a290a` at 55%) and does not scroll |
+| Power-off shell | Activity window stays `h-32` (label hidden). Text labels dimmed. CTA stays lit as **Connect wallet** (starts boot), fixed to the bottom. Module window keeps the same size as when on (`#0a290a` at 55%) and does not scroll. The shell is `100dvh`, so the page itself does not scroll |
 | Loading copy | Burn route loading shows `Loading campaign…` (no slug in spinner message) |
 | Shape | HUD, menu, tabs, action labels, and CTAs are square. Spinners stay circular. Confirms stay sharp LCD glass (2026-11-25) |
 | Power control | No chrome ON/OFF. Bottom CTA boots + connects; menu **Power off** when powered (`mobile-terminal-power-bridge`) |
 | Footer / chrome | Desktop footer unchanged. On mobile: footer hidden; menu top-left only |
-| Activity feed | Fixed `h-40` window on and off. Log is left-aligned and scrolls only when it is taller than the window (2026-11-25) |
+| Activity feed | Fixed `h-32` window on and off. Log is left-aligned and scrolls only when it is taller than the window (2026-11-25) |
 | Confirm dialogs | `mobile-confirm-dialog.tsx` for DEPLOY / INDEX / over-burn (Yes/No LCD glass) |
 | Tap surface (plan B) | Chips use `surface: 'tap'` — no `>` echo; tap-oriented GUIDE copy |
 | Hydration / wallet session | `useLayoutVariant` returns `null` until mount (`useLayoutEffect`); bootstrap shell — no desktop flash / no hydration mismatch; no `pagehide` Beacon clear |
 | Beacon connect (desktop + mobile) | BeaconWallet uses `name` + `network` + Taquito-style `matrixNodes` (`octez.io` in `EUROPE_WEST`, non-EU regions empty) + `requestPermissions`. No WC / deep-link / noise-guard. **Verified on Vercel** (desktop Temple extension + phone Temple via Beacon Matrix). |
 | Redeem reward artwork | Mobile Redeem showed token name + empty panel after burn. Cause: single `<img>` + `opacity-0` until load, Objkt/IPFS hang, `placekitten` fallback, no `imageCandidates`. Fixed 2026-08-17: same `MediaImage` walk as burn cells (CDN → IPFS → local SVG), lazy load in a fixed-size square container. Re-test on phone still open. |
-| Burn selection grid spacing/scroll | Burn grid keeps the original 3-column Instagram look (2 columns only for exactly 2 tokens), keeps top alignment, uses visible internal scrollbars, places quantity controls as an image overlay with edge-aligned `−`/`+`, shows `selected/available` counts, and removes the green artwork tint in burn selection/confirm. |
+| Burn selection grid spacing/scroll | Desktop keeps the original grid (3 columns, 2 only for exactly 2 tokens, hero for 1). Mobile selection fills the module width, puts the status bar flush at the top, and always uses 3 columns with gap and a visible border. Quantity controls stay an image overlay. Confirm carousel is unchanged. |
 | Burn / Redeem step placement | Browser-style tabs sit above the module bezel (active tab merges into panel) (2026-09-29). |
-| Power CTA unify | Removed chrome ON/OFF pill. **Connect wallet** starts boot; **Power off** in menu. The primary action is fixed to the bottom on home and campaign, with a 32px fade above it (2026-11-25). |
+| Power CTA unify | Removed chrome ON/OFF pill. **Connect wallet** starts boot; **Power off** in menu. The primary action is fixed to the bottom on home and campaign, 8px above the screen edge (2026-11-25). Mobile artwork tries `https://gateway.pinata.cloud/ipfs/<cid>` before the Objkt CDN. |
 | Title slot + chips | Landing fills title with `BURN TO REDEEM`. Chips are text labels, shared by home and campaign (2026-11-25). |
 
 **Not yet done / deferred:**

@@ -140,6 +140,21 @@ function objktShadownetUrl(cid: string, variant: 'display' | 'artifact' | 'thumb
   return `${OBJKT_SHADOWNET_CDN}/${cid}/${variant}`
 }
 
+/**
+ * Gateway that returns the original IPFS bytes.
+ * Objkt's CDN rewrites GIFs into animated WebP, which mobile Safari rejects.
+ * ipfs.io answers 429 for these Shadownet CIDs.
+ */
+const ORIGINAL_IPFS_GATEWAY = 'https://gateway.pinata.cloud/ipfs'
+
+/** Mobile only. Puts the raw artifact ahead of the Objkt CDN list. Desktop keeps the original order. */
+export function withOriginalIpfsFirst(candidates: string[]): string[] {
+  const cid = candidates.map(url => ipfsCid(url)).find((value): value is string => Boolean(value))
+  if (!cid) return candidates
+  const raw = `${ORIGINAL_IPFS_GATEWAY}/${cid}`
+  return [raw, ...candidates.filter(url => url !== raw)]
+}
+
 /** Placeholder when token has no image (e.g. Shadownet FA2 without metadata). */
 export const PLACEHOLDER_TOKEN_IMAGE = '/flame-svgrepo-com.svg'
 /** Second placeholder for alternate token (e.g. token #1). */

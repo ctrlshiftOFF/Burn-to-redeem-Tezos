@@ -1,6 +1,7 @@
 "use client"
 
 import { MediaImage } from '@/components/ui/media-image'
+import { withOriginalIpfsFirst } from '@/lib/objkt'
 import type { NFTToken } from '@/context/tezos-context'
 import type { SelectedBurnItem } from '@/hooks/use-burn-redeem-state'
 
@@ -47,9 +48,11 @@ export function BurnTokenCell({
       className={`min-w-0 border font-mono text-[#65ff63] transition-colors ${
         isSelected
           ? 'border-[#65ff63] bg-[#1a5f1a]'
-          : 'border-[#1a8f1a]/40 bg-[#0a290a]/80 hover:border-[#65ff63]/60 hover:bg-[#14532d]'
+          : touchFriendly
+            ? 'border-[#65ff63]/55 bg-[#0a290a]/80'
+            : 'border-[#1a8f1a]/40 bg-[#0a290a]/80 hover:border-[#65ff63]/60 hover:bg-[#14532d]'
       } ${severeGlitchMode ? 'animate-rgb-split' : ''} ${
-        isHero ? `mx-auto w-full ${touchFriendly ? 'max-w-[min(70vw,280px)]' : 'max-w-[min(34vh,260px)]'}` : 'w-full'
+        isHero && !touchFriendly ? 'mx-auto w-full max-w-[min(34vh,260px)]' : 'w-full'
       }`}
     >
       <div className="relative aspect-square w-full overflow-hidden bg-[#0a290a]">
@@ -61,7 +64,11 @@ export function BurnTokenCell({
           className="absolute inset-0 block p-1 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#65ff63]"
         >
           <MediaImage
-            candidates={token.imageCandidates ?? [token.image]}
+            candidates={
+              touchFriendly
+                ? withOriginalIpfsFirst(token.imageCandidates ?? [token.image])
+                : (token.imageCandidates ?? [token.image])
+            }
             alt={token.name || `NFT #${token.id}`}
             className="absolute inset-0 h-full w-full object-contain"
           />

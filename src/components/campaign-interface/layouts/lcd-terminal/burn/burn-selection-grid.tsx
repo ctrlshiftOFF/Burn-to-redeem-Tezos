@@ -36,6 +36,8 @@ export function BurnSelectionGrid({
   scrollable = true,
 }: BurnSelectionGridProps) {
   const layout = getBurnGridLayout(tokens.length)
+  const columns = touchFriendly ? 3 : layout.columns
+  const isHero = layout.variant === 'hero' && !touchFriendly
 
   if (layout.variant === 'empty') {
     return (
@@ -45,11 +47,15 @@ export function BurnSelectionGrid({
     )
   }
 
-  const isHero = layout.variant === 'hero'
-
   return (
     <div
-      className={`${scrollable ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain lcd-scrollbar' : 'overflow-hidden'} p-px ${
+      className={`${
+        touchFriendly
+          ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain p-2'
+          : scrollable
+            ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain lcd-scrollbar p-px'
+            : 'overflow-hidden p-px'
+      } ${
         displayShake ? 'animate-shake' : ''
       } ${
         displayOffset ? 'animate-offset' : ''
@@ -58,10 +64,12 @@ export function BurnSelectionGrid({
       }`}
     >
       <div
-        className={`grid w-full gap-px ${
-          isHero ? 'h-full content-center' : 'content-start'
+        className={`grid w-full ${
+          touchFriendly
+            ? 'content-start gap-2'
+            : `gap-px ${isHero ? 'h-full content-center' : 'content-start'}`
         }`}
-        style={{ gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
       >
         {tokens.map(token => {
           const selectedItem = selectedItems.find(item => item.token.id === token.id)

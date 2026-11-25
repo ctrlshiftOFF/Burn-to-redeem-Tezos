@@ -40,8 +40,8 @@ The burn module has two user-facing phases: **select** tokens from the wallet, t
 
 | Aspect      | Implementation                                                       |
 | ----------- | -------------------------------------------------------------------- |
-| Layout      | `BurnSelectionGrid` — Instagram-style grid via `getBurnGridLayout()` |
-| Thumbnail   | Cell fills grid slot; hero size when only 1 token                    |
+| Layout      | `BurnSelectionGrid` — Instagram-style grid via `getBurnGridLayout()`. Mobile (`touchFriendly`) always uses 3 columns, fills the module, and keeps the status bar at the top. |
+| Thumbnail   | Cell fills grid slot; hero size when only 1 token on desktop. Mobile cells stay in the 3-column grid. |
 | Metadata    | Omitted in v1 (`showMetadata` not enabled)                           |
 | Quantity    | Stepper `−` / `+` on image overlay with `selected/available` counter (e.g. `1/50`), square corners, and edge-aligned controls |
 | Artwork tint | No phosphor blend/overlay on burn images (selection + confirm)          |

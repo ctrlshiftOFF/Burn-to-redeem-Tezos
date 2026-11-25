@@ -21,8 +21,8 @@ export function ActivityFeed({ displayLog, displayRef, systemPowered }: Activity
   }, [displayLog, displayRef, systemPowered])
 
   return (
-    <div className="flex h-40 shrink-0 flex-col overflow-hidden border border-[#65ff63]/20 bg-[#0a290a]/55">
-      <div className={`flex items-center justify-start px-3 py-1.5 ${systemPowered ? 'border-b border-zinc-800' : ''}`}>
+    <div className="flex h-32 shrink-0 flex-col overflow-hidden bg-[#0a290a]/55">
+      <div className={`flex items-center justify-start px-3 py-1 ${systemPowered ? 'border-b border-zinc-800' : ''}`}>
         <span
           className={`text-left font-mono text-[10px] uppercase tracking-widest text-[#65ff63]/70 ${
             systemPowered ? '' : 'invisible'

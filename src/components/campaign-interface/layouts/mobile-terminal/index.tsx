@@ -45,6 +45,19 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
     if (el) el.scrollTop = 0
   }, [guidedStep])
 
+  React.useEffect(() => {
+    const root = document.documentElement
+    const body = document.body
+    const previousRoot = root.style.overflow
+    const previousBody = body.style.overflow
+    root.style.overflow = 'hidden'
+    body.style.overflow = 'hidden'
+    return () => {
+      root.style.overflow = previousRoot
+      body.style.overflow = previousBody
+    }
+  }, [])
+
   const redeemLimitReached =
     state.isCampaignMode &&
     Number.isFinite(state.redeemsRemaining) &&
@@ -184,17 +197,17 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
   const primaryCta = renderPrimaryCta()
 
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden bg-[#03622c] select-none">
+    <div className="fixed inset-0 z-20 flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden overscroll-none bg-[#03622c] select-none">
       <Background
         systemPowered={state.systemPowered}
         overlayCrescendo={state.overlayCrescendo}
         severeGlitchMode={state.severeGlitchMode}
       />
 
-      <div className="relative z-20 flex min-h-0 flex-1 flex-col gap-3 px-3 pb-24 pt-[calc(1rem+2.75rem+2rem)] sm:pt-[calc(1.25rem+2.75rem+2rem)]">
-        <div className="flex min-h-8 shrink-0 items-center justify-center py-1">
+      <div className="relative z-20 flex min-h-0 flex-1 flex-col gap-2 overflow-hidden px-3 pb-[calc(max(0.5rem,env(safe-area-inset-bottom))+3rem+0.25rem)] pt-[calc(1rem+2.75rem)] sm:pt-[calc(1.25rem+2.75rem)]">
+        <div className="flex min-h-6 shrink-0 items-center justify-center">
           <span
-            className={`min-w-0 max-w-full truncate text-center font-mono text-sm uppercase tracking-[0.18em] ${
+            className={`min-w-0 max-w-full truncate text-center font-mono text-xs uppercase tracking-[0.14em] ${
               state.systemPowered ? 'text-[#65ff63]' : 'text-[#65ff63]/25'
             }`}
             title={campaignTitle || 'Burn to Redeem'}
@@ -203,19 +216,20 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           </span>
         </div>
 
-        <ActivityFeed
-          displayLog={state.displayLog}
-          displayRef={state.displayRef}
-          systemPowered={state.systemPowered}
-        />
-
-        <ActionChips
-          state={state}
-          campaign={campaign}
-          guidedStep={guidedStep}
-          onOpenBatch={() => setBatchSheetOpen(true)}
-          onGoToRedeem={() => setGuidedStep('redeem')}
-        />
+        <div className="shrink-0 overflow-hidden border border-[#65ff63]/20">
+          <ActivityFeed
+            displayLog={state.displayLog}
+            displayRef={state.displayRef}
+            systemPowered={state.systemPowered}
+          />
+          <ActionChips
+            state={state}
+            campaign={campaign}
+            guidedStep={guidedStep}
+            onOpenBatch={() => setBatchSheetOpen(true)}
+            onGoToRedeem={() => setGuidedStep('redeem')}
+          />
+        </div>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <GuidedStepHeader
@@ -229,7 +243,10 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             ref={moduleRef}
             className="min-h-0 flex-1 overflow-hidden border border-[#65ff63]/20 bg-[#0a290a]/55"
           >
-            <div className="flex h-full w-full flex-col items-center justify-center">
+            <div
+              key={guidedStep}
+              className="flex h-full w-full touch-pan-y flex-col items-center justify-center overscroll-auto"
+            >
               {guidedStep === 'burn' ? (
                 <MobileBurnStep campaign={campaign} state={state} />
               ) : (
@@ -240,15 +257,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
         </div>
       </div>
 
-      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[25]">
-        <div className="absolute inset-x-0 top-0 h-[calc(1rem+2.75rem)] bg-black sm:h-[calc(1.25rem+2.75rem)]" />
-        <div className="absolute inset-x-0 top-[calc(1rem+2.75rem)] h-8 bg-[linear-gradient(to_bottom,black_0%,transparent_100%)] sm:top-[calc(1.25rem+2.75rem)]" />
-      </div>
-      <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-[25]">
-        <div className="absolute inset-x-0 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+3rem)] h-8 bg-[linear-gradient(to_bottom,transparent_0%,black_100%)]" />
-        <div className="absolute inset-x-0 bottom-0 h-[calc(max(1rem,env(safe-area-inset-bottom))+3rem)] bg-black" />
-      </div>
-      <div className="fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30">
+      <div className="fixed inset-x-3 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-30">
         {primaryCta}
       </div>
 

@@ -107,8 +107,8 @@ export function MobileBurnStep({ campaign: _campaign, state }: MobileBurnStepPro
   }
 
   return (
-    <div className="flex w-full flex-col bg-[#126d12]/55">
-      <div className="border-b border-zinc-800 bg-[#0a330a] px-3 py-2">
+    <div className="flex h-full min-h-0 w-full flex-col self-stretch overflow-hidden bg-[#126d12]/55">
+      <div className="shrink-0 border-b border-zinc-800 bg-[#0a330a] px-3 py-2">
         <p className="font-mono text-[10px] uppercase text-[#65ff63]">
           {state.selectedBurnTokens.length === 0
             ? 'Tap tokens to burn'

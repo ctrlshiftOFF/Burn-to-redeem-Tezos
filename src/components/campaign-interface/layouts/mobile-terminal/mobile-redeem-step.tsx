@@ -8,6 +8,7 @@ import { REDEEM_ATTRACT_PHRASES } from '../lcd-terminal/landing-attract'
 import { formatTezLabelFromMutez } from '@/lib/format-tez'
 import { MediaImage } from '@/components/ui/media-image'
 import { rewardMediaCandidates } from '@/lib/reward-media-url'
+import { withOriginalIpfsFirst } from '@/lib/objkt'
 import { applyTextGlitch as applyLetterGlitch } from '@/lib/glitch-utils'
 import { useIdleGlitchPulse } from '@/hooks/use-idle-glitch-pulse'
 import type { CampaignProps } from '@/lib/burn-redeem-types'
@@ -168,12 +169,12 @@ export function MobileRedeemStep({ campaign, state }: MobileRedeemStepProps) {
         </p>
 
         <div
-          className={`relative h-[240px] w-[240px] max-h-full max-w-full shrink-0 overflow-hidden rounded-none bg-[#0c3d0c]/80 ${
+          className={`relative h-[160px] w-[160px] max-h-full max-w-full min-h-0 overflow-hidden rounded-none bg-[#0c3d0c]/80 ${
             redeemPreviewLocked ? 'grayscale opacity-75' : ''
           }`}
         >
           <MediaImage
-            candidates={rewardMediaCandidates(rewardToken)}
+            candidates={withOriginalIpfsFirst(rewardMediaCandidates(rewardToken))}
             alt={rewardToken.name || `Reward #${rewardToken.id}`}
             className="absolute inset-0 h-full w-full max-h-full max-w-full object-contain"
           />

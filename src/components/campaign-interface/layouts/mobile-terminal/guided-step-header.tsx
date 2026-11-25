@@ -29,7 +29,7 @@ export function GuidedStepHeader({
   const lit = systemPowered
 
   const tabBase =
-    'relative z-10 -mb-px flex min-h-9 items-center justify-center px-4 font-mono text-[11px] uppercase tracking-[0.18em] transition-colors'
+    'relative z-10 -mb-px flex min-h-8 items-center justify-center px-3 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors'
 
   function tabClass(active: boolean, enabled: boolean): string {
     if (!lit) {

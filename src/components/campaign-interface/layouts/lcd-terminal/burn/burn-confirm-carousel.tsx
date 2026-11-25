@@ -3,6 +3,7 @@
 import React from 'react'
 import { AnimatePresence, motion, type PanInfo } from 'framer-motion'
 import { MediaImage } from '@/components/ui/media-image'
+import { withOriginalIpfsFirst } from '@/lib/objkt'
 import { useIdleGlitchPulse } from '@/hooks/use-idle-glitch-pulse'
 import type { SelectedBurnItem } from '@/hooks/use-burn-redeem-state'
 import { applyTextGlitch } from '@/lib/glitch-utils'
@@ -68,6 +69,7 @@ export function BurnConfirmCarousel({
 
   const currentItem = items[currentIndex] ?? items[0]
   if (!currentItem) return null
+  const imageCandidates = currentItem.token.imageCandidates ?? [currentItem.token.image]
 
   const hasMultipleItems = items.length > 1
   const canGoPrevious = currentIndex > 0
@@ -161,12 +163,12 @@ export function BurnConfirmCarousel({
               onDragEnd={handleDragEnd}
               className={`relative cursor-grab items-center justify-center overflow-hidden active:cursor-grabbing ${
                 contained
-                  ? 'h-[240px] w-[240px] max-h-full max-w-full shrink-0'
+                  ? 'h-[160px] w-[160px] max-h-full max-w-full min-h-0'
                   : 'inline-flex max-w-full rounded'
               } ${isFragmenting ? 'animate-fragment-out' : ''} ${severeGlitchMode ? 'animate-glitch' : ''}`}
             >
               <MediaImage
-                candidates={currentItem.token.imageCandidates ?? [currentItem.token.image]}
+                candidates={contained ? withOriginalIpfsFirst(imageCandidates) : imageCandidates}
                 alt={currentItem.token.name || `NFT #${currentItem.token.id}`}
                 className={
                   contained

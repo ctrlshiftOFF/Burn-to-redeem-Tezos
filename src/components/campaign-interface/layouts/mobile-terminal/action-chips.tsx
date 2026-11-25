@@ -157,8 +157,8 @@ export function ActionChips({
 
   return (
     <>
-      <div className="shrink-0" aria-hidden={!lit}>
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+      <div className="shrink-0 border-t border-[#65ff63]/15 bg-[#041407] px-2 py-1" aria-hidden={!lit}>
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5">
           {chips.map((chip) => (
             <button
               key={chip.label}
@@ -166,7 +166,7 @@ export function ActionChips({
               onClick={() => chip.onClick()}
               disabled={!lit || chip.disabled}
               tabIndex={lit ? undefined : -1}
-              className={`shrink-0 bg-transparent px-0.5 py-1 font-mono text-[11px] uppercase tracking-[0.16em] disabled:cursor-not-allowed ${
+              className={`shrink-0 bg-transparent px-0.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] disabled:cursor-not-allowed ${
                 lit
                   ? 'text-[#65ff63] enabled:hover:text-[#65ff63]/80 disabled:opacity-40'
                   : 'text-[#65ff63]/20'
