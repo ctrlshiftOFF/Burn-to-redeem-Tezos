@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { TokenCard, SectionLoader, wizardTokenGridClass } from '@/components/forms/shared-cards';
 import { StepHeader, StepIssueBanner, DetailsHelp, StepConfigDropdown, WizardStepShell } from './step-layout';
 import { LCD_BUTTON_SECONDARY, LCD_HINT_TEXT, LCD_INPUT } from '@/lib/lcd-chrome';
@@ -83,6 +83,71 @@ interface CustomFeeBreakdown {
 
 type FeeBreakdown = DefaultFeeBreakdown | CustomFeeBreakdown;
 
+function formatSharePct(value: number): string {
+  if (!Number.isFinite(value)) return '0';
+  return value.toFixed(1).replace(/\.0$/, '');
+}
+
+function SplitLine({ label, amount }: { label: string; amount: string }) {
+  return (
+    <p className="flex items-baseline justify-between gap-3">
+      <span>{label}</span>
+      <span className="shrink-0 tabular-nums text-zinc-300">{amount} {TEZ_SIGN}</span>
+    </p>
+  );
+}
+
+function FeeEarnLine({ breakdown }: { breakdown: FeeBreakdown }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+
+  return (
+    <div>
+      <p className="text-xs text-zinc-400">
+        You earn{' '}
+        <strong className="text-zinc-300">{breakdown.youEarnTez} {TEZ_SIGN}</strong>
+        {' '}per redeem.
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen(current => !current)}
+          className="ml-1.5 text-[#65ff63] hover:opacity-90"
+        >
+          (?)
+        </button>
+      </p>
+      {open ? (
+        <div id={panelId} className="mt-2 space-y-1 border-t border-[#65ff63]/15 pt-2 text-xs text-zinc-400">
+          {breakdown.kind === 'default' ? (
+            <>
+              <p className="text-zinc-500">Share of the default fee</p>
+              <SplitLine label="Creator (0%)" amount={breakdown.youEarnTez} />
+              <SplitLine label={`Community (${formatSharePct(breakdown.communityPct)}%)`} amount={breakdown.communityTez} />
+              <SplitLine label={`Platform (${formatSharePct(breakdown.platformPct)}%)`} amount={breakdown.platformTez} />
+            </>
+          ) : (
+            <>
+              <p className="text-zinc-500">Share of your fee ({breakdown.feeTez} {TEZ_SIGN})</p>
+              <SplitLine label={`Creator (${formatSharePct(breakdown.creatorPct)}%)`} amount={breakdown.creatorTez} />
+              <SplitLine label={`Community (${formatSharePct(breakdown.communityPct)}%)`} amount={breakdown.communityTez} />
+              <SplitLine label={`Platform fee (${formatSharePct(breakdown.platformPct)}%)`} amount={breakdown.platformShareTez} />
+              <SplitLine
+                label={`Surcharge (${formatSharePct(breakdown.surchargePct)}% of fee, cap ${breakdown.defaultCapTez})`}
+                amount={breakdown.surchargeTez}
+              />
+              {breakdown.isSurchargeCapped ? (
+                <p className="text-zinc-500">Uncapped {breakdown.uncappedSurchargeTez} {TEZ_SIGN}</p>
+              ) : null}
+              <SplitLine label="Platform total" amount={breakdown.platformTotalTez} />
+            </>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function StepRewardToken({
   redeemContract,
   redeemTokenId,
@@ -110,18 +175,25 @@ export function StepRewardToken({
   getUserQuantity,
 }: StepRewardTokenProps) {
   const isDisabled = (tokenId: string) => disabledTokenIds.includes(String(tokenId));
-  const usesDefaultFee = redeemFeeTez <= 0;
+  const [customFeeOpen, setCustomFeeOpen] = useState(() => redeemFeeTez > 0);
+  const [feeDraft, setFeeDraft] = useState(() => (redeemFeeTez > 0 ? String(redeemFeeTez) : ''));
+  const usesDefaultFee = !customFeeOpen;
   const defaultFeeTez = redeemFeeDefaultTez != null ? Math.max(0, redeemFeeDefaultTez) : null;
   const defaultFeeLabel = defaultFeeTez != null ? formatTez(defaultFeeTez) : '...';
   const creatorFeeSummary = usesDefaultFee
     ? `default ${defaultFeeLabel} ${TEZ_SIGN}`
     : `custom ${formatTez(redeemFeeTez)} ${TEZ_SIGN}`;
+  const draftFee = Number(feeDraft);
+  const draftIsPartial = feeDraft.trim() === '' || feeDraft === '-' || feeDraft.endsWith('.');
   const customFeeError =
     !usesDefaultFee
+    && !draftIsPartial
     && defaultFeeTez != null
     && defaultFeeTez > 0
-    && redeemFeeTez < defaultFeeTez
-      ? `Custom fee must be at least ${defaultFeeLabel} ${TEZ_SIGN}, or 0 to use the default fee.`
+    && Number.isFinite(draftFee)
+    && draftFee > 0
+    && draftFee < defaultFeeTez
+      ? `Custom fee must be at least ${defaultFeeLabel} ${TEZ_SIGN}.`
       : null;
   const depositReady = redeemAmount >= 1 && rewardDeposit >= redeemAmount && rewardDeposit % redeemAmount === 0;
   const capacityError = rewardCapacity && depositReady ? getRewardCapacityError(rewardCapacity) : null;
@@ -130,13 +202,35 @@ export function StepRewardToken({
     : null;
 
   function enableDefaultFeeMode() {
+    setCustomFeeOpen(false);
+    setFeeDraft('');
     onSetRedeemFeeTez(0);
   }
 
   function enableCustomFeeMode() {
-    if (!usesDefaultFee) return;
+    if (customFeeOpen) return;
     const nextValue = defaultFeeTez != null && defaultFeeTez > 0 ? defaultFeeTez : 0.01;
+    setCustomFeeOpen(true);
+    setFeeDraft(String(nextValue));
     onSetRedeemFeeTez(nextValue);
+  }
+
+  function handleFeeDraftChange(raw: string) {
+    setFeeDraft(raw);
+    if (raw.trim() === '' || raw === '-' || raw.endsWith('.')) return;
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed) || parsed <= 0) return;
+    onSetRedeemFeeTez(parsed);
+  }
+
+  function handleFeeBlur() {
+    const raw = feeDraft.trim();
+    const parsed = Number(raw);
+    if (raw === '' || !Number.isFinite(parsed) || parsed <= 0) {
+      enableDefaultFeeMode();
+      return;
+    }
+    onSetRedeemFeeTez(parsed);
   }
 
   const feeBreakdown: FeeBreakdown | null = (() => {
@@ -237,18 +331,22 @@ export function StepRewardToken({
                     Custom
                   </button>
                 </div>
-                <input
-                  type="number"
-                  value={redeemFeeTez}
-                  onChange={e => onSetRedeemFeeTez(Number(e.target.value) || 0)}
-                  min={0}
-                  step={0.01}
-                  disabled={usesDefaultFee}
-                  className={`w-32 ${LCD_INPUT} disabled:cursor-not-allowed disabled:opacity-60`}
-                />
-                <p className="text-xs text-zinc-500">
-                  Allowed values: 0 or at least {defaultFeeLabel} {TEZ_SIGN}.
-                </p>
+                {!usesDefaultFee && (
+                  <>
+                    <input
+                      type="number"
+                      value={feeDraft}
+                      onChange={e => handleFeeDraftChange(e.target.value)}
+                      onBlur={handleFeeBlur}
+                      min={0}
+                      step={0.01}
+                      className={`w-32 ${LCD_INPUT}`}
+                    />
+                    <p className="text-xs text-zinc-500">
+                      Minimum: {defaultFeeLabel} {TEZ_SIGN}.
+                    </p>
+                  </>
+                )}
                 {customFeeError && (
                   <p className="text-xs text-amber-400">{customFeeError}</p>
                 )}
@@ -261,11 +359,7 @@ export function StepRewardToken({
                       <strong className="text-zinc-300">{feeBreakdown.collectorTez} {TEZ_SIGN}</strong>
                       {' '}per redeem.
                     </p>
-                    <p className="text-xs text-zinc-400">
-                      You earn{' '}
-                      <strong className="text-zinc-300">{feeBreakdown.youEarnTez} {TEZ_SIGN}</strong>
-                      {' '}per redeem.
-                    </p>
+                    <FeeEarnLine breakdown={feeBreakdown} />
                   </>
                 )}
               </div>

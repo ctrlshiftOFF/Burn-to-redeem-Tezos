@@ -97,19 +97,27 @@ export function buildStatusLines(input: StatusInput): string[] {
     (campaign.rewardToken.name || '').trim() || `Token #${d.reward_token_id}`
   lines.push(titled('Reward', `${rewardDisplayName} x${d.reward_amount}`))
   lines.push(titled('Balance', `${d.reward_balance} | Redeems: ${d.total_redeems}/${d.total_max || '∞'}`))
-  lines.push(titled('Per address max', String(d.per_address_max || '∞')))
+
+  const wizardStepPreview = !!campaign.wizardStepPreview
+  if (!wizardStepPreview) {
+    lines.push(titled('Per address max', String(d.per_address_max || '∞')))
+  }
 
   if (input.isCampaignMode) {
     lines.push(titled('Your credits', String(input.redeemCredits)))
     lines.push(titled('Eligible tokens in wallet', String(input.effectiveBurnTokensCount)))
-    lines.push(titled('Redeems left (wallet)', formatCap(input.redeemsRemaining)))
+    if (!wizardStepPreview) {
+      lines.push(titled('Redeems left (wallet)', formatCap(input.redeemsRemaining)))
+    }
     lines.push(titled('Max redeem now', String(input.maxRedeemable)))
     lines.push(titled('Batch size', String(input.redeemCount)))
   }
 
-  if (d.start_time) lines.push(titled('Start', d.start_time))
-  if (d.end_time) lines.push(titled('End', d.end_time))
-  if (d.ended_at) lines.push(titled('Closed', d.ended_at))
+  if (!wizardStepPreview) {
+    if (d.start_time) lines.push(titled('Start', d.start_time))
+    if (d.end_time) lines.push(titled('End', d.end_time))
+    if (d.ended_at) lines.push(titled('Closed', d.ended_at))
+  }
 
   return lines
 }

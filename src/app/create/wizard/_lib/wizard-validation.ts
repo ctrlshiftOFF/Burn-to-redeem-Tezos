@@ -199,7 +199,7 @@ function getCustomRedeemFeeError(
     return null;
   }
   if (redeemFeeTez >= redeemFeeDefaultTez) return null;
-  return `Custom creator fee must be at least ${redeemFeeDefaultTez} XTZ, or 0 to use the default fee.`;
+  return `Custom creator fee must be at least ${redeemFeeDefaultTez} XTZ.`;
 }
 
 /** Every reason Create stays disabled. One row per problem, in step order. */
