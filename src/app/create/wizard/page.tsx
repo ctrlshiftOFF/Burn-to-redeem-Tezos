@@ -693,13 +693,13 @@ export default function CreateWizardPage() {
         return { ...prev, redeemTokenId: '' };
       }
       const qty = getUserQuantity(prev.redeemContract, token.tokenId);
-      const maxDeposit = qty ?? Infinity;
-      const minDeposit = normalizeNat(prev.redeemAmount, { min: 1, fallback: 1 });
-      const clampedDeposit = Math.min(Math.max(prev.rewardDeposit, minDeposit), maxDeposit);
+      const perRedeem = normalizeNat(prev.redeemAmount, { min: 1, fallback: 1 });
+      const owned = qty != null && Number.isFinite(qty) ? Math.max(0, Math.floor(qty)) : null;
+      const aligned = owned == null ? 0 : Math.floor(owned / perRedeem) * perRedeem;
       return {
         ...prev,
         redeemTokenId: token.tokenId,
-        rewardDeposit: clampedDeposit,
+        rewardDeposit: aligned >= perRedeem ? aligned : perRedeem,
       };
     });
   }

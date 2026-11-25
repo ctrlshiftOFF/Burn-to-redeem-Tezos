@@ -2,7 +2,6 @@
 
 import { useState, type ReactNode } from 'react';
 import { MediaImage } from '@/components/ui/media-image';
-import { SectionLoader } from '@/components/forms/shared-cards';
 import { DetailsHelp, StepConfigDropdown, StepHeader, useWizardAccordion, WizardHighlightSection, WizardPrompt, WizardStepShell } from './step-layout';
 import { tokenImageCandidates, type ObjktToken } from '@/lib/objkt';
 import { FACTORY_ADDRESS, computeRedeemAmountBreakdown } from '@/lib/factory';
@@ -11,7 +10,6 @@ import {
   LCD_BUTTON_SECONDARY,
   LCD_CHROME_LINK,
   LCD_HINT_TEXT,
-  LCD_SURFACE_BORDER,
 } from '@/lib/lcd-chrome';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
 import type { WizardStepIssue } from '../_lib/wizard-validation';
@@ -38,24 +36,103 @@ function CampaignCreatedLink({ slug }: { slug: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <p className="text-sm font-semibold text-[#65ff63]">Campaign created successfully!</p>
-      <p className={LCD_HINT_TEXT}>Share this link:</p>
-      <div className="flex items-center gap-2">
-        <code
-          className={`flex-1 truncate border ${LCD_SURFACE_BORDER} bg-black/50 px-2 py-2 text-xs text-[#65ff63]`}
-          title={fullUrl}
-        >
-          {fullUrl}
-        </code>
-        <button
-          type="button"
-          onClick={handleCopy}
-          className={`${LCD_BUTTON_SECONDARY} shrink-0 py-2`}
-        >
-          {copied ? 'Copied!' : 'Copy'}
-        </button>
+    <div className={`${DASH_TILE} col-span-2 !h-auto min-h-[4.75rem] flex-row items-center gap-3`}>
+      <div className="min-w-0 flex-1">
+        <p className={DASH_LABEL}>Share link</p>
+        <p className="truncate font-mono text-sm text-[#65ff63]" title={fullUrl}>{fullUrl}</p>
       </div>
+      <button
+        type="button"
+        onClick={handleCopy}
+        className={`${LCD_BUTTON_SECONDARY} shrink-0 py-2`}
+      >
+        {copied ? 'Copied' : 'Copy'}
+      </button>
+    </div>
+  );
+}
+
+const DASH_TILE = 'flex h-[4.75rem] min-w-0 flex-col justify-between border border-[#65ff63]/20 bg-black/40 px-3 py-2';
+const DASH_LABEL = 'font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500';
+
+function DashRows({ rows }: { rows: { label: string; value: ReactNode; wrap?: boolean }[] }) {
+  return (
+    <ul className="w-full border border-[#65ff63]/20 bg-black/40">
+      {rows.map(row => (
+        <li
+          key={row.label}
+          className="flex min-w-0 items-baseline gap-2 border-b border-[#65ff63]/15 px-3 py-1.5 last:border-b-0"
+        >
+          <span className={`${DASH_LABEL} shrink-0`}>{row.label}:</span>
+          <span className={`min-w-0 font-mono text-sm text-[#65ff63] ${row.wrap ? 'break-all' : 'truncate'}`}>{row.value}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+interface TokenCard {
+  key: string;
+  tokenId: string;
+  editions?: number;
+  candidates: string[];
+  name?: string | null;
+}
+
+const FEATURED_TOKEN_COUNT = 3;
+
+function tokenGalleryClass(count: number) {
+  if (count > FEATURED_TOKEN_COUNT) return 'grid-cols-8 sm:grid-cols-10';
+  return 'grid-cols-6';
+}
+
+function TokenFeature({
+  tokenId,
+  editions,
+  candidates,
+  name,
+}: {
+  tokenId: string;
+  editions?: number;
+  candidates: string[];
+  name?: string | null;
+}) {
+  const hasId = tokenId.length > 0;
+  const caption = name?.trim() || (hasId ? `#${tokenId}` : 'No token');
+  return (
+    <figure className="flex min-w-0 flex-col overflow-hidden border border-[#65ff63]/55 bg-black" title={caption}>
+      <div className="aspect-square w-full bg-black">
+        {candidates.length > 0 ? (
+          <MediaImage candidates={candidates} alt={name ?? ''} className="h-full w-full object-cover" />
+        ) : (
+          <span className="flex h-full items-center justify-center font-mono text-[10px] text-zinc-500">
+            {hasId ? `#${tokenId}` : '—'}
+          </span>
+        )}
+      </div>
+      <figcaption className="flex items-center justify-between gap-1 border-t border-[#65ff63]/35 px-1 py-0.5">
+        <span className="truncate font-mono text-[10px] text-[#65ff63]">{caption}</span>
+        {editions != null && (
+          <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-500">{editions} ed</span>
+        )}
+      </figcaption>
+    </figure>
+  );
+}
+
+function TokenGallery({ items }: { items: TokenCard[] }) {
+  const cards = items.length > 0 ? items : [{ key: 'empty', tokenId: '', candidates: [] }];
+  return (
+    <div className={`grid gap-1.5 ${tokenGalleryClass(items.length)}`}>
+      {cards.map(item => (
+        <TokenFeature
+          key={item.key}
+          tokenId={item.tokenId}
+          editions={item.editions}
+          candidates={item.candidates}
+          name={item.name}
+        />
+      ))}
     </div>
   );
 }
@@ -98,11 +175,9 @@ export function StepReview({
   campaignName,
   slugBase,
   projectedSlug,
-  burnContract,
   burnTokenIds,
   burnAmountByTokenId,
   creditsPerRedeem,
-  redeemContract,
   redeemTokenId,
   redeemAmount,
   rewardDeposit,
@@ -112,8 +187,6 @@ export function StepReview({
   startTime,
   endTime,
   perAddressMax,
-  burnCollectionName,
-  rewardCollectionName,
   rewardToken,
   burnTokens,
   platformFee,
@@ -189,7 +262,7 @@ export function StepReview({
         <>
           <StepHeader
             title="Review & Create"
-            description="Review your campaign. You will approve FA2 and pay the platform fee to submit."
+            description="Review your campaign. You will approve FA2 and pay the deploy fee to submit."
           />
           <div className="flex flex-col">
             {createdCampaignSlug && (
@@ -245,7 +318,7 @@ export function StepReview({
             />
             <StepConfigDropdown
               id="fee"
-              label="Platform fee"
+              label="Deploy fee"
               summary={feeSummary}
               body="detached"
               defaultOpen={defaultSectionId === 'fee'}
@@ -264,12 +337,8 @@ export function StepReview({
           endTime={endTime}
           perAddressMax={perAddressMax}
           creditsPerRedeem={creditsPerRedeem}
-          burnCollectionName={burnCollectionName}
-          burnContract={burnContract}
           selectedBurnTokens={selectedBurnTokens}
           burnAmountByTokenId={burnAmountByTokenId}
-          rewardCollectionName={rewardCollectionName}
-          redeemContract={redeemContract}
           rewardImgCandidates={rewardImgCandidates}
           rewardToken={rewardToken}
           redeemTokenId={redeemTokenId}
@@ -295,7 +364,7 @@ export function StepReview({
             guide={[
               'Read each section. The left row highlights it.',
               'An alert here opens the step that needs a fix.',
-              'Preview the page, then create and pay the platform fee.',
+              'Preview the page, then create and pay the deploy fee.',
             ]}
           />
         )
@@ -303,7 +372,7 @@ export function StepReview({
       footerActions={actions}
       help={
         <DetailsHelp expand="up">
-          <p>On submit, the factory will request two things: (1) <strong>FA2 operator approval</strong> — you allow the factory to transfer your reward token on your behalf (needed so it can send rewards to redeemers); (2) <strong>Platform fee</strong> — a one‑time tez payment to deploy/activate the campaign. {WIZARD_LINKS.getFactoryExplorerUrl() ? (
+          <p>On submit, the factory will request two things: (1) <strong>FA2 operator approval</strong> — you allow the factory to transfer your reward token on your behalf (needed so it can send rewards to redeemers); (2) <strong>Deploy fee</strong> — a one‑time tez payment to deploy/activate the campaign. {WIZARD_LINKS.getFactoryExplorerUrl() ? (
             <>The <a href={WIZARD_LINKS.getFactoryExplorerUrl()} target="_blank" rel="noopener noreferrer">Factory contract</a> holds your rewards and distributes them on-chain.</>
           ) : (
             <>The Factory contract holds your rewards and distributes them on-chain.</>
@@ -324,12 +393,8 @@ function ReviewSections({
   endTime,
   perAddressMax,
   creditsPerRedeem,
-  burnCollectionName,
-  burnContract,
   selectedBurnTokens,
   burnAmountByTokenId,
-  rewardCollectionName,
-  redeemContract,
   rewardImgCandidates,
   rewardToken,
   redeemTokenId,
@@ -353,12 +418,8 @@ function ReviewSections({
   endTime: string;
   perAddressMax: number;
   creditsPerRedeem: number;
-  burnCollectionName: string | null;
-  burnContract: string;
   selectedBurnTokens: ObjktToken[];
   burnAmountByTokenId: Record<string, number>;
-  rewardCollectionName: string | null;
-  redeemContract: string;
   rewardImgCandidates: string[];
   rewardToken: ObjktToken | null;
   redeemTokenId: string;
@@ -374,157 +435,108 @@ function ReviewSections({
   platformFee: number | null;
 }) {
   const { openId } = useWizardAccordion();
+  const projectedPath = `/burn/${projectedSlug ?? `${slugBase || '…'}-id{N}`}`;
+  const youEarn = redeemCostQuantityOne.usesDefaultFee
+    ? 'None'
+    : formatTezAmount(redeemFeeTez);
+  const platformFeeValue = isLoadingFee
+    ? 'Loading…'
+    : platformFee !== null
+      ? formatTezLabelFromMutez(platformFee)
+      : 'Unavailable';
+  const burnCards: TokenCard[] = selectedBurnTokens.slice(0, 20).map(token => ({
+    key: token.pk,
+    tokenId: token.tokenId,
+    editions: burnAmountByTokenId[token.tokenId] ?? 1,
+    candidates: tokenImageCandidates(token),
+    name: token.name,
+  }));
+  const rewardCards: TokenCard[] = redeemTokenId
+    ? [{
+        key: redeemTokenId,
+        tokenId: redeemTokenId,
+        candidates: rewardImgCandidates,
+        name: rewardToken?.name,
+      }]
+    : [];
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-2">
       {createdCampaignSlug && (
         <WizardHighlightSection active={openId === 'created'} label="Campaign link">
           <CampaignCreatedLink slug={createdCampaignSlug} />
         </WizardHighlightSection>
       )}
       <WizardHighlightSection active={openId === 'identity'} label="Identity">
-            <p className={LCD_HINT_TEXT}>
-              Name: <span className="text-[#65ff63]">{campaignName || '—'}</span>
-            </p>
-            <p className={LCD_HINT_TEXT}>
-              Slug base: <span className="text-[#65ff63]">{slugBase || '—'}</span>
-            </p>
-            <p className={LCD_HINT_TEXT}>
-              Projected URL:{' '}
-              <span className="text-[#65ff63]">
-                /burn/{projectedSlug ?? `${slugBase || '…'}-id{N}`}
-              </span>
-            </p>
-            {createdCampaignId != null && (
-              <p className={LCD_HINT_TEXT}>
-                Campaign id: <span className="text-[#65ff63]">#{createdCampaignId}</span>
-              </p>
-            )}
+        <DashRows
+          rows={[
+            { label: 'Name', value: campaignName || '—' },
+            { label: 'Slug', value: slugBase || '—' },
+            { label: 'URL', value: projectedPath },
+            ...(createdCampaignId != null ? [{ label: 'Campaign id', value: `#${createdCampaignId}` }] : []),
+          ]}
+        />
       </WizardHighlightSection>
       <WizardHighlightSection active={openId === 'limits'} label="Time & limits">
-            <p className={LCD_HINT_TEXT}>
-              Start: <span className="text-[#65ff63]">{startTime || 'None'}</span> · End:{' '}
-              <span className="text-[#65ff63]">{endTime || 'None'}</span>
-            </p>
-            <p className={LCD_HINT_TEXT}>
-              Per address: <span className="text-[#65ff63]">{perAddressMax === 0 ? 'Unlimited' : perAddressMax}</span> ·
-              Credits/redeem: <span className="text-[#65ff63]">{creditsPerRedeem}</span>
-            </p>
+        <DashRows
+          rows={[
+            { label: 'Start', value: startTime || 'None' },
+            { label: 'End', value: endTime || 'None' },
+            { label: 'Per address', value: perAddressMax === 0 ? 'Unlimited' : perAddressMax },
+            { label: 'Credits', value: creditsPerRedeem },
+          ]}
+        />
       </WizardHighlightSection>
       <WizardHighlightSection active={openId === 'burn'} label="Burn">
-            <p className={LCD_HINT_TEXT}>
-              Collection: <span className="text-[#65ff63]">{burnCollectionName ?? burnContract}</span>
-            </p>
-            <p className={LCD_HINT_TEXT}>
-              Tokens: <span className="text-[#65ff63]">{selectedBurnTokens.length} selected</span>
-            </p>
-            {selectedBurnTokens.length > 0 && (
-              <p className="text-xs text-zinc-500">
-                {selectedBurnTokens.slice(0, 20).map(t => `#${t.tokenId}: ${burnAmountByTokenId[t.tokenId] ?? 1} edition(s)`).join(', ')}
-              </p>
-            )}
-            {selectedBurnTokens.length > 0 && (
-              <div className="mt-1 grid grid-cols-3 gap-2 sm:grid-cols-4">
-                {selectedBurnTokens.slice(0, 20).map(t => {
-                  const candidates = tokenImageCandidates(t);
-                  return (
-                    <div
-                      key={t.pk}
-                      className={`aspect-square overflow-hidden border ${LCD_SURFACE_BORDER} bg-black/40`}
-                      title={t.name ?? `#${t.tokenId}`}
-                    >
-                      {candidates.length > 0 ? (
-                        <MediaImage candidates={candidates} alt={t.name ?? ''} className="h-full w-full object-cover" />
-                      ) : (
-                        <span className="flex h-full items-center justify-center text-[8px] text-zinc-500">#{t.tokenId}</span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+        <TokenGallery items={burnCards} />
       </WizardHighlightSection>
       <WizardHighlightSection active={openId === 'reward'} label="Reward">
-            <p className={LCD_HINT_TEXT}>
-              Collection: <span className="text-[#65ff63]">{rewardCollectionName ?? redeemContract}</span>
-            </p>
-            <div className="flex items-center gap-3">
-              {rewardImgCandidates.length > 0 && (
-                <div className={`h-24 w-24 shrink-0 overflow-hidden border ${LCD_SURFACE_BORDER} bg-black/40`}>
-                  <MediaImage candidates={rewardImgCandidates} alt="" className="h-full w-full object-cover" />
-                </div>
-              )}
-              <p className={LCD_HINT_TEXT}>
-                Token: <span className="text-[#65ff63]">{rewardToken?.name ?? `#${redeemTokenId}`}</span>
-              </p>
-            </div>
+        <TokenGallery items={rewardCards} />
       </WizardHighlightSection>
       <WizardHighlightSection active={openId === 'terms'} label="Reward terms">
-            <p className={LCD_HINT_TEXT}>
-              Editions per redeem: <span className="text-[#65ff63]">{redeemAmount}</span> · Deposit:{' '}
-              <span className="text-[#65ff63]">{rewardDeposit}</span> · Up to{' '}
-              <span className="font-semibold text-[#65ff63]">{maxRedeems}</span> redeems
-            </p>
-            {redeemCostQuantityOne.usesDefaultFee ? (
-              <p className={LCD_HINT_TEXT}>
-                Collectors pay{' '}
-                <span className="text-[#65ff63]">
-                  {formatTezLabelFromMutez(redeemCostQuantityOne.totalMutez)}
-                </span>{' '}
-                per transaction (platform default). You don&apos;t earn a cut.
-              </p>
-            ) : (
-              <>
-                <p className={LCD_HINT_TEXT}>
-                  Your fee:{' '}
-                  <span className="text-[#65ff63]">{formatTezAmount(redeemFeeTez)}</span> per unit
-                </p>
-                <p className={LCD_HINT_TEXT}>
-                  Collector total example (Q=1):{' '}
-                  <span className="text-[#65ff63]">
-                    {formatTezLabelFromMutez(redeemCostQuantityOne.totalMutez)}
-                  </span>
-                  {showBatchExample && (
-                    <>
-                      {' '}
-                      · (Q={batchExampleQuantity}):{' '}
-                      <span className="text-[#65ff63]">
-                        {formatTezLabelFromMutez(redeemCostQuantityFive.totalMutez)}
-                      </span>
-                    </>
-                  )}
-                </p>
-              </>
-            )}
+        <ul className="flex flex-col border border-[#65ff63]/20 bg-black/40">
+          {[
+            { label: 'Editions', value: redeemAmount },
+            { label: 'Deposit', value: rewardDeposit },
+            { label: 'Redeems', value: maxRedeems },
+            { label: 'You earn', value: youEarn },
+            { label: 'Collector pays', value: formatTezLabelFromMutez(redeemCostQuantityOne.totalMutez) },
+            ...(showBatchExample
+              ? [{
+                  label: `Collector ×${batchExampleQuantity}`,
+                  value: formatTezLabelFromMutez(redeemCostQuantityFive.totalMutez),
+                }]
+              : []),
+          ].map(row => (
+            <li
+              key={row.label}
+              className="flex items-baseline justify-between gap-3 border-b border-[#65ff63]/15 px-3 py-1.5 last:border-b-0"
+            >
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500">{row.label}</span>
+              <span className="truncate font-mono text-sm text-[#65ff63]">{row.value}</span>
+            </li>
+          ))}
+        </ul>
       </WizardHighlightSection>
-      <WizardHighlightSection active={openId === 'fee'} label="Platform fee">
-            {isLoadingFee ? (
-              <SectionLoader text="Loading platform fee..." />
-            ) : platformFee !== null ? (
-              <p className={LCD_HINT_TEXT}>
-                Platform fee:{' '}
-                <span className="font-bold text-[#65ff63]">
-                  {formatTezLabelFromMutez(platformFee)}
-                </span>
-              </p>
+      <WizardHighlightSection active={openId === 'fee'} label="Deploy fee" value={platformFeeValue}>
+        <DashRows
+          rows={[{
+            label: 'Factory',
+            wrap: true,
+            value: FACTORY_ADDRESS && WIZARD_LINKS.getFactoryExplorerUrl() ? (
+              <a
+                href={WIZARD_LINKS.getFactoryExplorerUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${LCD_CHROME_LINK} text-[#65ff63]`}
+              >
+                {FACTORY_ADDRESS}
+              </a>
             ) : (
-              <p className="text-xs text-amber-400">Could not load fee. Connect wallet and try again.</p>
-            )}
-            <p className={LCD_HINT_TEXT}>
-              Factory:{' '}
-              {FACTORY_ADDRESS && WIZARD_LINKS.getFactoryExplorerUrl() ? (
-                <a
-                  href={WIZARD_LINKS.getFactoryExplorerUrl()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`${LCD_CHROME_LINK} text-[#65ff63]`}
-                >
-                  {FACTORY_ADDRESS}
-                </a>
-              ) : (
-                <span>{FACTORY_ADDRESS || '—'}</span>
-              )}
-            </p>
+              FACTORY_ADDRESS || '—'
+            ),
+          }]}
+        />
       </WizardHighlightSection>
     </div>
   );

@@ -89,10 +89,12 @@ export function StepHeader({ title, description }: StepHeaderProps) {
 export function WizardHighlightSection({
   active,
   label,
+  value,
   children,
 }: {
   active: boolean;
   label: string;
+  value?: ReactNode;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLElement>(null);
@@ -111,7 +113,10 @@ export function WizardHighlightSection({
           : 'border-[#65ff63]/15'
       }`}
     >
-      <p className={`text-sm ${active ? 'text-[#65ff63]' : 'text-zinc-300'}`}>{label}</p>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className={`text-sm ${active ? 'text-[#65ff63]' : 'text-zinc-300'}`}>{label}</p>
+        {value != null && <div className="font-mono text-2xl leading-none text-[#65ff63]">{value}</div>}
+      </div>
       {children}
     </section>
   );
