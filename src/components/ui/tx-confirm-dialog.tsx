@@ -36,6 +36,8 @@ interface TxConfirmDialogProps {
   payTez: number
   /** Label for the paid amount, e.g. "Redeem fee" or "Platform fee". */
   payLabel: string
+  /** When the amount is zero, show Free instead of 0 ꜩ. Used for the deploy fee. */
+  zeroAsFree?: boolean
   /** How `payTez` is split. Shown under the total when present. */
   payout?: TxConfirmPayout | null
   confirmLabel?: string
@@ -65,6 +67,7 @@ export function TxConfirmDialog({
   receive,
   payTez,
   payLabel,
+  zeroAsFree = false,
   payout,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
@@ -73,6 +76,8 @@ export function TxConfirmDialog({
   onCancel,
 }: TxConfirmDialogProps) {
   if (!open) return null
+
+  const payValue = zeroAsFree && payTez <= 0 ? 'Free' : formatTezAmount(payTez)
 
   return (
     <div
@@ -124,7 +129,7 @@ export function TxConfirmDialog({
             <div className="flex items-baseline justify-between gap-3">
               <span className={`${LCD_CHROME_HEADER_TEXT} text-zinc-500`}>{payLabel}</span>
               <span className="text-lg font-bold tabular-nums text-[#65ff63]">
-                {formatTezAmount(payTez)}
+                {payValue}
               </span>
             </div>
             {payout ? (
@@ -140,8 +145,9 @@ export function TxConfirmDialog({
           </div>
 
           <p className="text-[10px] leading-snug text-zinc-600">
-            Your wallet may show only the network fee in its summary. The {formatTezAmount(payTez)}{' '}
-            above is sent with this transaction (visible under Advanced → amount).
+            {payValue === 'Free'
+              ? 'No deploy fee is sent with this transaction. Your wallet still shows the network fee.'
+              : `Your wallet may show only the network fee in its summary. The ${payValue} above is sent with this transaction (visible under Advanced → amount).`}
           </p>
         </div>
 

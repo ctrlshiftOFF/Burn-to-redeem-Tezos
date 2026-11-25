@@ -502,6 +502,10 @@ export default function CreateWizardPage() {
 
   function navigateTo(nextStep: number) {
     const target = Math.min(TOTAL_STEPS, Math.max(1, nextStep));
+    if (step === 5 && target > step && timeWindowError) {
+      setRevealedSteps(prev => (prev.includes(5) ? prev : [...prev, 5]));
+      return;
+    }
     setRevealedSteps(prev => {
       const merged = new Set(prev);
       if (target === TOTAL_STEPS) {
@@ -854,6 +858,7 @@ export default function CreateWizardPage() {
   const stepActions = step < TOTAL_STEPS ? (
     <WizardStepActions
       canGoBack={step > 1}
+      canGoNext={step !== 5 || !timeWindowError}
       onBack={() => navigateTo(step - 1)}
       onNext={() => navigateTo(step + 1)}
     />
@@ -1084,6 +1089,7 @@ export default function CreateWizardPage() {
           title="Confirm campaign creation"
           payTez={(platformFee ?? 0) / 1_000_000}
           payLabel="Platform fee"
+          zeroAsFree
           confirmLabel="Create campaign"
           busy={isSubmitting}
           onConfirm={executeCreate}

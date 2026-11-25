@@ -269,10 +269,12 @@ export function WizardStepShell({ left, center, right, footerActions, help }: Wi
 
 export function WizardStepActions({
   canGoBack,
+  canGoNext = true,
   onBack,
   onNext,
 }: {
   canGoBack: boolean;
+  canGoNext?: boolean;
   onBack: () => void;
   onNext: () => void;
 }) {
@@ -289,6 +291,7 @@ export function WizardStepActions({
       <button
         type="button"
         onClick={onNext}
+        disabled={!canGoNext}
         className={`${LCD_BUTTON_PRIMARY} inline-flex h-20 min-h-20 items-center justify-center px-4 text-sm`}
       >
         Next

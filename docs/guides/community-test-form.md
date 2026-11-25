@@ -449,9 +449,11 @@ Uses the collection and reward token you minted in §1.3. Do this block **before
 | J33 | Slug ending in `-id` (`summer-id`) | Blocked (`Slug must not end with "-id"`) | |
 | J34 | Slug over 40 characters | Blocked or capped | |
 | J35 | Leave both start and end times empty | Accepted (campaign with no time window) | |
-| J36 | Set start **after** end | Blocked (`Start time must be earlier than end time.`) | |
+| J36 | Set start **after** end | Blocked (`Start time must be earlier than end time.`). Next stays disabled | |
 | J37 | Set a start time in the **future** only | Accepted — campaign will be Scheduled | |
 | J38 | Set an end time a few minutes in the future | Accepted — useful for testing the Grace state later | |
+| J38a | Set a start or end in the **past** | Blocked (`Start time must be now or later.` / `End time must be in the future.`) | |
+| J38b | Set a time more than **10 years** out | Blocked (`must be within 10 years.`) | |
 | J39 | Set per-address max to 0 | Accepted, meaning unlimited (UI should make that clear) | |
 | J40 | Set per-address max to 1 | Accepted | |
 | J41 | Enter letters in a number field | Handled gracefully, no NaN | |
@@ -462,7 +464,7 @@ Uses the collection and reward token you minted in §1.3. Do this block **before
 |----|------------|----------|---|
 | J42 | Read the whole review screen | Every value matches what you entered | |
 | J43 | Check the projected campaign URL | Shows the `{slug}-id{N}` format | |
-| J44 | Check the platform fee shown | Matches the fee the wallet will ask for | |
+| J44 | Check the platform fee shown | Matches the fee the wallet will ask for. A zero fee shows **Free** | |
 | J45 | Click the Factory address link | Opens the correct contract on the explorer | |
 | J46 | Jump back to step 2 from the progress bar, then return to 6 | Nothing is lost | |
 | J47 | Reload the page mid-wizard | Either your draft is restored or you are told it was lost — no half-broken state | |

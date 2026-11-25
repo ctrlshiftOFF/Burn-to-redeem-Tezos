@@ -5,7 +5,7 @@ import { MediaImage } from '@/components/ui/media-image';
 import { DetailsHelp, StepConfigDropdown, StepHeader, useWizardAccordion, WizardHighlightSection, WizardPrompt, WizardStepShell } from './step-layout';
 import { tokenImageCandidates, type ObjktToken } from '@/lib/objkt';
 import { FACTORY_ADDRESS, computeRedeemAmountBreakdown } from '@/lib/factory';
-import { formatTezAmount, formatTezLabelFromMutez } from '@/lib/format-tez';
+import { formatDeployFeeLabel, formatTezAmount, formatTezLabelFromMutez } from '@/lib/format-tez';
 import {
   LCD_BUTTON_SECONDARY,
   LCD_CHROME_LINK,
@@ -253,7 +253,7 @@ export function StepReview({
   const feeSummary = isLoadingFee
     ? 'Loading'
     : platformFee !== null
-      ? formatTezLabelFromMutez(platformFee)
+      ? formatDeployFeeLabel(platformFee)
       : 'Unavailable';
 
   return (
@@ -442,7 +442,7 @@ function ReviewSections({
   const platformFeeValue = isLoadingFee
     ? 'Loading…'
     : platformFee !== null
-      ? formatTezLabelFromMutez(platformFee)
+      ? formatDeployFeeLabel(platformFee)
       : 'Unavailable';
   const burnCards: TokenCard[] = selectedBurnTokens.slice(0, 20).map(token => ({
     key: token.pk,

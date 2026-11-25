@@ -21,16 +21,92 @@ export function normalizeNat(value: number, options: NormalizeNatOptions): numbe
   return Math.max(options.min, normalized);
 }
 
-export function getTimeWindowError(startTime: string, endTime: string): string | null {
-  if (!startTime || !endTime) return null;
-  const start = new Date(startTime);
-  const end = new Date(endTime);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-    return 'Invalid start/end time format.';
+/** Furthest a create-form window may sit ahead of now. */
+export const TIME_WINDOW_MAX_YEARS = 10;
+
+const DATETIME_LOCAL_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
+
+function padTime(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+function floorToMinute(date: Date): Date {
+  const copy = new Date(date);
+  copy.setSeconds(0, 0);
+  return copy;
+}
+
+function addMinutes(date: Date, minutes: number): Date {
+  return new Date(date.getTime() + minutes * 60_000);
+}
+
+function addYears(date: Date, years: number): Date {
+  const copy = new Date(date);
+  copy.setFullYear(copy.getFullYear() + years);
+  return copy;
+}
+
+/** `datetime-local` value in the browser timezone. */
+export function toDatetimeLocalValue(date: Date): string {
+  return `${date.getFullYear()}-${padTime(date.getMonth() + 1)}-${padTime(date.getDate())}T${padTime(date.getHours())}:${padTime(date.getMinutes())}`;
+}
+
+/** Local datetime-local string, or null when it is not a real calendar minute. */
+function parseDatetimeLocal(value: string): Date | null {
+  const match = DATETIME_LOCAL_PATTERN.exec(value);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  if (month < 1 || month > 12 || hour > 23 || minute > 59) return null;
+  const date = new Date(year, month - 1, day, hour, minute, 0, 0);
+  if (
+    date.getFullYear() !== year
+    || date.getMonth() !== month - 1
+    || date.getDate() !== day
+    || date.getHours() !== hour
+    || date.getMinutes() !== minute
+  ) {
+    return null;
   }
-  if (start >= end) {
-    return 'Start time must be earlier than end time.';
-  }
+  return date;
+}
+
+export interface TimeWindowInputBounds {
+  startMin: string;
+  endMin: string;
+  max: string;
+}
+
+/** Picker limits: start from this minute, end from the next minute, both within 10 years. */
+export function getTimeWindowInputBounds(now: Date = new Date()): TimeWindowInputBounds {
+  const minute = floorToMinute(now);
+  return {
+    startMin: toDatetimeLocalValue(minute),
+    endMin: toDatetimeLocalValue(addMinutes(minute, 1)),
+    max: toDatetimeLocalValue(addYears(minute, TIME_WINDOW_MAX_YEARS)),
+  };
+}
+
+export function getTimeWindowError(
+  startTime: string,
+  endTime: string,
+  now: Date = new Date(),
+): string | null {
+  const minute = floorToMinute(now);
+  const latest = addYears(minute, TIME_WINDOW_MAX_YEARS);
+  const start = startTime ? parseDatetimeLocal(startTime) : null;
+  if (startTime && !start) return 'Start time is not a valid date.';
+  const end = endTime ? parseDatetimeLocal(endTime) : null;
+  if (endTime && !end) return 'End time is not a valid date.';
+
+  if (start && start < minute) return 'Start time must be now or later.';
+  if (start && start > latest) return `Start time must be within ${TIME_WINDOW_MAX_YEARS} years.`;
+  if (end && end <= minute) return 'End time must be in the future.';
+  if (end && end > latest) return `End time must be within ${TIME_WINDOW_MAX_YEARS} years.`;
+  if (start && end && start >= end) return 'Start time must be earlier than end time.';
   return null;
 }
 

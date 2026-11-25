@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  formatDeployFeeLabel,
   formatTez,
   formatTezFromMutez,
   formatTezLabelFromMutez,
@@ -16,6 +17,11 @@ describe('formatTez', () => {
   it('converts mutez to tez label', () => {
     expect(formatTezFromMutez(5_000_000)).toBe('5')
     expect(formatTezLabelFromMutez(5_000_000)).toBe('5 ꜩ')
+  })
+
+  it('labels a zero deploy fee as free', () => {
+    expect(formatDeployFeeLabel(0)).toBe('Free')
+    expect(formatDeployFeeLabel(5_000_000)).toBe('5 ꜩ')
   })
 
   it('converts tez input to mutez', () => {

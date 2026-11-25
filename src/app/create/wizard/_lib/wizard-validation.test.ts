@@ -20,11 +20,26 @@ describe('wizard-validation', () => {
   });
 
   it('validates time window order', () => {
-    expect(getTimeWindowError('2026-07-08T10:00', '2026-07-08T09:00')).toBe(
+    const now = new Date(2026, 6, 1, 12, 0, 0);
+    expect(getTimeWindowError('2026-07-08T10:00', '2026-07-08T09:00', now)).toBe(
       'Start time must be earlier than end time.',
     );
-    expect(getTimeWindowError('2026-07-08T09:00', '2026-07-08T10:00')).toBeNull();
-    expect(getTimeWindowError('', '')).toBeNull();
+    expect(getTimeWindowError('2026-07-08T09:00', '2026-07-08T10:00', now)).toBeNull();
+    expect(getTimeWindowError('', '', now)).toBeNull();
+    expect(getTimeWindowError('2026-07-08T09:00', '', now)).toBeNull();
+    expect(getTimeWindowError('', '2026-07-08T10:00', now)).toBeNull();
+  });
+
+  it('rejects a time that is not a real date, is in the past, or is too far out', () => {
+    const now = new Date(2026, 6, 1, 12, 30, 45);
+    expect(getTimeWindowError('not-a-date', '', now)).toBe('Start time is not a valid date.');
+    expect(getTimeWindowError('', '2026-02-31T10:00', now)).toBe('End time is not a valid date.');
+    expect(getTimeWindowError('2026-07-01T12:29', '', now)).toBe('Start time must be now or later.');
+    expect(getTimeWindowError('2026-07-01T12:30', '', now)).toBeNull();
+    expect(getTimeWindowError('', '2026-07-01T12:30', now)).toBe('End time must be in the future.');
+    expect(getTimeWindowError('', '2026-07-01T12:31', now)).toBeNull();
+    expect(getTimeWindowError('2036-07-01T12:31', '', now)).toBe('Start time must be within 10 years.');
+    expect(getTimeWindowError('', '2036-07-01T12:31', now)).toBe('End time must be within 10 years.');
   });
 
   it('rejects burn token count over contract max', () => {

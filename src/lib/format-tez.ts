@@ -28,6 +28,12 @@ export function formatTezLabelFromMutez(mutez: number): string {
   return formatTezAmount(mutezToTez(mutez))
 }
 
+/** Deploy fee label. A zero platform fee reads as free. */
+export function formatDeployFeeLabel(mutez: number): string {
+  if (!Number.isFinite(mutez) || mutez <= 0) return 'Free'
+  return formatTezLabelFromMutez(mutez)
+}
+
 /** Parse user tez input to mutez for on-chain calls. */
 export function tezInputToMutez(tez: number): number {
   return Math.round(tez * 1_000_000)

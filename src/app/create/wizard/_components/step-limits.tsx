@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { DetailsHelp, StepConfigDropdown, StepHeader, useWizardAccordion, WizardHighlightSection, WizardPrompt, WizardStepShell } from './step-layout';
-import type { WizardStepIssue } from '../_lib/wizard-validation';
+import { getTimeWindowInputBounds, type WizardStepIssue } from '../_lib/wizard-validation';
 import { LCD_HINT_TEXT, LCD_INPUT } from '@/lib/lcd-chrome';
 import { validateCampaignName, validateSlugBase } from '@/lib/campaign-slug';
 
@@ -61,6 +61,7 @@ function LimitsEditor({
   onSetPerAddressMax: (val: number) => void;
 }) {
   const { openId } = useWizardAccordion();
+  const timeBounds = getTimeWindowInputBounds();
 
   return (
     <div className="flex max-w-xl flex-col">
@@ -102,6 +103,8 @@ function LimitsEditor({
             <input
               type="datetime-local"
               value={startTime}
+              min={timeBounds.startMin}
+              max={timeBounds.max}
               onChange={e => onSetStartTime(e.target.value)}
               className={LCD_INPUT}
             />
@@ -111,6 +114,8 @@ function LimitsEditor({
             <input
               type="datetime-local"
               value={endTime}
+              min={timeBounds.endMin}
+              max={timeBounds.max}
               onChange={e => onSetEndTime(e.target.value)}
               className={LCD_INPUT}
             />
@@ -119,7 +124,7 @@ function LimitsEditor({
         {timeWindowError ? (
           <p className="text-xs text-amber-400">{timeWindowError}</p>
         ) : (
-          <p className="text-xs text-zinc-500">Optional. Empty means no time limit.</p>
+          <p className="text-xs text-zinc-500">Optional. Empty means no time limit. A time you set must be between now and 10 years from now.</p>
         )}
       </WizardHighlightSection>
       <WizardHighlightSection active={openId === 'max'} label="Max per address">
@@ -231,7 +236,7 @@ export function StepLimits({
           onGoToStep={onGoToStep}
           guide={[
             'Name the campaign. The slug follows the name until you edit it.',
-            'Time window is optional. Empty means the campaign stays open.',
+            'Time window is optional. A time you set must be between now and 10 years from now, and the end must be after the start.',
             'Max per address: 0 means unlimited redeems per wallet.',
           ]}
         />
@@ -241,7 +246,7 @@ export function StepLimits({
         <DetailsHelp expand="up">
           <p><strong>Name:</strong> Display title on listings and the burn page (max 64 characters).</p>
           <p><strong>Slug base:</strong> Lowercase letters, numbers, and single hyphens (3–40 chars). The contract appends <code>-id{'{campaign_id}'}</code> at create time.</p>
-          <p><strong>Time window:</strong> Start and end times are optional. Empty means no time limit — the campaign stays open until closed manually or rewards run out. Times use your browser timezone. After the end time passes, a grace period begins (default 3 days; platform-configurable): you can withdraw any remaining reward tokens. If you do nothing, anyone can send them to the community wallet after the grace period.</p>
+          <p><strong>Time window:</strong> Start and end times are optional. Empty means no time limit — the campaign stays open until closed manually or rewards run out. A time you set must fall between now and 10 years from now, and the end must be later than the start. Times use your browser timezone. After the end time passes, a grace period begins (default 3 days; platform-configurable): you can withdraw any remaining reward tokens. If you do nothing, anyone can send them to the community wallet after the grace period.</p>
           <p><strong>Max per address:</strong> Maximum redeems per wallet. 0 = unlimited. Example: 1 means each wallet can redeem only once (e.g. for exclusive drops). Max total redeems is determined by your reward pool (deposit ÷ editions per redeem) from Step 4.</p>
         </DetailsHelp>
       }
