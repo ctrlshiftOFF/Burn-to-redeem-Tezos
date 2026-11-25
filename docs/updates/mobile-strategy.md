@@ -1,11 +1,11 @@
 # Mobile strategy — burn/redeem and app-wide responsive plan
 
-**Status:** In progress — Phases **C–D** done; **Phase E** UI shell largely landed; **device review** still open  
+**Status:** In progress — mobile shell layout **done** (2026-11-25); device review and the mobile contract error (§2.5) still open  
 **Scope:** app (responsive layouts for `/`, `/burn/[campaign_id]`, related UX)  
-**Depends on:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) — responsive tuning in progress; [campaign-revenue-analytics.md](campaign-revenue-analytics.md) — app shipped, verify blocked (B4)  
+**Depends on:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) — mobile selection grid landed; device QA still open; [campaign-revenue-analytics.md](campaign-revenue-analytics.md) — app shipped, verify blocked (B4)  
 **Related:** Horizon A5; [v1-production-scope.md](v1-production-scope.md)  
 **ADR:** D-04  
-**Last updated:** 2026-09-29 (hub title slot; browser tabs; chip scroll gutter)
+**Last updated:** 2026-11-25 (fixed mobile dashboard; contract error still unproven)
 
 The burn-to-redeem **core experience** (`CampaignInterface`) now switches between `LcdTerminalLayout` (desktop / tablet landscape) and `MobileTerminalLayout` (phone portrait and narrow viewports). Desktop still uses three side-by-side panels sized with `vh` units; mobile uses a single-panel guided flow.
 
@@ -77,7 +77,7 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | Confirm dialogs | `mobile-confirm-dialog.tsx` for DEPLOY / INDEX / over-burn (Yes/No LCD glass) |
 | Tap surface (plan B) | Chips use `surface: 'tap'` — no `>` echo; tap-oriented GUIDE copy |
 | Hydration / wallet session | `useLayoutVariant` returns `null` until mount (`useLayoutEffect`); bootstrap shell — no desktop flash / no hydration mismatch; no `pagehide` Beacon clear |
-| Beacon connect (desktop + mobile) | BeaconWallet uses `name` + `network` + Taquito-style `matrixNodes` (`octez.io` in `EUROPE_WEST`, non-EU regions empty) + `requestPermissions`. No WC / deep-link / noise-guard. **Verified on Vercel** (desktop Temple extension + phone Temple via Beacon Matrix). |
+| Beacon connect (desktop + mobile) | BeaconWallet uses `name` + `network` + Taquito-style `matrixNodes` (`octez.io` in `EUROPE_WEST`, non-EU regions empty) + `requestPermissions`. No WC / deep-link / noise-guard. **Verified on Vercel** (desktop Temple extension + phone Temple via Beacon Matrix). Mobile burn/redeem can still fail with `contract.non_existing_contract` — see §2.5. |
 | Redeem reward artwork | Mobile Redeem showed token name + empty panel after burn. Cause: single `<img>` + `opacity-0` until load, Objkt/IPFS hang, `placekitten` fallback, no `imageCandidates`. Fixed 2026-08-17: same `MediaImage` walk as burn cells (CDN → IPFS → local SVG), lazy load in a fixed-size square container. Re-test on phone still open. |
 | Burn selection grid spacing/scroll | Desktop keeps the original grid (3 columns, 2 only for exactly 2 tokens, hero for 1). Mobile selection fills the module width, puts the status bar flush at the top, and always uses 3 columns with gap and a visible border. Quantity controls stay an image overlay. Confirm carousel is unchanged. |
 | Burn / Redeem step placement | Browser-style tabs sit above the module bezel (active tab merges into panel) (2026-09-29). |
@@ -90,11 +90,34 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | ---- | ----- | ----- |
 | `advanced-terminal-sheet.tsx` | Optional | Full log + typed input for power users — **deferred** |
 | `CablesCanvas` skip / simplify | E | Still uses desktop `Background` only on mobile |
-| `dvh` / safe-area pass | E | Partial — CTA uses `safe-area-inset-bottom`; HUD clearance `pt-12` |
+| `dvh` / safe-area pass | E | **Done** for the shell — `100dvh`, body scroll locked, CTA `max(0.5rem, safe-area)`, title flush under the menu |
 | Manual test matrix (§9) | Review | Wallet connect on phone **done**; rest of matrix not fully run |
+| Mobile `non_existing_contract` | Review | Burn/redeem wallet error on phone only. Probes logged; root cause **not proven**. No code change. See §2.5. |
 | UX polish | Review | Spacing, step transitions, iPad portrait — **needs review** |
 
 `vh`-based **width** on desktop burn artwork may still need `dvh` tokens on small viewports inside shared burn components.
+
+### 2.5 Mobile burn/redeem: contract does not exist (2026-11-25)
+
+Investigation only. No code change.
+
+`TezosOperationError: (temporary) proto.025-PsUshuai.contract.non_existing_contract` showed up on mobile burn and redeem. Desktop burn and redeem with the same wallet succeeded. The user confirmed desktop is on the same network (Shadownet), the same RPC, and the same contract addresses.
+
+Probes on the phone (narrow viewport, 384px) recorded:
+
+| Field | Captured value |
+| ----- | -------------- |
+| RPC | `https://rpc.tzkt.io/shadownet` |
+| Beacon network | `custom`, name `shadownet`, same RPC |
+| Factory | `KT19fWVnFfCWg78N4pQnTAfY1Dd9BAssfqHr` |
+| Burn and reward token | `KT1TNFqWikLzVDnNMPmk2WrghQz3mVMmk2HK` |
+| Chain id | Not captured |
+
+The burn failure probe stored the error only as `[object Object]`. It did not keep the protocol id or the operation payload. No desktop probe run was logged. The user confirmed desktop uses this same Shadownet network, the same RPC, and the same contract addresses.
+
+The root cause is not proven. A difference in the transaction payload (parameter, entrypoint, or amount) between mobile and desktop is still possible. No wallet or contract code was changed for this error.
+
+The local `.git/hooks/post-commit` file that called the Hermes script was removed on this machine. That hook is not in the repository.
 
 ### 2.3 Already reasonable on mobile (other routes)
 

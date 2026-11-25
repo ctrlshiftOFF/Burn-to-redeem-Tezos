@@ -56,7 +56,7 @@ Severity: `blocker` | `major` | `minor` | `nit`.
 | P3 | S3 wizard mobile | **major** | Step rail + 4-col grid + tiny type on xs. | **fixed** — Step N of 6 + stacked step regions + responsive TokenCard + `min-h-11` actions |
 | P4 | S0/S2 mobile | **minor** | Off-state: empty activity + empty main panels leave large dead green space; hierarchy OK but little guidance until CONNECT. | open |
 | P5 | S3/S5 chrome | **major** | Toolbar crush / awkward stack on mobile. | **fixed** — app bar Back·Title·Connect; secondary (tabs) full-width under bar on xs |
-| P6 | S2 mobile | **minor** (known) | Burn/Redeem pill placement at top of shell — already flagged in mobile-strategy; still open. | open |
+| P6 | S2 mobile | **minor** (known) | Burn/Redeem used to be pills. | **fixed** — square tabs above the module; capsules removed (2026-11-25) |
 | P7 | S3 wizard desktop | **major** | Token grid jumped to 8 columns and `TokenCard` shrank the number field (`sm:min-h-0`, 10px type, native spinner inside the card button). Hard to click, clear, or type the editions ratio. | **fixed in layout** — center column uses a 3-column token grid from `sm` up (2 below that; 1 or 2 tokens keep their own row). Ratio/deposit stay on the `−` input `+` stepper. Device re-check open. |
 | P8 | S3 wizard layout | **major** | Bottom action bar and side arrows competed with the step content. | **landed** — `WizardStepShell` is two columns (context / selection). Alerts and Back/Next sit in a bar under the center column only. Device re-check open. |
 
@@ -66,7 +66,7 @@ Severity: `blocker` | `major` | `minor` | `nit`.
 
 | Source | Item |
 |--------|------|
-| mobile-strategy §2.2 | Burn/Redeem pill placement feels wrong |
+| mobile-strategy §2.2 | Burn/Redeem pills removed; square tabs shipped 2026-11-25 |
 | mobile-strategy §9 | Device matrix mostly unchecked (except wallet) |
 | burn-terminal-selection-ui | Device QA for grid spacing/scroll still open |
 | campaign-wizard-preview | Mobile re-test of preview + restore open |

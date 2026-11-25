@@ -42,7 +42,7 @@ Deliverables: `tzkt-endpoint.ts`, `campaign-revenue.ts`, `GET /api/campaigns/[id
 
 ### A5 — in progress
 
-Mobile burn/redeem shell (**Phases C–D**) landed 2026-07-17. **Phase E** UI (title, power chrome, ghost OFF shell, hybrid pills, confirms) largely landed through 2026-07-20. **Wallet connect on Vercel** (desktop Temple + phone Temple) verified 2026-07-20 after pinning Beacon Matrix relays to Trilitech `octez.io` (Taquito curated map; no WalletConnect). Still open before A5 close ([D-17](../architecture/decisions.md#d-ids)): rest of **device review** (§9) and Burn/Redeem step placement.
+Mobile burn/redeem shell (**Phases C–D**) landed 2026-07-17. **Phase E** layout landed 2026-11-25: one fixed dashboard for home and campaign, square controls, activity log `h-32` with the option band on its base, no page scroll, 160px previews, Pinata-first artwork on mobile. **Wallet connect on Vercel** (desktop Temple + phone Temple) verified 2026-07-20 after pinning Beacon Matrix relays to Trilitech `octez.io` (Taquito curated map; no WalletConnect). Still open before A5 close ([D-17](../architecture/decisions.md#d-ids)): rest of **device review** (§9) and the mobile `non_existing_contract` error (§2.5 of mobile-strategy; cause unproven).
 
 See [mobile-strategy.md](mobile-strategy.md) §2.2 and §9 for file list and open items.
 
@@ -54,7 +54,7 @@ Execute in this order. Steps are **sequential priorities**, not calendar estimat
 
 ```text
 1. B4  Campaign revenue analytics     ← code done; verify blocked (§ below + analytics §14)
-2. A5  Mobile shell (Phases C → D → E)  ← current focus (C–D done; E + review)
+2. A5  Mobile shell (Phases C → D → E)  ← layout done 2026-11-25; device review + contract error open
 3. A3  Session 06 release gate (E2E + env)
 ─── post-production ───
 4. A6  Burn UI credit-label polish
