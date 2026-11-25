@@ -33,6 +33,7 @@ interface TzktTransaction {
   amount?: number | string
   level?: number | string
   counter?: number | string
+  timestamp?: string
   parameter?: TzktParameter
   sender?: TzktAddressRef
   target?: TzktAddressRef
@@ -45,6 +46,7 @@ interface ParsedRedeemOperation {
   counter: number
   campaignId: number
   quantity: number
+  timestamp?: string
 }
 
 interface ParsedCreateOperation {
@@ -171,7 +173,44 @@ function parseRedeemOperation(
     counter: parsedCounter,
     campaignId,
     quantity: parsedParameter.quantity,
+    timestamp: typeof row.timestamp === 'string' ? row.timestamp : undefined,
   }
+}
+
+function utcDayKey(value: string | undefined): string | null {
+  if (!value) return null
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return null
+  return date.toISOString().slice(0, 10)
+}
+
+function addUtcDays(day: string, count: number): string {
+  const [year, month, date] = day.split('-').map(Number)
+  const next = new Date(Date.UTC(year, (month ?? 1) - 1, (date ?? 1) + count))
+  return next.toISOString().slice(0, 10)
+}
+
+/** Quantity redeemed per UTC day, from the first redeem through `now`. */
+export function buildRedeemDailySeries(
+  operations: { timestamp?: string; quantity: number }[],
+  now: Date = new Date(),
+): { date: string; quantity: number }[] {
+  const byDay = new Map<string, number>()
+  for (const operation of operations) {
+    const day = utcDayKey(operation.timestamp)
+    if (!day) continue
+    byDay.set(day, (byDay.get(day) ?? 0) + Math.max(0, operation.quantity))
+  }
+  if (byDay.size === 0) return []
+
+  const start = [...byDay.keys()].sort()[0]
+  const today = utcDayKey(now.toISOString()) ?? start
+  const end = today >= start ? today : start
+  const points: { date: string; quantity: number }[] = []
+  for (let day = start; day <= end && points.length < 4000; day = addUtcDays(day, 1)) {
+    points.push({ date: day, quantity: byDay.get(day) ?? 0 })
+  }
+  return points
 }
 
 async function fetchRedeemOperations(
@@ -340,6 +379,7 @@ function buildCampaignRevenueResponse(params: {
   redeemDefaultFeeMutez: number
   redeemPlatformSurchargePerThousand: number
   metrics: AggregateRedeemMetricsResult
+  redeemSeries: { date: string; quantity: number }[]
   computedAt: string
 }): CampaignRevenueResponse {
   const {
@@ -349,6 +389,7 @@ function buildCampaignRevenueResponse(params: {
     redeemDefaultFeeMutez,
     redeemPlatformSurchargePerThousand,
     metrics,
+    redeemSeries,
     computedAt,
   } = params
   const collectorCostAtQuantityOneMutez = computeRedeemAmountMutez({
@@ -371,6 +412,7 @@ function buildCampaignRevenueResponse(params: {
     creatorGetsSplit: campaign.creatorGetsSplit,
     fees: metrics.fees,
     creationFeeMutez,
+    redeemSeries,
     lifecycleStatus: getCampaignLifecycleStatus(campaign),
     source: 'tzkt',
     computedAt,
@@ -415,6 +457,7 @@ export async function getCampaignRevenueById(
   )
   const creationFeeMap = buildCreationFeeMap(createOperations)
 
+  const computedAt = new Date().toISOString()
   return buildCampaignRevenueResponse({
     campaignId,
     campaign,
@@ -422,7 +465,8 @@ export async function getCampaignRevenueById(
     redeemDefaultFeeMutez,
     redeemPlatformSurchargePerThousand,
     metrics,
-    computedAt: new Date().toISOString(),
+    redeemSeries: buildRedeemDailySeries(redeemOperations, new Date(computedAt)),
+    computedAt,
   })
 }
 
@@ -463,8 +507,9 @@ export async function getCampaignRevenueForAllCampaigns(
 
   const computedAt = new Date().toISOString()
   return campaignRows.map(({ campaignId, data }) => {
+    const campaignRedeems = redeemsByCampaign.get(campaignId) ?? []
     const metrics = aggregateRedeemMetrics(
-      redeemsByCampaign.get(campaignId) ?? [],
+      campaignRedeems,
       payoutByGroup,
       data.creator,
       wallets.communityWallet,
@@ -476,6 +521,7 @@ export async function getCampaignRevenueForAllCampaigns(
       redeemDefaultFeeMutez,
       redeemPlatformSurchargePerThousand,
       metrics,
+      redeemSeries: buildRedeemDailySeries(campaignRedeems, new Date(computedAt)),
       computedAt,
     })
   })

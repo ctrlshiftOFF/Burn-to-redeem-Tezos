@@ -15,16 +15,19 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { LCD_BUTTON_PRIMARY, LCD_BUTTON_SECONDARY, LCD_CHROME_HEADER_TEXT, LCD_SCROLLBAR, LCD_SURFACE_BORDER } from '@/lib/lcd-chrome';
 
 /** Shell Learn more and every config row share this so only one panel is open. */
 const WIZARD_HELP_ID = 'learn-more';
 
 interface WizardAccordionApi {
+  /** Root-level open row. Desktop highlight sections read this. */
   openId: string | null;
   isOpen: (id: string) => boolean;
-  toggle: (id: string) => void;
-  /** Opens this panel only when nothing else is open yet. */
+  /** Closes other rows that share `parentId`. A nested row does not close its parent. */
+  toggle: (id: string, parentId?: string | null) => void;
+  /** Opens this root panel only when nothing else is open yet. */
   claimDefault: (id: string) => void;
 }
 
@@ -39,14 +42,19 @@ export function useWizardAccordion(): WizardAccordionApi {
 }
 
 function WizardAccordion({ children }: { children: ReactNode }) {
-  const [openId, setOpenId] = useState<string | null>(null);
-  const toggle = useCallback((id: string) => {
-    setOpenId(current => (current === id ? null : id));
+  const [openByParent, setOpenByParent] = useState<Record<string, string | null>>({});
+  const toggle = useCallback((id: string, parentId?: string | null) => {
+    const key = parentId ?? 'root';
+    setOpenByParent(current => ({
+      ...current,
+      [key]: current[key] === id ? null : id,
+    }));
   }, []);
   const claimDefault = useCallback((id: string) => {
-    setOpenId(current => (current == null ? id : current));
+    setOpenByParent(current => (current.root == null ? { ...current, root: id } : current));
   }, []);
-  const isOpen = useCallback((id: string) => openId === id, [openId]);
+  const isOpen = useCallback((id: string) => Object.values(openByParent).includes(id), [openByParent]);
+  const openId = openByParent.root ?? null;
   const value = useMemo(
     () => ({ openId, isOpen, toggle, claimDefault }),
     [openId, isOpen, toggle, claimDefault],
@@ -107,7 +115,7 @@ export function WizardHighlightSection({
   return (
     <section
       ref={ref}
-      className={`flex flex-col gap-2 border-b px-3 py-4 last:border-b-0 ${
+      className={`${active ? 'flex' : 'hidden xl:flex'} flex-col gap-2 border-b px-3 py-4 last:border-b-0 ${
         active
           ? 'border-[#65ff63]/70 bg-[#65ff63]/5'
           : 'border-[#65ff63]/15'
@@ -193,8 +201,10 @@ interface StepConfigDropdownProps {
   id?: string;
   label: string;
   summary: string;
-  /** `detached` keeps the row as a selector; the field renders elsewhere. */
+  /** `detached` keeps the desktop row as a selector; children still render inside on mobile. */
   body?: 'inline' | 'detached';
+  /** When set, this row is nested: toggling it does not close the parent. */
+  parentId?: string | null;
   children?: ReactNode;
   defaultOpen?: boolean;
   attention?: boolean;
@@ -236,32 +246,58 @@ function withHelpProps(help: ReactNode, expand: DetailsHelpProps['expand']) {
   return help;
 }
 
+/** Same action node is placed in the desktop bar and the mobile foot. Clone so both mount. */
+function cloneFooter(node: ReactNode) {
+  return isValidElement(node) ? cloneElement(node) : node;
+}
+
+const mobileActionButton =
+  'inline-flex h-11 min-h-11 flex-1 items-center justify-center !px-2 text-center text-[10px] leading-tight xl:h-20 xl:min-h-20 xl:flex-none xl:!px-4 xl:text-sm';
+
+/** Viewport-fixed so a scrolling step cannot push Back/Next below the fold. Portaled so overflow:hidden ancestors do not clip it. */
+function MobileStepFooter({ children }: { children: ReactNode }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted) return null;
+  return createPortal(
+    <div className="fixed inset-x-9 bottom-[max(2.25rem,env(safe-area-inset-bottom))] z-30 sm:inset-x-11 xl:hidden">
+      {children}
+    </div>,
+    document.body,
+  );
+}
+
 /** Desktop: context column | selection column with a bottom bar under the selection only. */
 export function WizardStepShell({ left, center, right, footerActions, help }: WizardStepShellProps) {
   const columnRule = 'xl:border-l xl:border-[#65ff63]/15 xl:pl-4';
   const desktopScroll = `xl:h-full xl:min-h-0 xl:overflow-y-auto ${LCD_SCROLLBAR}`;
   return (
     <WizardAccordion>
-    <div className={`grid h-full min-h-0 flex-1 grid-cols-1 items-start gap-6 overflow-y-auto xl:grid-cols-[minmax(0,0.95fr)_minmax(0,2.55fr)] xl:items-stretch xl:gap-5 xl:overflow-hidden ${LCD_SCROLLBAR}`}>
+    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden">
+    <div className={`grid min-h-0 min-w-0 flex-1 grid-cols-1 items-start gap-6 overflow-x-hidden overflow-y-auto pb-24 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,2.55fr)] xl:items-stretch xl:gap-5 xl:overflow-hidden xl:pb-0 ${LCD_SCROLLBAR}`}>
       <section className="flex min-w-0 flex-col gap-3 xl:h-full xl:min-h-0 xl:gap-2 xl:overflow-hidden">
         <div className="shrink-0">{left}</div>
         {help ? <HelpSlot help={help} /> : null}
       </section>
-      <section className={`flex min-h-0 min-w-0 flex-col xl:h-full ${columnRule}`}>
+      <section className={`hidden min-h-0 min-w-0 flex-col xl:flex xl:h-full ${columnRule}`}>
         <div className={`min-h-0 flex-1 ${desktopScroll}`}>
           <div className="flex min-w-0 flex-col gap-3">{center}</div>
         </div>
         {(right || footerActions) && (
-          <div className="mt-2 flex shrink-0 items-center gap-2">
+          <div className="mt-2 hidden shrink-0 items-center gap-2 xl:flex">
             {right ? (
-              <div className={`h-20 min-h-20 min-w-0 flex-1 overflow-y-auto border border-[#65ff63]/20 bg-black/40 px-2 py-1 font-mono text-[11px] leading-[14px] text-zinc-300 [&_p]:text-[11px] [&_p]:leading-[14px] ${LCD_SCROLLBAR}`}>
+              <div className={`hidden h-20 min-h-20 min-w-0 flex-1 overflow-y-auto border border-[#65ff63]/20 bg-black/40 px-2 py-1 font-mono text-[11px] leading-[14px] text-zinc-300 xl:flex xl:flex-col [&_p]:text-[11px] [&_p]:leading-[14px] ${LCD_SCROLLBAR}`}>
                 {right}
               </div>
             ) : null}
-            {footerActions ? <div className="shrink-0">{footerActions}</div> : null}
+            {footerActions ? <div className="shrink-0">{cloneFooter(footerActions)}</div> : null}
           </div>
         )}
       </section>
+    </div>
+    {footerActions ? (
+      <MobileStepFooter>{cloneFooter(footerActions)}</MobileStepFooter>
+    ) : null}
     </div>
     </WizardAccordion>
   );
@@ -279,12 +315,12 @@ export function WizardStepActions({
   onNext: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex w-full max-w-full items-center gap-2">
       <button
         type="button"
         onClick={onBack}
         disabled={!canGoBack}
-        className={`${LCD_BUTTON_SECONDARY} inline-flex h-20 min-h-20 items-center justify-center px-4 text-sm disabled:opacity-30`}
+        className={`${LCD_BUTTON_SECONDARY} ${mobileActionButton} disabled:opacity-30`}
       >
         Back
       </button>
@@ -292,7 +328,7 @@ export function WizardStepActions({
         type="button"
         onClick={onNext}
         disabled={!canGoNext}
-        className={`${LCD_BUTTON_PRIMARY} inline-flex h-20 min-h-20 items-center justify-center px-4 text-sm`}
+        className={`${LCD_BUTTON_PRIMARY} ${mobileActionButton}`}
       >
         Next
       </button>
@@ -316,18 +352,18 @@ export function WizardReviewActions({
   createdCampaignSlug: string | null;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex w-full max-w-full items-center gap-2">
       <button
         type="button"
         onClick={onBack}
-        className={`${LCD_BUTTON_SECONDARY} inline-flex h-20 min-h-20 items-center justify-center px-4 text-sm`}
+        className={`${LCD_BUTTON_SECONDARY} ${mobileActionButton}`}
       >
         Back
       </button>
       {createdCampaignSlug ? (
         <Link
           href={`/burn/${createdCampaignSlug}`}
-          className={`${LCD_BUTTON_PRIMARY} inline-flex h-20 min-h-20 items-center justify-center px-4 text-sm`}
+          className={`${LCD_BUTTON_PRIMARY} ${mobileActionButton}`}
         >
           Open campaign
         </Link>
@@ -337,7 +373,7 @@ export function WizardReviewActions({
             type="button"
             onClick={onPreview}
             disabled={isSubmitting}
-            className={`${LCD_BUTTON_SECONDARY} inline-flex h-20 min-h-20 items-center justify-center px-4 text-sm disabled:opacity-40`}
+            className={`${LCD_BUTTON_SECONDARY} ${mobileActionButton} disabled:opacity-40`}
           >
             Preview
           </button>
@@ -345,7 +381,7 @@ export function WizardReviewActions({
             type="button"
             onClick={onCreate}
             disabled={!canCreate}
-            className={`${LCD_BUTTON_PRIMARY} inline-flex h-20 min-h-20 items-center justify-center px-4 text-sm disabled:opacity-40`}
+            className={`${LCD_BUTTON_PRIMARY} ${mobileActionButton} disabled:opacity-40`}
           >
             {isSubmitting ? 'Creating…' : 'Create campaign'}
           </button>
@@ -361,6 +397,7 @@ export function StepConfigDropdown({
   summary,
   children,
   body = 'inline',
+  parentId = null,
   defaultOpen = false,
   attention = false,
   leading = false,
@@ -373,17 +410,18 @@ export function StepConfigDropdown({
 
   useEffect(() => {
     if (!defaultOpen || claimed.current) return;
+    if (window.matchMedia('(max-width: 1279px)').matches) return;
     claimed.current = true;
     claimDefault(panelId);
   }, [claimDefault, defaultOpen, panelId]);
 
   return (
-    <div className={`border-b border-[#65ff63]/20 py-1 ${leading ? 'mt-6 border-t' : ''}`}>
+    <div className={`min-w-0 border-b border-[#65ff63]/20 py-1 ${leading ? 'mt-6 border-t' : ''}`}>
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => toggle(panelId)}
-        className="flex w-full cursor-pointer items-center justify-between gap-3 py-1.5 text-left text-sm text-zinc-300"
+        onClick={() => toggle(panelId, parentId)}
+        className="flex w-full min-w-0 cursor-pointer items-center justify-between gap-3 py-1.5 text-left text-sm text-zinc-300"
       >
         <span className={`truncate ${open ? 'text-[#65ff63]' : ''}`}>{label}</span>
         <span className="flex min-w-0 items-center gap-2 text-xs">
@@ -391,8 +429,8 @@ export function StepConfigDropdown({
           <span className={`text-[#65ff63] transition-transform duration-150 ${open ? 'rotate-90' : ''}`} aria-hidden>{'>'}</span>
         </span>
       </button>
-      {open && body === 'inline' && children ? (
-        <div className="pb-2 pt-1">{children}</div>
+      {open && children ? (
+        <div className={`min-w-0 pb-2 pt-1 ${body === 'detached' ? 'xl:hidden' : ''}`}>{children}</div>
       ) : null}
     </div>
   );

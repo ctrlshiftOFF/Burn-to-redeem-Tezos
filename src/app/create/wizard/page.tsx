@@ -41,11 +41,7 @@ import { WizardReviewActions, WizardStepActions } from './_components/step-layou
 import { TxConfirmDialog } from '@/components/ui/tx-confirm-dialog';
 import { AppChrome } from '@/components/layout/app-chrome';
 import { ChromeWalletControl } from '@/components/layout/chrome-wallet';
-import {
-  LCD_CHROME_HEADER_TEXT,
-  LCD_SURFACE_BORDER,
-  LCD_SURFACE_GLASS,
-} from '@/lib/lcd-chrome';
+import { LCD_CHROME_HEADER_TEXT } from '@/lib/lcd-chrome';
 import {
   getSubmitValidationError,
   getPreviewValidationError,
@@ -1073,13 +1069,13 @@ export default function CreateWizardPage() {
         />
       }
     >
-      <div className="flex h-full min-h-0 flex-col px-8 pb-8 pt-20 font-mono text-zinc-300 sm:px-10 sm:pb-10">
+      <div className="flex h-full min-h-0 min-w-0 flex-col overflow-x-hidden px-9 pb-4 pt-3 font-mono text-zinc-300 sm:px-11 xl:px-10 xl:pb-10 xl:pt-20">
         <div className="mx-auto flex w-full max-w-6xl min-h-0 flex-1 flex-col">
           <div className="shrink-0 pb-3 pt-2">
             <ProgressBar currentStep={step} errorSteps={errorSteps} onStepClick={navigateTo} />
           </div>
 
-          <div className={`flex min-h-0 flex-1 flex-col overflow-hidden border px-3 pb-1.5 pt-3 sm:px-6 sm:pb-3 sm:pt-6 ${LCD_SURFACE_BORDER} ${LCD_SURFACE_GLASS}`}>
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden xl:border xl:border-[#65ff63]/20 xl:bg-black/50 xl:px-6 xl:pb-3 xl:pt-6 xl:backdrop-blur-sm">
             {renderStep()}
           </div>
         </div>

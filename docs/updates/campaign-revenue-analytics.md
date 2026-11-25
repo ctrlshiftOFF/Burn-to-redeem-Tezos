@@ -112,7 +112,8 @@ Remainder from integer `sp.split_tokens` rounding is sent to **platform**.
 | `fees.creatorMutez` | → Creator | TzKT (preferred) or split formula | To campaign `creator` address |
 | `fees.communityMutez` | → Community | TzKT (preferred) or split formula | To `community_wallet` |
 | `fees.platformMutez` | → Platform | TzKT (preferred) or split formula | To `platform_wallet` incl. rounding |
-| `creationFeeMutez` | Creation fee (platform) | TzKT | `create_and_deposit` amount for this campaign |
+| `creationFeeMutez` | Creation fee (platform) | TzKT | `create_and_deposit` amount for this campaign. Admin only; hidden on the creator dashboard |
+| `redeemSeries` | Redeems over time | TzKT `timestamp` + `quantity` | UTC day buckets from the first redeem through today. Empty when none |
 | `lifecycleStatus` | Status | `getCampaignLifecycleStatus` | live / closed / etc. |
 
 All TEZ fields are in **mutez** in the API; UI formats with `formatTezLabelFromMutez`.
@@ -121,31 +122,31 @@ All TEZ fields are in **mutez** in the API; UI formats with `formatTezLabelFromM
 
 Add a **Status** button (dropdown, same interaction pattern as **Close campaign**) on each `CreatorCampaignRow`, next to **Open** / **Close campaign**.
 
-**Dropdown sections:**
+The card row keeps the lifecycle badge. The fee is fixed on the panel header line (`Status — {name}`): `Default · {redeem_fee_default} per tx` when `redeem_fee` is 0, or `Custom · {redeem_fee} per redeem` when the creator set a fee. The default amount is the factory value, read once for the list.
+
+**Dashboard (Status panel):**
 
 ```text
-Status — {campaign name}
+Status — {campaign name}          Default · {fee} per tx
 ────────────────────────────────────
-Campaign balance          {rewardBalance} rewards
-Total redeems             {totalRedeems}
+Rewards left              {rewardBalance}
+Rewards redeemed          {totalRedeems}
+Redeem transactions       {redeemTxCount}
 
-Redeem activity
-  Redeem transactions     {redeemTxCount}
-  Redeem fee              {redeemFee} TEZ per tx
-
-Revenue (redeem fees)
+Revenue
   Total collected         {fees.total} TEZ
-  → You (creator)         {fees.creator} TEZ
-  → Community             {fees.community} TEZ
-  → Platform              {fees.platform} TEZ
+  You                     {fees.creator} TEZ
+  Community               {fees.community} TEZ
+  Platform                {fees.platform} TEZ
 
-Creation fee (platform)   {creationFee} TEZ
+Redeems over time
+  [daily quantity bars, or "No redeems yet."]
 ────────────────────────────────────
 ```
 
-- Load revenue on dropdown open (lazy fetch) to avoid N× TzKT calls on page load.
-- If `creatorGetsSplit` is false, show creator line as `0 TEZ` with optional hint: “Platform minimum fee — no creator split.”
-- Stacking: apply `relative z-30` on the row when dropdown is open (same fix as Close campaign menu).
+- Load revenue on panel open (lazy fetch) to avoid N× TzKT calls on page load.
+- Platform fee schedule, collector-cost quote, creation fee, and the default-path hint stay off this dashboard. Creation fee remains on admin.
+- Stacking: apply `relative z-30` on the row when the panel is open (same fix as Close campaign menu).
 
 ### 4.3 Admin UI (`/admin` → Campaigns)
 

@@ -172,8 +172,9 @@ export function tokenImageCandidates(token: {
     const displayCid = ipfsCid(token.displayUri)
     const artifactCid = ipfsCid(token.artifactUri)
     const thumbCid = ipfsCid(token.thumbnailUri)
-    if (displayCid) push(objktShadownetUrl(displayCid, 'display'))
+    // Artifact is the original file (often the GIF). Display is a still poster.
     if (artifactCid) push(objktShadownetUrl(artifactCid, 'artifact'))
+    if (displayCid) push(objktShadownetUrl(displayCid, 'display'))
     if (thumbCid) push(objktShadownetUrl(thumbCid, 'thumb288'))
   }
 
@@ -211,8 +212,8 @@ export function collectionImageCandidates(collection: {
     for (const uri of sources) {
       const cid = ipfsCid(uri)
       if (!cid) continue
-      push(objktShadownetUrl(cid, 'thumb288'))
       push(objktShadownetUrl(cid, 'artifact'))
+      push(objktShadownetUrl(cid, 'thumb288'))
     }
   }
 

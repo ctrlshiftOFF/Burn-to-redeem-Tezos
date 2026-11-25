@@ -17,7 +17,7 @@ src/
 │   │   └── [campaign_id]/
 │   │       └── page.tsx       # /burn/[campaign_id] — Factory data, burn/redeem
 │   ├── campaigns/
-│   │   └── page.tsx           # Creator campaigns (canonical)
+│   │   └── page.tsx           # Public index (Active, History) + creator tab (Yours)
 │   ├── create/
 │   │   ├── page.tsx           # Redirects /create -> /create/wizard
 │   │   ├── wizard/            # Campaign creation wizard

@@ -21,10 +21,10 @@ describe('collectionImageCandidates', () => {
     const urls = collectionImageCandidates({ logo: LOGO, previewUri: null })
     if (ON_SHADOWNET) {
       expect(urls[0]).toBe(
-        `https://assets.shadownet.objkt.media/file/assets-shadownet/${CID}/thumb288`,
+        `https://assets.shadownet.objkt.media/file/assets-shadownet/${CID}/artifact`,
       )
       expect(urls[1]).toBe(
-        `https://assets.shadownet.objkt.media/file/assets-shadownet/${CID}/artifact`,
+        `https://assets.shadownet.objkt.media/file/assets-shadownet/${CID}/thumb288`,
       )
     } else {
       expect(urls[0]).toBe(`https://ipfs.io/ipfs/${CID}`)

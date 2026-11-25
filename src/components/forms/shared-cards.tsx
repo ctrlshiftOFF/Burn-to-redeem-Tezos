@@ -23,7 +23,7 @@ export function CollectionCard({
     <button
       type="button"
       onClick={onSelect}
-      className={`flex items-center gap-3 p-3 border transition-all text-left w-full ${
+      className={`flex min-w-0 w-full items-center gap-3 border p-3 text-left transition-all ${
         isSelected
           ? 'border-[#65ff63]/60 bg-[#65ff63]/10'
           : 'border-[#65ff63]/20 bg-black/40 hover:border-[#65ff63]/45'

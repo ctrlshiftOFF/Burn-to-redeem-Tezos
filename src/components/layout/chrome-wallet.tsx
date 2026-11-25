@@ -33,7 +33,7 @@ export function ChromeWalletControl({
     return (
       <div className="flex min-w-0 items-center gap-2">
         <span
-          className={`hidden min-w-0 truncate sm:inline ${LCD_CHROME_HEADER_TEXT} text-zinc-500`}
+          className={`min-w-0 truncate ${LCD_CHROME_HEADER_TEXT} text-zinc-500`}
           title={userAddress}
         >
           {shortenHudAddress(userAddress)}

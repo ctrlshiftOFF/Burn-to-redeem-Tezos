@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { getObjktApiDocsUrl, SITE_LINKS } from '@/lib/site-links'
 import { useLayoutVariant } from '@/hooks/use-layout-variant'
 import { MobileChromeMenu } from '@/components/layout/mobile-chrome-menu'
@@ -92,6 +92,10 @@ export function AppChrome({
   // Footer stays desktop-only; mobile uses the top-right chrome menu instead.
   const showDesktopFooter = showFooter && layoutVariant === 'desktop'
   const showMobileMenu = showFooter && layoutVariant === 'mobile'
+  const wizardMobileBar = titleAtBrackets && Boolean(chromeTrailing)
+  const trailingForMenu = isValidElement(chromeTrailing)
+    ? cloneElement(chromeTrailing as ReactElement)
+    : chromeTrailing
 
   return (
     <div
@@ -102,18 +106,43 @@ export function AppChrome({
       <div
         className={
           fillViewport
-            ? 'relative h-full w-full overflow-hidden'
-            : `relative min-h-screen w-full px-4 pt-12 ${showFooter ? 'pb-14' : 'pb-6'}`
+            ? 'relative flex h-full w-full min-w-0 flex-col overflow-hidden'
+            : `relative min-h-screen w-full min-w-0 overflow-x-hidden px-4 pt-12 ${showFooter ? 'pb-14' : 'pb-6'}`
         }
       >
-        {children}
+        {wizardMobileBar ? (
+          <div className="relative z-30 shrink-0 px-9 pt-9 sm:px-11 sm:pt-11 xl:hidden">
+            <div className="relative flex min-h-11 items-center justify-center">
+              <div className="absolute left-0 top-1/2 -translate-y-1/2">
+                <MobileChromeMenu placement="inline" leading={trailingForMenu} />
+              </div>
+              <Link
+                href="/"
+                aria-label="Home"
+                className="max-w-[calc(100%-3.5rem)] outline-none focus-visible:ring-2 focus-visible:ring-[#65ff63]/70"
+              >
+                <div className="inline-flex max-w-full items-center gap-2 border border-[#65ff63]/20 bg-black/50 px-2 py-1 backdrop-blur-sm">
+                  <span className={`${LCD_CHROME_HEADER_TEXT} truncate text-zinc-400`}>{formatHudAbbr('BRN')}</span>
+                  <img src="/tezos-logo.svg" alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
+                  <span className={`${LCD_CHROME_HEADER_TEXT} truncate text-zinc-400`}>{formatHudAbbr('RDM')}</span>
+                </div>
+              </Link>
+            </div>
+            <p className={`${LCD_CHROME_HEADER_TEXT} mt-2 text-center text-zinc-400`}>
+              {title || 'Deploy'}
+            </p>
+          </div>
+        ) : null}
+        <div className={fillViewport ? 'min-h-0 min-w-0 flex-1 overflow-hidden' : undefined}>
+          {children}
+        </div>
       </div>
 
       <div className="pointer-events-none fixed inset-0 z-40">
         {showBrackets ? <CornerBrackets /> : null}
 
         {showChromeTitle ? (
-          <div className={`pointer-events-none absolute z-50 ${LCD_CHROME_BRACKET_FLANK_MAX} ${titlePosition}`}>
+          <div className={`pointer-events-none absolute z-50 ${wizardMobileBar ? 'hidden xl:block' : ''} ${LCD_CHROME_BRACKET_FLANK_MAX} ${titlePosition}`}>
             <div className={LCD_CHROME_HUD_TITLE}>
               <h1
                 className={`${LCD_CHROME_HEADER_TEXT} min-w-0 truncate text-zinc-400`}
@@ -127,7 +156,7 @@ export function AppChrome({
           <h1 className="sr-only">{title || 'Burn to Redeem'}</h1>
         )}
 
-        <header className={`pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 ${flanked ? LCD_CHROME_BRACKET_FLANK_TOP : 'top-4 sm:top-5'}`}>
+        <header className={`pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 ${wizardMobileBar ? 'hidden xl:block' : ''} ${flanked ? LCD_CHROME_BRACKET_FLANK_TOP : 'top-4 sm:top-5'}`}>
           <Link
             href="/"
             aria-label="Home"
@@ -158,7 +187,7 @@ export function AppChrome({
 
         {chromeTrailing ? (
           <div
-            className={`pointer-events-none absolute z-50 flex justify-end ${LCD_CHROME_BRACKET_FLANK_RIGHT} ${LCD_CHROME_BRACKET_FLANK_TOP} ${LCD_CHROME_BRACKET_FLANK_MAX}`}
+            className={`pointer-events-none absolute z-50 justify-end ${wizardMobileBar ? 'hidden xl:flex' : 'flex'} ${LCD_CHROME_BRACKET_FLANK_RIGHT} ${LCD_CHROME_BRACKET_FLANK_TOP} ${LCD_CHROME_BRACKET_FLANK_MAX}`}
           >
             {chromeTrailing}
           </div>

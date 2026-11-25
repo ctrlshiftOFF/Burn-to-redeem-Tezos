@@ -57,7 +57,9 @@ Simulation / localStorage “scheme” mode was **removed** ([ADR-006](../archit
 ## Creator campaigns (`/campaigns`)
 
 - Canonical creator dashboard ([ADR-005](../architecture/decisions.md#adr-005)).
-- Close / withdraw and campaign history for the connected creator.
+- **Active:** live and scheduled campaigns.
+- **History:** grace and closed campaigns. Opening one still loads the terminal.
+- **Yours:** close / withdraw for the connected creator.
 
 ## Wallet and context
 

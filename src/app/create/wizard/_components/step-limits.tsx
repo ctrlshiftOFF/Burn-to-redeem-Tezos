@@ -31,6 +31,49 @@ function campaignUrl(slugBase: string) {
   );
 }
 
+function WindowFields({
+  startTime,
+  endTime,
+  timeWindowError,
+  onSetStartTime,
+  onSetEndTime,
+}: {
+  startTime: string;
+  endTime: string;
+  timeWindowError?: string | null;
+  onSetStartTime: (val: string) => void;
+  onSetEndTime: (val: string) => void;
+}) {
+  const timeBounds = getTimeWindowInputBounds();
+  return (
+    <div className="grid min-w-0 grid-cols-1 gap-3">
+      <label className="flex min-w-0 flex-col gap-1 text-sm">
+        <span className="text-xs text-zinc-500">Start</span>
+        <input
+          type="datetime-local"
+          value={startTime}
+          min={timeBounds.startMin}
+          max={timeBounds.max}
+          onChange={e => onSetStartTime(e.target.value)}
+          className={`min-w-0 max-w-full ${LCD_INPUT}`}
+        />
+      </label>
+      <label className="flex min-w-0 flex-col gap-1 text-sm">
+        <span className="text-xs text-zinc-500">End</span>
+        <input
+          type="datetime-local"
+          value={endTime}
+          min={timeBounds.endMin}
+          max={timeBounds.max}
+          onChange={e => onSetEndTime(e.target.value)}
+          className={`min-w-0 max-w-full ${LCD_INPUT}`}
+        />
+      </label>
+      {timeWindowError ? <p className="text-xs text-amber-400">{timeWindowError}</p> : null}
+    </div>
+  );
+}
+
 function LimitsEditor({
   campaignName,
   slugBase,
@@ -186,7 +229,19 @@ export function StepLimits({
               body="detached"
               defaultOpen={nameNeedsAttention}
               attention={!!visibleNameError}
-            />
+            >
+              <input
+                type="text"
+                value={campaignName}
+                onChange={e => onSetCampaignName(e.target.value)}
+                maxLength={64}
+                placeholder="Summer Drop Edition 1"
+                className={LCD_INPUT}
+              />
+              {visibleNameError ? (
+                <p className="mt-1 text-xs text-amber-400">{visibleNameError}</p>
+              ) : null}
+            </StepConfigDropdown>
             <StepConfigDropdown
               id="slug"
               label="URL slug base"
@@ -194,7 +249,19 @@ export function StepLimits({
               body="detached"
               defaultOpen={!nameNeedsAttention && slugNeedsAttention}
               attention={!!visibleSlugError}
-            />
+            >
+              <input
+                type="text"
+                value={slugBase}
+                onChange={e => onSetSlugBase(e.target.value)}
+                maxLength={40}
+                placeholder="summer-drop-edition-1"
+                className={LCD_INPUT}
+              />
+              {visibleSlugError ? (
+                <p className="mt-1 text-xs text-amber-400">{visibleSlugError}</p>
+              ) : null}
+            </StepConfigDropdown>
             <StepConfigDropdown
               id="window"
               label="Time window"
@@ -202,14 +269,30 @@ export function StepLimits({
               body="detached"
               defaultOpen={!nameNeedsAttention && !slugNeedsAttention && windowNeedsAttention}
               attention={!!timeWindowError}
-            />
+            >
+              <WindowFields
+                startTime={startTime}
+                endTime={endTime}
+                timeWindowError={timeWindowError}
+                onSetStartTime={onSetStartTime}
+                onSetEndTime={onSetEndTime}
+              />
+            </StepConfigDropdown>
             <StepConfigDropdown
               id="max"
               label="Max per address"
               summary={perAddressMax === 0 ? 'Unlimited' : String(perAddressMax)}
               body="detached"
               defaultOpen={!nameNeedsAttention && !slugNeedsAttention && !windowNeedsAttention}
-            />
+            >
+              <input
+                type="number"
+                value={perAddressMax}
+                onChange={e => onSetPerAddressMax(Number(e.target.value) || 0)}
+                min={0}
+                className={`w-32 max-w-full ${LCD_INPUT}`}
+              />
+            </StepConfigDropdown>
           </div>
         </>
       }

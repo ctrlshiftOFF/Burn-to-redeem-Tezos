@@ -183,6 +183,8 @@ export function StepRewardToken({
   const creatorFeeSummary = usesDefaultFee
     ? `default ${defaultFeeLabel} ${TEZ_SIGN}`
     : `custom ${formatTez(redeemFeeTez)} ${TEZ_SIGN}`;
+  const selectedReward = redeemTokens.find(token => token.tokenId === redeemTokenId);
+  const rewardTokenSummary = selectedReward?.name || (redeemTokenId ? `#${redeemTokenId}` : 'Not selected');
   const draftFee = Number(feeDraft);
   const draftIsPartial = feeDraft.trim() === '' || feeDraft === '-' || feeDraft.endsWith('.');
   const customFeeError =
@@ -300,17 +302,49 @@ export function StepRewardToken({
     };
   })();
 
-  return (
-    <WizardStepShell
-      left={
-        <>
-          <StepHeader
-            title="Select Reward Token"
-            description="Pick the token users receive when redeeming. Set credits per redeem, editions per redeem, and deposit."
-          />
-          <div className="flex flex-col">
+  function renderTokenList() {
+    return (
+    <>
+      {isLoadingRedeemTokens && <SectionLoader text="Loading tokens..." />}
+      {!isLoadingRedeemTokens && !redeemContract && (
+        <p className={LCD_HINT_TEXT}>Select a reward collection first.</p>
+      )}
+      {!isLoadingRedeemTokens && redeemContract && collectionEmpty && (
+        <p className={LCD_HINT_TEXT}>
+          This collection has no tokens yet. Mint tokens in this contract or choose another collection.
+        </p>
+      )}
+      {!isLoadingRedeemTokens && redeemContract && !collectionEmpty && redeemTokens.length === 0 && (
+        <p className={LCD_HINT_TEXT}>No tokens you own in this collection.</p>
+      )}
+      {!isLoadingRedeemTokens && redeemTokens.length > 0 && (
+        <div className={`min-w-0 ${wizardTokenGridClass(redeemTokens.length)}`}>
+          {redeemTokens.map(token => (
+            <TokenCard
+              key={token.pk}
+              token={token}
+              isSelected={redeemTokenId === token.tokenId}
+              onSelect={() => onSelectRedeemToken(token)}
+              userQuantity={getUserQuantity(redeemContract, token.tokenId)}
+              disabled={isDisabled(token.tokenId)}
+              disabledReason={isDisabled(token.tokenId) ? 'Burn token' : undefined}
+              rewardDeposit={redeemTokenId ? rewardDeposit : undefined}
+              onRewardDepositChange={redeemTokenId ? onSetRewardDeposit : undefined}
+              redeemAmount={redeemAmount}
+            />
+          ))}
+        </div>
+      )}
+    </>
+    );
+  }
+
+  function configRows(parentId: string | null) {
+    return (
+      <>
             <StepConfigDropdown
-              leading
+              parentId={parentId}
+              leading={parentId == null}
               label={`Creator fee per unit (${TEZ_SIGN})`}
               summary={creatorFeeSummary}
             >
@@ -366,6 +400,7 @@ export function StepRewardToken({
             </StepConfigDropdown>
 
             <StepConfigDropdown
+              parentId={parentId}
               label="Credits per redeem"
               summary={`${creditsPerRedeem}`}
             >
@@ -384,6 +419,7 @@ export function StepRewardToken({
             </StepConfigDropdown>
 
             <StepConfigDropdown
+              parentId={parentId}
               label="Editions per redeem"
               summary={`${redeemAmount}`}
             >
@@ -400,43 +436,35 @@ export function StepRewardToken({
                 </span>
               </label>
             </StepConfigDropdown>
+      </>
+    );
+  }
+
+  return (
+    <WizardStepShell
+      left={
+        <>
+          <StepHeader
+            title="Select Reward Token"
+            description="Pick the token users receive when redeeming. Set credits per redeem, editions per redeem, and deposit."
+          />
+          <div className="xl:hidden">
+            <StepConfigDropdown
+              id="reward-select"
+              leading
+              label="Selection status"
+              summary={rewardTokenSummary}
+            >
+              {renderTokenList()}
+              {configRows('reward-select')}
+            </StepConfigDropdown>
+          </div>
+          <div className="hidden min-w-0 flex-col xl:flex">
+            {configRows(null)}
           </div>
         </>
       }
-      center={
-        <>
-          {isLoadingRedeemTokens && <SectionLoader text="Loading tokens..." />}
-          {!isLoadingRedeemTokens && !redeemContract && (
-            <p className={LCD_HINT_TEXT}>Select a reward collection first.</p>
-          )}
-          {!isLoadingRedeemTokens && redeemContract && collectionEmpty && (
-            <p className={LCD_HINT_TEXT}>
-              This collection has no tokens yet. Mint tokens in this contract or choose another collection.
-            </p>
-          )}
-          {!isLoadingRedeemTokens && redeemContract && !collectionEmpty && redeemTokens.length === 0 && (
-            <p className={LCD_HINT_TEXT}>No tokens you own in this collection.</p>
-          )}
-          {!isLoadingRedeemTokens && redeemTokens.length > 0 && (
-            <div className={wizardTokenGridClass(redeemTokens.length)}>
-              {redeemTokens.map(token => (
-                <TokenCard
-                  key={token.pk}
-                  token={token}
-                  isSelected={redeemTokenId === token.tokenId}
-                  onSelect={() => onSelectRedeemToken(token)}
-                  userQuantity={getUserQuantity(redeemContract, token.tokenId)}
-                  disabled={isDisabled(token.tokenId)}
-                  disabledReason={isDisabled(token.tokenId) ? 'Burn token' : undefined}
-                  rewardDeposit={redeemTokenId ? rewardDeposit : undefined}
-                  onRewardDepositChange={redeemTokenId ? onSetRewardDeposit : undefined}
-                  redeemAmount={redeemAmount}
-                />
-              ))}
-            </div>
-          )}
-        </>
-      }
+      center={renderTokenList()}
       right={
         issueMessages.length > 0 || errorMessage || capacityError ? (
           <>

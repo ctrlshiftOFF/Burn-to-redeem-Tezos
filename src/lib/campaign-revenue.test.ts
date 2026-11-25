@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   aggregateRedeemMetrics,
   buildCreationFeeMap,
+  buildRedeemDailySeries,
   parseRedeemParameter,
 } from '@/lib/campaign-revenue'
 
@@ -73,5 +74,29 @@ describe('aggregateRedeemMetrics', () => {
     expect(metrics.fees.creatorMutez).toBe(10)
     expect(metrics.fees.communityMutez).toBe(10)
     expect(metrics.fees.platformMutez).toBe(80)
+  })
+})
+
+describe('buildRedeemDailySeries', () => {
+  it('buckets quantity by UTC day and fills the gap through today', () => {
+    const series = buildRedeemDailySeries(
+      [
+        { timestamp: '2026-06-01T23:30:00.000Z', quantity: 2 },
+        { timestamp: '2026-06-01T01:00:00.000Z', quantity: 1 },
+        { timestamp: '2026-06-03T12:00:00.000Z', quantity: 4 },
+      ],
+      new Date('2026-06-04T08:00:00.000Z'),
+    )
+
+    expect(series).toEqual([
+      { date: '2026-06-01', quantity: 3 },
+      { date: '2026-06-02', quantity: 0 },
+      { date: '2026-06-03', quantity: 4 },
+      { date: '2026-06-04', quantity: 0 },
+    ])
+  })
+
+  it('returns an empty series when no redeem has a timestamp', () => {
+    expect(buildRedeemDailySeries([{ quantity: 2 }], new Date('2026-06-04T00:00:00.000Z'))).toEqual([])
   })
 })

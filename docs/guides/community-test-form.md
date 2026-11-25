@@ -281,6 +281,7 @@ Notes:
 | E10 | Reload the page | Same list; no duplicated cards | |
 | E11 | With zero campaigns on the network | Friendly empty state, not an error | |
 | E12 | Open the **Status** panel on one of your own campaigns | Shows revenue/stats, or a clear error if the indexer is unavailable | |
+| E13 | Open the **History** tab, or `/campaigns?tab=history` | Lists Grace and Closed campaigns. Live and Scheduled stay on Active. Friendly empty state if none | |
 
 Notes:
 
@@ -515,7 +516,7 @@ Notes:
 | ID | What to do | Expected | R |
 |----|------------|----------|---|
 | M01 | Open `/campaigns?tab=yours` as creator | Your campaigns with their current status | |
-| M02 | Open the Status panel | Redeems, remaining stock and revenue look plausible | |
+| M02 | Open the Status panel | Stock, redeems, revenue, and a daily redeem chart. The fee (Default or Custom, with the amount) sits on the `Status — name` line | |
 | M03 | Cross-check the numbers on the explorer | They match | |
 | M04 | Start a close/withdraw and cancel it | Nothing happens on-chain | |
 | M05 | Withdraw **to me** (mode 0) | Unredeemed rewards return to your wallet; campaign becomes Closed | |
@@ -545,7 +546,7 @@ These need campaigns configured on purpose. Create a few short-lived ones of you
 | N05 | Hold credits on a campaign that reaches its end time | Credits are forfeit (expected — §4); message is clear about it | |
 | N06 | Campaign closed by the creator | Shows **Closed** | |
 | N07 | Redeem with credits during the post-close grace window | Works | |
-| N08 | Scheduled and Live campaigns in `/campaigns` Active tab | Both appear; Closed/Grace do not | |
+| N08 | Scheduled and Live campaigns in `/campaigns` Active tab | Both appear on Active. Grace and Closed are on the History tab, not on Active | |
 | N09 | Status label on the campaign page vs the index card | Consistent in both places | |
 
 Notes:

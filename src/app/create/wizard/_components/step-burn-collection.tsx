@@ -29,6 +29,31 @@ export function StepBurnCollection({
   onSelectCollection,
 }: StepBurnCollectionProps) {
   const selected = collections.find(col => col.contract === selectedContract);
+  function renderList() {
+    return (
+    <>
+      {isLoading && <SectionLoader text="Loading your collections..." />}
+      {!isLoading && collections.length > 0 && (
+        <div className="grid min-w-0 gap-2">
+          {collections.map(col => (
+            <CollectionCard
+              key={col.contract}
+              collection={col}
+              isSelected={selectedContract === col.contract}
+              onSelect={() => onSelectCollection(col)}
+            />
+          ))}
+        </div>
+      )}
+      {!isLoading && !isConnected && (
+        <p className={LCD_HINT_TEXT}>Connect your wallet above to load collections.</p>
+      )}
+      {!isLoading && collections.length === 0 && isConnected && (
+        <p className={LCD_HINT_TEXT}>No collections found for this wallet.</p>
+      )}
+    </>
+    );
+  }
 
   return (
     <WizardStepShell
@@ -39,6 +64,7 @@ export function StepBurnCollection({
             description="Choose the collection from which tokens will be burned."
           />
           <StepConfigDropdown
+            id="selection"
             leading
             label="Selection status"
             summary={selected ? (selected.name ?? selected.contract) : 'Not selected'}
@@ -51,32 +77,11 @@ export function StepBurnCollection({
             ) : (
               <p className="text-xs text-zinc-500">Select a collection from the list to continue.</p>
             )}
+            <div className="xl:hidden">{renderList()}</div>
           </StepConfigDropdown>
         </>
       }
-      center={
-        <>
-          {isLoading && <SectionLoader text="Loading your collections..." />}
-          {!isLoading && collections.length > 0 && (
-            <div className="grid gap-2">
-              {collections.map(col => (
-                <CollectionCard
-                  key={col.contract}
-                  collection={col}
-                  isSelected={selectedContract === col.contract}
-                  onSelect={() => onSelectCollection(col)}
-                />
-              ))}
-            </div>
-          )}
-          {!isLoading && !isConnected && (
-            <p className={LCD_HINT_TEXT}>Connect your wallet above to load collections.</p>
-          )}
-          {!isLoading && collections.length === 0 && isConnected && (
-            <p className={LCD_HINT_TEXT}>No collections found for this wallet.</p>
-          )}
-        </>
-      }
+      center={renderList()}
       right={
         issueMessages.length > 0 || errorMessage ? (
           <>

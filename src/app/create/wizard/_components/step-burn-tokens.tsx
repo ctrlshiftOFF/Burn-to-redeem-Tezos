@@ -54,6 +54,51 @@ export function StepBurnTokens({
     }),
   );
 
+  function renderList() {
+    return (
+    <>
+      {isLoadingBurnTokens && <SectionLoader text="Loading tokens..." />}
+      {!isLoadingBurnTokens && !burnContract && (
+        <p className={LCD_HINT_TEXT}>Select a burn collection first.</p>
+      )}
+      {!isLoadingBurnTokens && burnContract && collectionEmpty && (
+        <p className={LCD_HINT_TEXT}>
+          This collection has no tokens yet. Mint tokens in this contract or choose another collection.
+        </p>
+      )}
+      {!isLoadingBurnTokens && burnContract && !collectionEmpty && burnTokens.length === 0 && (
+        <p className={LCD_HINT_TEXT}>No tokens in this collection (or all editions burned).</p>
+      )}
+      {!isLoadingBurnTokens && burnTokens.length > 0 && (
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => onSelectAllBurnTokens(allSelected)}
+              className="min-h-11 border border-[#65ff63]/20 px-3 py-1.5 text-sm transition-colors hover:border-[#65ff63]/45"
+            >
+              {allSelected ? 'Deselect all' : 'Select all'}
+            </button>
+          </div>
+          <div className={wizardTokenGridClass(burnTokens.length)}>
+            {burnTokens.map(token => (
+              <TokenCard
+                key={token.pk}
+                token={token}
+                isSelected={burnTokenIds.includes(token.tokenId)}
+                onSelect={() => onSelectBurnToken(token)}
+                userQuantity={getUserQuantity(burnContract, token.tokenId)}
+                burnAmount={burnAmountByTokenId[token.tokenId] ?? 1}
+                onBurnAmountChange={v => onSetBurnAmountForToken(token.tokenId, v)}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+    );
+  }
+
   return (
     <WizardStepShell
       left={
@@ -64,6 +109,7 @@ export function StepBurnTokens({
           />
           <div className="flex flex-col">
             <StepConfigDropdown
+              id="capacity"
               leading
               label="Credit capacity"
               summary={burnTokenIds.length > 0 ? `${totalMaxCredits} max` : 'No tokens selected'}
@@ -77,52 +123,12 @@ export function StepBurnTokens({
               ) : (
                 <p className="text-xs text-zinc-500">Choose at least one token to estimate max credits.</p>
               )}
+              <div className="xl:hidden">{renderList()}</div>
             </StepConfigDropdown>
           </div>
         </>
       }
-      center={
-        <>
-          {isLoadingBurnTokens && <SectionLoader text="Loading tokens..." />}
-          {!isLoadingBurnTokens && !burnContract && (
-            <p className={LCD_HINT_TEXT}>Select a burn collection first.</p>
-          )}
-          {!isLoadingBurnTokens && burnContract && collectionEmpty && (
-            <p className={LCD_HINT_TEXT}>
-              This collection has no tokens yet. Mint tokens in this contract or choose another collection.
-            </p>
-          )}
-          {!isLoadingBurnTokens && burnContract && !collectionEmpty && burnTokens.length === 0 && (
-            <p className={LCD_HINT_TEXT}>No tokens in this collection (or all editions burned).</p>
-          )}
-          {!isLoadingBurnTokens && burnTokens.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => onSelectAllBurnTokens(allSelected)}
-                  className="min-h-11 border border-[#65ff63]/20 px-3 py-1.5 text-sm transition-colors hover:border-[#65ff63]/45"
-                >
-                  {allSelected ? 'Deselect all' : 'Select all'}
-                </button>
-              </div>
-              <div className={wizardTokenGridClass(burnTokens.length)}>
-              {burnTokens.map(token => (
-                <TokenCard
-                  key={token.pk}
-                  token={token}
-                  isSelected={burnTokenIds.includes(token.tokenId)}
-                  onSelect={() => onSelectBurnToken(token)}
-                  userQuantity={getUserQuantity(burnContract, token.tokenId)}
-                  burnAmount={burnAmountByTokenId[token.tokenId] ?? 1}
-                  onBurnAmountChange={v => onSetBurnAmountForToken(token.tokenId, v)}
-                />
-              ))}
-              </div>
-            </div>
-          )}
-        </>
-      }
+      center={renderList()}
       right={
         issueMessages.length > 0 || selectionWarning || errorMessage ? (
           <>

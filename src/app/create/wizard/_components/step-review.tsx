@@ -82,8 +82,8 @@ interface TokenCard {
 const FEATURED_TOKEN_COUNT = 3;
 
 function tokenGalleryClass(count: number) {
-  if (count > FEATURED_TOKEN_COUNT) return 'grid-cols-8 sm:grid-cols-10';
-  return 'grid-cols-6';
+  if (count > FEATURED_TOKEN_COUNT) return 'grid-cols-3 xl:grid-cols-10';
+  return 'grid-cols-3 xl:grid-cols-6';
 }
 
 function TokenFeature({
@@ -273,7 +273,9 @@ export function StepReview({
                 summary={createdCampaignSlug}
                 body="detached"
                 defaultOpen={defaultSectionId === 'created'}
-              />
+              >
+                <CampaignCreatedLink slug={createdCampaignSlug} />
+              </StepConfigDropdown>
             )}
             <StepConfigDropdown
               leading={!createdCampaignSlug}
@@ -283,7 +285,16 @@ export function StepReview({
               body="detached"
               defaultOpen={defaultSectionId === 'identity'}
               attention={identityAttention}
-            />
+            >
+              <DashRows
+                rows={[
+                  { label: 'Name', value: campaignName || '—' },
+                  { label: 'Slug', value: slugBase || '—' },
+                  { label: 'URL', value: `/burn/${projectedSlug ?? `${slugBase || '…'}-id{N}`}` },
+                  ...(createdCampaignId != null ? [{ label: 'Campaign id', value: `#${createdCampaignId}` }] : []),
+                ]}
+              />
+            </StepConfigDropdown>
             <StepConfigDropdown
               id="limits"
               label="Time & limits"
@@ -291,7 +302,16 @@ export function StepReview({
               body="detached"
               defaultOpen={defaultSectionId === 'limits'}
               attention={limitsAttention}
-            />
+            >
+              <DashRows
+                rows={[
+                  { label: 'Start', value: startTime || 'None' },
+                  { label: 'End', value: endTime || 'None' },
+                  { label: 'Per address', value: perAddressMax === 0 ? 'Unlimited' : perAddressMax },
+                  { label: 'Credits', value: creditsPerRedeem },
+                ]}
+              />
+            </StepConfigDropdown>
             <StepConfigDropdown
               id="burn"
               label="Burn"
@@ -299,7 +319,15 @@ export function StepReview({
               body="detached"
               defaultOpen={defaultSectionId === 'burn'}
               attention={burnAttention}
-            />
+            >
+              <TokenGallery items={selectedBurnTokens.slice(0, 20).map(token => ({
+                key: token.pk,
+                tokenId: token.tokenId,
+                editions: burnAmountByTokenId[token.tokenId] ?? 1,
+                candidates: tokenImageCandidates(token),
+                name: token.name,
+              }))} />
+            </StepConfigDropdown>
             <StepConfigDropdown
               id="reward"
               label="Reward"
@@ -307,7 +335,14 @@ export function StepReview({
               body="detached"
               defaultOpen={defaultSectionId === 'reward'}
               attention={rewardAttention}
-            />
+            >
+              <TokenGallery items={redeemTokenId ? [{
+                key: redeemTokenId,
+                tokenId: redeemTokenId,
+                candidates: rewardImgCandidates,
+                name: rewardToken?.name,
+              }] : []} />
+            </StepConfigDropdown>
             <StepConfigDropdown
               id="terms"
               label="Reward terms"
@@ -315,14 +350,24 @@ export function StepReview({
               body="detached"
               defaultOpen={defaultSectionId === 'terms'}
               attention={termsAttention}
-            />
+            >
+              <DashRows
+                rows={[
+                  { label: 'Editions', value: redeemAmount },
+                  { label: 'Deposit', value: rewardDeposit },
+                  { label: 'Redeems', value: maxRedeems },
+                ]}
+              />
+            </StepConfigDropdown>
             <StepConfigDropdown
               id="fee"
               label="Deploy fee"
               summary={feeSummary}
               body="detached"
               defaultOpen={defaultSectionId === 'fee'}
-            />
+            >
+              <p className="break-all font-mono text-xs text-[#65ff63]">{FACTORY_ADDRESS || '—'}</p>
+            </StepConfigDropdown>
           </div>
         </>
       }

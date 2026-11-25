@@ -1,5 +1,11 @@
 import type { CampaignLifecycleStatus } from '@/lib/campaign-lifecycle'
 
+/** Redeemed reward quantity on one UTC day. */
+export interface RedeemDayPoint {
+  date: string
+  quantity: number
+}
+
 export interface CampaignRevenueResponse {
   campaignId: number
   rewardBalance: number
@@ -24,6 +30,8 @@ export interface CampaignRevenueResponse {
     platformMutez: number
   }
   creationFeeMutez: number
+  /** Daily redeemed quantity from the first redeem through today. Empty when none. */
+  redeemSeries: RedeemDayPoint[]
   lifecycleStatus: CampaignLifecycleStatus
   source: 'tzkt'
   computedAt: string

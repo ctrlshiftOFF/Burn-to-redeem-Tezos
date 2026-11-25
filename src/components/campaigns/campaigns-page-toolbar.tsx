@@ -6,11 +6,12 @@ import {
 } from '@/lib/lcd-chrome'
 import { SubpageToolbar } from '@/components/layout/subpage-toolbar'
 
-export type CampaignsTab = 'active' | 'yours'
+export type CampaignsTab = 'active' | 'history' | 'yours'
 
 interface CampaignsPageToolbarProps {
   tab: CampaignsTab
   onTabChange: (tab: CampaignsTab) => void
+  historyCount: number
   yoursCount: number
   isConnected: boolean
   isConnecting: boolean
@@ -22,6 +23,7 @@ interface CampaignsPageToolbarProps {
 export function CampaignsPageToolbar({
   tab,
   onTabChange,
+  historyCount,
   yoursCount,
   isConnected,
   isConnecting,
@@ -40,6 +42,13 @@ export function CampaignsPageToolbar({
         label="Active"
         selected={tab === 'active'}
         onSelect={() => onTabChange('active')}
+      />
+      <TabButton
+        id="history"
+        label="History"
+        badge={historyCount > 0 ? historyCount : undefined}
+        selected={tab === 'history'}
+        onSelect={() => onTabChange('history')}
       />
       <TabButton
         id="yours"
