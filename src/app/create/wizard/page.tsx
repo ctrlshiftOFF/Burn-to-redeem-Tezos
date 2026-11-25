@@ -37,7 +37,7 @@ import { StepRewardCollection } from './_components/step-reward-collection';
 import { StepRewardToken } from './_components/step-reward-token';
 import { StepLimits } from './_components/step-limits';
 import { StepReview } from './_components/step-review';
-import { WizardReviewActions, WizardStepActions } from './_components/step-layout';
+import { WizardMobileAlertBanner, WizardReviewActions, WizardStepActions } from './_components/step-layout';
 import { TxConfirmDialog } from '@/components/ui/tx-confirm-dialog';
 import { AppChrome } from '@/components/layout/app-chrome';
 import { ChromeWalletControl } from '@/components/layout/chrome-wallet';
@@ -108,7 +108,7 @@ function ProgressBar({
   return (
     <>
       {/* Mobile: compact Step N of 6 + single track (segments remain tappable) */}
-      <div className="flex flex-col gap-2 sm:hidden">
+      <div className="flex flex-col gap-1 sm:hidden">
         <p className={`${LCD_CHROME_HEADER_TEXT} text-center ${currentHasError ? 'text-amber-400' : 'text-[#65ff63]'}`}>
           Step {currentStep} of {TOTAL_STEPS}
         </p>
@@ -487,6 +487,30 @@ export default function CreateWizardPage() {
     : stepIssues
       .filter(issue => issue.step === step && revealedSet.has(step) && issue.code !== 'reward-capacity')
       .map(issue => issue.message);
+  const mobileAlerts = useMemo(() => {
+    const revealed = stepIssues.filter(issue => revealedSet.has(issue.step));
+    const extras: { step: number; code: string; message: string }[] = [];
+    function push(stepNum: number, code: string, message: string | null) {
+      if (!message) return;
+      if (revealed.some(issue => issue.message === message)) return;
+      extras.push({ step: stepNum, code, message });
+    }
+    if (step === 1 || step === 3) push(step, 'load', collectionsError);
+    if (step === 2) {
+      push(2, 'selection', burnSelectionWarning);
+      push(2, 'load', burnTokensError);
+    }
+    if (step === 4) push(4, 'load', redeemTokensError);
+    return [...revealed, ...extras];
+  }, [
+    burnSelectionWarning,
+    burnTokensError,
+    collectionsError,
+    redeemTokensError,
+    revealedSet,
+    step,
+    stepIssues,
+  ]);
   const rewardCapacity = formData.redeemTokenId && maxCredits != null
     ? computeRewardCapacity({
       maxCredits,
@@ -1069,10 +1093,11 @@ export default function CreateWizardPage() {
         />
       }
     >
-      <div className="flex h-full min-h-0 min-w-0 flex-col overflow-x-hidden px-9 pb-4 pt-3 font-mono text-zinc-300 sm:px-11 xl:px-10 xl:pb-10 xl:pt-20">
+      <div className="flex h-full min-h-0 min-w-0 flex-col overflow-x-hidden px-9 pb-4 pt-2 font-mono text-zinc-300 sm:px-11 xl:px-10 xl:pb-10 xl:pt-20">
         <div className="mx-auto flex w-full max-w-6xl min-h-0 flex-1 flex-col">
-          <div className="shrink-0 pb-3 pt-2">
+          <div className="relative shrink-0 pb-2 xl:pb-3 xl:pt-2">
             <ProgressBar currentStep={step} errorSteps={errorSteps} onStepClick={navigateTo} />
+            <WizardMobileAlertBanner alerts={mobileAlerts} onGoToStep={navigateTo} />
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden xl:border xl:border-[#65ff63]/20 xl:bg-black/50 xl:px-6 xl:pb-3 xl:pt-6 xl:backdrop-blur-sm">

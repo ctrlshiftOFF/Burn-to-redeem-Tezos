@@ -184,6 +184,95 @@ export function WizardIssueList({
   );
 }
 
+const amberCorner = 'pointer-events-none absolute h-2 w-2 border-amber-500';
+
+/** Thin amber frame: L corners on a 1px orange rule, same profile as the viewport brackets. */
+function AmberBracketFrame({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative border border-amber-500/40 bg-black/90">
+      <span className={`${amberCorner} left-0 top-0 border-l border-t`} />
+      <span className={`${amberCorner} right-0 top-0 border-r border-t`} />
+      <span className={`${amberCorner} bottom-0 left-0 border-b border-l`} />
+      <span className={`${amberCorner} bottom-0 right-0 border-b border-r`} />
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Mobile-only reading of the same step alerts the desktop prompt lists.
+ * Sits over the step, under the rail, and does not take flow height.
+ * The rail line stays one row. A tap opens every alert in full, wrapped, inside the sheet.
+ */
+export function WizardMobileAlertBanner({
+  alerts,
+  onGoToStep,
+}: {
+  alerts: { step: number; code: string; message: string }[];
+  onGoToStep?: (step: number) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  const alertKey = alerts.map(alert => `${alert.step}:${alert.code}:${alert.message}`).join('|');
+
+  useEffect(() => {
+    setOpen(false);
+  }, [alertKey]);
+
+  if (alerts.length === 0) return null;
+
+  const lead = alerts[0];
+  const leadLine = `${String(lead.step).padStart(2, '0')} — ${lead.message}`;
+
+  return (
+    <>
+      {open ? (
+        <button
+          type="button"
+          aria-label="Close alerts"
+          className="fixed inset-0 z-20 cursor-default xl:hidden"
+          onClick={() => setOpen(false)}
+        />
+      ) : null}
+      <div className="relative z-30 mt-4 xl:hidden">
+        <AmberBracketFrame>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={listId}
+            onClick={() => setOpen(current => !current)}
+            className="flex w-full min-w-0 items-center gap-2 px-3 py-1 text-left"
+          >
+            <span className="min-w-0 flex-1 truncate font-mono text-[11px] leading-4 text-amber-400">
+              {leadLine}
+            </span>
+            {alerts.length > 1 ? (
+              <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-amber-400/80">
+                {alerts.length}
+              </span>
+            ) : null}
+          </button>
+        </AmberBracketFrame>
+        {open ? (
+          <div id={listId} className="absolute inset-x-0 top-full z-30 mt-1">
+            <AmberBracketFrame>
+              <div className={`max-h-[50vh] overflow-y-auto px-3 py-2 [&_button]:whitespace-normal [&_button]:break-words ${LCD_SCROLLBAR}`}>
+                <WizardIssueList
+                  issues={alerts}
+                  onGoToStep={step => {
+                    setOpen(false);
+                    onGoToStep?.(step);
+                  }}
+                />
+              </div>
+            </AmberBracketFrame>
+          </div>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
 interface DetailsHelpProps {
   summary?: string;
   /**
@@ -260,9 +349,15 @@ function MobileStepFooter({ children }: { children: ReactNode }) {
   useEffect(() => setMounted(true), []);
   if (!mounted) return null;
   return createPortal(
-    <div className="fixed inset-x-9 bottom-[max(2.25rem,env(safe-area-inset-bottom))] z-30 sm:inset-x-11 xl:hidden">
-      {children}
-    </div>,
+    <>
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-20 xl:hidden">
+        <div className="absolute inset-x-0 bottom-[calc(max(2.25rem,env(safe-area-inset-bottom))+2.75rem)] h-8 bg-[linear-gradient(to_bottom,transparent_0%,black_100%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-[calc(max(2.25rem,env(safe-area-inset-bottom))+2.75rem)] bg-black" />
+      </div>
+      <div className="fixed inset-x-9 bottom-[max(2.25rem,env(safe-area-inset-bottom))] z-30 bg-black sm:inset-x-11 xl:hidden">
+        {children}
+      </div>
+    </>,
     document.body,
   );
 }
@@ -274,7 +369,7 @@ export function WizardStepShell({ left, center, right, footerActions, help }: Wi
   return (
     <WizardAccordion>
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden">
-    <div className={`grid min-h-0 min-w-0 flex-1 grid-cols-1 items-start gap-6 overflow-x-hidden overflow-y-auto pb-24 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,2.55fr)] xl:items-stretch xl:gap-5 xl:overflow-hidden xl:pb-0 ${LCD_SCROLLBAR}`}>
+    <div className={`grid min-h-0 min-w-0 flex-1 grid-cols-1 items-start gap-6 overflow-x-hidden overflow-y-auto pb-32 pr-3 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,2.55fr)] xl:items-stretch xl:gap-5 xl:overflow-hidden xl:pb-0 xl:pr-0 ${LCD_SCROLLBAR}`}>
       <section className="flex min-w-0 flex-col gap-3 xl:h-full xl:min-h-0 xl:gap-2 xl:overflow-hidden">
         <div className="shrink-0">{left}</div>
         {help ? <HelpSlot help={help} /> : null}

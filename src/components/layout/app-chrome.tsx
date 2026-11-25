@@ -128,9 +128,7 @@ export function AppChrome({
                 </div>
               </Link>
             </div>
-            <p className={`${LCD_CHROME_HEADER_TEXT} mt-2 text-center text-zinc-400`}>
-              {title || 'Deploy'}
-            </p>
+            <h1 className="sr-only">{title || 'Deploy'}</h1>
           </div>
         ) : null}
         <div className={fillViewport ? 'min-h-0 min-w-0 flex-1 overflow-hidden' : undefined}>
