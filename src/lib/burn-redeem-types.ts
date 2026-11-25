@@ -21,10 +21,4 @@ export interface CampaignProps {
   onRefresh?: () => void
   /** Local wizard preview — same UI as /burn/[id] but no on-chain actions. */
   isPreview?: boolean
-  /**
-   * Compact in-wizard landing preview (step 5).
-   * Hides per-address / redeems-per-wallet status lines and schedule lines
-   * until the public page surfaces them in the product UI.
-   */
-  wizardStepPreview?: boolean
 }

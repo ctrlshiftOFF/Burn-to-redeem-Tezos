@@ -1,8 +1,8 @@
 "use client";
 
-import type { ReactNode } from 'react';
-import { DetailsHelp, StepConfigDropdown, StepHeader, WizardStepShell } from './step-layout';
-import { LCD_HINT_TEXT, LCD_INPUT, LCD_SUMMARY_PANEL } from '@/lib/lcd-chrome';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { DetailsHelp, StepConfigDropdown, StepHeader, useWizardAccordion, WizardStepShell } from './step-layout';
+import { LCD_HINT_TEXT, LCD_INPUT } from '@/lib/lcd-chrome';
 import { validateCampaignName, validateSlugBase } from '@/lib/campaign-slug';
 
 interface StepLimitsProps {
@@ -25,6 +25,142 @@ interface StepLimitsProps {
 function campaignUrl(slugBase: string) {
   return (
     <code className="text-[#65ff63]">/burn/{slugBase || '…'}-id{'{N}'}</code>
+  );
+}
+
+function LimitsSection({
+  active,
+  label,
+  children,
+}: {
+  active: boolean;
+  label: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!active) return;
+    ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [active]);
+
+  return (
+    <section
+      ref={ref}
+      className={`flex flex-col gap-2 border-b px-3 py-4 last:border-b-0 ${
+        active
+          ? 'border-[#65ff63]/70 bg-[#65ff63]/5'
+          : 'border-[#65ff63]/15'
+      }`}
+    >
+      <p className={`text-sm ${active ? 'text-[#65ff63]' : 'text-zinc-300'}`}>{label}</p>
+      {children}
+    </section>
+  );
+}
+
+function LimitsEditor({
+  campaignName,
+  slugBase,
+  startTime,
+  endTime,
+  perAddressMax,
+  timeWindowError,
+  visibleNameError,
+  visibleSlugError,
+  onSetCampaignName,
+  onSetSlugBase,
+  onSetStartTime,
+  onSetEndTime,
+  onSetPerAddressMax,
+}: {
+  campaignName: string;
+  slugBase: string;
+  startTime: string;
+  endTime: string;
+  perAddressMax: number;
+  timeWindowError?: string | null;
+  visibleNameError: string | null;
+  visibleSlugError: string | null;
+  onSetCampaignName: (val: string) => void;
+  onSetSlugBase: (val: string) => void;
+  onSetStartTime: (val: string) => void;
+  onSetEndTime: (val: string) => void;
+  onSetPerAddressMax: (val: number) => void;
+}) {
+  const { openId } = useWizardAccordion();
+
+  return (
+    <div className="flex max-w-xl flex-col">
+      <LimitsSection active={openId === 'name'} label="Campaign name">
+        <input
+          type="text"
+          value={campaignName}
+          onChange={e => onSetCampaignName(e.target.value)}
+          maxLength={64}
+          placeholder="Summer Drop Edition 1"
+          className={LCD_INPUT}
+        />
+        {visibleNameError ? (
+          <p className="text-xs text-amber-400">{visibleNameError}</p>
+        ) : (
+          <p className="text-xs text-zinc-500">Display title on listings and the burn page (max 64 characters).</p>
+        )}
+      </LimitsSection>
+      <LimitsSection active={openId === 'slug'} label="URL slug base">
+        <input
+          type="text"
+          value={slugBase}
+          onChange={e => onSetSlugBase(e.target.value)}
+          maxLength={40}
+          placeholder="summer-drop-edition-1"
+          className={LCD_INPUT}
+        />
+        <p className={LCD_HINT_TEXT}>Campaign URL: {campaignUrl(slugBase)}</p>
+        {visibleSlugError ? (
+          <p className="text-xs text-amber-400">{visibleSlugError}</p>
+        ) : (
+          <p className="text-xs text-zinc-500">Lowercase letters, numbers, and single hyphens (3–40 chars).</p>
+        )}
+      </LimitsSection>
+      <LimitsSection active={openId === 'window'} label="Time window">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-xs text-zinc-500">Start</span>
+            <input
+              type="datetime-local"
+              value={startTime}
+              onChange={e => onSetStartTime(e.target.value)}
+              className={LCD_INPUT}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-xs text-zinc-500">End</span>
+            <input
+              type="datetime-local"
+              value={endTime}
+              onChange={e => onSetEndTime(e.target.value)}
+              className={LCD_INPUT}
+            />
+          </label>
+        </div>
+        {timeWindowError ? (
+          <p className="text-xs text-amber-400">{timeWindowError}</p>
+        ) : (
+          <p className="text-xs text-zinc-500">Optional. Empty means no time limit.</p>
+        )}
+      </LimitsSection>
+      <LimitsSection active={openId === 'max'} label="Max per address">
+        <input
+          type="number"
+          value={perAddressMax}
+          onChange={e => onSetPerAddressMax(Number(e.target.value) || 0)}
+          min={0}
+          className={`w-32 ${LCD_INPUT}`}
+        />
+        <p className="text-xs text-zinc-500">0 = unlimited. Caps redeems per wallet.</p>
+      </LimitsSection>
+    </div>
   );
 }
 
@@ -65,134 +201,55 @@ export function StepLimits({
           <div className="flex flex-col">
             <StepConfigDropdown
               leading
+              id="name"
               label="Campaign name"
               summary={campaignName || 'Unset'}
+              body="detached"
               defaultOpen={nameNeedsAttention}
               attention={!!visibleNameError}
-            >
-              <label className="flex flex-col gap-2 text-sm">
-                <input
-                  type="text"
-                  value={campaignName}
-                  onChange={e => onSetCampaignName(e.target.value)}
-                  maxLength={64}
-                  placeholder="Summer Drop Edition 1"
-                  className={LCD_INPUT}
-                />
-                {visibleNameError ? (
-                  <span className="text-xs text-amber-400">{visibleNameError}</span>
-                ) : (
-                  <span className="text-xs text-zinc-500">Display title on listings and the burn page (max 64 characters).</span>
-                )}
-              </label>
-            </StepConfigDropdown>
-
+            />
             <StepConfigDropdown
+              id="slug"
               label="URL slug base"
               summary={slugBase || 'Auto from name'}
+              body="detached"
               defaultOpen={!nameNeedsAttention && slugNeedsAttention}
               attention={!!visibleSlugError}
-            >
-              <label className="flex flex-col gap-2 text-sm">
-                <input
-                  type="text"
-                  value={slugBase}
-                  onChange={e => onSetSlugBase(e.target.value)}
-                  maxLength={40}
-                  placeholder="summer-drop-edition-1"
-                  className={LCD_INPUT}
-                />
-                <span className={LCD_HINT_TEXT}>Campaign URL: {campaignUrl(slugBase)}</span>
-                {visibleSlugError ? (
-                  <span className="text-xs text-amber-400">{visibleSlugError}</span>
-                ) : (
-                  <span className="text-xs text-zinc-500">Lowercase letters, numbers, and single hyphens (3–40 chars).</span>
-                )}
-              </label>
-            </StepConfigDropdown>
-
+            />
             <StepConfigDropdown
+              id="window"
               label="Time window"
               summary={timeWindowSummary}
+              body="detached"
               defaultOpen={!nameNeedsAttention && !slugNeedsAttention && windowNeedsAttention}
               attention={!!timeWindowError}
-            >
-              <div className="flex flex-col gap-2 text-sm">
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <label className="flex flex-col gap-1">
-                    <span className="text-xs text-zinc-500">Start</span>
-                    <input
-                      type="datetime-local"
-                      value={startTime}
-                      onChange={e => onSetStartTime(e.target.value)}
-                      className={LCD_INPUT}
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="text-xs text-zinc-500">End</span>
-                    <input
-                      type="datetime-local"
-                      value={endTime}
-                      onChange={e => onSetEndTime(e.target.value)}
-                      className={LCD_INPUT}
-                    />
-                  </label>
-                </div>
-                {timeWindowError ? (
-                  <p className="text-xs text-amber-400">{timeWindowError}</p>
-                ) : (
-                  <p className="text-xs text-zinc-500">Optional. Empty means no time limit.</p>
-                )}
-              </div>
-            </StepConfigDropdown>
-
+            />
             <StepConfigDropdown
+              id="max"
               label="Max per address"
               summary={perAddressMax === 0 ? 'Unlimited' : String(perAddressMax)}
+              body="detached"
               defaultOpen={!nameNeedsAttention && !slugNeedsAttention && !windowNeedsAttention}
-            >
-              <label className="flex flex-col gap-2 text-sm">
-                <input
-                  type="number"
-                  value={perAddressMax}
-                  onChange={e => onSetPerAddressMax(Number(e.target.value) || 0)}
-                  min={0}
-                  className={`w-32 ${LCD_INPUT}`}
-                />
-                <span className="text-xs text-zinc-500">0 = unlimited. Caps redeems per wallet.</span>
-              </label>
-            </StepConfigDropdown>
+            />
           </div>
         </>
       }
       center={
-        <div className={`${LCD_SUMMARY_PANEL} max-w-xl gap-3`}>
-          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#65ff63]">
-            Campaign preview
-          </p>
-          <div className="flex flex-col gap-2">
-            <p className={LCD_HINT_TEXT}>
-              Name:{' '}
-              <span className="text-[#65ff63]">{campaignName || 'Unset'}</span>
-            </p>
-            <p className={LCD_HINT_TEXT}>
-              URL: {campaignUrl(slugBase)}
-            </p>
-            <p className={LCD_HINT_TEXT}>
-              Window:{' '}
-              <span className="text-[#65ff63]">{timeWindowSummary}</span>
-            </p>
-            <p className={LCD_HINT_TEXT}>
-              Redeems per wallet:{' '}
-              <span className="text-[#65ff63]">
-                {perAddressMax === 0 ? 'Unlimited' : perAddressMax}
-              </span>
-            </p>
-          </div>
-          <p className="text-xs text-zinc-500">
-            Edit any row on the left. Open one setting at a time — the rest stay summarized in the menu.
-          </p>
-        </div>
+        <LimitsEditor
+          campaignName={campaignName}
+          slugBase={slugBase}
+          startTime={startTime}
+          endTime={endTime}
+          perAddressMax={perAddressMax}
+          timeWindowError={timeWindowError}
+          visibleNameError={visibleNameError}
+          visibleSlugError={visibleSlugError}
+          onSetCampaignName={onSetCampaignName}
+          onSetSlugBase={onSetSlugBase}
+          onSetStartTime={onSetStartTime}
+          onSetEndTime={onSetEndTime}
+          onSetPerAddressMax={onSetPerAddressMax}
+        />
       }
       footerActions={actions}
       help={
