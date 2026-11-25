@@ -988,6 +988,8 @@ export default function CreateWizardPage() {
             perAddressMax={formData.perAddressMax}
             timeWindowError={timeWindowError}
             showIssues={revealedSet.has(5)}
+            stepIssues={stepIssues.filter(issue => issue.step === 5 && revealedSet.has(5))}
+            onGoToStep={navigateTo}
             actions={stepActions}
             onSetCampaignName={val => {
               setFormData(prev => ({

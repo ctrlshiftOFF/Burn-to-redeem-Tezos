@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { CollectionCard, SectionLoader } from '@/components/forms/shared-cards';
-import { StepHeader, StepIssueBanner, DetailsHelp, StepConfigDropdown, WizardStepShell } from './step-layout';
+import { DetailsHelp, StepConfigDropdown, StepHeader, StepIssueBanner, WizardFillGuide, WizardStepShell } from './step-layout';
 import { LCD_HINT_TEXT } from '@/lib/lcd-chrome';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
 import type { ObjktCollection } from '@/lib/objkt';
@@ -78,17 +78,26 @@ export function StepBurnCollection({
         </>
       }
       right={
-        <>
-          <StepIssueBanner messages={issueMessages} />
-          {errorMessage && (
-            <p className="text-sm text-amber-400">{errorMessage}</p>
-          )}
-          {!isLoading && collections.length === 0 && isConnected && (
-            <DetailsHelp summary="Why no collections?">
-              <p>Collections appear only when your wallet is linked to them. Use the wallet that created the collection or holds the tokens. If you have no collections yet, create or acquire NFTs with that wallet and try again.</p>
-            </DetailsHelp>
-          )}
-        </>
+        issueMessages.length > 0 || errorMessage ? (
+          <>
+            <StepIssueBanner messages={issueMessages} />
+            {errorMessage && (
+              <p className="text-sm text-amber-400">{errorMessage}</p>
+            )}
+          </>
+        ) : !isLoading && collections.length === 0 && isConnected ? (
+          <DetailsHelp summary="Why no collections?">
+            <p>Collections appear only when your wallet is linked to them. Use the wallet that created the collection or holds the tokens. If you have no collections yet, create or acquire NFTs with that wallet and try again.</p>
+          </DetailsHelp>
+        ) : (
+          <WizardFillGuide
+            lines={[
+              'Connect the wallet that holds the burn tokens.',
+              'Choose the collection users will burn from.',
+              'Only collections linked to that wallet are listed.',
+            ]}
+          />
+        )
       }
       footerActions={actions}
       help={

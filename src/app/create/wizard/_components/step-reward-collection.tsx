@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { CollectionCard, SectionLoader } from '@/components/forms/shared-cards';
-import { StepHeader, StepIssueBanner, DetailsHelp, StepConfigDropdown, WizardStepShell } from './step-layout';
+import { DetailsHelp, StepConfigDropdown, StepHeader, StepIssueBanner, WizardFillGuide, WizardStepShell } from './step-layout';
 import { LCD_HINT_TEXT } from '@/lib/lcd-chrome';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
 import type { ObjktCollection } from '@/lib/objkt';
@@ -78,17 +78,26 @@ export function StepRewardCollection({
         </>
       }
       right={
-        <>
-          <StepIssueBanner messages={issueMessages} />
-          {errorMessage && (
-            <p className="text-sm text-amber-400">{errorMessage}</p>
-          )}
-          {!isLoading && collections.length === 0 && isConnected && (
-            <DetailsHelp summary="Why none?">
-              <p>Use the wallet that holds the reward tokens. You need to own at least one edition of a token in a collection to list it here.</p>
-            </DetailsHelp>
-          )}
-        </>
+        issueMessages.length > 0 || errorMessage ? (
+          <>
+            <StepIssueBanner messages={issueMessages} />
+            {errorMessage && (
+              <p className="text-sm text-amber-400">{errorMessage}</p>
+            )}
+          </>
+        ) : !isLoading && collections.length === 0 && isConnected ? (
+          <DetailsHelp summary="Why none?">
+            <p>Use the wallet that holds the reward tokens. You need to own at least one edition of a token in a collection to list it here.</p>
+          </DetailsHelp>
+        ) : (
+          <WizardFillGuide
+            lines={[
+              'Connect the wallet that holds the reward tokens.',
+              'Choose a collection where you own at least one edition.',
+              'Next you pick the token and how many editions to deposit.',
+            ]}
+          />
+        )
       }
       footerActions={actions}
       help={

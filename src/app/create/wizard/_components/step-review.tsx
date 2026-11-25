@@ -3,35 +3,18 @@
 import { useState, type ReactNode } from 'react';
 import { MediaImage } from '@/components/ui/media-image';
 import { SectionLoader } from '@/components/forms/shared-cards';
-import { StepHeader, DetailsHelp, WizardStepShell } from './step-layout';
+import { DetailsHelp, StepConfigDropdown, StepHeader, useWizardAccordion, WizardHighlightSection, WizardPrompt, WizardStepShell } from './step-layout';
 import { tokenImageCandidates, type ObjktToken } from '@/lib/objkt';
 import { FACTORY_ADDRESS, computeRedeemAmountBreakdown } from '@/lib/factory';
 import { formatTezAmount, formatTezLabelFromMutez } from '@/lib/format-tez';
 import {
   LCD_BUTTON_SECONDARY,
-  LCD_CHROME_HEADER_LABEL,
   LCD_CHROME_LINK,
   LCD_HINT_TEXT,
-  LCD_SUMMARY_PANEL,
   LCD_SURFACE_BORDER,
 } from '@/lib/lcd-chrome';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
 import type { WizardStepIssue } from '../_lib/wizard-validation';
-
-function ReviewSection({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={LCD_SUMMARY_PANEL}>
-      <h3 className={`${LCD_CHROME_HEADER_LABEL} text-[#65ff63]`}>{title}</h3>
-      {children}
-    </div>
-  );
-}
 
 function CampaignCreatedLink({ slug }: { slug: string }) {
   const [copied, setCopied] = useState(false);
@@ -55,7 +38,7 @@ function CampaignCreatedLink({ slug }: { slug: string }) {
   }
 
   return (
-    <div className={`${LCD_SUMMARY_PANEL} border-[#65ff63]/60`}>
+    <div className="flex flex-col gap-2">
       <p className="text-sm font-semibold text-[#65ff63]">Campaign created successfully!</p>
       <p className={LCD_HINT_TEXT}>Share this link:</p>
       <div className="flex items-center gap-2">
@@ -169,6 +152,36 @@ export function StepReview({
   const showBatchExample =
     canBatchExample &&
     redeemCostQuantityFive.totalMutez !== redeemCostQuantityOne.totalMutez;
+  const issueCodes = new Set(stepIssues.map(issue => issue.code));
+  const identityAttention = issueCodes.has('identity');
+  const limitsAttention = issueCodes.has('time');
+  const burnAttention = stepIssues.some(issue => issue.step === 1 || issue.step === 2);
+  const rewardAttention = stepIssues.some(issue => issue.step === 3 || issue.code === 'reward-token');
+  const termsAttention = stepIssues.some(issue =>
+    issue.code === 'reward-deposit' || issue.code === 'reward-capacity' || issue.code === 'redeem-fee',
+  );
+  const defaultSectionId = createdCampaignSlug
+    ? 'created'
+    : identityAttention
+      ? 'identity'
+      : limitsAttention
+        ? 'limits'
+        : burnAttention
+          ? 'burn'
+          : rewardAttention
+            ? 'reward'
+            : termsAttention
+              ? 'terms'
+              : 'identity';
+  const limitsSummary = `${!startTime && !endTime ? 'No limits' : 'Window set'} · ${perAddressMax === 0 ? 'Unlimited' : perAddressMax}`;
+  const burnSummary = selectedBurnTokens.length === 0 ? 'None' : `${selectedBurnTokens.length} selected`;
+  const rewardSummary = rewardToken?.name?.trim() || (redeemTokenId ? `#${redeemTokenId}` : 'Unset');
+  const termsSummary = `${redeemAmount} ed · ${maxRedeems} redeems`;
+  const feeSummary = isLoadingFee
+    ? 'Loading'
+    : platformFee !== null
+      ? formatTezLabelFromMutez(platformFee)
+      : 'Unavailable';
 
   return (
     <WizardStepShell
@@ -178,7 +191,198 @@ export function StepReview({
             title="Review & Create"
             description="Review your campaign. You will approve FA2 and pay the platform fee to submit."
           />
-          <ReviewSection title="Identity">
+          <div className="flex flex-col">
+            {createdCampaignSlug && (
+              <StepConfigDropdown
+                leading
+                id="created"
+                label="Campaign link"
+                summary={createdCampaignSlug}
+                body="detached"
+                defaultOpen={defaultSectionId === 'created'}
+              />
+            )}
+            <StepConfigDropdown
+              leading={!createdCampaignSlug}
+              id="identity"
+              label="Identity"
+              summary={campaignName || 'Unset'}
+              body="detached"
+              defaultOpen={defaultSectionId === 'identity'}
+              attention={identityAttention}
+            />
+            <StepConfigDropdown
+              id="limits"
+              label="Time & limits"
+              summary={limitsSummary}
+              body="detached"
+              defaultOpen={defaultSectionId === 'limits'}
+              attention={limitsAttention}
+            />
+            <StepConfigDropdown
+              id="burn"
+              label="Burn"
+              summary={burnSummary}
+              body="detached"
+              defaultOpen={defaultSectionId === 'burn'}
+              attention={burnAttention}
+            />
+            <StepConfigDropdown
+              id="reward"
+              label="Reward"
+              summary={rewardSummary}
+              body="detached"
+              defaultOpen={defaultSectionId === 'reward'}
+              attention={rewardAttention}
+            />
+            <StepConfigDropdown
+              id="terms"
+              label="Reward terms"
+              summary={termsSummary}
+              body="detached"
+              defaultOpen={defaultSectionId === 'terms'}
+              attention={termsAttention}
+            />
+            <StepConfigDropdown
+              id="fee"
+              label="Platform fee"
+              summary={feeSummary}
+              body="detached"
+              defaultOpen={defaultSectionId === 'fee'}
+            />
+          </div>
+        </>
+      }
+      center={
+        <ReviewSections
+          campaignName={campaignName}
+          slugBase={slugBase}
+          projectedSlug={projectedSlug}
+          createdCampaignId={createdCampaignId}
+          createdCampaignSlug={createdCampaignSlug}
+          startTime={startTime}
+          endTime={endTime}
+          perAddressMax={perAddressMax}
+          creditsPerRedeem={creditsPerRedeem}
+          burnCollectionName={burnCollectionName}
+          burnContract={burnContract}
+          selectedBurnTokens={selectedBurnTokens}
+          burnAmountByTokenId={burnAmountByTokenId}
+          rewardCollectionName={rewardCollectionName}
+          redeemContract={redeemContract}
+          rewardImgCandidates={rewardImgCandidates}
+          rewardToken={rewardToken}
+          redeemTokenId={redeemTokenId}
+          redeemAmount={redeemAmount}
+          rewardDeposit={rewardDeposit}
+          maxRedeems={maxRedeems}
+          redeemFeeTez={redeemFeeTez}
+          showBatchExample={showBatchExample}
+          batchExampleQuantity={batchExampleQuantity}
+          redeemCostQuantityOne={redeemCostQuantityOne}
+          redeemCostQuantityFive={redeemCostQuantityFive}
+          isLoadingFee={isLoadingFee}
+          platformFee={platformFee}
+        />
+      }
+      right={
+        isSubmitting ? (
+          <p className={`${LCD_HINT_TEXT} text-[#65ff63]`}>Creating campaign on-chain…</p>
+        ) : (
+          <WizardPrompt
+            issues={stepIssues}
+            onGoToStep={onGoToStep}
+            guide={[
+              'Read each section. The left row highlights it.',
+              'An alert here opens the step that needs a fix.',
+              'Preview the page, then create and pay the platform fee.',
+            ]}
+          />
+        )
+      }
+      footerActions={actions}
+      help={
+        <DetailsHelp expand="up">
+          <p>On submit, the factory will request two things: (1) <strong>FA2 operator approval</strong> — you allow the factory to transfer your reward token on your behalf (needed so it can send rewards to redeemers); (2) <strong>Platform fee</strong> — a one‑time tez payment to deploy/activate the campaign. {WIZARD_LINKS.getFactoryExplorerUrl() ? (
+            <>The <a href={WIZARD_LINKS.getFactoryExplorerUrl()} target="_blank" rel="noopener noreferrer">Factory contract</a> holds your rewards and distributes them on-chain.</>
+          ) : (
+            <>The Factory contract holds your rewards and distributes them on-chain.</>
+          )}{' '}<a href={WIZARD_LINKS.github} target="_blank" rel="noopener noreferrer">Source</a>.</p>
+        </DetailsHelp>
+      }
+    />
+  );
+}
+
+function ReviewSections({
+  campaignName,
+  slugBase,
+  projectedSlug,
+  createdCampaignId,
+  createdCampaignSlug,
+  startTime,
+  endTime,
+  perAddressMax,
+  creditsPerRedeem,
+  burnCollectionName,
+  burnContract,
+  selectedBurnTokens,
+  burnAmountByTokenId,
+  rewardCollectionName,
+  redeemContract,
+  rewardImgCandidates,
+  rewardToken,
+  redeemTokenId,
+  redeemAmount,
+  rewardDeposit,
+  maxRedeems,
+  redeemFeeTez,
+  showBatchExample,
+  batchExampleQuantity,
+  redeemCostQuantityOne,
+  redeemCostQuantityFive,
+  isLoadingFee,
+  platformFee,
+}: {
+  campaignName: string;
+  slugBase: string;
+  projectedSlug: string | null;
+  createdCampaignId: number | null;
+  createdCampaignSlug: string | null;
+  startTime: string;
+  endTime: string;
+  perAddressMax: number;
+  creditsPerRedeem: number;
+  burnCollectionName: string | null;
+  burnContract: string;
+  selectedBurnTokens: ObjktToken[];
+  burnAmountByTokenId: Record<string, number>;
+  rewardCollectionName: string | null;
+  redeemContract: string;
+  rewardImgCandidates: string[];
+  rewardToken: ObjktToken | null;
+  redeemTokenId: string;
+  redeemAmount: number;
+  rewardDeposit: number;
+  maxRedeems: number;
+  redeemFeeTez: number;
+  showBatchExample: boolean;
+  batchExampleQuantity: number;
+  redeemCostQuantityOne: { usesDefaultFee: boolean; totalMutez: number };
+  redeemCostQuantityFive: { usesDefaultFee: boolean; totalMutez: number };
+  isLoadingFee: boolean;
+  platformFee: number | null;
+}) {
+  const { openId } = useWizardAccordion();
+
+  return (
+    <div className="flex flex-col">
+      {createdCampaignSlug && (
+        <WizardHighlightSection active={openId === 'created'} label="Campaign link">
+          <CampaignCreatedLink slug={createdCampaignSlug} />
+        </WizardHighlightSection>
+      )}
+      <WizardHighlightSection active={openId === 'identity'} label="Identity">
             <p className={LCD_HINT_TEXT}>
               Name: <span className="text-[#65ff63]">{campaignName || '—'}</span>
             </p>
@@ -196,8 +400,8 @@ export function StepReview({
                 Campaign id: <span className="text-[#65ff63]">#{createdCampaignId}</span>
               </p>
             )}
-          </ReviewSection>
-          <ReviewSection title="Time & Limits">
+      </WizardHighlightSection>
+      <WizardHighlightSection active={openId === 'limits'} label="Time & limits">
             <p className={LCD_HINT_TEXT}>
               Start: <span className="text-[#65ff63]">{startTime || 'None'}</span> · End:{' '}
               <span className="text-[#65ff63]">{endTime || 'None'}</span>
@@ -206,12 +410,8 @@ export function StepReview({
               Per address: <span className="text-[#65ff63]">{perAddressMax === 0 ? 'Unlimited' : perAddressMax}</span> ·
               Credits/redeem: <span className="text-[#65ff63]">{creditsPerRedeem}</span>
             </p>
-          </ReviewSection>
-        </>
-      }
-      center={
-        <>
-          <ReviewSection title="Burn">
+      </WizardHighlightSection>
+      <WizardHighlightSection active={openId === 'burn'} label="Burn">
             <p className={LCD_HINT_TEXT}>
               Collection: <span className="text-[#65ff63]">{burnCollectionName ?? burnContract}</span>
             </p>
@@ -243,8 +443,8 @@ export function StepReview({
                 })}
               </div>
             )}
-          </ReviewSection>
-          <ReviewSection title="Reward">
+      </WizardHighlightSection>
+      <WizardHighlightSection active={openId === 'reward'} label="Reward">
             <p className={LCD_HINT_TEXT}>
               Collection: <span className="text-[#65ff63]">{rewardCollectionName ?? redeemContract}</span>
             </p>
@@ -258,8 +458,8 @@ export function StepReview({
                 Token: <span className="text-[#65ff63]">{rewardToken?.name ?? `#${redeemTokenId}`}</span>
               </p>
             </div>
-          </ReviewSection>
-          <ReviewSection title="Reward terms">
+      </WizardHighlightSection>
+      <WizardHighlightSection active={openId === 'terms'} label="Reward terms">
             <p className={LCD_HINT_TEXT}>
               Editions per redeem: <span className="text-[#65ff63]">{redeemAmount}</span> · Deposit:{' '}
               <span className="text-[#65ff63]">{rewardDeposit}</span> · Up to{' '}
@@ -296,8 +496,8 @@ export function StepReview({
                 </p>
               </>
             )}
-          </ReviewSection>
-          <ReviewSection title="Platform Fee">
+      </WizardHighlightSection>
+      <WizardHighlightSection active={openId === 'fee'} label="Platform fee">
             {isLoadingFee ? (
               <SectionLoader text="Loading platform fee..." />
             ) : platformFee !== null ? (
@@ -325,43 +525,7 @@ export function StepReview({
                 <span>{FACTORY_ADDRESS || '—'}</span>
               )}
             </p>
-          </ReviewSection>
-          {createdCampaignSlug && <CampaignCreatedLink slug={createdCampaignSlug} />}
-        </>
-      }
-      right={
-        <>
-          {stepIssues.length > 0 && (
-            <div className="text-sm text-amber-400">
-              {stepIssues.map(issue => (
-                <button
-                  key={`${issue.step}-${issue.code}-${issue.message}`}
-                  type="button"
-                  onClick={() => onGoToStep?.(issue.step)}
-                  className="block text-left hover:text-amber-300"
-                >
-                  <span className="font-semibold tabular-nums">{String(issue.step).padStart(2, '0')}</span>
-                  {' — '}
-                  {issue.message}
-                </button>
-              ))}
-            </div>
-          )}
-          {isSubmitting && (
-            <p className={`${LCD_HINT_TEXT} text-[#65ff63]`}>Creating campaign on-chain…</p>
-          )}
-        </>
-      }
-      footerActions={actions}
-      help={
-        <DetailsHelp expand="up">
-          <p>On submit, the factory will request two things: (1) <strong>FA2 operator approval</strong> — you allow the factory to transfer your reward token on your behalf (needed so it can send rewards to redeemers); (2) <strong>Platform fee</strong> — a one‑time tez payment to deploy/activate the campaign. {WIZARD_LINKS.getFactoryExplorerUrl() ? (
-            <>The <a href={WIZARD_LINKS.getFactoryExplorerUrl()} target="_blank" rel="noopener noreferrer">Factory contract</a> holds your rewards and distributes them on-chain.</>
-          ) : (
-            <>The Factory contract holds your rewards and distributes them on-chain.</>
-          )}{' '}<a href={WIZARD_LINKS.github} target="_blank" rel="noopener noreferrer">Source</a>.</p>
-        </DetailsHelp>
-      }
-    />
+      </WizardHighlightSection>
+    </div>
   );
 }

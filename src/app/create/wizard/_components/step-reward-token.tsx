@@ -2,7 +2,7 @@
 
 import { useId, useState, type ReactNode } from 'react';
 import { TokenCard, SectionLoader, wizardTokenGridClass } from '@/components/forms/shared-cards';
-import { StepHeader, StepIssueBanner, DetailsHelp, StepConfigDropdown, WizardStepShell } from './step-layout';
+import { DetailsHelp, StepConfigDropdown, StepHeader, StepIssueBanner, WizardFillGuide, WizardStepShell } from './step-layout';
 import { LCD_BUTTON_SECONDARY, LCD_HINT_TEXT, LCD_INPUT } from '@/lib/lcd-chrome';
 import { formatTez, formatTezFromMutez, TEZ_SIGN, tezInputToMutez } from '@/lib/format-tez';
 import { computeRedeemAmountBreakdown } from '@/lib/factory';
@@ -438,36 +438,48 @@ export function StepRewardToken({
         </>
       }
       right={
-        <>
-      <StepIssueBanner messages={issueMessages} />
-      {errorMessage && (
-        <p className="text-sm text-amber-400">{errorMessage}</p>
-      )}
-      {redeemTokenId && (
-        <p className={LCD_HINT_TEXT}>
-          Selected: <span className="text-[#65ff63]">{redeemTokenId}</span>. Set deposit in the card above.
-        </p>
-      )}
-
-      {capacityError ? (
-        <p className="border border-amber-400/40 bg-amber-400/5 px-3 py-2 text-sm text-amber-400">
-          {capacityError}
-        </p>
-      ) : rewardCapacity && depositReady ? (
-        <div className="flex flex-col gap-1">
-          <p className="text-sm text-[#65ff63]">
-            Your campaign allows <strong>{rewardCapacity.redeemsByDeposit}</strong> redeems with this configuration.
-          </p>
-          {capacityNotice && (
-            <p className="text-sm text-zinc-400">{capacityNotice}</p>
-          )}
-        </div>
-      ) : redeemAmount >= 1 && rewardDeposit >= redeemAmount ? (
-        <p className="text-sm text-[#65ff63]">
-          Your campaign allows <strong>{Math.floor(rewardDeposit / redeemAmount)}</strong> redeems with this configuration.
-        </p>
-      ) : null}
-        </>
+        issueMessages.length > 0 || errorMessage || capacityError ? (
+          <>
+            <StepIssueBanner messages={issueMessages} />
+            {errorMessage && (
+              <p className="text-sm text-amber-400">{errorMessage}</p>
+            )}
+            {capacityError && (
+              <p className="border border-amber-400/40 bg-amber-400/5 px-3 py-2 text-sm text-amber-400">
+                {capacityError}
+              </p>
+            )}
+          </>
+        ) : redeemTokenId ? (
+          <>
+            <p className={LCD_HINT_TEXT}>
+              Selected: <span className="text-[#65ff63]">{redeemTokenId}</span>. Set deposit in the card above.
+            </p>
+            {rewardCapacity && depositReady ? (
+              <div className="flex flex-col gap-1">
+                <p className="text-sm text-[#65ff63]">
+                  Your campaign allows <strong>{rewardCapacity.redeemsByDeposit}</strong> redeems with this configuration.
+                </p>
+                {capacityNotice && (
+                  <p className="text-sm text-zinc-400">{capacityNotice}</p>
+                )}
+              </div>
+            ) : redeemAmount >= 1 && rewardDeposit >= redeemAmount ? (
+              <p className="text-sm text-[#65ff63]">
+                Your campaign allows <strong>{Math.floor(rewardDeposit / redeemAmount)}</strong> redeems with this configuration.
+              </p>
+            ) : null}
+          </>
+        ) : (
+          <WizardFillGuide
+            lines={[
+              'Select the reward token.',
+              'Set editions per redeem, credits per redeem, and the deposit.',
+              'The deposit must be a multiple of the editions per redeem.',
+              'Leave the fee on the platform default, or set your own.',
+            ]}
+          />
+        )
       }
       footerActions={actions}
       help={

@@ -85,6 +85,92 @@ export function StepHeader({ title, description }: StepHeaderProps) {
   );
 }
 
+/** Right-column block. The open left row tints this section and brightens its rule. */
+export function WizardHighlightSection({
+  active,
+  label,
+  children,
+}: {
+  active: boolean;
+  label: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!active) return;
+    ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [active]);
+
+  return (
+    <section
+      ref={ref}
+      className={`flex flex-col gap-2 border-b px-3 py-4 last:border-b-0 ${
+        active
+          ? 'border-[#65ff63]/70 bg-[#65ff63]/5'
+          : 'border-[#65ff63]/15'
+      }`}
+    >
+      <p className={`text-sm ${active ? 'text-[#65ff63]' : 'text-zinc-300'}`}>{label}</p>
+      {children}
+    </section>
+  );
+}
+
+/** Shown in the bottom prompt when the step has nothing to flag. */
+export function WizardFillGuide({ lines }: { lines: readonly string[] }) {
+  return (
+    <div className="flex flex-col gap-0.5 text-zinc-400">
+      {lines.map(line => (
+        <p key={line}>{line}</p>
+      ))}
+    </div>
+  );
+}
+
+/** Errors when the step has any; otherwise the fill-in guide. The slot stays occupied. */
+export function WizardPrompt({
+  issues,
+  guide,
+  onGoToStep,
+}: {
+  issues: { step: number; code: string; message: string }[];
+  guide: readonly string[];
+  onGoToStep?: (step: number) => void;
+}) {
+  if (issues.length > 0) {
+    return <WizardIssueList issues={issues} onGoToStep={onGoToStep} />;
+  }
+  return <WizardFillGuide lines={guide} />;
+}
+
+/** Bottom prompt list. Each line jumps to the step that owns the error. */
+export function WizardIssueList({
+  issues,
+  onGoToStep,
+}: {
+  issues: { step: number; code: string; message: string }[];
+  onGoToStep?: (step: number) => void;
+}) {
+  if (issues.length === 0) return null;
+  return (
+    <div className="text-sm text-amber-400">
+      {issues.map(issue => (
+        <button
+          key={`${issue.step}-${issue.code}-${issue.message}`}
+          type="button"
+          onClick={() => onGoToStep?.(issue.step)}
+          className="block w-full text-left hover:text-amber-300"
+        >
+          <span className="font-semibold tabular-nums">{String(issue.step).padStart(2, '0')}</span>
+          {' — '}
+          {issue.message}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 interface DetailsHelpProps {
   summary?: string;
   /**

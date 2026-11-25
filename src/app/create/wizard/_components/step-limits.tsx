@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from 'react';
-import { DetailsHelp, StepConfigDropdown, StepHeader, useWizardAccordion, WizardStepShell } from './step-layout';
+import type { ReactNode } from 'react';
+import { DetailsHelp, StepConfigDropdown, StepHeader, useWizardAccordion, WizardHighlightSection, WizardPrompt, WizardStepShell } from './step-layout';
+import type { WizardStepIssue } from '../_lib/wizard-validation';
 import { LCD_HINT_TEXT, LCD_INPUT } from '@/lib/lcd-chrome';
 import { validateCampaignName, validateSlugBase } from '@/lib/campaign-slug';
 
@@ -14,6 +15,8 @@ interface StepLimitsProps {
   timeWindowError?: string | null;
   /** After the step has been opened, required-field errors show even on empty inputs. */
   showIssues?: boolean;
+  stepIssues?: WizardStepIssue[];
+  onGoToStep?: (step: number) => void;
   actions?: ReactNode;
   onSetCampaignName: (val: string) => void;
   onSetSlugBase: (val: string) => void;
@@ -25,37 +28,6 @@ interface StepLimitsProps {
 function campaignUrl(slugBase: string) {
   return (
     <code className="text-[#65ff63]">/burn/{slugBase || '…'}-id{'{N}'}</code>
-  );
-}
-
-function LimitsSection({
-  active,
-  label,
-  children,
-}: {
-  active: boolean;
-  label: string;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (!active) return;
-    ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, [active]);
-
-  return (
-    <section
-      ref={ref}
-      className={`flex flex-col gap-2 border-b px-3 py-4 last:border-b-0 ${
-        active
-          ? 'border-[#65ff63]/70 bg-[#65ff63]/5'
-          : 'border-[#65ff63]/15'
-      }`}
-    >
-      <p className={`text-sm ${active ? 'text-[#65ff63]' : 'text-zinc-300'}`}>{label}</p>
-      {children}
-    </section>
   );
 }
 
@@ -92,7 +64,7 @@ function LimitsEditor({
 
   return (
     <div className="flex max-w-xl flex-col">
-      <LimitsSection active={openId === 'name'} label="Campaign name">
+      <WizardHighlightSection active={openId === 'name'} label="Campaign name">
         <input
           type="text"
           value={campaignName}
@@ -106,8 +78,8 @@ function LimitsEditor({
         ) : (
           <p className="text-xs text-zinc-500">Display title on listings and the burn page (max 64 characters).</p>
         )}
-      </LimitsSection>
-      <LimitsSection active={openId === 'slug'} label="URL slug base">
+      </WizardHighlightSection>
+      <WizardHighlightSection active={openId === 'slug'} label="URL slug base">
         <input
           type="text"
           value={slugBase}
@@ -122,8 +94,8 @@ function LimitsEditor({
         ) : (
           <p className="text-xs text-zinc-500">Lowercase letters, numbers, and single hyphens (3–40 chars).</p>
         )}
-      </LimitsSection>
-      <LimitsSection active={openId === 'window'} label="Time window">
+      </WizardHighlightSection>
+      <WizardHighlightSection active={openId === 'window'} label="Time window">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm">
             <span className="text-xs text-zinc-500">Start</span>
@@ -149,8 +121,8 @@ function LimitsEditor({
         ) : (
           <p className="text-xs text-zinc-500">Optional. Empty means no time limit.</p>
         )}
-      </LimitsSection>
-      <LimitsSection active={openId === 'max'} label="Max per address">
+      </WizardHighlightSection>
+      <WizardHighlightSection active={openId === 'max'} label="Max per address">
         <input
           type="number"
           value={perAddressMax}
@@ -159,7 +131,7 @@ function LimitsEditor({
           className={`w-32 ${LCD_INPUT}`}
         />
         <p className="text-xs text-zinc-500">0 = unlimited. Caps redeems per wallet.</p>
-      </LimitsSection>
+      </WizardHighlightSection>
     </div>
   );
 }
@@ -172,6 +144,8 @@ export function StepLimits({
   perAddressMax,
   timeWindowError,
   showIssues = false,
+  stepIssues = [],
+  onGoToStep,
   actions,
   onSetCampaignName,
   onSetSlugBase,
@@ -249,6 +223,17 @@ export function StepLimits({
           onSetStartTime={onSetStartTime}
           onSetEndTime={onSetEndTime}
           onSetPerAddressMax={onSetPerAddressMax}
+        />
+      }
+      right={
+        <WizardPrompt
+          issues={stepIssues}
+          onGoToStep={onGoToStep}
+          guide={[
+            'Name the campaign. The slug follows the name until you edit it.',
+            'Time window is optional. Empty means the campaign stays open.',
+            'Max per address: 0 means unlimited redeems per wallet.',
+          ]}
         />
       }
       footerActions={actions}
