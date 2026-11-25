@@ -17,6 +17,8 @@ interface BurnSelectionGridProps {
   onToggle: (token: NFTToken) => void
   onUpdateAmount: (tokenId: string, amount: number) => void
   touchFriendly?: boolean
+  /** Desktop keeps an inner scroller. Mobile burn shows the grid in the fixed window. */
+  scrollable?: boolean
 }
 
 export function BurnSelectionGrid({
@@ -31,6 +33,7 @@ export function BurnSelectionGrid({
   onToggle,
   onUpdateAmount,
   touchFriendly = false,
+  scrollable = true,
 }: BurnSelectionGridProps) {
   const layout = getBurnGridLayout(tokens.length)
 
@@ -46,7 +49,7 @@ export function BurnSelectionGrid({
 
   return (
     <div
-      className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-px lcd-scrollbar ${
+      className={`${scrollable ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain lcd-scrollbar' : 'overflow-hidden'} p-px ${
         displayShake ? 'animate-shake' : ''
       } ${
         displayOffset ? 'animate-offset' : ''

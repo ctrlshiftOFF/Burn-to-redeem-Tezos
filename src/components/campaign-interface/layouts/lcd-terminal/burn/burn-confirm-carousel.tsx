@@ -13,6 +13,8 @@ interface BurnConfirmCarouselProps {
   severeGlitchMode: boolean
   displayShake: boolean
   displayOffset: boolean
+  /** Mobile confirm view: square frame that fits the panel, same cap as redeem. */
+  contained?: boolean
 }
 
 const SWIPE_OFFSET_THRESHOLD = 50
@@ -52,6 +54,7 @@ export function BurnConfirmCarousel({
   severeGlitchMode,
   displayShake,
   displayOffset,
+  contained = false,
 }: BurnConfirmCarouselProps) {
   const [currentIndex, setCurrentIndex] = React.useState(0)
   const [direction, setDirection] = React.useState(0)
@@ -103,7 +106,7 @@ export function BurnConfirmCarousel({
 
   return (
     <div
-      className={`flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-2 ${
+      className={`flex min-h-0 w-full flex-col items-center justify-center gap-2 ${contained ? 'h-full overflow-hidden' : 'flex-1'} ${
         displayShake ? 'animate-shake' : ''
       } ${displayOffset ? 'animate-offset' : ''} ${
         severeGlitchMode ? 'animate-distortion-wave' : ''
@@ -156,14 +159,20 @@ export function BurnConfirmCarousel({
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={0.2}
               onDragEnd={handleDragEnd}
-              className={`relative inline-flex max-w-full cursor-grab items-center justify-center overflow-hidden rounded active:cursor-grabbing ${
-                isFragmenting ? 'animate-fragment-out' : ''
-              } ${severeGlitchMode ? 'animate-glitch' : ''}`}
+              className={`relative cursor-grab items-center justify-center overflow-hidden active:cursor-grabbing ${
+                contained
+                  ? 'h-[240px] w-[240px] max-h-full max-w-full shrink-0'
+                  : 'inline-flex max-w-full rounded'
+              } ${isFragmenting ? 'animate-fragment-out' : ''} ${severeGlitchMode ? 'animate-glitch' : ''}`}
             >
               <MediaImage
                 candidates={currentItem.token.imageCandidates ?? [currentItem.token.image]}
                 alt={currentItem.token.name || `NFT #${currentItem.token.id}`}
-                className="block h-auto max-h-[min(34vh,260px)] w-auto max-w-[min(34vh,260px)] rounded object-contain"
+                className={
+                  contained
+                    ? 'absolute inset-0 h-full w-full max-h-full max-w-full object-contain'
+                    : 'block h-auto max-h-[min(34vh,260px)] w-auto max-w-[min(34vh,260px)] rounded object-contain'
+                }
               />
               {currentItem.amount > 1 && (
                 <span className="pointer-events-none absolute right-1 top-1 z-10 rounded border border-[#65ff63] bg-[#0a290a] px-1.5 py-0.5 font-mono text-[10px] text-[#65ff63]">

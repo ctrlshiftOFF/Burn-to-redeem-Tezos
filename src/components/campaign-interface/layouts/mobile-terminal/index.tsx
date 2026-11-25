@@ -20,6 +20,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
   const [guidedStep, setGuidedStep] = React.useState<GuidedStep>('burn')
   const [batchSheetOpen, setBatchSheetOpen] = React.useState(false)
   const [showOverBurnWarning, setShowOverBurnWarning] = React.useState(false)
+  const moduleRef = React.useRef<HTMLDivElement>(null)
 
   const canJumpToRedeem =
     state.isCampaignMode && (campaign?.redeemCredits ?? 0) > 0
@@ -38,6 +39,11 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
       setGuidedStep('redeem')
     }
   }, [state.burnedDisplayPhase])
+
+  React.useEffect(() => {
+    const el = moduleRef.current
+    if (el) el.scrollTop = 0
+  }, [guidedStep])
 
   const redeemLimitReached =
     state.isCampaignMode &&
@@ -90,7 +96,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           type="button"
           onClick={() => state.toggleSystemPower()}
           disabled={state.isBooting}
-          className="w-full min-h-12 rounded-full border border-[#65ff63] font-mono text-sm uppercase tracking-widest text-[#65ff63] hover:bg-[#1a5f1a]/40 disabled:cursor-not-allowed disabled:opacity-50"
+          className={`w-full min-h-12 rounded-none border border-[#65ff63] font-mono text-sm uppercase tracking-widest text-[#65ff63] hover:bg-[#1a5f1a]/40 disabled:cursor-not-allowed disabled:opacity-50`}
         >
           {state.isBooting ? 'Starting…' : 'Connect wallet'}
         </button>
@@ -103,7 +109,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           type="button"
           onClick={() => void state.connectWallet()}
           disabled={state.isConnecting || state.isBooting}
-          className="w-full min-h-12 rounded-full border border-[#65ff63] font-mono text-sm uppercase tracking-widest text-[#65ff63] hover:bg-[#1a5f1a]/40 disabled:opacity-50"
+          className={`w-full min-h-12 rounded-none border border-[#65ff63] font-mono text-sm uppercase tracking-widest text-[#65ff63] hover:bg-[#1a5f1a]/40 disabled:opacity-50`}
         >
           {state.isConnecting || state.isBooting ? 'Connecting…' : 'Connect wallet'}
         </button>
@@ -116,7 +122,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           type="button"
           onClick={state.doRedeem}
           disabled={!state.canRedeem || state.redeemStatus === 'redeeming'}
-          className="w-full min-h-12 rounded-full bg-[#1a5f1a] font-mono text-sm uppercase tracking-widest text-[#65ff63] shadow-lg enabled:hover:bg-[#227022] disabled:cursor-not-allowed disabled:opacity-40"
+          className={`w-full min-h-12 rounded-none bg-[#1a5f1a] font-mono text-sm uppercase tracking-widest text-[#65ff63] shadow-lg enabled:hover:bg-[#227022] disabled:cursor-not-allowed disabled:opacity-40`}
         >
           {state.redeemStatus === 'redeeming' ? 'Redeeming…' : 'Redeem'}
         </button>
@@ -128,7 +134,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
         <button
           type="button"
           onClick={() => setGuidedStep('redeem')}
-          className="w-full min-h-12 rounded-full bg-[#1a5f1a] font-mono text-sm uppercase tracking-widest text-[#65ff63] shadow-lg hover:bg-[#227022]"
+          className={`w-full min-h-12 rounded-none bg-[#1a5f1a] font-mono text-sm uppercase tracking-widest text-[#65ff63] shadow-lg hover:bg-[#227022]`}
         >
           Go to redeem
         </button>
@@ -141,7 +147,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           type="button"
           onClick={() => state.setBurnSelectionPhase('confirm')}
           disabled={state.selectedBurnTokens.length === 0}
-          className="w-full min-h-12 rounded-full bg-[#1a5f1a] font-mono text-sm uppercase tracking-widest text-[#65ff63] shadow-lg enabled:hover:bg-[#227022] disabled:cursor-not-allowed disabled:opacity-40"
+          className={`w-full min-h-12 rounded-none bg-[#1a5f1a] font-mono text-sm uppercase tracking-widest text-[#65ff63] shadow-lg enabled:hover:bg-[#227022] disabled:cursor-not-allowed disabled:opacity-40`}
         >
           Continue
         </button>
@@ -159,7 +165,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
               state.setBurnSelectionPhase('select')
             }
           }}
-          className="min-h-12 flex-1 rounded-full border border-[#65ff63]/60 font-mono text-sm uppercase tracking-widest text-[#65ff63] hover:bg-[#1a5f1a]/30"
+          className={`min-h-12 flex-1 rounded-none border border-[#65ff63]/60 font-mono text-sm uppercase tracking-widest text-[#65ff63] hover:bg-[#1a5f1a]/30`}
         >
           Back
         </button>
@@ -167,7 +173,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           type="button"
           onClick={handleBurnClick}
           disabled={!canBurn || state.burnedDisplayPhase === 'fragmenting'}
-          className="min-h-12 flex-[2] rounded-full bg-[#1a5f1a] font-mono text-sm uppercase tracking-widest text-[#65ff63] shadow-lg enabled:hover:bg-[#227022] disabled:cursor-not-allowed disabled:opacity-40"
+          className={`min-h-12 flex-[2] rounded-none bg-[#1a5f1a] font-mono text-sm uppercase tracking-widest text-[#65ff63] shadow-lg enabled:hover:bg-[#227022] disabled:cursor-not-allowed disabled:opacity-40`}
         >
           Burn
         </button>
@@ -185,7 +191,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
         severeGlitchMode={state.severeGlitchMode}
       />
 
-      <div className="relative z-20 flex min-h-0 flex-1 flex-col gap-3 px-3 pt-12 pb-[env(safe-area-inset-bottom)]">
+      <div className="relative z-20 flex min-h-0 flex-1 flex-col gap-3 px-3 pb-24 pt-[calc(1rem+2.75rem+2rem)] sm:pt-[calc(1.25rem+2.75rem+2rem)]">
         <div className="flex min-h-8 shrink-0 items-center justify-center py-1">
           <span
             className={`min-w-0 max-w-full truncate text-center font-mono text-sm uppercase tracking-[0.18em] ${
@@ -211,7 +217,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
           onGoToRedeem={() => setGuidedStep('redeem')}
         />
 
-        <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <GuidedStepHeader
             step={guidedStep}
             burnSubPhase={state.burnSelectionPhase}
@@ -219,18 +225,31 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
             onStepChange={setGuidedStep}
             systemPowered={state.systemPowered}
           />
-          <div className="min-h-0 flex-1 overflow-hidden border border-[#65ff63]/20 bg-[#0a290a]/55 shadow-inner">
-            {guidedStep === 'burn' ? (
-              <MobileBurnStep campaign={campaign} state={state} />
-            ) : (
-              <MobileRedeemStep campaign={campaign} state={state} />
-            )}
+          <div
+            ref={moduleRef}
+            className="min-h-0 flex-1 overflow-hidden border border-[#65ff63]/20 bg-[#0a290a]/55"
+          >
+            <div className="flex h-full w-full flex-col items-center justify-center">
+              {guidedStep === 'burn' ? (
+                <MobileBurnStep campaign={campaign} state={state} />
+              ) : (
+                <MobileRedeemStep campaign={campaign} state={state} />
+              )}
+            </div>
           </div>
         </div>
+      </div>
 
-        <div className="flex-shrink-0 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          {primaryCta}
-        </div>
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[25]">
+        <div className="absolute inset-x-0 top-0 h-[calc(1rem+2.75rem)] bg-black sm:h-[calc(1.25rem+2.75rem)]" />
+        <div className="absolute inset-x-0 top-[calc(1rem+2.75rem)] h-8 bg-[linear-gradient(to_bottom,black_0%,transparent_100%)] sm:top-[calc(1.25rem+2.75rem)]" />
+      </div>
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-[25]">
+        <div className="absolute inset-x-0 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+3rem)] h-8 bg-[linear-gradient(to_bottom,transparent_0%,black_100%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-[calc(max(1rem,env(safe-area-inset-bottom))+3rem)] bg-black" />
+      </div>
+      <div className="fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30">
+        {primaryCta}
       </div>
 
       <BatchRedeemSheet

@@ -22,7 +22,7 @@ Layout owned by `LcdTerminalLayout` (`layouts/lcd-terminal/`):
 | **Burn** | Attract / empty state on home; on campaign pages: selection grid + confirm carousel |
 | **Redeem** | Reward / status panel |
 
-On home (no campaign), the terminal runs landing attract content (`landing-attract.ts` / `landing-attract-display.tsx`). Wallet connection is available; there is no factory burn/redeem without a campaign id.
+On home (no campaign), the terminal runs landing attract content (`landing-attract.ts` / `landing-attract-display.tsx`). Wallet connection is available; there is no factory burn/redeem without a campaign id. On mobile, home and campaign share `MobileTerminalLayout`. Controls are square, DEPLOY / INDEX / BATCH / STATUS / GUIDE are text labels, and the primary action is a square button fixed to the bottom with a short fade above it. The activity window is a fixed rectangle (`h-40`); its log is left-aligned and scrolls only when the text is taller than the window. The module window fills the space under the tabs, on and off, and does not scroll — redeem content scales to fit. Burn confirm and the redeem preview share a fixed 240px square; the artwork stays inside that frame with object-contain.
 
 ### Campaign mode (not home)
 

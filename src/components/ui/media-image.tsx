@@ -11,7 +11,8 @@ interface MediaImageProps {
 
 /**
  * Renders an img for the first candidate and steps forward only when that
- * source fails. The last candidate is the local placeholder.
+ * source fails. Each candidate is its own img so a mobile WebKit error on
+ * one src cannot replay onto the next. The last candidate is the placeholder.
  */
 export function MediaImage({ candidates, alt, className }: MediaImageProps) {
   const candidateKey = candidates.join('\n')
@@ -26,11 +27,12 @@ export function MediaImage({ candidates, alt, className }: MediaImageProps) {
 
   return (
     <img
+      key={src}
       src={src}
       alt={alt}
       className={className}
       decoding="async"
-      onError={() => setIndex(current => current + 1)}
+      onError={() => setIndex(current => (current < candidates.length - 1 ? current + 1 : current))}
     />
   )
 }

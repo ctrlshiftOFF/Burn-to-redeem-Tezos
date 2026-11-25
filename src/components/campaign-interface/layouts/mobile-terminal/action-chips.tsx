@@ -65,11 +65,10 @@ function buildSession(state: BurnRedeemState, campaign: CampaignProps | null): T
 
 /**
  * Mobile action chips — tap surface only.
- * Order: DEPLOY · INDEX · BATCH · STATUS · GUIDE (horizontal scroll).
- * Pill action chips. HUD bezel (menu) stays rectangular.
- * Vertical rhythm comes from the shell `gap-*`; chips only own horizontal gap.
+ * Order: DEPLOY · INDEX · BATCH · STATUS · GUIDE.
+ * Text labels only. HUD bezel (menu) stays rectangular.
  * No CONNECT — primary CTA + panel.
- * Powered off: faint ghost pills (same footprint, inert).
+ * Powered off: labels stay in place, dimmed and inert.
  */
 export function ActionChips({
   state,
@@ -158,11 +157,8 @@ export function ActionChips({
 
   return (
     <>
-      <div
-        className="-mx-1 shrink-0 overflow-x-auto overscroll-x-contain px-1 pb-2.5 [scrollbar-width:thin] [scrollbar-color:rgba(101,255,99,0.35)_transparent]"
-        aria-hidden={!lit}
-      >
-        <div className="mx-auto flex w-max min-w-full flex-nowrap justify-center gap-3">
+      <div className="shrink-0" aria-hidden={!lit}>
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
           {chips.map((chip) => (
             <button
               key={chip.label}
@@ -170,10 +166,10 @@ export function ActionChips({
               onClick={() => chip.onClick()}
               disabled={!lit || chip.disabled}
               tabIndex={lit ? undefined : -1}
-              className={`min-h-11 shrink-0 rounded-full border px-3.5 font-mono text-[11px] uppercase tracking-wider transition-colors disabled:cursor-not-allowed ${
+              className={`shrink-0 bg-transparent px-0.5 py-1 font-mono text-[11px] uppercase tracking-[0.16em] disabled:cursor-not-allowed ${
                 lit
-                  ? 'border-[#65ff63]/50 text-[#65ff63] enabled:hover:bg-[#1a5f1a]/60 disabled:opacity-40'
-                  : 'border-[#65ff63]/15 text-[#65ff63]/20'
+                  ? 'text-[#65ff63] enabled:hover:text-[#65ff63]/80 disabled:opacity-40'
+                  : 'text-[#65ff63]/20'
               }`}
             >
               {chip.label}

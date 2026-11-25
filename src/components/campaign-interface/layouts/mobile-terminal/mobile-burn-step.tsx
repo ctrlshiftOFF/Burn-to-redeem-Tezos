@@ -17,7 +17,8 @@ interface MobileBurnStepProps {
   state: BurnRedeemState
 }
 
-export function MobileBurnStep({ campaign, state }: MobileBurnStepProps) {
+export function MobileBurnStep({ campaign: _campaign, state }: MobileBurnStepProps) {
+  void _campaign
   const glitchClass = state.severeGlitchMode
     ? 'animate-glitch-severe'
     : state.textGlitchEffect
@@ -33,13 +34,11 @@ export function MobileBurnStep({ campaign, state }: MobileBurnStepProps) {
   const showPreview =
     state.burnSelectionPhase === 'confirm' && state.selectedBurnTokens.length > 0
 
-  if (!state.systemPowered) {
-    return <div className="h-full min-h-[240px] bg-[#0a290a]/55" aria-hidden />
-  }
+  if (!state.systemPowered) return null
 
   if (!state.burnDisplayBooted) {
     return (
-      <div className="flex h-full min-h-[240px] flex-col items-center justify-center bg-[#0a290a]/55 p-6 text-center font-mono text-xs text-[#65ff63]">
+      <div className="flex flex-col items-center justify-center bg-[#0a290a]/55 p-6 text-center font-mono text-xs text-[#65ff63]">
         <TypewriterText text="INITIALIZING BURN MODULE..." severeGlitch={state.severeGlitchMode} />
         <div className="mt-4 h-12 w-12 animate-spin rounded-full border-4 border-[#65ff63] border-t-transparent" />
       </div>
@@ -48,13 +47,13 @@ export function MobileBurnStep({ campaign, state }: MobileBurnStepProps) {
 
   if (showAwaitingWallet) {
     return (
-      <div className="flex h-full min-h-[240px] flex-col items-center justify-center bg-[#0a290a]/55 p-6 text-center font-mono text-xs text-[#65ff63]">
+      <div className="flex flex-col items-center justify-center bg-[#0a290a]/55 p-6 text-center font-mono text-xs text-[#65ff63]">
         <TypewriterText text="AWAITING WALLET CONNECTION" severeGlitch={state.severeGlitchMode} />
         <button
           type="button"
           onClick={() => void state.connectWallet()}
           disabled={state.isConnecting}
-          className="mt-4 min-h-11 rounded-full border border-[#65ff63] px-4 font-mono text-xs uppercase tracking-widest text-[#65ff63] hover:bg-[#1a5f1a]"
+          className="mt-4 min-h-11 rounded-none border border-[#65ff63] px-4 font-mono text-xs uppercase tracking-widest text-[#65ff63] hover:bg-[#1a5f1a]"
         >
           {state.isConnecting ? 'Connecting…' : 'Connect wallet'}
         </button>
@@ -64,7 +63,7 @@ export function MobileBurnStep({ campaign, state }: MobileBurnStepProps) {
 
   if (showLandingAttract) {
     return (
-      <div className="flex h-full min-h-[240px] items-center justify-center bg-[#0a290a]/55 p-4">
+      <div className="flex items-center justify-center bg-[#0a290a]/55 p-4">
         <LandingAttractDisplay
           variant="burn"
           phrase={attractPhrase}
@@ -77,7 +76,7 @@ export function MobileBurnStep({ campaign, state }: MobileBurnStepProps) {
 
   if (!showTokenSelect) {
     return (
-      <div className="flex h-full min-h-[240px] items-center justify-center p-6 font-mono text-xs text-[#65ff63]">
+      <div className="flex items-center justify-center p-6 font-mono text-xs text-[#65ff63]">
         <TypewriterText text="AWAITING WALLET CONNECTION" severeGlitch={state.severeGlitchMode} />
       </div>
     )
@@ -85,7 +84,7 @@ export function MobileBurnStep({ campaign, state }: MobileBurnStepProps) {
 
   if (state.burnedDisplayPhase === 'gone') {
     return (
-      <div className="flex h-full min-h-[200px] flex-col items-center justify-center p-6 text-center font-mono text-xs text-[#65ff63]">
+      <div className="flex flex-col items-center justify-center p-6 text-center font-mono text-xs text-[#65ff63]">
         <TypewriterText text="ITEM BURNED" severeGlitch={state.severeGlitchMode} />
         <p className="mt-2 opacity-90">Switch to REDEEM to claim your reward.</p>
       </div>
@@ -94,20 +93,21 @@ export function MobileBurnStep({ campaign, state }: MobileBurnStepProps) {
 
   if (showPreview) {
     return (
-      <div className="flex h-full min-h-0 flex-col bg-[#126d12]/55 p-2">
+      <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-[#126d12]/55 p-2">
         <BurnConfirmCarousel
           items={state.selectedBurnTokens}
           isFragmenting={state.burnedDisplayPhase === 'fragmenting'}
           severeGlitchMode={state.severeGlitchMode}
           displayShake={state.displayShake}
           displayOffset={state.displayOffset}
+          contained
         />
       </div>
     )
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[#126d12]/55">
+    <div className="flex w-full flex-col bg-[#126d12]/55">
       <div className="border-b border-zinc-800 bg-[#0a330a] px-3 py-2">
         <p className="font-mono text-[10px] uppercase text-[#65ff63]">
           {state.selectedBurnTokens.length === 0
@@ -127,6 +127,7 @@ export function MobileBurnStep({ campaign, state }: MobileBurnStepProps) {
         onToggle={state.toggleBurnToken}
         onUpdateAmount={state.updateBurnTokenAmount}
         touchFriendly
+        scrollable={false}
       />
     </div>
   )
