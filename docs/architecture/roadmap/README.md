@@ -6,7 +6,7 @@ Implementation is tracked by **horizons A–D** (app core → visibility → eco
 
 | Horizon | Focus | DB for product state | Links | Goal |
 |---------|--------|----------------------|-------|------|
-| **A** | App core | No | `/burn/[campaign_id]` (slug later) | Ship and harden MVP |
+| **A** | App core | No | `/burn/[campaign_id]` (slug shipped) | Ship and harden MVP |
 | **B** | Visibility / ranking | No (v1); indexer deferred | Per-campaign leaderboard | Rankings + TzKT analytics |
 | **C** | Ecosystem | N/A | — | Token / FA2 credits / DAO |
 | **D** | Technical | — | — | Quality, upgrades, audit |
@@ -23,4 +23,4 @@ Implementation is tracked by **horizons A–D** (app core → visibility → eco
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-07-17*
+*Burn-to-Redeem Tezos documentation · 2026-11-25*

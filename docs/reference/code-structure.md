@@ -67,7 +67,7 @@ src/
 
 ## Home page structure
 
-Home is `CampaignInterface` without a campaign (landing/attract). Full description: **[Home page](home-page.md)**. Campaign burn/redeem UI: **[Burn-redeem structure](burn-redeem-structure.md)**.
+Home is `CampaignInterface` without a campaign (landing/attract). Full description: **[Home page](home-page.md)**. Campaign burn/redeem UI: **[Burn-redeem structure](burn-redeem-structure.md)**. Phone portrait uses `layouts/mobile-terminal/` for both routes (layout done 2026-11-25; [mobile-strategy.md](../updates/mobile-strategy.md)).
 
 ## Conventions
 
@@ -85,4 +85,4 @@ Home is `CampaignInterface` without a campaign (landing/attract). Full descripti
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-07-17*
+*Burn-to-Redeem Tezos documentation · 2026-11-25*

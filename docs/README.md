@@ -14,7 +14,7 @@ Project documentation: overview, architecture, features, code structure, APIs, a
 | [**architecture**](architecture/README.md) | System vision, stack, flows, [Decisions](architecture/decisions.md), [Factory contract](architecture/contracts/README.md), [Roadmap](architecture/roadmap/README.md), [Shareable schemas and links](architecture/schemas-shareable-links.md), [UI ↔ Factory flow](architecture/flow-ui-factory.md), [Documentation consolidation (historical)](architecture/documentation-and-roadmap-consolidation.md) |
 | [**reference**](reference/README.md) | [API routes](reference/api-routes.md), [Code structure](reference/code-structure.md), [Home page structure](reference/home-page.md), [Burn-redeem structure](reference/burn-redeem-structure.md), [Repository layout](reference/repository.md), [Environment variables](reference/environment-variables.md) |
 | [**product**](product/README.md) | Features: Home, Create, Burn by campaign, Wallet, Creator campaigns |
-| [**updates**](updates/README.md) | Feature specs by status (implemented / planned) — e.g. [Burn terminal UI](updates/burn-terminal-selection-ui.md), [Campaign name & slug](updates/campaign-name-slug.md), [Leaderboard](updates/leaderboard.md) |
+| [**updates**](updates/README.md) | Feature specs by status (implemented / in progress) — e.g. [Mobile strategy](updates/mobile-strategy.md), [Burn terminal UI](updates/burn-terminal-selection-ui.md), [Campaign name & slug](updates/campaign-name-slug.md), [Leaderboard](updates/leaderboard.md) |
 | [**production-review**](production-review/README.md) | Pre-production audit plan (6 sessions, incremental validation) |
 | [**resources**](resources/references.md) | External links — Tezos testnets (Shadownet; Ghostnet deprecated), Objkt mainnet and Shadownet GraphQL, official docs |
 
@@ -27,4 +27,4 @@ Project documentation: overview, architecture, features, code structure, APIs, a
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-07-28*
+*Burn-to-Redeem Tezos documentation · 2026-11-25*

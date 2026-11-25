@@ -21,6 +21,7 @@ Simulation / localStorage “scheme” mode was **removed** ([ADR-006](../archit
 - **Component:** `CampaignInterface` (no campaign prop).
 - **Structure:** See [Home page structure](../reference/home-page.md).
 - **Role:** Attract / landing LCD experience. Real burn/redeem is on `/burn/[campaign_id]`.
+- **Layouts:** Desktop and tablet landscape use three LCD panels. Phone portrait uses `MobileTerminalLayout`, the same shell as a campaign. Details: [home-page.md](../reference/home-page.md) and [mobile-strategy.md](../updates/mobile-strategy.md). Device review and a mobile contract error are still open.
 
 ## Create page (`/create`)
 
@@ -51,8 +52,9 @@ Simulation / localStorage “scheme” mode was **removed** ([ADR-006](../archit
 ## Campaign page (`/burn/[campaign_id]`)
 
 - Loads `get_campaign` + user balances + `get_redeem_credits`.
-- Burn: selection grid → confirm carousel → `burn_batch`.
+- Burn: selection grid → confirm carousel → `burn_batch`. On a phone the selection step is a full-width 3-column grid; the confirm carousel is unchanged.
 - Redeem: `redeem` with quantity; fee once per tx (`sp.amount == campaign.redeem_fee`).
+- Phone and desktop share this flow. The phone shell is `MobileTerminalLayout` (layout done 2026-11-25). A mobile-only `contract.non_existing_contract` error is still unexplained ([mobile-strategy.md](../updates/mobile-strategy.md) §2.5).
 
 ## Creator campaigns (`/campaigns`)
 
@@ -72,14 +74,14 @@ Simulation / localStorage “scheme” mode was **removed** ([ADR-006](../archit
 - **Burn/Redeem** on `/burn/[campaign_id]`: **factory.burn_batch** and **factory.redeem**.
 - See [UI ↔ Factory flow](../architecture/flow-ui-factory.md).
 
-## Planned (not product yet)
+## Still open
 
 | Feature | Spec |
 |---------|------|
-| On-chain slug URLs | [campaign-name-slug.md](../updates/campaign-name-slug.md) |
-| Mobile guided layout | [mobile-strategy.md](../updates/mobile-strategy.md) |
-| Per-campaign leaderboard | [leaderboard.md](../updates/leaderboard.md) |
+| Public leaderboard | [leaderboard.md](../updates/leaderboard.md) — admin MVP is in the app; public scope is undecided |
+
+On-chain slug URLs shipped ([campaign-name-slug.md](../updates/campaign-name-slug.md)). The mobile guided shell shipped 2026-11-25 ([mobile-strategy.md](../updates/mobile-strategy.md)); device review and the contract error are still open.
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-07-17*
+*Burn-to-Redeem Tezos documentation · 2026-11-25*

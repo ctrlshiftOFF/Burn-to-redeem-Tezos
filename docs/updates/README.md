@@ -18,7 +18,7 @@ Specs for features in flight or planned. Status headers follow the consolidation
 | [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) | Burn LCD grid/carousel shipped; responsive spacing + scroll tuning landed, device QA still open |
 | [campaign-revenue-analytics.md](campaign-revenue-analytics.md) | B4 — **app shipped**; verification **blocked** (wallet overlap + live RPC / E2E — §14) |
 | [campaign-wizard-preview.md](campaign-wizard-preview.md) | `/create/preview` before fee — polish landed; create stays disabled while a step is invalid (burn supply vs deposit); Shadownet E2E + mobile re-test open |
-| [mobile-strategy.md](mobile-strategy.md) | Guided mobile flow (A5) — Phase E shell **largely landed**; wallet connect **verified** (desktop + mobile on Vercel via `octez.io`); mobile `non_existing_contract` on burn/redeem **unproven** (§2.5); rest of device review **open** |
+| [mobile-strategy.md](mobile-strategy.md) | Guided mobile flow (A5) — layout **done** 2026-11-25 (fixed shell, square controls, Pinata-first art); wallet connect **verified**; mobile `non_existing_contract` **unproven** (§2.5); device review **open** |
 | [leaderboard.md](leaderboard.md) | Ranking scope still **undecided** for public v1; `/admin` ranking MVP (global + per-campaign filter) is **in app** |
 | [redeem-fee-stacking-and-batch.md](redeem-fee-stacking-and-batch.md) | Creator fee + platform surcharge — §11 deployed on Shadownet (`KT1UCkH7...`); branch now includes create-time custom-fee floor guard (§12); production switch + E2E pending |
 | [ui-polish-pass.md](ui-polish-pass.md) | Final visual lapidation — mobile app bar + wizard 3-column shell landed; device re-check open |
@@ -45,4 +45,4 @@ Long-term tokenomics / staking / DAO stay in plans until platform token scope is
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-09-15*
+*Burn-to-Redeem Tezos documentation · 2026-11-25*

@@ -104,7 +104,7 @@ CampaignInterface (campaign?)
 
 Without `campaign` (home): landing attract. With `campaign` (`/burn/[campaign_id]`): full on-chain burn/redeem. Both routes use the same layout switch.
 
-Mobile guided layout: [mobile-strategy.md](../updates/mobile-strategy.md) — **Phases C–D implemented**; Phase E + review pending.
+Mobile guided layout: [mobile-strategy.md](../updates/mobile-strategy.md) — shell **done** 2026-11-25 (home and campaign share it). Device review and the mobile contract error (§2.5) are still open.
 
 ---
 

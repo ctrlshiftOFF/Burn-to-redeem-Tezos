@@ -6,7 +6,7 @@ The system is a **front-end + API** for the **Burn to Redeem** flow on the Tezos
 
 1. **Create campaign:** On `/create` (wizard) the user configures burn/reward (objkt.com collections/tokens), limits and metadata. Submits with **create_and_deposit** on the Factory (fee via `get_platform_fee`); after confirmation gets `campaign_id` and the link `/burn/[campaign_id]`. Draft preview: `/create/preview`.
 2. **Burn/Redeem per campaign:** The **`/burn/[campaign_id]`** route loads campaign data from the Factory (`get_campaign`), lists burnable tokens (Objkt/TzKT or RPC fallback) and credits (`get_redeem_credits`). Burn and redeem call the Factory (`burn_batch`, `redeem`).
-3. **Home** (`/`): Landing / attract mode via `CampaignInterface` without a campaign (simulation mode removed — ADR-006).
+3. **Home** (`/`): Landing / attract mode via `CampaignInterface` without a campaign (simulation mode removed — ADR-006). Phone portrait uses the same guided shell as a campaign.
 4. **Creator dashboard:** `/campaigns` (canonical); `/my-campaigns` redirects.
 
 The backend (API Routes) uses objkt.com and, when applicable, TzKT or RPC for tokens; on-chain burn/redeem is done by the user’s wallet via the Factory. Source of truth is on-chain ([ADR-001](decisions.md#adr-001)).
@@ -39,4 +39,4 @@ The backend (API Routes) uses objkt.com and, when applicable, TzKT or RPC for to
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-07-28*
+*Burn-to-Redeem Tezos documentation · 2026-11-25*

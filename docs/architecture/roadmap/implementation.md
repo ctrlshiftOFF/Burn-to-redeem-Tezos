@@ -8,7 +8,7 @@ Product delivery is organized by **horizons** (A–D), not the old three-phase S
 
 | Horizon | Focus | Status |
 |---------|--------|--------|
-| **A** — App core | MVP on-chain, docs sync, slug, burn UI, mobile | In progress (A1–A2, A4, A5 C–D, D-05 done) |
+| **A** — App core | MVP on-chain, docs sync, slug, burn UI, mobile | In progress (A1–A2, A4, D-05 done; A5 layout done 2026-11-25, device review and contract error open) |
 | **B** — Visibility | TzKT analytics, leaderboard (TBD), slug routes | B4 in progress (verify blocked); B5 done; B1 admin-only MVP shipped; public scope still undecided |
 | **C** — Ecosystem | Token, staking, FA2 credits, DAO | Long-term |
 | **D** — Technical | LCD quality, dependency upgrades, audit reconciliation | Parallel |

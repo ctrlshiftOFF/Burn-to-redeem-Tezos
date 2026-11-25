@@ -7,7 +7,7 @@ Simulation mode (localStorage scheme) was removed ([ADR-006](../architecture/dec
 ## Layout
 
 - **Root:** `src/app/page.tsx` — `AppChrome` (`showBrackets={false}`) + `Suspense` around `<CampaignInterface />`.
-- **Component:** `src/components/campaign-interface/` → `LcdTerminalLayout` (three LCD panels on desktop).
+- **Component:** `src/components/campaign-interface/` → `LcdTerminalLayout` (three LCD panels on desktop and tablet landscape) or `MobileTerminalLayout` (phone portrait and narrow viewports). Home and campaign share that switch.
 - **Chrome:** Shared HUD via `src/components/layout/app-chrome.tsx`. The brand badge links to `/`. Corner brackets are off on `/`, `/burn/[id]`, and `/create/preview` (kept on wizard / campaigns). Live campaigns pass `chromeTitle` (campaign name) in its own capsule at chrome height, left-aligned with the OPERATOR panel on `/burn/[id]` (desktop). On mobile the name lives in the guided shell, not the HUD capsule. The wizard uses `chromeTitleAlign="brackets"`. On `xl+`, **Deploy**, the brand badge, and `ChromeWalletControl` share one row at the inner corner of the L. Below `xl`, the in-flow header is the menu and the full `B·R·N` / logo / `R·D·M` badge. Deploy stays on the desktop flank only. Nothing is placed inside the brand badge.
 
 ## Interface blocks
@@ -52,4 +52,4 @@ See [Burn-redeem structure](burn-redeem-structure.md) and [UI ↔ Factory flow](
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-07-17*
+*Burn-to-Redeem Tezos documentation · 2026-11-25*

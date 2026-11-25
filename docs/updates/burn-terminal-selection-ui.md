@@ -1,11 +1,11 @@
 # Burn terminal — selection grid and confirm carousel
 
-**Status:** In progress (responsive tuning + QA)  
+**Status:** In progress (device QA still open)  
 **Scope:** app — LCD burn panel under `src/components/campaign-interface/layouts/lcd-terminal/burn/`  
 **Depends on:** —  
-**Related:** [mobile-strategy.md](mobile-strategy.md) (A5 — mobile shell in progress)  
+**Related:** [mobile-strategy.md](mobile-strategy.md) (A5 — mobile shell layout done 2026-11-25; device review open)  
 **ADR:** [D-05](../architecture/decisions.md#d-ids)  
-**Last updated:** 2026-08-17 (3-column grid restored + quantity stepper overlay + burn artwork tint removed)
+**Last updated:** 2026-11-25 (mobile selection is a separate 3-column grid; confirm carousel unchanged)
 
 The burn module has two user-facing phases: **select** tokens from the wallet, then **confirm** before pressing the red BURN button. Desktop LCD uses an Instagram-style **selection grid** and a swipeable **confirm carousel** (replacing the former vertical list and stacked-card preview).
 
@@ -97,6 +97,8 @@ Layout is driven by **wallet token count** (`effectiveBurnTokens.length`).
 
 Helper: `getBurnGridLayout(tokenCount)` in `burn-grid-layout.ts` (unit-tested). Returns `{ columns, rows, variant }` where `variant` is `empty`  `hero`  `grid`  `scroll`.
 
+**Desktop only.** Mobile (`touchFriendly`) ignores this table. Selection always uses 3 columns, with gap and a visible border, under a status bar that sits flush at the top of a full-width module. The confirm carousel was not restyled: on mobile it stays in a 160px frame and tries `https://gateway.pinata.cloud/ipfs/<cid>` before the Objkt CDN. See [mobile-strategy.md](mobile-strategy.md).
+
 ---
 
 
@@ -184,7 +186,7 @@ Use when validating a release or after burn-flow changes.
 | Item                    | Notes                                                                               |
 | ----------------------- | ----------------------------------------------------------------------------------- |
 | `showMetadata` on cells | Name or `#id` after visual testing                                                  |
-| Responsive LCD sizes    | Adjust `vh` caps for small viewports — see [mobile-strategy.md](mobile-strategy.md) |
+| Responsive LCD sizes    | Desktop `vh` caps only. The phone shell is a separate layout and landed 2026-11-25 — see [mobile-strategy.md](mobile-strategy.md) |
 | Carousel keyboard       | `ArrowLeft` / `ArrowRight` on focus                                                 |
 | Fragment all slides     | Staggered burn animation                                                            |
 | Shared hero frame       | Deduplicate with redeem panel if needed                                             |
@@ -195,4 +197,4 @@ Use when validating a release or after burn-flow changes.
 
 *See also: [burn-redeem structure](../reference/burn-redeem-structure.md), [flow-ui-factory.md*](../architecture/flow-ui-factory.md)
 
-*Burn-to-Redeem Tezos documentation · 2026-07-17*
+*Burn-to-Redeem Tezos documentation · 2026-11-25*

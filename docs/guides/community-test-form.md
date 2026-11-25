@@ -246,14 +246,14 @@ Run on a real phone (not just a resized desktop window) if you can.
 | ID | What to do | Expected | R |
 |----|------------|----------|---|
 | D01 | Open the app on your phone | Mobile layout loads (guided steps + action chips), not the cramped desktop one | |
-| D02 | Connect the wallet | Deep-links to the wallet app and returns to the browser connected | |
+| D02 | Connect the wallet | On HTTPS, Beacon opens Temple and you return to the browser connected. There is no app-side WalletConnect deep link | |
 | D03 | Return to the browser after signing | Session is intact, not reset | |
 | D04 | Tap the **DEPLOY** chip | Asks for confirmation before navigating | |
 | D05 | Tap the **INDEX** chip | Asks for confirmation before navigating | |
 | D06 | Tap **STATUS** | Shows the status output readably on a small screen | |
 | D07 | Tap **GUIDE** | Shows the next step | |
 | D08 | Tap **BATCH** with no credits | Chip is disabled or explains why it cannot be used | |
-| D09 | Scroll the whole page | No horizontal scrolling; no content hidden under fixed bars | |
+| D09 | Try to scroll the page | The phone page stays fixed. The activity log scrolls inside its own window when the text is taller. No horizontal scrolling. The Connect button stays at the bottom and does not cover the module | |
 | D10 | Rotate to landscape and back | Layout adapts without losing your place | |
 | D11 | Check every tap target (chips, buttons, token cards) | Comfortable to tap; you don't hit the wrong one | |
 | D12 | Open a bottom sheet / dialog and dismiss it | Opens and closes cleanly; page behind does not jump | |
