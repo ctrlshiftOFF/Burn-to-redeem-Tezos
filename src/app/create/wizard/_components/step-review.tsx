@@ -364,7 +364,6 @@ export function StepReview({
               label="Deploy fee"
               summary={feeSummary}
               body="detached"
-              defaultOpen={defaultSectionId === 'fee'}
             >
               <p className="break-all font-mono text-xs text-[#65ff63]">{FACTORY_ADDRESS || '—'}</p>
             </StepConfigDropdown>
