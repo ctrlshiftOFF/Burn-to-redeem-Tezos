@@ -28,7 +28,7 @@ This document describes the **current** UI state and the flow with the Burn-to-R
 
 - Canonical burn/redeem shell ([ADR-005](decisions.md#adr-005)).
 - **Without** `campaign`: home landing / attract.
-- **With** campaign (from `/burn/[campaign_id]`): LCD terminal — control, burn (grid + confirm carousel), redeem.
+- **With** campaign (from `/burn/[campaign_id]`): desktop and tablet landscape use the three-panel LCD terminal — control, burn (grid + confirm carousel), redeem. Phone portrait uses `MobileTerminalLayout` for the same burn/redeem flow. Layout: [mobile-strategy.md](../updates/mobile-strategy.md).
 
 ### 1.4 Page `/burn/[campaign_id]`
 
@@ -68,10 +68,10 @@ The **source of truth** is the chain (factory + campaign_id); the UI only reflec
 ## 3. UI summary
 
 - **Route `/burn/[campaign_id]`:** load campaign; render `CampaignInterface` with campaign props.
-- **Burn UI:** selection grid + confirm carousel under `layouts/lcd-terminal/burn/` ([burn-terminal-selection-ui.md](../updates/burn-terminal-selection-ui.md)).
+- **Burn UI:** selection grid + confirm carousel under `layouts/lcd-terminal/burn/`. Phone selection is the 3-column full-width grid in `MobileTerminalLayout` ([mobile-strategy.md](../updates/mobile-strategy.md)).
 - **Create form → Factory:** fee via **get_platform_fee**, then **create_and_deposit**.
 - **Home (`/`):** landing only — real campaigns use **`/burn/[campaign_id]`**.
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-07-17*
+*Burn-to-Redeem Tezos documentation · 2026-11-25*

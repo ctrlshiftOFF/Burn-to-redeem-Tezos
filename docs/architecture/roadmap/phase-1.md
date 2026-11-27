@@ -104,11 +104,11 @@ Phase 1 / Horizon **A1** is complete. Do **not** move to a Supabase UX layer.
 
 | Next | Spec |
 |------|------|
-| Mobile shell (v1) | [mobile-strategy.md](../../updates/mobile-strategy.md) (A5) — **C–D done; E + review pending** |
+| Mobile shell (v1) | [mobile-strategy.md](../../updates/mobile-strategy.md) (A5) — layout **done** 2026-11-25; device review and mobile `non_existing_contract` still open |
 | Session 06 release gate | [implementation.md](implementation.md) A3 |
 | Campaign revenue analytics | [campaign-revenue-analytics.md](../../updates/campaign-revenue-analytics.md) (B4) — **done** (app) |
 | Decisions | [decisions.md](../decisions.md) |
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-07-17*
+*Burn-to-Redeem Tezos documentation · 2026-11-25*

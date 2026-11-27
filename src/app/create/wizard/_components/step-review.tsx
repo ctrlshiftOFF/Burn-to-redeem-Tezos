@@ -321,7 +321,7 @@ export function StepReview({
               attention={burnAttention}
             >
               <TokenGallery items={selectedBurnTokens.slice(0, 20).map(token => ({
-                key: token.pk,
+                key: String(token.pk),
                 tokenId: token.tokenId,
                 editions: burnAmountByTokenId[token.tokenId] ?? 1,
                 candidates: tokenImageCandidates(token),
@@ -490,7 +490,7 @@ function ReviewSections({
       ? formatDeployFeeLabel(platformFee)
       : 'Unavailable';
   const burnCards: TokenCard[] = selectedBurnTokens.slice(0, 20).map(token => ({
-    key: token.pk,
+    key: String(token.pk),
     tokenId: token.tokenId,
     editions: burnAmountByTokenId[token.tokenId] ?? 1,
     candidates: tokenImageCandidates(token),

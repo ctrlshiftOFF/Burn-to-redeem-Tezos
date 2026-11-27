@@ -46,7 +46,7 @@ Lets the creator **see the full burn/redeem UI** with the real tokens and settin
 | Item | Notes |
 |------|-------|
 | End-to-end QA | Full pass: wizard → Preview → Ready to create → Create on Shadownet (**blocked** while network stalled) |
-| Mobile | Re-test preview + restore on phone once A5 Phase E is stable |
+| Mobile | Re-test preview + restore on a phone. The burn/redeem shell layout landed 2026-11-25; this wizard pass is separate and device review is still open |
 | Share to X after create | Optional post-create CTA — still TBD; not part of draft preview |
 
 ---

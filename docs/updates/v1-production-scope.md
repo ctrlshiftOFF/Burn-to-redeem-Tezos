@@ -21,7 +21,7 @@ The app is in **final development on Shadownet** before production. Core flows (
 |----|------|-------------|------|
 | — | MVP on-chain, slug, desktop burn UI | **In** — done | [phase-1.md](../architecture/roadmap/phase-1.md), [campaign-name-slug.md](campaign-name-slug.md), [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) |
 | **B4** | Campaign revenue analytics (TzKT) | **In** — app shipped; verification **blocked** (wallet overlap + RPC/network verify) | [campaign-revenue-analytics.md](campaign-revenue-analytics.md) §14 |
-| **A5** | Mobile shell (guided flow) | **In** — Phase E shell largely landed; wallet connect verified (desktop + mobile on Vercel via `octez.io`); device review still open | [mobile-strategy.md](mobile-strategy.md) |
+| **A5** | Mobile shell (guided flow) | **In** — layout **done** 2026-11-25; wallet connect verified (desktop + mobile on Vercel via `octez.io`); device review and mobile `non_existing_contract` still open | [mobile-strategy.md](mobile-strategy.md) |
 | **A3** | Manual E2E + production env | **In** — after features | [session-06-release-gate.md](../production-review/session-06-release-gate.md) |
 | **A6** | Burn UI polish (credit labels) | **Out** — post-production | [burn-recipes-future-plan.md](burn-recipes-future-plan.md) §6–7 |
 | **B1/B2** | Leaderboard | Admin-only MVP in app; public scope **undecided** for v1 | See [Leaderboard](#leaderboard-undecided) below |
@@ -112,7 +112,7 @@ Before running the full Session 06 gate:
 - [ ] `/admin` revenue columns (B4) — **UI shipped; verify blocked**
 - [ ] `/admin` ranking tab (B1/B2 draft) — **UI/API shipped**; public scope decision and Shadownet verify still open
 - [ ] Wizard preview polish / QA — polish chunk landed; Shadownet E2E open — [campaign-wizard-preview.md](campaign-wizard-preview.md)
-- [ ] Mobile guided burn/redeem flow (A5) — **Phase E shell largely in code; wallet connect verified on Vercel (desktop + mobile); rest of device review open**
+- [ ] Mobile guided burn/redeem flow (A5) — **layout done 2026-11-25; wallet connect verified on Vercel (desktop + mobile); device review and `non_existing_contract` still open**
 - [ ] Manual E2E on Shadownet (A3)
 
 ---

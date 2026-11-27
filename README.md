@@ -9,7 +9,7 @@ This project implements an interface for **Burn to Redeem** on the Tezos blockch
 - **Create (wizard):** Form at `/create` with objkt.com collections/tokens; same FA2 contract for burn and reward; burn tokens not selectable as reward
 - **Admin dashboard:** `/admin` for platform wallet operations (fees, wallets, recover actions, campaign overview)
 - **Creator dashboard:** `/campaigns` for campaign history and close-withdraw actions (`/my-campaigns` redirects)
-- Modern interface with animations and LCD-style panels
+- Modern interface with animations and LCD-style panels. Desktop keeps three panels; a phone uses one guided terminal for home and campaign
 - **Shadownet:** Deploy and tests on Shadownet (recommended Tezos testnet; Ghostnet is deprecated); RPC fallback when TzKT does not return balances on Shadownet
 
 ## Tech Stack

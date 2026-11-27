@@ -1,6 +1,6 @@
 # Community test form — Burn to Redeem (Shadownet)
 
-**Status:** In progress — open test round on Shadownet Factory `KT1FJnNCFRinjmFSabjNgdfHo5BT6NLAscoW` (2026-07-28).
+**Status:** In progress — open test round on Shadownet. The app under test uses Factory `KT19fWVnFfCWg78N4pQnTAfY1Dd9BAssfqHr`. The July 2026 round used `KT1FJnNCFRinjmFSabjNgdfHo5BT6NLAscoW`; campaigns on that contract are not this build.
 **Audience:** external testers (friends, community). No coding required.
 **Feeds:** the E2E item in [production-review exit criteria](../production-review/README.md#production-exit-criteria) and [session 06 release gate](../production-review/session-06-release-gate.md).
 
@@ -104,7 +104,7 @@ Record your partner:
 | App (test build) | _host fills in_ |
 | Objkt Shadownet (mint your collection) | https://shadownet.objkt.com/ |
 | Block explorer | https://shadownet.tzkt.io/ |
-| Factory contract | https://shadownet.tzkt.io/KT1FJnNCFRinjmFSabjNgdfHo5BT6NLAscoW |
+| Factory contract | https://shadownet.tzkt.io/KT19fWVnFfCWg78N4pQnTAfY1Dd9BAssfqHr |
 | Network status | https://status.teztnets.com/ |
 | Faucet | https://faucet.shadownet.teztnets.com/ |
 
@@ -122,6 +122,7 @@ Record your partner:
 | OS + version | |
 | Browser + version | |
 | Screen size (or "phone") | |
+| Devices you can test | ☐ Desktop ☐ Phone ☐ Both |
 | Connection | wifi / 4G / 5G |
 | Tracks completed | ☐ 1 Player ☐ 2 Creator ☐ 3 Admin |
 | Paired with another tester? | ☐ Yes (partner: ______) ☐ No — solo only |
@@ -135,11 +136,13 @@ For every test case write one letter in the **R** column:
 | Letter | Meaning |
 |--------|---------|
 | **P** | Pass — behaved as described in *Expected* |
-| **F** | Fail — did something else (→ log it in §14) |
+| **F** | Fail — did something else (→ log it in §22) |
 | **B** | Blocked — could not test (missing tokens, network down, previous step failed) |
 | **S** | Skipped — not applicable to your device/track |
 
-Every **F** needs a row in the [bug log](#14-bug-log). Screenshots or a short screen recording are worth more than a paragraph. If you can, open the browser console (F12 → Console) and copy any red errors.
+Every **F** needs a row in the [bug log](#22-bug-log). Screenshots or a short screen recording are worth more than a paragraph. If you can, open the browser console (F12 → Console) and copy any red errors.
+
+If you have a computer and a phone, run the player track on each. On a fail, write **Phone** or **Desktop** in the bug log.
 
 ---
 
@@ -159,6 +162,13 @@ These are deliberate design decisions. Reporting them costs us triage time.
 | Shadownet can be **slow or stall**; transactions sometimes take a long time to confirm | Testnet. Check https://status.teztnets.com/ before blaming the app. |
 | NFT images may be missing or show a placeholder | Test tokens often have no proper metadata. |
 | The whole UI is styled as an old terminal / LCD machine | Intentional. Feedback on it is welcome in §15, but it is not a bug. |
+| On a phone, Burn / Redeem and Connect are **square**. On a computer, the power and burn knobs stay **round** | Intentional. Same product, two layouts. |
+
+### Known open issue — please report this
+
+On a **phone**, burn or redeem can make the wallet say the contract does not exist (`contract.non_existing_contract`). That is **not** expected. On a **computer**, the same wallet and the same campaign should succeed.
+
+If you hit it, log a fail. Write whether it was burn or redeem, Phone or Desktop, and paste the wallet message. The cause is still unknown.
 
 ---
 
@@ -243,23 +253,32 @@ Notes:
 
 Run on a real phone (not just a resized desktop window) if you can.
 
+Home (`/`) and a campaign (`/burn/…`) use this **same** terminal. On a computer, three panels and round knobs are correct — that is not a bug. If you can, do this block, then run burn and redeem (blocks G and H) on the phone as well.
+
 | ID | What to do | Expected | R |
 |----|------------|----------|---|
-| D01 | Open the app on your phone | Mobile layout loads (guided steps + action chips), not the cramped desktop one | |
-| D02 | Connect the wallet | Deep-links to the wallet app and returns to the browser connected | |
+| D01 | Open the app on your phone | One column, not three panels. Burn and Redeem are square tabs, not pills. DEPLOY, INDEX, BATCH, STATUS, and GUIDE are text on a darker green band glued to the bottom of the activity window — one panel, not floating chips | |
+| D02 | Connect the wallet | Temple opens, and you come back to the browser connected | |
 | D03 | Return to the browser after signing | Session is intact, not reset | |
-| D04 | Tap the **DEPLOY** chip | Asks for confirmation before navigating | |
-| D05 | Tap the **INDEX** chip | Asks for confirmation before navigating | |
-| D06 | Tap **STATUS** | Shows the status output readably on a small screen | |
-| D07 | Tap **GUIDE** | Shows the next step | |
-| D08 | Tap **BATCH** with no credits | Chip is disabled or explains why it cannot be used | |
-| D09 | Scroll the whole page | No horizontal scrolling; no content hidden under fixed bars | |
+| D04 | Tap **DEPLOY** on the activity band | Asks for confirmation before navigating | |
+| D05 | Tap **INDEX** on the activity band | Asks for confirmation before navigating | |
+| D06 | Tap **STATUS** | Status text is readable, left-aligned, inside the activity window | |
+| D07 | Tap **GUIDE** | Shows the next step inside that same window | |
+| D08 | Tap **BATCH** with no credits | The label is dimmed or explains why it cannot be used | |
+| D09 | Try to scroll the page | The phone page stays fixed. The activity log scrolls inside its own window when the text is taller. No horizontal scrolling. Connect stays at the bottom and does not cover the module | |
 | D10 | Rotate to landscape and back | Layout adapts without losing your place | |
-| D11 | Check every tap target (chips, buttons, token cards) | Comfortable to tap; you don't hit the wrong one | |
+| D11 | Check every tap target (activity band, buttons, token cards) | Comfortable to tap; you don't hit the wrong one | |
 | D12 | Open a bottom sheet / dialog and dismiss it | Opens and closes cleanly; page behind does not jump | |
 | D13 | Lock the phone mid-flow, unlock, return | App recovers without a hard reset | |
 | D14 | Try on mobile Safari **and** mobile Chrome | Both work; note any difference | |
 | D15 | Test on 4G/5G instead of wifi | Loads in reasonable time; loading states are visible, not blank screens | |
+| D16 | Look at the bottom window with the terminal **off**, then **on** | It keeps the same size. It does not shrink to fit the text | |
+| D17 | Look at the title, Connect, and the menu on home and on a campaign | The title sits flush under the menu. Connect is a square bar fixed to the bottom edge on both pages. Power off is in the menu, not a round knob | |
+| D18 | Look at the top and bottom of home and of a campaign | No dark fade behind the menu and no fade above Connect | |
+| D19 | On a campaign, drag inside the burn images, then tap **Redeem**. Drag there, then tap **Burn** | The drag does not stick. Each step moves on its own | |
+| D20 | Open burn **selection** on a campaign | The green panel is full width. A status line sits at the top. Images are three across, with gaps and borders | |
+| D21 | Continue to burn **confirm** | One square image, centered. If the token is a GIF, it animates. This step is not the three-across grid | |
+| D22 | Open **Redeem** | Content is centered. The page does not scroll. The preview is a square. Credits, cost, and how many are left sit in a bar at the top | |
 
 Notes:
 
@@ -380,7 +399,7 @@ Notes:
 | I05 | Enter more than the per-transaction cap (over 20) | Rejected with a clear cap message | |
 | I06 | Enter a negative number or letters | Rejected gracefully | |
 | I07 | Complete a batch redeem of 2+ | All rewards arrive; the fee is charged **once** | |
-| I08 | Use the BATCH chip on mobile with 1 credit | Disabled or explains it needs at least 2 credits | |
+| I08 | Use **BATCH** on the phone activity band with 1 credit | Dimmed or explains it needs at least 2 credits | |
 | I09 | Verify the batch on the explorer | One `Redeemed` operation with the full quantity | |
 
 Notes:
@@ -469,6 +488,8 @@ Uses the collection and reward token you minted in §1.3. Do this block **before
 | J45 | Click the Factory address link | Opens the correct contract on the explorer | |
 | J46 | Jump back to step 2 from the progress bar, then return to 6 | Nothing is lost | |
 | J47 | Reload the page mid-wizard | Either your draft is restored or you are told it was lost — no half-broken state | |
+| J48 | On a phone, open a step that is invalid | A thin amber line sits under the step tabs. It does not cover the tabs. A tap opens the full text | |
+| J49 | On a phone, look above the bottom buttons | A short fade there is expected, and it turns solid before the buttons. Home and campaign do not have this fade (D18) | |
 
 Notes:
 
@@ -690,13 +711,13 @@ Free text — this is often the most valuable part of the whole form.
 | A Wallet | 10 | | | | |
 | B Landing desktop | 14 | | | | |
 | C Terminal commands | 22 | | | | |
-| D Mobile | 15 | | | | |
+| D Mobile | 22 | | | | |
 | E Campaigns index | 12 | | | | |
 | F Campaign page | 12 | | | | |
 | G Burn | 24 | | | | |
 | H Redeem | 15 | | | | |
 | I Batch | 9 | | | | |
-| J Wizard | 47 | | | | |
+| J Wizard | 51 | | | | |
 | K Preview | 7 | | | | |
 | L Create on-chain | 12 | | | | |
 | M Creator / close | 13 | | | | |

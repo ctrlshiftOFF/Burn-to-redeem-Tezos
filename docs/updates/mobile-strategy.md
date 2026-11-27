@@ -41,9 +41,9 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 
 `LcdTerminalLayout` still renders three panels in a horizontal row at `lg` (1024px) or tablet landscape (768px + landscape). Unchanged on large viewports.
 
-### 2.2 Mobile layout (first pass — review pending)
+### 2.2 Mobile layout (shell done 2026-11-25 — device review pending)
 
-`MobileTerminalLayout` is wired in `campaign-interface.tsx` via `useLayoutVariant()`. Below the breakpoint, users get a **guided flow** (burn select → burn confirm → redeem) instead of clipped three-panel overflow.
+`MobileTerminalLayout` is wired in `campaign-interface.tsx` via `useLayoutVariant()`. Home (`/`) and a campaign (`/burn/[id]`) use this same shell. Below the breakpoint, users get a **guided flow** (burn select → burn confirm → redeem) instead of clipped three-panel overflow. The page itself does not scroll (`100dvh`, body overflow locked).
 
 **Implemented (2026-07-17):**
 
@@ -55,7 +55,7 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | Power | CTA + chrome menu | **Connect wallet** boots system; **Power off** in hamburger menu; no chrome ON/OFF pill |
 | Step header | `guided-step-header.tsx` | Browser-style **Burn / Redeem** tabs above module bezel; redeem gated on credits |
 | Chrome menu | `layout/mobile-chrome-menu.tsx` | Mobile-only top-left menu (links + Power off when lit); desktop footer unchanged |
-| Activity feed | `activity-feed.tsx` | Collapsible terminal log strip; `kind: 'section'` lines render as `— CMD —` dividers |
+| Activity feed | `activity-feed.tsx` | Fixed `h-32` (128px) window. Log is left-aligned and scrolls inside the window only when the text is taller. `kind: 'section'` lines render as `— CMD —` dividers |
 | Action chips | `action-chips.tsx` | Text labels on a darker green band attached to the bottom of the activity panel; **DEPLOY · INDEX · BATCH · STATUS · GUIDE** |
 | Burn steps | `mobile-burn-step.tsx` | Reuses `BurnSelectionGrid` + `BurnConfirmCarousel` |
 | Redeem step | `mobile-redeem-step.tsx` | Reward preview + credits |
@@ -78,11 +78,15 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | Tap surface (plan B) | Chips use `surface: 'tap'` — no `>` echo; tap-oriented GUIDE copy |
 | Hydration / wallet session | `useLayoutVariant` returns `null` until mount (`useLayoutEffect`); bootstrap shell — no desktop flash / no hydration mismatch; no `pagehide` Beacon clear |
 | Beacon connect (desktop + mobile) | BeaconWallet uses `name` + `network` + Taquito-style `matrixNodes` (`octez.io` in `EUROPE_WEST`, non-EU regions empty) + `requestPermissions`. No WC / deep-link / noise-guard. **Verified on Vercel** (desktop Temple extension + phone Temple via Beacon Matrix). Mobile burn/redeem can still fail with `contract.non_existing_contract` — see §2.5. |
-| Redeem reward artwork | Mobile Redeem showed token name + empty panel after burn. Cause: single `<img>` + `opacity-0` until load, Objkt/IPFS hang, `placekitten` fallback, no `imageCandidates`. Fixed 2026-08-17: same `MediaImage` walk as burn cells (CDN → IPFS → local SVG), lazy load in a fixed-size square container. Re-test on phone still open. |
+| Redeem reward artwork | Mobile Redeem showed token name + empty panel after burn. Cause: single `<img>` + `opacity-0` until load, Objkt/IPFS hang, `placekitten` fallback, no `imageCandidates`. Fixed 2026-08-17 with a candidate walk in a fixed square. **2026-11-25:** mobile (and the mobile confirm carousel) tries `https://gateway.pinata.cloud/ipfs/<cid>` before the Objkt CDN. Preview frame is 160px (`object-contain`). A live GIF on a phone is still untested. |
 | Burn selection grid spacing/scroll | Desktop keeps the original grid (3 columns, 2 only for exactly 2 tokens, hero for 1). Mobile selection fills the module width, puts the status bar flush at the top, and always uses 3 columns with gap and a visible border. Quantity controls stay an image overlay. Confirm carousel is unchanged. |
 | Burn / Redeem step placement | Browser-style tabs sit above the module bezel (active tab merges into panel) (2026-09-29). |
 | Power CTA unify | Removed chrome ON/OFF pill. **Connect wallet** starts boot; **Power off** in menu. The primary action is fixed to the bottom on home and campaign, 8px above the screen edge (2026-11-25). Mobile artwork tries `https://gateway.pinata.cloud/ipfs/<cid>` before the Objkt CDN. |
-| Title slot + chips | Landing fills title with `BURN TO REDEEM`. Chips are text labels, shared by home and campaign (2026-11-25). |
+| Title slot + chips | Landing fills title with `BURN TO REDEEM`, flush under the menu. DEPLOY / INDEX / BATCH / STATUS / GUIDE are text labels on a darker `#041407` band that shares the activity panel border. No capsules, no chip scroll row (2026-11-25). |
+| Page fades | Removed. No top or bottom `linear-gradient` on the mobile shell (2026-11-25). |
+| Burn / Redeem gesture | The step body remounts with `key={guidedStep}` so a drag started on one step does not stick on the next (2026-11-25). |
+| Burn selection vs confirm | Selection fills the module: status bar flush at the top, then a 3-column grid with gap and borders. Confirm carousel was not restyled (2026-11-25). |
+| Bottom module height | `flex-1` under the tabs. On a 390×844 phone it measured about 478px because it fills leftover height. That number is not a CSS constant. |
 
 **Not yet done / deferred:**
 
@@ -90,8 +94,7 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | ---- | ----- | ----- |
 | `advanced-terminal-sheet.tsx` | Optional | Full log + typed input for power users — **deferred** |
 | `CablesCanvas` skip / simplify | E | Still uses desktop `Background` only on mobile |
-| `dvh` / safe-area pass | E | **Done** for the shell — `100dvh`, body scroll locked, CTA `max(0.5rem, safe-area)`, title flush under the menu |
-| Manual test matrix (§9) | Review | Wallet connect on phone **done**; rest of matrix not fully run |
+| Manual test matrix (§9) | Review | Wallet connect on phone **done**; rest of matrix not fully run. The shell in this section is in code and is not a device sign-off |
 | Mobile `non_existing_contract` | Review | Burn/redeem wallet error on phone only. Probes logged; root cause **not proven**. No code change. See §2.5. |
 | UX polish | Review | Spacing, step transitions, iPad portrait — **needs review** |
 
@@ -143,7 +146,7 @@ The local `.git/hooks/post-commit` file that called the Hermes script was remove
 | `layouts/index.ts`                                              | Exports `LcdTerminalLayout` + `MobileTerminalLayout`            |
 
 
-The **brain** is shared; the **mobile body** is implemented (first pass). Desktop three-panel layout unchanged at `lg+`.
+The **brain** is shared. The **mobile body** layout landed 2026-11-25 (device review and §2.5 still open). Desktop three-panel layout unchanged at `lg+`.
 
 ---
 
@@ -206,8 +209,7 @@ Suggested starting breakpoint: `lg` **(1024px)** for three panels, with optional
 │ [≡]  BRN  [logo]  RDM   │  AppChrome HUD (menu left; no ON/OFF)
 ├─────────────────────────┤
 │  ACTIVITY               │
-├─────────────────────────┤
-│ DEPLOY · INDEX · …      │  action chips
+│ DEPLOY · INDEX · …      │  one panel; darker band on the base
 ├─────────────────────────┤
 │ BURN │ REDEEM           │  browser tabs above module bezel
 │   active step content   │
@@ -223,7 +225,7 @@ Suggested starting breakpoint: `lg` **(1024px)** for three panels, with optional
 
 | Step           | UI                                                                           | Hook / state                       |
 | -------------- | ---------------------------------------------------------------------------- | ---------------------------------- |
-| Burn — select  | Selection grid ([burn-terminal-selection-ui](burn-terminal-selection-ui.md)) | `burnSelectionPhase === 'select'`  |
+| Burn — select  | Full-width module. Status bar flush at the top, then a 3-column grid ([burn-terminal-selection-ui](burn-terminal-selection-ui.md)) | `burnSelectionPhase === 'select'`  |
 | Burn — confirm | Confirm carousel                                                             | `burnSelectionPhase === 'confirm'` |
 | Redeem         | Reward preview + credits                                                     | `canRedeem`, `doRedeem`            |
 
@@ -243,17 +245,17 @@ On PC, the control panel is **DOS / BBS / shell**: typed commands (`STATUS`, `BA
 On mobile, a full operator terminal is poor UX (keyboard covers half the screen; typing is friction). The **equivalent** keeps terminal **voice** without terminal **chrome**:
 
 
-| Desktop (today)                       | Mobile (target)                                                                       |
+| Desktop (today)                       | Mobile (shipped 2026-11-25)                                                          |
 | ------------------------------------- | ------------------------------------------------------------------------------------- |
-| Scrolling log in control panel        | **Activity feed** — monospace, green on dark; collapsible strip or section above CTA  |
-| Typed commands                        | **Action chips** — `DEPLOY`, `INDEX`, `BATCH`, `STATUS`, `GUIDE` (swipe row; no CONNECT) |
+| Scrolling log in control panel        | **Activity feed** — fixed `h-32`, left-aligned, green on `#0a290a` at 55%. Scrolls inside the window only |
+| Typed commands                        | **Action labels** — `DEPLOY`, `INDEX`, `BATCH`, `STATUS`, `GUIDE` on a `#041407` band attached to the activity panel. No swipe row, no capsules |
 | `BATCH` via terminal prompt           | Bottom sheet + stepper (no typed `batch N`)                                           |
 | Boot sequence (`VERIFYING HARDWARE…`) | Keep — short scripted sequence works on any screen                                    |
 | Physical ON/OFF knob                  | Bottom **Connect wallet** CTA starts boot (+ wallet); **Power off** in hamburger menu |
 | `ERROR:` / `ACTION:` lines            | Inline banner or toast — same copy from `terminal-errors.ts`                          |
 | Y/N confirm prompts                   | Native-style dialog or sheet                                                          |
 
-**Tap surface (plan B → chip hierarchy 2026-07-19):** mobile chips do **not** call `runTerminalCommand`. Order **DEPLOY · INDEX · BATCH · STATUS · GUIDE** (horizontal scroll). DEPLOY/INDEX use a Yes/No dialog then `router.push`. BATCH opens the sheet (jumps to Redeem if needed). No CONNECT chip — primary CTA + panel. Desktop typed shell unchanged.
+**Tap surface (plan B → chip hierarchy 2026-07-19, band 2026-11-25):** mobile labels do **not** call `runTerminalCommand`. Order **DEPLOY · INDEX · BATCH · STATUS · GUIDE**, in one band with the activity log. The page does not scroll to reveal them. DEPLOY/INDEX use a Yes/No dialog then `router.push`. BATCH opens the sheet (jumps to Redeem if needed). No CONNECT chip — primary CTA + panel. Desktop typed shell unchanged.
 
 **Advanced / power users:** icon `>_` or “Advanced” opens a **bottom sheet** with full log + optional text input — **still deferred**.
 
@@ -270,8 +272,8 @@ Casual users complete burn/redeem with **buttons only**. Batch on mobile uses sh
 
 | Keep (both)                         | Desktop only                                     | Mobile evolution                                   |
 | ----------------------------------- | ------------------------------------------------ | -------------------------------------------------- |
-| LCD green palette, dark backgrounds | Zinc chassis, corner “screws”, 3 physical panels | Flatter cards, moderate radius                     |
-| Monospace labels, UPPERCASE CTAs    | Round BURN/REDEEM/ON-OFF knobs                   | Pill or rectangular CTAs in thumb zone             |
+| LCD green palette, dark backgrounds | Zinc chassis, corner “screws”, 3 physical panels | Fixed panels, square corners, no page fades        |
+| Monospace labels, UPPERCASE CTAs    | Round BURN/REDEEM/ON-OFF knobs                   | Square tabs and a square bottom CTA. No capsules   |
 | Scanlines / tint on **artwork**     | Heavy panel shake, cable canvas prominence       | Lighter structural glitch; optional reduced cables |
 | Boot / typewriter moments           | Full `CablesCanvas` animation                    | Reduced motion / static cables on low-end          |
 | Terminal copy                       | Literal DOS panel layout                         | “App that speaks terminal”                         |
@@ -362,26 +364,30 @@ Phase B4 — Campaign revenue analytics (v1)  ✅ DONE
   campaign-revenue-analytics.md
   tzkt-endpoint + creator/admin revenue UI
 
-Phase C — Mobile layout shell  ✅ DONE (first pass)
-  MobileTerminalLayout, guided flow, activity feed + chips
+Phase C — Mobile layout shell  ✅ DONE
+  MobileTerminalLayout, guided flow, activity feed + option band
   breakpoint wiring in campaign-interface.tsx
 
-Phase D — Adapt burn/redeem to mobile shell  ✅ DONE (first pass)
+Phase D — Adapt burn/redeem to mobile shell  ✅ DONE
   burn grid + carousel + redeem step in mobile shell
   tablet landscape → LcdTerminalLayout
 
 Phase E — Polish + review  ← CURRENT
-  ✅ title hierarchy, rectangular Burn/Redeem + action chips, equal chip gaps
+  ✅ title hierarchy, square Burn/Redeem tabs, action labels on the activity band
   ✅ green translucent displays (/55), loading without slug
   ✅ mobile redeem artwork (`MediaImage` candidates + local SVG, 2026-08-17)
   ✅ burn grid spacing/scroll tuning (desktop + mobile, 2026-08-17)
   ✅ Burn/Redeem browser tabs above module bezel (2026-09-29)
   ✅ Power via Connect wallet CTA; Power off in menu; chrome ON/OFF removed (2026-09-29)
-  ✅ Landing title slot (`BURN TO REDEEM`) + chip scroll gutter (2026-09-29)
-  remaining: dvh/safe-area, cables perf, wizard xs, §9 device matrix, burn grid QA on devices
+  ✅ Landing title slot (`BURN TO REDEEM`), flush under the menu (2026-11-25)
+  ✅ Fixed dashboard (2026-11-25): `100dvh`, body scroll locked, CTA 8px above the edge, no page fades
+  ✅ Activity `h-32`, left-aligned; option band `#041407` on the same panel
+  ✅ Pinata gateway first on mobile artwork; preview frame 160px
+  ✅ Burn/Redeem remount (`key={guidedStep}`); selection is full-width with the status bar on top
+  remaining: cables perf, wizard xs, §9 device matrix, mobile `non_existing_contract` (§2.5, unproven, no code change)
 ```
 
-**Next session:** run device QA for burn grid scroll/spacing + redeem artwork (phone + iPad), then finish remaining §9 tests. Wallet connect on Vercel (desktop + phone) is already verified.
+**Next session:** device review (§9) on a phone and an iPad, including a live GIF on the Pinata-first path. Wallet connect on Vercel is already verified. The contract error in §2.5 is unproven — do not treat a Beacon network-type change as the fix.
 
 ---
 
@@ -425,18 +431,20 @@ Quick tunnel is free (no Cloudflare account). The URL changes each run. Do not c
 2. Temple extension unlocked; Shadownet RPC aligned with the app (see [deploy-shadownet.md](../guides/deploy-shadownet.md) §14).
 3. CONNECT → Beacon chooser → Temple → approve.
 
-**Updated (2026-07-20) — lean Beacon + curated Matrix relays:** no `walletConnectOptions`, deep-link `appUrl`/`iconUrl`, `featuredWallets`, WC noise guard, or `btr-wallet-connecting` handshake. `BeaconWallet` uses **name + network + curated `matrixNodes`** (Trilitech `beacon-node-*.octez.io` in `EUROPE_WEST`; non-EU regions empty) — same map as Taquito master — so the SDK does not fall through to dead `papers.tech` defaults. Mobile **UI shell** (A5) is unchanged.
+**Updated (2026-07-20) — lean Beacon + curated Matrix relays:** no `walletConnectOptions`, deep-link `appUrl`/`iconUrl`, `featuredWallets`, WC noise guard, or `btr-wallet-connecting` handshake. `BeaconWallet` uses **name + network + curated `matrixNodes`** (Trilitech `beacon-node-*.octez.io` in `EUROPE_WEST`; non-EU regions empty) — same map as Taquito master — so the SDK does not fall through to dead `papers.tech` defaults. That change did not restyle the shell. The shell described in §2.2 is the **2026-11-25** layout.
 
 **Verify (2026-07-20, Vercel):** desktop Temple connect **and** phone Temple connect both work with this relay map. Mobile does not need app-side WalletConnect for Beacon → Temple; Matrix P2P over `octez.io` is enough. Do not reintroduce WC/deep-link unless a specific wallet path requires it.
 
 ### Guided flow
 
+In code as of **2026-11-25** (not a device sign-off): the page does not scroll; the activity window is `h-32` and left-aligned; DEPLOY / INDEX / BATCH / STATUS / GUIDE sit on the activity panel; previews are 160px; mobile artwork tries the Pinata gateway first; Burn/Redeem remounts the module; burn selection is a full-width 3-column grid with the status bar on top; the confirm carousel was not restyled. Off-state panels use `#0a290a` at 55%.
+
 - [x] Wallet connect on phone (Beacon → wallet app → return) — verified on Vercel with `octez.io` relays
-- [ ] Power / boot sequence readable without horizontal scroll
+- [ ] Power / boot sequence readable on a phone (page scroll is locked in code)
 - [ ] Burn select grid: tap, stepper, CONTINUE
 - [ ] Burn confirm carousel: swipe, BURN
 - [ ] Activity feed shows burn progress and errors
-- [ ] Redeem step: credits, fee, artwork, REDEEM — artwork now uses MediaImage + local SVG (2026-08-17); re-test on phone
+- [ ] Redeem step: credits, fee, artwork, REDEEM — Pinata-first plus a 160px frame (2026-11-25); re-test a live GIF on a phone
 - [ ] Batch redeem via sheet (not typed terminal)
 - [ ] Jump to redeem when credits already exist (shortcut)
 
@@ -467,9 +475,9 @@ Quick tunnel is free (no Cloudflare account). The URL changes each run. Do not c
 | ----------------------------- | ---------------------------------------------------------- |
 | Exact breakpoint for 3 panels | Start `lg`; validate iPad 1024 landscape with `52vh` width |
 | Tablet portrait               | Guided only vs experimental 2-column — device test         |
-| Activity feed default         | Always visible vs collapsed — A/B on real campaigns        |
-| Advanced terminal sheet       | Ship in v1 mobile or defer                                 |
-| Home `/` simulation           | Same mobile layout as `/burn/[id]`                         |
+| Activity feed default         | **Resolved 2026-11-25** — always visible, fixed `h-32`, not collapsible |
+| Advanced terminal sheet       | **Deferred** — not in v1                                   |
+| Home `/` vs campaign          | **Resolved 2026-11-25** — both use `MobileTerminalLayout`  |
 
 
 ---
@@ -482,8 +490,8 @@ Quick tunnel is free (no Cloudflare account). The URL changes each run. Do not c
 | Phase | Files                                                                                        | Status                                      |
 | ----- | -------------------------------------------------------------------------------------------- | ------------------------------------------- |
 | A     | `burn/*`, `burn-panel.tsx` — [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md)  | **Done**                                    |
-| C–D   | `layouts/mobile-terminal/*`, `campaign-interface.tsx`, `use-layout-variant.ts`             | **Done** (first pass — review pending)      |
-| E     | `cables-canvas.tsx`, `app-chrome.tsx`, wizard steps, `tx-confirm-dialog.tsx`                 | **Pending**                                 |
+| C–D   | `layouts/mobile-terminal/*`, `campaign-interface.tsx`, `use-layout-variant.ts`             | **Done** (device review still open)         |
+| E     | Mobile shell polish in `layouts/mobile-terminal/*` (2026-11-25). Cables perf and wizard xs still open | **Layout done**; §9 and §2.5 open |
 | —     | `advanced-terminal-sheet.tsx`                                                                | **Deferred** (optional power-user sheet)    |
 
 
