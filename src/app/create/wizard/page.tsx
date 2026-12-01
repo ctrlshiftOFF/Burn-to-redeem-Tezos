@@ -37,19 +37,20 @@ import { StepRewardCollection } from './_components/step-reward-collection';
 import { StepRewardToken } from './_components/step-reward-token';
 import { StepLimits } from './_components/step-limits';
 import { StepReview } from './_components/step-review';
-import { WizardMobileAlertBanner, WizardReviewActions, WizardStepActions } from './_components/step-layout';
+import { guideNotices, WizardLog, WizardMobileAlertBanner, WizardReviewActions, WizardStepActions } from './_components/step-layout';
 import { TxConfirmDialog } from '@/components/ui/tx-confirm-dialog';
 import { AppChrome } from '@/components/layout/app-chrome';
 import { ChromeWalletControl } from '@/components/layout/chrome-wallet';
 import { LCD_CHROME_HEADER_TEXT } from '@/lib/lcd-chrome';
 import {
-  getSubmitValidationError,
   getPreviewValidationError,
+  getRewardCapacityNotice,
   getTimeWindowError,
   getWizardStepIssues,
   computeRewardCapacity,
   maxCreditsFromBurnSupply,
   normalizeNat,
+  type WizardNotice,
 } from './_lib/wizard-validation';
 import {
   clearCampaignPreviewDraft,
@@ -189,6 +190,8 @@ export default function CreateWizardPage() {
   const [step, setStep] = useState(1);
   /** Steps the user has opened. Tabs stay quiet until then; review reveals every step. */
   const [revealedSteps, setRevealedSteps] = useState<number[]>([]);
+  /** Submit, preview, or deploy failure that is not already a step issue. */
+  const [actionNotice, setActionNotice] = useState<WizardNotice | null>(null);
 
   // Form data
   const [formData, setFormData] = useState<WizardFormData>({
@@ -482,35 +485,6 @@ export default function CreateWizardPage() {
     () => [...new Set(stepIssues.filter(issue => revealedSet.has(issue.step)).map(issue => issue.step))],
     [revealedSet, stepIssues],
   );
-  const bannerMessages = step === TOTAL_STEPS || step === 5
-    ? []
-    : stepIssues
-      .filter(issue => issue.step === step && revealedSet.has(step) && issue.code !== 'reward-capacity')
-      .map(issue => issue.message);
-  const mobileAlerts = useMemo(() => {
-    const revealed = stepIssues.filter(issue => revealedSet.has(issue.step));
-    const extras: { step: number; code: string; message: string }[] = [];
-    function push(stepNum: number, code: string, message: string | null) {
-      if (!message) return;
-      if (revealed.some(issue => issue.message === message)) return;
-      extras.push({ step: stepNum, code, message });
-    }
-    if (step === 1 || step === 3) push(step, 'load', collectionsError);
-    if (step === 2) {
-      push(2, 'selection', burnSelectionWarning);
-      push(2, 'load', burnTokensError);
-    }
-    if (step === 4) push(4, 'load', redeemTokensError);
-    return [...revealed, ...extras];
-  }, [
-    burnSelectionWarning,
-    burnTokensError,
-    collectionsError,
-    redeemTokensError,
-    revealedSet,
-    step,
-    stepIssues,
-  ]);
   const rewardCapacity = formData.redeemTokenId && maxCredits != null
     ? computeRewardCapacity({
       maxCredits,
@@ -526,6 +500,7 @@ export default function CreateWizardPage() {
       setRevealedSteps(prev => (prev.includes(5) ? prev : [...prev, 5]));
       return;
     }
+    setActionNotice(null);
     setRevealedSteps(prev => {
       const merged = new Set(prev);
       if (target === TOTAL_STEPS) {
@@ -538,6 +513,80 @@ export default function CreateWizardPage() {
     });
     setStep(target);
   }
+
+  const logNotices = useMemo(() => {
+    const revealed = stepIssues.filter(issue => revealedSet.has(issue.step));
+    const runtime: WizardNotice[] = [];
+    function push(notice: WizardNotice | null) {
+      if (!notice) return;
+      const seen = revealed.some(issue => issue.code === notice.code && issue.message === notice.message)
+        || runtime.some(issue => issue.code === notice.code && issue.message === notice.message);
+      if (seen) return;
+      runtime.push(notice);
+    }
+    if ((step === 1 || step === 3) && collectionsError) {
+      push({ step, code: 'load', level: 'err', message: collectionsError });
+    }
+    if (step === 2) {
+      if (burnSelectionWarning) {
+        push({ step: 2, code: 'selection', level: 'warn', message: burnSelectionWarning });
+      }
+      if (burnTokensError) push({ step: 2, code: 'load', level: 'err', message: burnTokensError });
+    }
+    if (step === 4 && redeemTokensError) {
+      push({ step: 4, code: 'load', level: 'err', message: redeemTokensError });
+    }
+    push(actionNotice);
+
+    const depositReady = formData.redeemAmount >= 1
+      && formData.rewardDeposit >= formData.redeemAmount
+      && formData.rewardDeposit % formData.redeemAmount === 0;
+    const capacityBlocked = stepIssues.some(issue => issue.code === 'reward-capacity');
+    const infos: WizardNotice[] = [];
+    if (
+      step === 4
+      && formData.redeemTokenId
+      && rewardCapacity
+      && depositReady
+      && !capacityBlocked
+    ) {
+      infos.push({
+        step: 4,
+        code: 'capacity',
+        level: 'info',
+        message: getRewardCapacityNotice(rewardCapacity)
+          ?? `This deposit covers ${rewardCapacity.redeemsByDeposit} redeems.`,
+      });
+    }
+    if (isSubmitting) {
+      infos.unshift({
+        step: 6,
+        code: 'deploy',
+        level: 'info',
+        message: 'Creating campaign on-chain…',
+      });
+    }
+    const hints = isSubmitting ? [] : guideNotices(step);
+    return [...revealed, ...runtime, ...infos, ...hints];
+  }, [
+    actionNotice,
+    burnSelectionWarning,
+    burnTokensError,
+    collectionsError,
+    formData.redeemAmount,
+    formData.redeemTokenId,
+    formData.rewardDeposit,
+    isSubmitting,
+    redeemTokensError,
+    revealedSet,
+    rewardCapacity,
+    step,
+    stepIssues,
+  ]);
+  const logHasAttention = logNotices.some(notice => notice.level !== 'hint');
+  const wizardLog = (
+    <WizardLog notices={logNotices} currentStep={step} onGoToStep={navigateTo} />
+  );
 
   // -----------------------------------------------------------------------
   // Token loading helpers
@@ -734,35 +783,25 @@ export default function CreateWizardPage() {
   // Validate inputs, then open the cost-preview dialog. The wallet only opens
   // after the user confirms in executeCreate().
   async function handleSubmit() {
+    setActionNotice(null);
     if (!isConnected) {
       await connectWallet();
       return;
     }
     if (!tezos || !userAddress) {
-      alert('Wallet not connected.');
+      setActionNotice({ step: 6, code: 'wallet', level: 'err', message: 'Wallet not connected.' });
       return;
     }
-    const validationError = getSubmitValidationError({
-      burnContract: formData.burnContract,
-      redeemContract: formData.redeemContract,
-      redeemTokenId: formData.redeemTokenId,
-      burnTokenCount: formData.burnTokenIds.length,
-      maxBurnTokens: maxCreateBurnItems,
-      rewardAmount: formData.redeemAmount,
-      rewardDeposit: formData.rewardDeposit,
-      redeemFeeTez: formData.redeemFeeTez,
-      redeemFeeDefaultTez: redeemFeeDefaultMutez != null ? redeemFeeDefaultMutez / 1_000_000 : null,
-      startTime: formData.startTime,
-      endTime: formData.endTime,
-      platformFee,
-      campaignName: formData.campaignName,
-      slugBase: formData.slugBase,
-      maxCredits: maxCredits ?? undefined,
-      creditsPerRedeem: formData.creditsPerRedeem,
-    });
-    if (validationError) {
+    if (platformFee === null || stepIssues.length > 0) {
       setRevealedSteps([1, 2, 3, 4, 5, 6]);
-      alert(validationError);
+      if (platformFee === null) {
+        setActionNotice({
+          step: 6,
+          code: 'platform-fee',
+          level: 'err',
+          message: 'Platform fee not loaded yet. Please wait.',
+        });
+      }
       return;
     }
 
@@ -770,6 +809,7 @@ export default function CreateWizardPage() {
   }
 
   function handlePreview() {
+    setActionNotice(null);
     const validationError = getPreviewValidationError({
       burnContract: formData.burnContract,
       redeemContract: formData.redeemContract,
@@ -786,13 +826,18 @@ export default function CreateWizardPage() {
       slugBase: formData.slugBase,
     });
     if (validationError) {
-      alert(validationError);
+      setRevealedSteps([1, 2, 3, 4, 5, 6]);
       return;
     }
 
     const selectedBurnTokens = burnTokens.filter(t => formData.burnTokenIds.includes(t.tokenId));
     if (!rewardToken) {
-      alert('Reward token not found. Go back and select a reward token.');
+      setActionNotice({
+        step: 4,
+        code: 'reward-token',
+        level: 'err',
+        message: 'Reward token not found. Go back and select a reward token.',
+      });
       return;
     }
 
@@ -828,17 +873,6 @@ export default function CreateWizardPage() {
         formData.burnAmountByTokenId[tid] ?? 1,
       ]);
 
-      if (burn_tokens.length === 0) {
-        alert('Select at least one burn token.');
-        setIsSubmitting(false);
-        return;
-      }
-      if (burn_tokens.length > maxCreateBurnItems) {
-        alert(`You can select up to ${maxCreateBurnItems} burn tokens.`);
-        setIsSubmitting(false);
-        return;
-      }
-
       const totalMax = Math.floor(formData.rewardDeposit / formData.redeemAmount);
 
       const { campaignId, slug } = await createAndDeposit(
@@ -869,7 +903,12 @@ export default function CreateWizardPage() {
     } catch (err: unknown) {
       console.error('Create campaign error:', err);
       const message = err instanceof Error ? err.message : String(err);
-      alert(`Failed to create campaign: ${message}`);
+      setActionNotice({
+        step: 6,
+        code: 'deploy',
+        level: 'err',
+        message: `Failed to create campaign: ${message}`,
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -905,8 +944,8 @@ export default function CreateWizardPage() {
             isLoading={isLoadingCollections}
             isConnected={isConnected}
             selectedContract={formData.burnContract}
-            errorMessage={collectionsError}
-            issueMessages={bannerMessages}
+            hasAttention={logHasAttention}
+            log={wizardLog}
             actions={stepActions}
             onSelectCollection={selectBurnCollection}
           />
@@ -920,9 +959,7 @@ export default function CreateWizardPage() {
             burnTokens={burnTokens}
             isLoadingBurnTokens={isLoadingBurnTokens}
             collectionEmpty={burnCollectionEmpty}
-            errorMessage={burnTokensError}
-            selectionWarning={burnSelectionWarning}
-            issueMessages={bannerMessages}
+            log={wizardLog}
             actions={stepActions}
             onSelectBurnToken={selectBurnToken}
             onSelectAllBurnTokens={selectAllBurnTokens}
@@ -937,8 +974,8 @@ export default function CreateWizardPage() {
             isLoading={isLoadingCollections}
             isConnected={isConnected}
             selectedContract={formData.redeemContract}
-            errorMessage={collectionsError}
-            issueMessages={bannerMessages}
+            hasAttention={logHasAttention}
+            log={wizardLog}
             actions={stepActions}
             onSelectCollection={selectRedeemCollection}
           />
@@ -959,10 +996,8 @@ export default function CreateWizardPage() {
             redeemTokens={displayedRedeemTokens}
             isLoadingRedeemTokens={isLoadingRedeemTokens}
             collectionEmpty={redeemCollectionEmpty}
-            errorMessage={redeemTokensError}
-            issueMessages={bannerMessages}
+            log={wizardLog}
             actions={stepActions}
-            rewardCapacity={rewardCapacity}
             disabledTokenIds={rewardStepDisabledTokenIds}
             onSelectRedeemToken={selectRedeemToken}
             onSetRedeemAmount={val => setFormData(prev => {
@@ -1013,8 +1048,7 @@ export default function CreateWizardPage() {
             perAddressMax={formData.perAddressMax}
             timeWindowError={timeWindowError}
             showIssues={revealedSet.has(5)}
-            stepIssues={stepIssues.filter(issue => issue.step === 5 && revealedSet.has(5))}
-            onGoToStep={navigateTo}
+            log={wizardLog}
             actions={stepActions}
             onSetCampaignName={val => {
               setFormData(prev => ({
@@ -1061,12 +1095,11 @@ export default function CreateWizardPage() {
             burnTokens={burnTokens}
             platformFee={platformFee}
             isLoadingFee={isLoadingFee}
-            isSubmitting={isSubmitting}
             createdCampaignId={createdCampaignId}
             createdCampaignSlug={createdCampaignSlug}
             stepIssues={stepIssues}
+            log={wizardLog}
             actions={stepActions}
-            onGoToStep={navigateTo}
             fundedRedeems={maxCredits == null ? null : Math.floor(maxCredits / Math.max(1, formData.creditsPerRedeem))}
           />
         );
@@ -1097,7 +1130,11 @@ export default function CreateWizardPage() {
         <div className="mx-auto flex w-full max-w-6xl min-h-0 flex-1 flex-col">
           <div className="relative shrink-0 pb-2 xl:pb-3 xl:pt-2">
             <ProgressBar currentStep={step} errorSteps={errorSteps} onStepClick={navigateTo} />
-            <WizardMobileAlertBanner alerts={mobileAlerts} onGoToStep={navigateTo} />
+            <WizardMobileAlertBanner
+              notices={logNotices}
+              currentStep={step}
+              onGoToStep={navigateTo}
+            />
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden xl:border xl:border-[#65ff63]/20 xl:bg-black/50 xl:px-6 xl:pb-3 xl:pt-6 xl:backdrop-blur-sm">

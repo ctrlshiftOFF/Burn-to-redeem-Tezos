@@ -2,16 +2,12 @@
 
 import { useId, useState, type ReactNode } from 'react';
 import { TokenCard, SectionLoader, wizardTokenGridClass } from '@/components/forms/shared-cards';
-import { DetailsHelp, StepConfigDropdown, StepHeader, StepIssueBanner, WizardFillGuide, WizardStepShell } from './step-layout';
+import { DetailsHelp, StepConfigDropdown, StepHeader, WizardStepShell } from './step-layout';
 import { LCD_BUTTON_SECONDARY, LCD_HINT_TEXT, LCD_INPUT } from '@/lib/lcd-chrome';
 import { formatTez, formatTezFromMutez, TEZ_SIGN, tezInputToMutez } from '@/lib/format-tez';
 import { computeRedeemAmountBreakdown } from '@/lib/factory';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
-import {
-  getRewardCapacityError,
-  getRewardCapacityNotice,
-  type RewardCapacity,
-} from '../_lib/wizard-validation';
+import { getCustomRedeemFeeError } from '../_lib/wizard-validation';
 import type { ObjktToken } from '@/lib/objkt';
 
 interface RedeemFeeSplit {
@@ -34,11 +30,8 @@ interface StepRewardTokenProps {
   redeemTokens: ObjktToken[];
   isLoadingRedeemTokens: boolean;
   collectionEmpty?: boolean;
-  errorMessage?: string | null;
-  issueMessages?: string[];
+  log?: ReactNode;
   actions?: ReactNode;
-  /** Null until burn supply and a reward token are both known. */
-  rewardCapacity?: RewardCapacity | null;
   disabledTokenIds?: string[];
   onSelectRedeemToken: (token: ObjktToken) => void;
   onSetRedeemAmount: (amount: number) => void;
@@ -162,10 +155,8 @@ export function StepRewardToken({
   redeemTokens,
   isLoadingRedeemTokens,
   collectionEmpty = false,
-  errorMessage,
-  issueMessages = [],
+  log,
   actions,
-  rewardCapacity = null,
   disabledTokenIds = [],
   onSelectRedeemToken,
   onSetRedeemAmount,
@@ -187,20 +178,8 @@ export function StepRewardToken({
   const rewardTokenSummary = selectedReward?.name || (redeemTokenId ? `#${redeemTokenId}` : 'Not selected');
   const draftFee = Number(feeDraft);
   const draftIsPartial = feeDraft.trim() === '' || feeDraft === '-' || feeDraft.endsWith('.');
-  const customFeeError =
-    !usesDefaultFee
-    && !draftIsPartial
-    && defaultFeeTez != null
-    && defaultFeeTez > 0
-    && Number.isFinite(draftFee)
-    && draftFee > 0
-    && draftFee < defaultFeeTez
-      ? `Custom fee must be at least ${defaultFeeLabel} ${TEZ_SIGN}.`
-      : null;
-  const depositReady = redeemAmount >= 1 && rewardDeposit >= redeemAmount && rewardDeposit % redeemAmount === 0;
-  const capacityError = rewardCapacity && depositReady ? getRewardCapacityError(rewardCapacity) : null;
-  const capacityNotice = rewardCapacity && depositReady && !capacityError
-    ? getRewardCapacityNotice(rewardCapacity)
+  const customFeeError = !usesDefaultFee && !draftIsPartial
+    ? getCustomRedeemFeeError(Number.isFinite(draftFee) ? draftFee : null, defaultFeeTez)
     : null;
 
   function enableDefaultFeeMode() {
@@ -382,7 +361,7 @@ export function StepRewardToken({
                   </>
                 )}
                 {customFeeError && (
-                  <p className="text-xs text-amber-400">{customFeeError}</p>
+                  <p className="font-mono text-[11px] leading-[14px] text-amber-400">{customFeeError}</p>
                 )}
                 {feeBreakdown == null ? (
                   <p className="text-xs text-zinc-500">Loading fee…</p>
@@ -465,50 +444,7 @@ export function StepRewardToken({
         </>
       }
       center={renderTokenList()}
-      right={
-        issueMessages.length > 0 || errorMessage || capacityError ? (
-          <>
-            <StepIssueBanner messages={issueMessages} />
-            {errorMessage && (
-              <p className="text-sm text-amber-400">{errorMessage}</p>
-            )}
-            {capacityError && (
-              <p className="border border-amber-400/40 bg-amber-400/5 px-3 py-2 text-sm text-amber-400">
-                {capacityError}
-              </p>
-            )}
-          </>
-        ) : redeemTokenId ? (
-          <>
-            <p className={LCD_HINT_TEXT}>
-              Selected: <span className="text-[#65ff63]">{redeemTokenId}</span>. Set deposit in the card above.
-            </p>
-            {rewardCapacity && depositReady ? (
-              <div className="flex flex-col gap-1">
-                <p className="text-sm text-[#65ff63]">
-                  Your campaign allows <strong>{rewardCapacity.redeemsByDeposit}</strong> redeems with this configuration.
-                </p>
-                {capacityNotice && (
-                  <p className="text-sm text-zinc-400">{capacityNotice}</p>
-                )}
-              </div>
-            ) : redeemAmount >= 1 && rewardDeposit >= redeemAmount ? (
-              <p className="text-sm text-[#65ff63]">
-                Your campaign allows <strong>{Math.floor(rewardDeposit / redeemAmount)}</strong> redeems with this configuration.
-              </p>
-            ) : null}
-          </>
-        ) : (
-          <WizardFillGuide
-            lines={[
-              'Select the reward token.',
-              'Set editions per redeem, credits per redeem, and the deposit.',
-              'The deposit must be a multiple of the editions per redeem.',
-              'Leave the fee on the platform default, or set your own.',
-            ]}
-          />
-        )
-      }
+      right={log}
       footerActions={actions}
       help={
         <DetailsHelp expand="up">

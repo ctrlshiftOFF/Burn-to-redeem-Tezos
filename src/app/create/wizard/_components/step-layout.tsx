@@ -17,6 +17,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { LCD_BUTTON_PRIMARY, LCD_BUTTON_SECONDARY, LCD_CHROME_HEADER_TEXT, LCD_SCROLLBAR, LCD_SURFACE_BORDER } from '@/lib/lcd-chrome';
+import type { WizardNotice, WizardNoticeLevel } from '../_lib/wizard-validation';
 
 /** Shell Learn more and every config row share this so only one panel is open. */
 const WIZARD_HELP_ID = 'learn-more';
@@ -71,17 +72,6 @@ interface StepHeaderProps {
   description: string;
 }
 
-export function StepIssueBanner({ messages }: { messages: string[] }) {
-  if (messages.length === 0) return null;
-  return (
-    <div role="status" className="border border-amber-400/40 bg-amber-400/5 px-3 py-2">
-      {messages.map(message => (
-        <p key={message} className="text-sm text-amber-400">{message}</p>
-      ))}
-    </div>
-  );
-}
-
 export function StepHeader({ title, description }: StepHeaderProps) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -130,56 +120,117 @@ export function WizardHighlightSection({
   );
 }
 
-/** Shown in the bottom prompt when the step has nothing to flag. */
-export function WizardFillGuide({ lines }: { lines: readonly string[] }) {
-  return (
-    <div className="flex flex-col gap-0.5 text-zinc-400">
-      {lines.map(line => (
-        <p key={line}>{line}</p>
-      ))}
-    </div>
-  );
+/** Fill-in lines for the current step. They stay under errors instead of replacing them. */
+export const WIZARD_STEP_GUIDES: Record<number, readonly string[]> = {
+  1: [
+    'Connect the wallet that holds the burn tokens.',
+    'Choose the collection users will burn from.',
+    'Only collections linked to that wallet are listed.',
+  ],
+  2: [
+    'Select the tokens users must burn.',
+    'Set how many editions of each token equal one credit.',
+    'Up to 20 tokens. Users can mix them in one burn.',
+  ],
+  3: [
+    'Connect the wallet that holds the reward tokens.',
+    'Choose a collection where you own at least one edition.',
+    'Next you pick the token and how many editions to deposit.',
+  ],
+  4: [
+    'Select the reward token.',
+    'Set editions per redeem, credits per redeem, and the deposit.',
+    'The deposit must be a multiple of the editions per redeem.',
+    'Leave the fee on the platform default, or set your own.',
+  ],
+  5: [
+    'Name the campaign. The slug follows the name until you edit it.',
+    'Time window is optional. A time you set must be between now and 10 years from now, and the end must be after the start.',
+    'Max per address: 0 means unlimited redeems per wallet.',
+  ],
+  6: [
+    'Read each section. The left row highlights it.',
+    'An alert here opens the step that needs a fix.',
+    'Preview the page, then create and pay the deploy fee.',
+  ],
+};
+
+const NOTICE_LEVEL_LABEL: Record<WizardNoticeLevel, string> = {
+  err: 'ERR',
+  warn: 'WARN',
+  info: 'INFO',
+  hint: 'HINT',
+};
+
+const NOTICE_LEVEL_CLASS: Record<WizardNoticeLevel, string> = {
+  err: 'text-amber-400',
+  warn: 'text-amber-300',
+  info: 'text-[#65ff63]',
+  hint: 'text-zinc-500',
+};
+
+export function guideNotices(step: number): WizardNotice[] {
+  return (WIZARD_STEP_GUIDES[step] ?? []).map(message => ({
+    step,
+    code: 'guide',
+    level: 'hint',
+    message,
+  }));
 }
 
-/** Errors when the step has any; otherwise the fill-in guide. The slot stays occupied. */
-export function WizardPrompt({
-  issues,
-  guide,
-  onGoToStep,
-}: {
-  issues: { step: number; code: string; message: string }[];
-  guide: readonly string[];
-  onGoToStep?: (step: number) => void;
-}) {
-  if (issues.length > 0) {
-    return <WizardIssueList issues={issues} onGoToStep={onGoToStep} />;
-  }
-  return <WizardFillGuide lines={guide} />;
+function noticeKey(notice: WizardNotice): string {
+  return `${notice.step}:${notice.level}:${notice.code}:${notice.message}`;
 }
 
-/** Bottom prompt list. Each line jumps to the step that owns the error. */
-export function WizardIssueList({
-  issues,
+/**
+ * One log line for every wizard notice.
+ * `> 02  ERR  burn-tokens  Select at least one burn token.`
+ * A line jumps to its step when that step is not the one on screen.
+ */
+export function WizardLog({
+  notices,
+  currentStep,
   onGoToStep,
 }: {
-  issues: { step: number; code: string; message: string }[];
+  notices: WizardNotice[];
+  currentStep?: number;
   onGoToStep?: (step: number) => void;
 }) {
-  if (issues.length === 0) return null;
+  if (notices.length === 0) return null;
   return (
-    <div className="text-sm text-amber-400">
-      {issues.map(issue => (
-        <button
-          key={`${issue.step}-${issue.code}-${issue.message}`}
-          type="button"
-          onClick={() => onGoToStep?.(issue.step)}
-          className="block w-full text-left hover:text-amber-300"
-        >
-          <span className="font-semibold tabular-nums">{String(issue.step).padStart(2, '0')}</span>
-          {' — '}
-          {issue.message}
-        </button>
-      ))}
+    <div className="flex flex-col font-mono text-[11px] leading-[14px] tabular-nums">
+      {notices.map(notice => {
+        const canJump = Boolean(onGoToStep) && notice.level !== 'hint' && notice.step !== currentStep;
+        const line = (
+          <span className="flex min-w-0 gap-2">
+            <span className="shrink-0 text-zinc-600">{'>'}</span>
+            <span className="w-6 shrink-0">{String(notice.step).padStart(2, '0')}</span>
+            <span className="w-10 shrink-0">{NOTICE_LEVEL_LABEL[notice.level]}</span>
+            <span className="w-36 shrink-0">{notice.code}</span>
+            <span className={`min-w-0 ${notice.level === 'hint' ? 'text-zinc-400' : 'text-zinc-200'}`}>
+              {notice.message}
+            </span>
+          </span>
+        );
+        const className = `block w-full text-left ${NOTICE_LEVEL_CLASS[notice.level]}`;
+        if (!canJump) {
+          return (
+            <p key={noticeKey(notice)} className={className}>
+              {line}
+            </p>
+          );
+        }
+        return (
+          <button
+            key={noticeKey(notice)}
+            type="button"
+            onClick={() => onGoToStep?.(notice.step)}
+            className={`${className} hover:opacity-80`}
+          >
+            {line}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -200,29 +251,32 @@ function AmberBracketFrame({ children }: { children: ReactNode }) {
 }
 
 /**
- * Mobile-only reading of the same step alerts the desktop prompt lists.
- * Sits over the step, under the rail, and does not take flow height.
- * The rail line stays one row. A tap opens every alert in full, wrapped, inside the sheet.
+ * Mobile reading of the same log the desktop prompt shows.
+ * Hidden while the log is only fill-in hints. The rail stays one row.
+ * A tap opens every line, including hints, wrapped inside the sheet.
  */
 export function WizardMobileAlertBanner({
-  alerts,
+  notices,
+  currentStep,
   onGoToStep,
 }: {
-  alerts: { step: number; code: string; message: string }[];
+  notices: WizardNotice[];
+  currentStep: number;
   onGoToStep?: (step: number) => void;
 }) {
   const [open, setOpen] = useState(false);
   const listId = useId();
-  const alertKey = alerts.map(alert => `${alert.step}:${alert.code}:${alert.message}`).join('|');
+  const attention = notices.filter(notice => notice.level !== 'hint');
+  const alertKey = attention.map(noticeKey).join('|');
 
   useEffect(() => {
     setOpen(false);
   }, [alertKey]);
 
-  if (alerts.length === 0) return null;
+  if (attention.length === 0) return null;
 
-  const lead = alerts[0];
-  const leadLine = `${String(lead.step).padStart(2, '0')} — ${lead.message}`;
+  const lead = attention[0];
+  const leadLine = `> ${String(lead.step).padStart(2, '0')}  ${NOTICE_LEVEL_LABEL[lead.level]}  ${lead.code}  ${lead.message}`;
 
   return (
     <>
@@ -243,12 +297,12 @@ export function WizardMobileAlertBanner({
             onClick={() => setOpen(current => !current)}
             className="flex w-full min-w-0 items-center gap-2 px-3 py-1 text-left"
           >
-            <span className="min-w-0 flex-1 truncate font-mono text-[11px] leading-4 text-amber-400">
+            <span className={`min-w-0 flex-1 truncate font-mono text-[11px] leading-4 ${NOTICE_LEVEL_CLASS[lead.level]}`}>
               {leadLine}
             </span>
-            {alerts.length > 1 ? (
+            {attention.length > 1 ? (
               <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-amber-400/80">
-                {alerts.length}
+                {attention.length}
               </span>
             ) : null}
           </button>
@@ -256,9 +310,10 @@ export function WizardMobileAlertBanner({
         {open ? (
           <div id={listId} className="absolute inset-x-0 top-full z-30 mt-1">
             <AmberBracketFrame>
-              <div className={`max-h-[50vh] overflow-y-auto px-3 py-2 [&_button]:whitespace-normal [&_button]:break-words ${LCD_SCROLLBAR}`}>
-                <WizardIssueList
-                  issues={alerts}
+              <div className={`max-h-[50vh] overflow-y-auto px-3 py-2 ${LCD_SCROLLBAR}`}>
+                <WizardLog
+                  notices={notices}
+                  currentStep={currentStep}
                   onGoToStep={step => {
                     setOpen(false);
                     onGoToStep?.(step);

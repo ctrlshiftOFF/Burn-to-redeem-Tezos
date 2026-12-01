@@ -4,7 +4,7 @@ Specs for features in flight or planned. Status headers follow the consolidation
 
 **v1 production scope and build order:** [v1-production-scope.md](v1-production-scope.md) (B4 → A5 → A3; A6 post-prod; leaderboard TBD).
 
-**Later refinement (not started, 2026-11-27):** user test report in [v1-production-scope.md](v1-production-scope.md) — aesthetics, copy, and alert placement; exact screens, strings, and alerts not specified yet.
+**Later refinement:** user test report in [v1-production-scope.md](v1-production-scope.md) — broader aesthetics and copy still open. Wizard notices are the shared mono log in [campaign-wizard-preview.md](campaign-wizard-preview.md) (2026-12-01).
 
 ## Implemented
 
@@ -19,7 +19,7 @@ Specs for features in flight or planned. Status headers follow the consolidation
 |----------|-------------|
 | [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) | Burn LCD grid/carousel shipped; responsive spacing + scroll tuning landed, device QA still open |
 | [campaign-revenue-analytics.md](campaign-revenue-analytics.md) | B4 — **app shipped**; verification **blocked** (wallet overlap + live RPC / E2E — §14) |
-| [campaign-wizard-preview.md](campaign-wizard-preview.md) | `/create/preview` before fee — polish landed; create stays disabled while a step is invalid (burn supply vs deposit); Shadownet E2E + mobile re-test open |
+| [campaign-wizard-preview.md](campaign-wizard-preview.md) | `/create/preview` before fee — polish landed; wizard notices share one mono log on desktop and mobile; Shadownet E2E + mobile re-test open |
 | [mobile-strategy.md](mobile-strategy.md) | Guided mobile flow (A5) — layout **done** 2026-11-25 (fixed shell, square controls, Pinata-first art); wallet connect **verified**; mobile `non_existing_contract` **unproven** (§2.5); device review **open** |
 | [leaderboard.md](leaderboard.md) | Ranking scope still **undecided** for public v1; `/admin` ranking MVP (global + per-campaign filter) is **in app** |
 | [redeem-fee-stacking-and-batch.md](redeem-fee-stacking-and-batch.md) | Creator fee + platform surcharge — §11 deployed on Shadownet (`KT1UCkH7...`); branch now includes create-time custom-fee floor guard (§12); production switch + E2E pending |

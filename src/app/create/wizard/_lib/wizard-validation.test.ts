@@ -224,6 +224,7 @@ describe('reward capacity', () => {
     expect(capacity.redeemsByCredits).toBe(50);
     const issues = getWizardStepIssues(readyStep());
     expect(issues.map(issue => issue.code)).toEqual(['reward-capacity']);
+    expect(issues[0]).toMatchObject({ step: 4, level: 'err' });
     expect(issues[0]?.message).toContain('locks 50 editions');
   });
 
@@ -256,7 +257,7 @@ describe('reward capacity', () => {
   });
 
   it('lists every empty step when nothing is filled', () => {
-    const steps = getWizardStepIssues(readyStep({
+    const issues = getWizardStepIssues(readyStep({
       burnContract: '',
       burnTokenCount: 0,
       redeemContract: '',
@@ -264,8 +265,16 @@ describe('reward capacity', () => {
       maxCredits: null,
       campaignName: '',
       slugBase: '',
-    })).map(issue => issue.step);
-    expect(steps).toEqual([1, 2, 3, 4, 5, 5]);
+    }));
+    expect(issues.map(issue => issue.code)).toEqual([
+      'burn-collection',
+      'burn-tokens',
+      'reward-collection',
+      'reward-token',
+      'name',
+      'slug',
+    ]);
+    expect(issues.every(issue => issue.level === 'err')).toBe(true);
   });
 
   it('flags redeem fee below default on step 4', () => {

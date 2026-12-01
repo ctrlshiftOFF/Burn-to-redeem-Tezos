@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { TokenCard, SectionLoader, wizardTokenGridClass } from '@/components/forms/shared-cards';
-import { DetailsHelp, StepConfigDropdown, StepHeader, StepIssueBanner, WizardFillGuide, WizardStepShell } from './step-layout';
+import { DetailsHelp, StepConfigDropdown, StepHeader, WizardStepShell } from './step-layout';
 import { LCD_HINT_TEXT } from '@/lib/lcd-chrome';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
 import { maxCreditsFromBurnSupply } from '../_lib/wizard-validation';
@@ -15,9 +15,7 @@ interface StepBurnTokensProps {
   burnTokens: ObjktToken[];
   isLoadingBurnTokens: boolean;
   collectionEmpty?: boolean;
-  errorMessage?: string | null;
-  selectionWarning?: string | null;
-  issueMessages?: string[];
+  log?: ReactNode;
   actions?: ReactNode;
   onSelectBurnToken: (token: ObjktToken) => void;
   onSelectAllBurnTokens: (deselect: boolean) => void;
@@ -32,9 +30,7 @@ export function StepBurnTokens({
   burnTokens,
   isLoadingBurnTokens,
   collectionEmpty = false,
-  errorMessage,
-  selectionWarning,
-  issueMessages = [],
+  log,
   actions,
   onSelectBurnToken,
   onSelectAllBurnTokens,
@@ -129,27 +125,7 @@ export function StepBurnTokens({
         </>
       }
       center={renderList()}
-      right={
-        issueMessages.length > 0 || selectionWarning || errorMessage ? (
-          <>
-            <StepIssueBanner messages={issueMessages} />
-            {selectionWarning && (
-              <p className="text-sm text-amber-300">{selectionWarning}</p>
-            )}
-            {errorMessage && (
-              <p className="text-sm text-amber-400">{errorMessage}</p>
-            )}
-          </>
-        ) : (
-          <WizardFillGuide
-            lines={[
-              'Select the tokens users must burn.',
-              'Set how many editions of each token equal one credit.',
-              'Up to 20 tokens. Users can mix them in one burn.',
-            ]}
-          />
-        )
-      }
+      right={log}
       footerActions={actions}
       help={
         <DetailsHelp expand="up">

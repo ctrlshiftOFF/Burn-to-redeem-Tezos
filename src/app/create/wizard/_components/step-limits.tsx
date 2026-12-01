@@ -1,8 +1,8 @@
 "use client";
 
 import type { ReactNode } from 'react';
-import { DetailsHelp, StepConfigDropdown, StepHeader, useWizardAccordion, WizardHighlightSection, WizardPrompt, WizardStepShell } from './step-layout';
-import { getTimeWindowInputBounds, type WizardStepIssue } from '../_lib/wizard-validation';
+import { DetailsHelp, StepConfigDropdown, StepHeader, useWizardAccordion, WizardHighlightSection, WizardStepShell } from './step-layout';
+import { getTimeWindowInputBounds } from '../_lib/wizard-validation';
 import { LCD_HINT_TEXT, LCD_INPUT } from '@/lib/lcd-chrome';
 import { validateCampaignName, validateSlugBase } from '@/lib/campaign-slug';
 
@@ -15,8 +15,7 @@ interface StepLimitsProps {
   timeWindowError?: string | null;
   /** After the step has been opened, required-field errors show even on empty inputs. */
   showIssues?: boolean;
-  stepIssues?: WizardStepIssue[];
-  onGoToStep?: (step: number) => void;
+  log?: ReactNode;
   actions?: ReactNode;
   onSetCampaignName: (val: string) => void;
   onSetSlugBase: (val: string) => void;
@@ -69,7 +68,7 @@ function WindowFields({
           className={`min-w-0 max-w-full ${LCD_INPUT}`}
         />
       </label>
-      {timeWindowError ? <p className="text-xs text-amber-400">{timeWindowError}</p> : null}
+      {timeWindowError ? <p className="font-mono text-[11px] leading-[14px] text-amber-400">{timeWindowError}</p> : null}
     </div>
   );
 }
@@ -118,7 +117,7 @@ function LimitsEditor({
           className={LCD_INPUT}
         />
         {visibleNameError ? (
-          <p className="text-xs text-amber-400">{visibleNameError}</p>
+          <p className="font-mono text-[11px] leading-[14px] text-amber-400">{visibleNameError}</p>
         ) : (
           <p className="text-xs text-zinc-500">Display title on listings and the burn page (max 64 characters).</p>
         )}
@@ -134,7 +133,7 @@ function LimitsEditor({
         />
         <p className={LCD_HINT_TEXT}>Campaign URL: {campaignUrl(slugBase)}</p>
         {visibleSlugError ? (
-          <p className="text-xs text-amber-400">{visibleSlugError}</p>
+          <p className="font-mono text-[11px] leading-[14px] text-amber-400">{visibleSlugError}</p>
         ) : (
           <p className="text-xs text-zinc-500">Lowercase letters, numbers, and single hyphens (3–40 chars).</p>
         )}
@@ -165,7 +164,7 @@ function LimitsEditor({
           </label>
         </div>
         {timeWindowError ? (
-          <p className="text-xs text-amber-400">{timeWindowError}</p>
+          <p className="font-mono text-[11px] leading-[14px] text-amber-400">{timeWindowError}</p>
         ) : (
           <p className="text-xs text-zinc-500">Optional. Empty means no time limit. A time you set must be between now and 10 years from now.</p>
         )}
@@ -192,8 +191,7 @@ export function StepLimits({
   perAddressMax,
   timeWindowError,
   showIssues = false,
-  stepIssues = [],
-  onGoToStep,
+  log,
   actions,
   onSetCampaignName,
   onSetSlugBase,
@@ -239,7 +237,7 @@ export function StepLimits({
                 className={LCD_INPUT}
               />
               {visibleNameError ? (
-                <p className="mt-1 text-xs text-amber-400">{visibleNameError}</p>
+                <p className="mt-1 font-mono text-[11px] leading-[14px] text-amber-400">{visibleNameError}</p>
               ) : null}
             </StepConfigDropdown>
             <StepConfigDropdown
@@ -259,7 +257,7 @@ export function StepLimits({
                 className={LCD_INPUT}
               />
               {visibleSlugError ? (
-                <p className="mt-1 text-xs text-amber-400">{visibleSlugError}</p>
+                <p className="mt-1 font-mono text-[11px] leading-[14px] text-amber-400">{visibleSlugError}</p>
               ) : null}
             </StepConfigDropdown>
             <StepConfigDropdown
@@ -313,17 +311,7 @@ export function StepLimits({
           onSetPerAddressMax={onSetPerAddressMax}
         />
       }
-      right={
-        <WizardPrompt
-          issues={stepIssues}
-          onGoToStep={onGoToStep}
-          guide={[
-            'Name the campaign. The slug follows the name until you edit it.',
-            'Time window is optional. A time you set must be between now and 10 years from now, and the end must be after the start.',
-            'Max per address: 0 means unlimited redeems per wallet.',
-          ]}
-        />
-      }
+      right={log}
       footerActions={actions}
       help={
         <DetailsHelp expand="up">

@@ -2,17 +2,16 @@
 
 import { useState, type ReactNode } from 'react';
 import { MediaImage } from '@/components/ui/media-image';
-import { DetailsHelp, StepConfigDropdown, StepHeader, useWizardAccordion, WizardHighlightSection, WizardPrompt, WizardStepShell } from './step-layout';
+import { DetailsHelp, StepConfigDropdown, StepHeader, useWizardAccordion, WizardHighlightSection, WizardStepShell } from './step-layout';
 import { tokenImageCandidates, type ObjktToken } from '@/lib/objkt';
 import { FACTORY_ADDRESS, computeRedeemAmountBreakdown } from '@/lib/factory';
 import { formatDeployFeeLabel, formatTezAmount, formatTezLabelFromMutez } from '@/lib/format-tez';
 import {
   LCD_BUTTON_SECONDARY,
   LCD_CHROME_LINK,
-  LCD_HINT_TEXT,
 } from '@/lib/lcd-chrome';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
-import type { WizardStepIssue } from '../_lib/wizard-validation';
+import type { WizardNotice } from '../_lib/wizard-validation';
 
 function CampaignCreatedLink({ slug }: { slug: string }) {
   const [copied, setCopied] = useState(false);
@@ -161,12 +160,11 @@ interface StepReviewProps {
   burnTokens: ObjktToken[];
   platformFee: number | null;
   isLoadingFee: boolean;
-  isSubmitting: boolean;
   createdCampaignId: number | null;
   createdCampaignSlug: string | null;
-  stepIssues?: WizardStepIssue[];
+  stepIssues?: WizardNotice[];
+  log?: ReactNode;
   actions?: ReactNode;
-  onGoToStep?: (step: number) => void;
   /** Redeems the current burn supply can fund. Null while that supply is unknown. */
   fundedRedeems?: number | null;
 }
@@ -191,12 +189,11 @@ export function StepReview({
   burnTokens,
   platformFee,
   isLoadingFee,
-  isSubmitting,
   createdCampaignId,
   createdCampaignSlug,
   stepIssues = [],
+  log,
   actions,
-  onGoToStep,
   fundedRedeems = null,
 }: StepReviewProps) {
   const rewardImgCandidates = rewardToken ? tokenImageCandidates(rewardToken) : [];
@@ -226,7 +223,7 @@ export function StepReview({
     canBatchExample &&
     redeemCostQuantityFive.totalMutez !== redeemCostQuantityOne.totalMutez;
   const issueCodes = new Set(stepIssues.map(issue => issue.code));
-  const identityAttention = issueCodes.has('identity');
+  const identityAttention = issueCodes.has('name') || issueCodes.has('slug');
   const limitsAttention = issueCodes.has('time');
   const burnAttention = stepIssues.some(issue => issue.step === 1 || issue.step === 2);
   const rewardAttention = stepIssues.some(issue => issue.step === 3 || issue.code === 'reward-token');
@@ -398,21 +395,7 @@ export function StepReview({
           platformFee={platformFee}
         />
       }
-      right={
-        isSubmitting ? (
-          <p className={`${LCD_HINT_TEXT} text-[#65ff63]`}>Creating campaign on-chain…</p>
-        ) : (
-          <WizardPrompt
-            issues={stepIssues}
-            onGoToStep={onGoToStep}
-            guide={[
-              'Read each section. The left row highlights it.',
-              'An alert here opens the step that needs a fix.',
-              'Preview the page, then create and pay the deploy fee.',
-            ]}
-          />
-        )
-      }
+      right={log}
       footerActions={actions}
       help={
         <DetailsHelp expand="up">

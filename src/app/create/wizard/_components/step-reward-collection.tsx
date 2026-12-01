@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { CollectionCard, SectionLoader } from '@/components/forms/shared-cards';
-import { DetailsHelp, StepConfigDropdown, StepHeader, StepIssueBanner, WizardFillGuide, WizardStepShell } from './step-layout';
+import { DetailsHelp, StepConfigDropdown, StepHeader, WizardStepShell } from './step-layout';
 import { LCD_HINT_TEXT } from '@/lib/lcd-chrome';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
 import type { ObjktCollection } from '@/lib/objkt';
@@ -12,8 +12,9 @@ interface StepRewardCollectionProps {
   isLoading: boolean;
   isConnected: boolean;
   selectedContract: string;
-  errorMessage?: string | null;
-  issueMessages?: string[];
+  /** True when the log has an error, warning, or status line. The empty-wallet note stays hidden then. */
+  hasAttention?: boolean;
+  log?: ReactNode;
   actions?: ReactNode;
   onSelectCollection: (col: ObjktCollection) => void;
 }
@@ -23,8 +24,8 @@ export function StepRewardCollection({
   isLoading,
   isConnected,
   selectedContract,
-  errorMessage,
-  issueMessages = [],
+  hasAttention = false,
+  log,
   actions,
   onSelectCollection,
 }: StepRewardCollectionProps) {
@@ -83,26 +84,11 @@ export function StepRewardCollection({
       }
       center={renderList()}
       right={
-        issueMessages.length > 0 || errorMessage ? (
-          <>
-            <StepIssueBanner messages={issueMessages} />
-            {errorMessage && (
-              <p className="text-sm text-amber-400">{errorMessage}</p>
-            )}
-          </>
-        ) : !isLoading && collections.length === 0 && isConnected ? (
+        !hasAttention && !isLoading && collections.length === 0 && isConnected ? (
           <DetailsHelp summary="Why none?">
             <p>Use the wallet that holds the reward tokens. You need to own at least one edition of a token in a collection to list it here.</p>
           </DetailsHelp>
-        ) : (
-          <WizardFillGuide
-            lines={[
-              'Connect the wallet that holds the reward tokens.',
-              'Choose a collection where you own at least one edition.',
-              'Next you pick the token and how many editions to deposit.',
-            ]}
-          />
-        )
+        ) : log
       }
       footerActions={actions}
       help={

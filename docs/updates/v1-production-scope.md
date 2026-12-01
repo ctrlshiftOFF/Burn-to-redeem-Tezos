@@ -120,7 +120,7 @@ Before running the full Session 06 gate:
 ## Later refinement (not started)
 
 **Date:** 2026-11-27  
-**Source:** User test report. The user tested the product that day and reported the core as working. This note does **not** close open doc items outside that report. Still open elsewhere: A5 device review, mainnet audit, and the unproven mobile `contract.non_existing_contract` issue. This refinement pass has **not** been started. The user has **not** specified the exact screens, strings, or alerts yet.
+**Source:** User test report. The user tested the product that day and reported the core as working. This note does **not** close open doc items outside that report. Still open elsewhere: A5 device review, mainnet audit, and the unproven mobile `contract.non_existing_contract` issue. This refinement pass has **not** been started, except the wizard log (see [campaign-wizard-preview.md](campaign-wizard-preview.md), 2026-12-01). The user has **not** specified the other screens or strings yet.
 
 User-reported as working on 2026-11-27: contract deployed and working; burn works; redeem works; values are correct; commands work; deploy works; images render; collections render and index; image indexing works; all values and fields work. From that test, core is done. Only these three categories remain for a later pass:
 

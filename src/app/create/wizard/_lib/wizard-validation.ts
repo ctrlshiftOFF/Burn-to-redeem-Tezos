@@ -223,7 +223,9 @@ export function getRewardDepositError(rewardAmount: number, rewardDeposit: numbe
   return null;
 }
 
-export type WizardStepIssueCode =
+export type WizardNoticeLevel = 'hint' | 'info' | 'warn' | 'err';
+
+export type WizardNoticeCode =
   | 'burn-collection'
   | 'burn-tokens'
   | 'reward-collection'
@@ -231,12 +233,21 @@ export type WizardStepIssueCode =
   | 'redeem-fee'
   | 'reward-deposit'
   | 'reward-capacity'
-  | 'identity'
-  | 'time';
+  | 'capacity'
+  | 'name'
+  | 'slug'
+  | 'time'
+  | 'load'
+  | 'selection'
+  | 'deploy'
+  | 'wallet'
+  | 'platform-fee'
+  | 'guide';
 
-export interface WizardStepIssue {
+export interface WizardNotice {
   step: number;
-  code: WizardStepIssueCode;
+  code: WizardNoticeCode;
+  level: WizardNoticeLevel;
   message: string;
 }
 
@@ -262,7 +273,7 @@ export interface WizardStepCheckInput {
   slugBase: string;
 }
 
-function getCustomRedeemFeeError(
+export function getCustomRedeemFeeError(
   redeemFeeTez: number | null | undefined,
   redeemFeeDefaultTez: number | null | undefined,
 ): string | null {
@@ -279,11 +290,14 @@ function getCustomRedeemFeeError(
 }
 
 /** Every reason Create stays disabled. One row per problem, in step order. */
-export function getWizardStepIssues(input: WizardStepCheckInput): WizardStepIssue[] {
-  const issues: WizardStepIssue[] = [];
+export function getWizardStepIssues(input: WizardStepCheckInput): WizardNotice[] {
+  const issues: WizardNotice[] = [];
+  function push(step: number, code: WizardNoticeCode, message: string) {
+    issues.push({ step, code, level: 'err', message });
+  }
 
   if (!input.burnContract) {
-    issues.push({ step: 1, code: 'burn-collection', message: 'Select a burn collection.' });
+    push(1, 'burn-collection', 'Select a burn collection.');
   }
 
   const maxBurnTokens = Math.min(
@@ -291,37 +305,25 @@ export function getWizardStepIssues(input: WizardStepCheckInput): WizardStepIssu
     MAX_BURN_ITEMS_HARD_CAP,
   );
   if (input.burnTokenCount === 0) {
-    issues.push({ step: 2, code: 'burn-tokens', message: 'Select at least one burn token.' });
+    push(2, 'burn-tokens', 'Select at least one burn token.');
   } else if (input.burnTokenCount > maxBurnTokens) {
-    issues.push({
-      step: 2,
-      code: 'burn-tokens',
-      message: `You can select up to ${maxBurnTokens} burn tokens.`,
-    });
+    push(2, 'burn-tokens', `You can select up to ${maxBurnTokens} burn tokens.`);
   }
 
   if (!input.redeemContract) {
-    issues.push({ step: 3, code: 'reward-collection', message: 'Select a reward collection.' });
+    push(3, 'reward-collection', 'Select a reward collection.');
   }
 
   if (!input.redeemTokenId) {
-    issues.push({ step: 4, code: 'reward-token', message: 'Select a reward token.' });
+    push(4, 'reward-token', 'Select a reward token.');
   } else if (input.rewardTokenBlocked) {
-    issues.push({
-      step: 4,
-      code: 'reward-token',
-      message: 'This token is selected for burn. Choose another reward.',
-    });
+    push(4, 'reward-token', 'This token is selected for burn. Choose another reward.');
   } else {
     const depositError = getRewardDepositError(input.rewardAmount, input.rewardDeposit);
     if (depositError) {
-      issues.push({ step: 4, code: 'reward-deposit', message: depositError });
+      push(4, 'reward-deposit', depositError);
     } else if (!input.depositWithinLimit) {
-      issues.push({
-        step: 4,
-        code: 'reward-deposit',
-        message: 'Deposit is higher than the editions you hold.',
-      });
+      push(4, 'reward-deposit', 'Deposit is higher than the editions you hold.');
     } else if (input.maxCredits != null) {
       const capacityError = getRewardCapacityError(computeRewardCapacity({
         maxCredits: input.maxCredits,
@@ -329,22 +331,18 @@ export function getWizardStepIssues(input: WizardStepCheckInput): WizardStepIssu
         editionsPerRedeem: input.rewardAmount,
         rewardDeposit: input.rewardDeposit,
       }));
-      if (capacityError) {
-        issues.push({ step: 4, code: 'reward-capacity', message: capacityError });
-      }
+      if (capacityError) push(4, 'reward-capacity', capacityError);
     }
   }
   const customFeeError = getCustomRedeemFeeError(input.redeemFeeTez, input.redeemFeeDefaultTez);
-  if (customFeeError) {
-    issues.push({ step: 4, code: 'redeem-fee', message: customFeeError });
-  }
+  if (customFeeError) push(4, 'redeem-fee', customFeeError);
 
   const nameError = validateCampaignName(input.campaignName);
-  if (nameError) issues.push({ step: 5, code: 'identity', message: nameError });
+  if (nameError) push(5, 'name', nameError);
   const slugError = validateSlugBase(input.slugBase);
-  if (slugError) issues.push({ step: 5, code: 'identity', message: slugError });
+  if (slugError) push(5, 'slug', slugError);
   const timeWindowError = getTimeWindowError(input.startTime, input.endTime);
-  if (timeWindowError) issues.push({ step: 5, code: 'time', message: timeWindowError });
+  if (timeWindowError) push(5, 'time', timeWindowError);
 
   return issues;
 }
