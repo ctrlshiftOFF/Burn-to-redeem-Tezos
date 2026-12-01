@@ -26,7 +26,7 @@ The app is in **final development on Shadownet** before production. Core flows (
 | **A6** | Burn UI polish (credit labels) | **Out** — post-production | [burn-recipes-future-plan.md](burn-recipes-future-plan.md) §6–7 |
 | **B1/B2** | Leaderboard | Admin-only MVP in app; public scope **undecided** for v1 | See [Leaderboard](#leaderboard-undecided) below |
 | **D3** | Audit reconciliation | **Before mainnet**, not blocking Shadownet feature work — pre-deploy audit: F-1–F-5 coded; **Shadownet Factory `KT1FJnNCFRinjmFSabjNgdfHo5BT6NLAscoW` (2026-07-28)**. Hygiene: material **H-1/H-3/H-4/H-9** + **RA-2/RA-3** done; **RA-1/AR-1** + **AR-2** completed 2026-07-28 (slot caps + reward backing on burn). Cosmetic **H-2/H-5…H-8 deferred**. **Rigorous audit:** AR-1/AR-2 fixed; **AR-3/AR-4/AR-5 accepted for v1** (withdraw policy, natural-end grace, fee recipients must accept tez) | [D-14](../architecture/decisions.md#d-ids), [factory-pre-deploy-audit-2026-07-20.md](../architecture/contracts/factory-pre-deploy-audit-2026-07-20.md), [rigorous audit](../architecture/contracts/factory-audit-2026-07-22.md), [hygiene backlog](../architecture/contracts/factory-hygiene-optimization-backlog-2026-07-20.md) |
-| **D2** | Next 16 / Taquito 25 | **Deferred** during feature sprint | Dependency triage doc |
+| **D2** | Next 16 / Taquito 25 | **In app** (2026-12-01): Next 16.4.6, React 19.3.1, Taquito 25.2 / Beacon 4.9. Shadownet wallet re-pair after the upgrade is still open | Dependency triage doc (historical); this row |
 
 ### A6 — deferred (post-production)
 
@@ -114,6 +114,19 @@ Before running the full Session 06 gate:
 - [ ] Wizard preview polish / QA — polish chunk landed; Shadownet E2E open — [campaign-wizard-preview.md](campaign-wizard-preview.md)
 - [ ] Mobile guided burn/redeem flow (A5) — **layout done 2026-11-25; wallet connect verified on Vercel (desktop + mobile); device review and `non_existing_contract` still open**
 - [ ] Manual E2E on Shadownet (A3)
+
+---
+
+## Later refinement (not started)
+
+**Date:** 2026-11-27  
+**Source:** User test report. The user tested the product that day and reported the core as working. This note does **not** close open doc items outside that report. Still open elsewhere: A5 device review, mainnet audit, and the unproven mobile `contract.non_existing_contract` issue. This refinement pass has **not** been started. The user has **not** specified the exact screens, strings, or alerts yet.
+
+User-reported as working on 2026-11-27: contract deployed and working; burn works; redeem works; values are correct; commands work; deploy works; images render; collections render and index; image indexing works; all values and fields work. From that test, core is done. Only these three categories remain for a later pass:
+
+1. Aesthetic improvements
+2. Textual / copy changes
+3. Alerts the user thinks are not in the right places
 
 ---
 

@@ -905,10 +905,7 @@ export async function burnBatchForCampaign(
   batch = batch.with([
     {
       kind: OpKind.TRANSACTION,
-      ...burnOp.toTransferParams({
-        amount: 0,
-        mutez: true
-      })
+      ...burnOp.toTransferParams({ amount: 0, mutez: true }),
     }
   ])
 
@@ -934,9 +931,8 @@ export async function redeemForCampaign(
   const factoryAddress = getFactoryAddress()
   const factoryContract = await tezos.wallet.at(factoryAddress)
   const qty = Math.max(1, Math.min(Math.floor(quantity), MAX_REDEEM_QUANTITY_HARD_CAP))
-  const op = await factoryContract.methodsObject
-    .redeem({ campaign_id: campaignId, quantity: qty })
-    .send({ amount: amountMutez, mutez: true })
+  const redeemCall = factoryContract.methodsObject.redeem({ campaign_id: campaignId, quantity: qty })
+  const op = await redeemCall.send({ amount: amountMutez, mutez: true })
   await op.confirmation(1)
   await refreshCampaignInCache(tezos, campaignId)
   return op.opHash

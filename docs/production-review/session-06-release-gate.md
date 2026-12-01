@@ -99,9 +99,9 @@ npm run test:factory
 
 ### Dependencies & tooling
 
-- [ ] `eslint-config-next` aligned with Next 14
+- [x] `eslint-config-next` aligned with Next 16.4
 - [ ] `npm audit` — critical/high triaged
-- [ ] No unused heavy deps (Three.js justified for UI)
+- [x] Unused Three.js stack removed (UI animation is Framer Motion and the 2D cable canvas)
 - [ ] TypeScript `strict` settings appropriate
 
 ### CI / automation (gap analysis)
@@ -135,7 +135,7 @@ Run on **target production network** (or Shadownet dress rehearsal):
 - [ ] `NEXT_PUBLIC_TEZOS_RPC_URL` set to production RPC
 - [ ] No accidental mainnet defaults when targeting testnet (or vice versa)
 - [ ] CSP headers active in production build
-- [ ] Hosting supports Next.js 14 App Router
+- [ ] Hosting supports Next.js 16 App Router
 - [ ] RPC provider rate limits understood
 - [ ] Rollback plan documented (previous factory address, app revert)
 - [ ] Monitoring: RPC errors, failed txs (optional for v1)

@@ -5,7 +5,7 @@
 
 ## Prerequisites
 
-- Node.js (version compatible with Next.js 14)
+- Node.js 22+ (Taquito 25.2 and Next.js 16)
 - npm (or yarn/pnpm)
 
 ## Installation

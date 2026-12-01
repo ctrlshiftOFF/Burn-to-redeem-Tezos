@@ -5,7 +5,7 @@
 **Depends on:** [burn-terminal-selection-ui.md](burn-terminal-selection-ui.md) — mobile selection grid landed; device QA still open; [campaign-revenue-analytics.md](campaign-revenue-analytics.md) — app shipped, verify blocked (B4)  
 **Related:** Horizon A5; [v1-production-scope.md](v1-production-scope.md)  
 **ADR:** D-04  
-**Last updated:** 2026-11-25 (fixed mobile dashboard; contract error still unproven)
+**Last updated:** 2026-12-01 (Taquito 25.2 Beacon defaults; contract error still unproven)
 
 The burn-to-redeem **core experience** (`CampaignInterface`) now switches between `LcdTerminalLayout` (desktop / tablet landscape) and `MobileTerminalLayout` (phone portrait and narrow viewports). Desktop still uses three side-by-side panels sized with `vh` units; mobile uses a single-panel guided flow.
 
@@ -77,7 +77,7 @@ Non-goals for v1 mobile: full typed terminal as primary UI; pixel-perfect iPad p
 | Confirm dialogs | `mobile-confirm-dialog.tsx` for DEPLOY / INDEX / over-burn (Yes/No LCD glass) |
 | Tap surface (plan B) | Chips use `surface: 'tap'` — no `>` echo; tap-oriented GUIDE copy |
 | Hydration / wallet session | `useLayoutVariant` returns `null` until mount (`useLayoutEffect`); bootstrap shell — no desktop flash / no hydration mismatch; no `pagehide` Beacon clear |
-| Beacon connect (desktop + mobile) | BeaconWallet uses `name` + `network` + Taquito-style `matrixNodes` (`octez.io` in `EUROPE_WEST`, non-EU regions empty) + `requestPermissions`. No WC / deep-link / noise-guard. **Verified on Vercel** (desktop Temple extension + phone Temple via Beacon Matrix). Mobile burn/redeem can still fail with `contract.non_existing_contract` — see §2.5. |
+| Beacon connect (desktop + mobile) | BeaconWallet uses `name` + `network` + `requestPermissions`. Taquito 25.2 supplies the octez.io relay map (`EUROPE_WEST` only); the app no longer passes `matrixNodes` and still drops a saved non-octez node. No WC / deep-link / noise-guard. **Verified on Vercel** before this upgrade (desktop Temple extension + phone Temple via Beacon Matrix). Re-pair on Shadownet after 25.2 is still open. Mobile burn/redeem can still fail with `contract.non_existing_contract` — see §2.5. |
 | Redeem reward artwork | Mobile Redeem showed token name + empty panel after burn. Cause: single `<img>` + `opacity-0` until load, Objkt/IPFS hang, `placekitten` fallback, no `imageCandidates`. Fixed 2026-08-17 with a candidate walk in a fixed square. **2026-11-25:** mobile (and the mobile confirm carousel) tries `https://gateway.pinata.cloud/ipfs/<cid>` before the Objkt CDN. Preview frame is 160px (`object-contain`). A live GIF on a phone is still untested. |
 | Burn selection grid spacing/scroll | Desktop keeps the original grid (3 columns, 2 only for exactly 2 tokens, hero for 1). Mobile selection fills the module width, puts the status bar flush at the top, and always uses 3 columns with gap and a visible border. Quantity controls stay an image overlay. Confirm carousel is unchanged. |
 | Burn / Redeem step placement | Browser-style tabs sit above the module bezel (active tab merges into panel) (2026-09-29). |
@@ -131,7 +131,7 @@ The local `.git/hooks/post-commit` file that called the Hermes script was remove
 | `/campaigns`       | List + scroll, `max-w-4xl`                                          |
 | `/admin`           | Responsive grids                                                    |
 | `AppChrome`        | HUD header; corner brackets off on burn/home/preview terminals      |
-| Wallet (Beacon)    | Curated `octez.io` relays; desktop + mobile connect **verified on Vercel** without WalletConnect |
+| Wallet (Beacon)    | Taquito 25.2 default `octez.io` relays; desktop + mobile connect **verified on Vercel** before the upgrade, without WalletConnect |
 
 
 ### 2.4 Architecture already prepared
@@ -405,7 +405,7 @@ PC and phone on the **same Wi‑Fi**. From the repo root:
 npm run dev:lan
 ```
 
-On the phone open `http://<PC-LAN-IPv4>:3000` (Windows: `ipconfig` → Wi‑Fi IPv4). Allow Node.js through the **private** firewall if Windows prompts. Guest Wi‑Fi / AP isolation blocks device-to-device traffic.
+On the phone open `http://<PC-LAN-IPv4>:3000` (Windows: `ipconfig` → Wi‑Fi IPv4). Next 16 blocks dev resources for that host unless it is listed in `allowedDevOrigins` (`next.config.js` allows `192.168.*.*`). Restart `dev:lan` after changing that list. Allow Node.js through the **private** firewall if Windows prompts. Guest Wi‑Fi / AP isolation blocks device-to-device traffic.
 
 Layout/shell review works on LAN IP. Beacon wallet on phone usually needs HTTPS — use the tunnel below.
 
@@ -431,7 +431,9 @@ Quick tunnel is free (no Cloudflare account). The URL changes each run. Do not c
 2. Temple extension unlocked; Shadownet RPC aligned with the app (see [deploy-shadownet.md](../guides/deploy-shadownet.md) §14).
 3. CONNECT → Beacon chooser → Temple → approve.
 
-**Updated (2026-07-20) — lean Beacon + curated Matrix relays:** no `walletConnectOptions`, deep-link `appUrl`/`iconUrl`, `featuredWallets`, WC noise guard, or `btr-wallet-connecting` handshake. `BeaconWallet` uses **name + network + curated `matrixNodes`** (Trilitech `beacon-node-*.octez.io` in `EUROPE_WEST`; non-EU regions empty) — same map as Taquito master — so the SDK does not fall through to dead `papers.tech` defaults. That change did not restyle the shell. The shell described in §2.2 is the **2026-11-25** layout.
+**Updated (2026-07-20) — lean Beacon + curated Matrix relays:** no `walletConnectOptions`, deep-link `appUrl`/`iconUrl`, `featuredWallets`, WC noise guard, or `btr-wallet-connecting` handshake. `BeaconWallet` used **name + network + curated `matrixNodes`** (Trilitech `beacon-node-*.octez.io` in `EUROPE_WEST`; non-EU regions empty) so the SDK did not fall through to dead `papers.tech` defaults. That change did not restyle the shell. The shell described in §2.2 is the **2026-11-25** layout.
+
+**Updated (2026-12-01) — Taquito 25.2 / Beacon 4.9:** the app no longer passes `matrixNodes`. `@taquito/beacon-wallet@25.2.0` already defaults to that octez.io map and no longer depends on `papers.tech`. `tezos-context.tsx` still clears `beacon:matrix-selected-node` when the saved host is not `*.octez.io`, so a browser that paired on Beacon 4.5 does not keep a dead relay. `clearActiveAccount()` is unchanged (it does not call `disconnect()`). Shadownet re-pair after this upgrade is still open.
 
 **Verify (2026-07-20, Vercel):** desktop Temple connect **and** phone Temple connect both work with this relay map. Mobile does not need app-side WalletConnect for Beacon → Temple; Matrix P2P over `octez.io` is enough. Do not reintroduce WC/deep-link unless a specific wallet path requires it.
 

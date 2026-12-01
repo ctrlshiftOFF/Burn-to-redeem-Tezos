@@ -44,9 +44,9 @@ interface ObjktWalletTokensResponse {
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { address: string } }
+  { params }: { params: Promise<{ address: string }> },
 ) {
-  const { address } = params;
+  const { address } = await params;
   const OBJKT_GRAPHQL = getObjktGraphqlUrl(getRpcUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL));
   const rate = checkRateLimit(request, 'api-wallet-tokens', { limit: 30 });
   if (!rate.allowed) {

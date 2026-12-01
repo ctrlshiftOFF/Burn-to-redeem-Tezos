@@ -4,7 +4,7 @@ This guide gets you from zero to running the Burn-to-Redeem Tezos app (and optio
 
 ## Prerequisites
 
-- **Node.js** (version compatible with Next.js 14)
+- **Node.js 22+** (Taquito 25.2 and Next.js 16)
 - **npm** (or yarn/pnpm)
 - For contract compilation and deploy: **Python 3.10+** and **SmartPy** (see [Deploy on Shadownet](guides/deploy-shadownet.md); on Windows use WSL)
 

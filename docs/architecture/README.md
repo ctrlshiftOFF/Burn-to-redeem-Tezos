@@ -13,8 +13,8 @@ The backend (API Routes) uses objkt.com and, when applicable, TzKT or RPC for to
 
 ## Stack
 
-- **Front:** Next.js 14 (App Router), React 18, TypeScript, Tailwind, Framer Motion
-- **Tezos:** Taquito, Beacon Wallet (Beacon SDK)
+- **Front:** Next.js 16 (App Router), React 19, TypeScript, Tailwind, Framer Motion
+- **Tezos:** Taquito 25.2, Beacon Wallet (`@ecadlabs/beacon-*` 4.9)
 - **Data:** objkt.com API v3 (GraphQL) for collections and tokens; campaign state from Factory views
 - **APIs:** Next.js Route Handlers in `src/app/api/`
 

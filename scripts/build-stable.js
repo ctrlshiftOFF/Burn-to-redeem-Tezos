@@ -41,7 +41,7 @@ function exitCode(result) {
 
 function main() {
   cleanNextArtifacts()
-  let result = runNextBuild()
+  let result = runNextBuild(['--webpack'])
   if (exitCode(result) === 0) process.exit(0)
 
   const combinedOutput = `${result.stdout ?? ''}\n${result.stderr ?? ''}`
@@ -49,7 +49,7 @@ function main() {
 
   console.log('\nTransient Next.js artifact error detected. Retrying clean build with debug output...\n')
   cleanNextArtifacts()
-  result = runNextBuild(['--debug'])
+  result = runNextBuild(['--webpack', '--debug'])
   process.exit(exitCode(result))
 }
 

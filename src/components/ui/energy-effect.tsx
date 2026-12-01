@@ -1,6 +1,16 @@
 "use client"
 
 import { motion } from 'framer-motion'
+import type { ComponentProps } from 'react'
+
+type MotionPathProps = ComponentProps<typeof motion.path>
+
+const rayInitial = { pathLength: 0, opacity: 0 } as unknown as MotionPathProps['initial']
+const rayAnimate = {
+  pathLength: [0, 1, 0],
+  opacity: [0, 1, 0],
+  strokeWidth: [0.2, 0.8, 0.2],
+} as unknown as MotionPathProps['animate']
 
 interface EnergyEffectProps {
   isActive: boolean
@@ -26,12 +36,8 @@ export default function EnergyEffect({ isActive }: EnergyEffectProps) {
             stroke="#FFDD00"
             strokeWidth="0.5"
             fill="none"
-            initial={{ pathLength: 0, opacity: 0 }}
-            animate={{ 
-              pathLength: [0, 1, 0],
-              opacity: [0, 1, 0],
-              strokeWidth: [0.2, 0.8, 0.2]
-            }}
+            initial={rayInitial}
+            animate={rayAnimate}
             transition={{
               duration: 0.8,
               repeat: Infinity,

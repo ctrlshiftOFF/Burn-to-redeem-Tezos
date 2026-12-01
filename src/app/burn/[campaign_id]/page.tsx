@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { useParams } from 'next/navigation'
+import Link from 'next/link'
 import { Suspense } from 'react'
 import { TezosToolkit } from '@taquito/taquito'
 import { useTezos, type NFTToken } from '@/context/tezos-context'
@@ -281,9 +282,9 @@ export default function CampaignPage() {
           <div className="flex flex-col items-center gap-4 text-center">
             <p className="text-4xl">404</p>
             <p>Campaign “{routeParam}” not found.</p>
-            <a href="/" className="underline hover:text-white">
+            <Link href="/" className="underline hover:text-white">
               Back to home
-            </a>
+            </Link>
           </div>
         </div>
       </AppChrome>

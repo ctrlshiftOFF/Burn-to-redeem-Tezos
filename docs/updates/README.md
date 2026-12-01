@@ -4,6 +4,8 @@ Specs for features in flight or planned. Status headers follow the consolidation
 
 **v1 production scope and build order:** [v1-production-scope.md](v1-production-scope.md) (B4 → A5 → A3; A6 post-prod; leaderboard TBD).
 
+**Later refinement (not started, 2026-11-27):** user test report in [v1-production-scope.md](v1-production-scope.md) — aesthetics, copy, and alert placement; exact screens, strings, and alerts not specified yet.
+
 ## Implemented
 
 | Document | Description |

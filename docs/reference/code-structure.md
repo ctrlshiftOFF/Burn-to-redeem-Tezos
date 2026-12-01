@@ -42,7 +42,7 @@ src/
 │   ├── sections/              # Legacy / unused section components (optional cleanup)
 │   └── ui/                    # Buttons, grid, effects, wallet
 ├── context/
-│   └── tezos-context.tsx      # TezosProvider, useTezos; curated octez matrixNodes (desktop + mobile connect verified)
+│   └── tezos-context.tsx      # TezosProvider, useTezos; Taquito 25.2 default octez relays, clears stale papers.tech node
 ├── hooks/
 │   ├── use-burn-redeem-state.ts  # State + boot/burn/redeem logic
 │   └── use-layout-variant.ts     # desktop vs mobile breakpoint (A5)

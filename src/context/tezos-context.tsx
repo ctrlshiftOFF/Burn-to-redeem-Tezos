@@ -2,9 +2,8 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import { TezosToolkit } from '@taquito/taquito'
-import { BeaconWallet } from '@taquito/beacon-wallet'
-import { NetworkType, BeaconEvent } from '@airgap/beacon-dapp'
-import { Regions } from '@airgap/beacon-types'
+import { BeaconEvent, BeaconWallet } from '@taquito/beacon-wallet'
+import { NetworkType } from '@taquito/beacon-wallet/types'
 import { getRpcUrl } from '@/lib/objkt-endpoint'
 import {
   clearWalletSession,
@@ -18,23 +17,6 @@ let sharedRpcUrl: string | null = null
 
 const DEFAULT_RPC = getRpcUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL)
 const BEACON_SELECTED_NODE_KEY = 'beacon:matrix-selected-node'
-const OCTEZ_RELAYS = [
-  'beacon-node-1.octez.io',
-  'beacon-node-2.octez.io',
-  'beacon-node-3.octez.io',
-  'beacon-node-4.octez.io',
-  'beacon-node-5.octez.io',
-  'beacon-node-6.octez.io',
-  'beacon-node-7.octez.io',
-  'beacon-node-8.octez.io',
-]
-const OCTEZ_MATRIX_NODES: Partial<Record<Regions, string[]>> = {
-  [Regions.EUROPE_WEST]: OCTEZ_RELAYS,
-  [Regions.NORTH_AMERICA_EAST]: [],
-  [Regions.NORTH_AMERICA_WEST]: [],
-  [Regions.ASIA_EAST]: [],
-  [Regions.AUSTRALIA]: [],
-}
 
 function clearStaleBeaconMatrixNode(): void {
   if (typeof window === 'undefined') return
@@ -71,7 +53,7 @@ function walletAppName(rpcUrl: string): string {
   return base
 }
 
-/** Beacon network config; pass it in constructor and requestPermissions. */
+/** Beacon network config for the wallet constructor. Permission requests use that network. */
 function beaconNetwork(rpcUrl: string) {
   return isCustomNetwork(rpcUrl)
     ? { type: NetworkType.CUSTOM as const, name: networkName(rpcUrl), rpcUrl }
@@ -138,29 +120,34 @@ export function TezosProvider({
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    let cancelled = false
+    let unsubscribeAccount: (() => void) | undefined
+
     const initTezos = async () => {
       try {
         let tezosInstance = sharedTezos
         let walletInstance = sharedWallet
         if (!walletInstance || sharedRpcUrl !== rpcUrl) {
           tezosInstance = new TezosToolkit(rpcUrl)
-          // Follow Taquito curated relays: octez.io in EUROPE_WEST, empty non-EU regions.
+          // Drop a papers.tech relay saved by Beacon 4.5. Taquito 25.2 already
+          // defaults to octez.io in EUROPE_WEST and empty non-EU regions.
           clearStaleBeaconMatrixNode()
           walletInstance = new BeaconWallet({
             name: walletAppName(rpcUrl),
-            network: beaconNetwork(rpcUrl) as any,
-            matrixNodes: OCTEZ_MATRIX_NODES as any,
+            network: beaconNetwork(rpcUrl),
           })
           tezosInstance.setWalletProvider(walletInstance)
           sharedTezos = tezosInstance
           sharedWallet = walletInstance
           sharedRpcUrl = rpcUrl
         }
+        if (cancelled) return
         setTezos(tezosInstance)
         setWallet(walletInstance)
 
-        // Required subscription since Beacon 4.2: react to account change/disconnect
-        await walletInstance.client.subscribeToEvent(
+        // Required subscription since Beacon 4.2: react to account change/disconnect.
+        // Release it on teardown so a new effect run does not stack listeners.
+        const unsubscribe = await walletInstance.subscribeToEvent(
           BeaconEvent.ACTIVE_ACCOUNT_SET,
           (account) => {
             if (!account) {
@@ -175,9 +162,17 @@ export function TezosProvider({
             }
           }
         )
+        if (cancelled) {
+          unsubscribe()
+          return
+        }
+        unsubscribeAccount = unsubscribe
+
+        if (cancelled) return
 
         if (!hasWalletSession()) {
           await clearBeaconAccount(walletInstance)
+          if (cancelled) return
           setUserAddress(null)
           setIsConnected(false)
           return
@@ -185,6 +180,7 @@ export function TezosProvider({
 
         try {
           const activeAccount = await walletInstance.client.getActiveAccount()
+          if (cancelled) return
           if (activeAccount) {
             setUserAddress(activeAccount.address)
             setIsConnected(true)
@@ -193,15 +189,22 @@ export function TezosProvider({
           console.warn('Could not restore active account:', initErr)
           clearWalletSession()
           await clearBeaconAccount(walletInstance)
+          if (cancelled) return
           setUserAddress(null)
           setIsConnected(false)
         }
       } catch (err) {
+        if (cancelled) return
         console.error('Error initializing Tezos:', err)
         setError('Failed to initialize Tezos connection')
       }
     }
     initTezos()
+
+    return () => {
+      cancelled = true
+      unsubscribeAccount?.()
+    }
   }, [rpcUrl])
 
   const connectWallet = async () => {
@@ -214,7 +217,7 @@ export function TezosProvider({
       setIsConnecting(true)
       setError(null)
 
-      await wallet.requestPermissions({ network: beaconNetwork(rpcUrl) as any })
+      await wallet.requestPermissions()
 
       const userAddr = await wallet.getPKH()
       markWalletSessionActive()

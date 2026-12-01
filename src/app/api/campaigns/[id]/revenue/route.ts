@@ -18,8 +18,9 @@ function parseCampaignId(value: string): number | null {
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const { id } = await params
   const rate = checkRateLimit(request, 'api-campaign-revenue', { limit: 30 })
   if (!rate.allowed) {
     return NextResponse.json(
@@ -32,7 +33,7 @@ export async function GET(
     return NextResponse.json({ error: 'Factory address not configured' }, { status: 500 })
   }
 
-  const campaignId = parseCampaignId(params.id)
+  const campaignId = parseCampaignId(id)
   if (campaignId == null) {
     return NextResponse.json({ error: 'Invalid campaign id' }, { status: 400 })
   }

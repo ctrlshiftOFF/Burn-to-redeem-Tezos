@@ -73,7 +73,7 @@ Do **not** promote a separate `ecosystem-roadmap.md` until platform token scope 
 | ID | Item |
 |----|------|
 | D1 | LCD terminal code quality |
-| D2 | Next 16 + Taquito 25 upgrades (dependency triage) |
+| D2 | Next 16.4.6 + Taquito 25.2 landed in the app (2026-12-01); Shadownet wallet re-pair still open |
 | D3 | Contract audit v1 reconciliation with current `factory.py` (before mainnet) |
 
 ---

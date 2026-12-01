@@ -92,23 +92,25 @@ const securityHeaders = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // dev:lan binds 0.0.0.0, so a phone opening the LAN IP is a different host
+  // than the one Next 16 trusts by default. Without this, /_next dev resources
+  // return 403 and the page stays on the loading shell.
+  allowedDevOrigins: ['192.168.*.*'],
   // Taquito's HttpBackend does `require('node-fetch')` when it detects Node.
   // Next.js webpack bundling for App Router turns that into a non-function,
   // which surfaces as HttpRequestFailed / "fetch is not a function" (502 on
   // /api/campaigns/[id]/revenue and /api/admin/revenue). Keep these packages
   // external so Node resolves the real CommonJS modules at runtime.
-  experimental: {
-    serverComponentsExternalPackages: [
-      '@taquito/taquito',
-      '@taquito/http-utils',
-      '@taquito/rpc',
-      '@taquito/core',
-      '@taquito/michel-codec',
-      '@taquito/utils',
-      '@taquito/local-forging',
-      'node-fetch',
-    ],
-  },
+  serverExternalPackages: [
+    '@taquito/taquito',
+    '@taquito/http-utils',
+    '@taquito/rpc',
+    '@taquito/core',
+    '@taquito/michel-codec',
+    '@taquito/utils',
+    '@taquito/local-forging',
+    'node-fetch',
+  ],
   async redirects() {
     // Legacy route kept alive after the rename to the English /my-campaigns.
     return [
