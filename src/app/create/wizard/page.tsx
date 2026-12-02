@@ -20,6 +20,7 @@ import {
   getRedeemMinFeeSplit,
   getRedeemFeeSplit,
   getMaxCreateBurnItems,
+  computeRedeemAmountBreakdown,
   createAndDeposit,
   getNextCampaignId,
   DEFAULT_MAX_CREATE_BURN_ITEMS,
@@ -42,9 +43,13 @@ import { TxConfirmDialog } from '@/components/ui/tx-confirm-dialog';
 import { AppChrome } from '@/components/layout/app-chrome';
 import { ChromeWalletControl } from '@/components/layout/chrome-wallet';
 import { LCD_CHROME_HEADER_TEXT } from '@/lib/lcd-chrome';
+import { formatTezLabelFromMutez } from '@/lib/format-tez';
 import {
   getPreviewValidationError,
   getRewardCapacityNotice,
+  getBurnRecipeNotice,
+  getLimitsRecipeNotice,
+  getRewardRecipeNotice,
   getTimeWindowError,
   getWizardStepIssues,
   guideNotice,
@@ -545,6 +550,23 @@ export default function CreateWizardPage() {
       && formData.rewardDeposit % formData.redeemAmount === 0;
     const capacityBlocked = stepIssues.some(issue => issue.code === 'reward-capacity');
     const infos: WizardNotice[] = [];
+    if (step === 2 && formData.burnTokenIds.length > 0) {
+      const burnRecipe = getBurnRecipeNotice(
+        formData.burnTokenIds.map(tokenId => formData.burnAmountByTokenId[tokenId] ?? 1),
+        maxCredits,
+      );
+      if (burnRecipe) {
+        infos.push({ step: 2, code: 'capacity', level: 'info', message: burnRecipe });
+      }
+    }
+    if (step === 5 && !timeWindowError) {
+      infos.push({
+        step: 5,
+        code: 'limits',
+        level: 'info',
+        message: getLimitsRecipeNotice(formData.startTime, formData.endTime, formData.perAddressMax),
+      });
+    }
     if (
       step === 4
       && formData.redeemTokenId
@@ -552,12 +574,25 @@ export default function CreateWizardPage() {
       && depositReady
       && !capacityBlocked
     ) {
+      const collectorPaysLabel = redeemFeeDefaultMutez == null
+        ? null
+        : formatTezLabelFromMutez(computeRedeemAmountBreakdown({
+          creatorFeeMutez: Math.round(Math.max(0, formData.redeemFeeTez) * 1_000_000),
+          quantity: 1,
+          defaultFeeMutez: redeemFeeDefaultMutez,
+          platformSurchargePerThousand: Math.max(0, redeemPlatformSurchargePerThousand ?? 0),
+        }).totalMutez);
       infos.push({
         step: 4,
         code: 'capacity',
         level: 'info',
         message: getRewardCapacityNotice(rewardCapacity)
-          ?? `This deposit covers ${rewardCapacity.redeemsByDeposit} redeems.`,
+          ?? getRewardRecipeNotice({
+            creditsPerRedeem: formData.creditsPerRedeem,
+            editionsPerRedeem: formData.redeemAmount,
+            redeemsByDeposit: rewardCapacity.redeemsByDeposit,
+            collectorPaysLabel,
+          }),
       });
     }
     if (isSubmitting) {
@@ -595,9 +630,20 @@ export default function CreateWizardPage() {
     burnTokensError,
     collectionsError,
     createdCampaignSlug,
+    formData.burnAmountByTokenId,
+    formData.burnTokenIds,
+    formData.creditsPerRedeem,
+    formData.endTime,
+    formData.perAddressMax,
     formData.redeemAmount,
+    formData.redeemFeeTez,
     formData.redeemTokenId,
     formData.rewardDeposit,
+    formData.startTime,
+    maxCredits,
+    timeWindowError,
+    redeemFeeDefaultMutez,
+    redeemPlatformSurchargePerThousand,
     isSubmitting,
     openMenuId,
     redeemTokensError,

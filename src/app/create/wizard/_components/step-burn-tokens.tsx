@@ -5,7 +5,7 @@ import { TokenCard, SectionLoader, wizardTokenGridClass } from '@/components/for
 import { DetailsHelp, StepConfigDropdown, StepHeader, WizardStepShell } from './step-layout';
 import { LCD_HINT_TEXT } from '@/lib/lcd-chrome';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
-import { maxCreditsFromBurnSupply } from '../_lib/wizard-validation';
+import { formatCount, maxCreditsFromBurnSupply } from '../_lib/wizard-validation';
 import type { ObjktToken } from '@/lib/objkt';
 
 interface StepBurnTokensProps {
@@ -108,7 +108,7 @@ export function StepBurnTokens({
               id="capacity"
               leading
               label="Credit capacity"
-              summary={burnTokenIds.length > 0 ? `${totalMaxCredits} max` : 'No tokens selected'}
+              summary={burnTokenIds.length > 0 ? formatCount(totalMaxCredits, 'credit', 'credits') : 'No tokens selected'}
               defaultOpen
             >
               {burnTokenIds.length > 0 ? (

@@ -7,7 +7,7 @@ import { LCD_BUTTON_SECONDARY, LCD_HINT_TEXT } from '@/lib/lcd-chrome';
 import { formatTez, formatTezFromMutez, TEZ_SIGN, tezInputToMutez } from '@/lib/format-tez';
 import { computeRedeemAmountBreakdown } from '@/lib/factory';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
-import { getCustomRedeemFeeError } from '../_lib/wizard-validation';
+import { formatCount, getCustomRedeemFeeError } from '../_lib/wizard-validation';
 import type { ObjktToken } from '@/lib/objkt';
 
 interface RedeemFeeSplit {
@@ -171,8 +171,8 @@ export function StepRewardToken({
   const defaultFeeTez = redeemFeeDefaultTez != null ? Math.max(0, redeemFeeDefaultTez) : null;
   const defaultFeeLabel = defaultFeeTez != null ? formatTez(defaultFeeTez) : '...';
   const creatorFeeSummary = usesDefaultFee
-    ? `default ${defaultFeeLabel} ${TEZ_SIGN}`
-    : `custom ${formatTez(redeemFeeTez)} ${TEZ_SIGN}`;
+    ? (defaultFeeTez == null ? 'Default · …' : `Default · collector pays ${defaultFeeLabel} ${TEZ_SIGN}`)
+    : `Custom · ${formatTez(redeemFeeTez)} ${TEZ_SIGN}`;
   const selectedReward = redeemTokens.find(token => token.tokenId === redeemTokenId);
   const rewardTokenSummary = selectedReward?.name || (redeemTokenId ? `#${redeemTokenId}` : 'Not selected');
   const customFeeError = !usesDefaultFee
@@ -302,7 +302,7 @@ export function StepRewardToken({
               id="fee"
               parentId={parentId}
               leading={parentId == null}
-              label={`Creator fee per unit (${TEZ_SIGN})`}
+              label="Redeem fee"
               summary={creatorFeeSummary}
               defaultOpen={!!customFeeError}
               attention={!!customFeeError}
@@ -331,7 +331,7 @@ export function StepRewardToken({
                       min={defaultFeeTez != null && defaultFeeTez > 0 ? defaultFeeTez : 0.01}
                       step={0.01}
                       onChange={onSetRedeemFeeTez}
-                      inputLabel="Creator fee per redeem"
+                      inputLabel="Redeem fee"
                       align="start"
                     />
                     <p className="text-xs text-zinc-500">
@@ -361,7 +361,7 @@ export function StepRewardToken({
               id="credits"
               parentId={parentId}
               label="Credits per redeem"
-              summary={`${creditsPerRedeem}`}
+              summary={formatCount(creditsPerRedeem, 'credit', 'credits')}
             >
               <QuantityStepper
                 value={creditsPerRedeem}
@@ -376,7 +376,7 @@ export function StepRewardToken({
               id="editions"
               parentId={parentId}
               label="Editions per redeem"
-              summary={`${redeemAmount}`}
+              summary={formatCount(redeemAmount, 'edition', 'editions')}
             >
               <QuantityStepper
                 value={redeemAmount}
@@ -396,7 +396,7 @@ export function StepRewardToken({
         <>
           <StepHeader
             title="Select Reward Token"
-            description="Pick the token users receive when redeeming. Set credits per redeem, editions per redeem, and deposit."
+            description="Pick the reward. One redeem spends credits and pays the fee below."
           />
           <div className="xl:hidden">
             <StepConfigDropdown

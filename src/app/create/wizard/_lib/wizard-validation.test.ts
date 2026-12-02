@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   computeRewardCapacity,
+  formatCount,
+  formatLimitsWindowSummary,
+  formatPerAddressSummary,
+  getBurnRecipeNotice,
+  getLimitsRecipeNotice,
   getPreviewValidationError,
   getRewardCapacityNotice,
+  getRewardRecipeNotice,
   getSubmitValidationError,
   getTimeWindowError,
   getWizardStepIssues,
@@ -255,6 +261,35 @@ describe('reward capacity', () => {
     });
     expect(getRewardCapacityNotice(capacity)).toContain('burns stop');
     expect(getWizardStepIssues(readyStep({ rewardDeposit: 30 }))).toEqual([]);
+  });
+
+  it('states the burn ratio and the open limits as choices', () => {
+    expect(getBurnRecipeNotice([1, 1], 12)).toBe('1 edition burns for 1 credit. Up to 12 credits.');
+    expect(getBurnRecipeNotice([2, 1], 4)).toBe('Editions per credit differ by token. Up to 4 credits.');
+    expect(formatLimitsWindowSummary('', '')).toBe('Stays open');
+    expect(formatLimitsWindowSummary('2026-12-02T15:00', '2026-12-20T18:00')).toBe('2 Dec 2026 – 20 Dec 2026');
+    expect(formatPerAddressSummary(0)).toBe('Unlimited redeems');
+    expect(formatPerAddressSummary(1)).toBe('1 redeem per wallet');
+    expect(getLimitsRecipeNotice('', '', 0)).toBe('Stays open until closed. Unlimited redeems per wallet.');
+    expect(getLimitsRecipeNotice('2026-12-02T15:00', '', 3)).toBe(
+      'Opens 2 Dec 2026, 15:00. No end. 3 redeems per wallet.',
+    );
+  });
+
+  it('states the redeem recipe for a deposit the burn supply can fund', () => {
+    expect(formatCount(1, 'credit', 'credits')).toBe('1 credit');
+    expect(getRewardRecipeNotice({
+      creditsPerRedeem: 1,
+      editionsPerRedeem: 1,
+      redeemsByDeposit: 38,
+      collectorPaysLabel: '5 ꜩ',
+    })).toBe('1 credit redeems 1 edition. Deposit covers 38 redeems. Collector pays 5 ꜩ.');
+    expect(getRewardRecipeNotice({
+      creditsPerRedeem: 2,
+      editionsPerRedeem: 3,
+      redeemsByDeposit: 1,
+      collectorPaysLabel: null,
+    })).toBe('2 credits redeem 3 editions. Deposit covers 1 redeem.');
   });
 
   it('lists every empty step when nothing is filled', () => {

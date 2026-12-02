@@ -211,6 +211,101 @@ export function getRewardCapacityNotice(capacity: RewardCapacity): string | null
   return `This deposit covers ${capacity.redeemsByDeposit} redeems. Burn supply could fund ${capacity.redeemsByCredits}, so burns stop once the pool is fully backed.`;
 }
 
+/** "1 credit" / "2 credits". */
+export function formatCount(count: number, singular: string, plural: string): string {
+  const n = Math.max(0, Math.floor(Number.isFinite(count) ? count : 0));
+  return `${n} ${n === 1 ? singular : plural}`;
+}
+
+export interface RewardRecipeInput {
+  creditsPerRedeem: number;
+  editionsPerRedeem: number;
+  redeemsByDeposit: number;
+  /** Already formatted, e.g. "5 ꜩ". Omitted while the fee is still loading. */
+  collectorPaysLabel: string | null;
+}
+
+const WIZARD_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+
+function wizardDateParts(value: string): { day: string; month: string; year: string; time: string } | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value);
+  if (!match) return null;
+  const month = WIZARD_MONTHS[Number(match[2]) - 1];
+  if (!month) return null;
+  return { day: String(Number(match[3])), month, year: match[1], time: `${match[4]}:${match[5]}` };
+}
+
+/** Short date for a closed row, e.g. "2 Dec 2026". */
+export function formatWizardDate(value: string): string {
+  const parts = wizardDateParts(value);
+  if (!parts) return value;
+  return `${parts.day} ${parts.month} ${parts.year}`;
+}
+
+/** Date and time for the log, e.g. "2 Dec 2026, 15:00". */
+export function formatWizardDateTime(value: string): string {
+  const parts = wizardDateParts(value);
+  if (!parts) return value;
+  return `${parts.day} ${parts.month} ${parts.year}, ${parts.time}`;
+}
+
+/** Closed-row reading of the optional time window. */
+export function formatLimitsWindowSummary(startTime: string, endTime: string): string {
+  if (!startTime && !endTime) return 'Stays open';
+  if (startTime && endTime) return `${formatWizardDate(startTime)} – ${formatWizardDate(endTime)}`;
+  if (startTime) return `Starts ${formatWizardDate(startTime)}`;
+  return `Ends ${formatWizardDate(endTime)}`;
+}
+
+/** Closed-row reading of max redeems per wallet. 0 is unlimited. */
+export function formatPerAddressSummary(perAddressMax: number): string {
+  if (perAddressMax <= 0) return 'Unlimited redeems';
+  return `${formatCount(perAddressMax, 'redeem', 'redeems')} per wallet`;
+}
+
+/** Step 5 line: an empty window and a zero cap are choices, not blanks. */
+export function getLimitsRecipeNotice(startTime: string, endTime: string, perAddressMax: number): string {
+  let windowLine = 'Stays open until closed.';
+  if (startTime && endTime) {
+    windowLine = `Opens ${formatWizardDateTime(startTime)}. Closes ${formatWizardDateTime(endTime)}.`;
+  } else if (startTime) {
+    windowLine = `Opens ${formatWizardDateTime(startTime)}. No end.`;
+  } else if (endTime) {
+    windowLine = `No start. Closes ${formatWizardDateTime(endTime)}.`;
+  }
+  const capLine = perAddressMax <= 0
+    ? 'Unlimited redeems per wallet.'
+    : `${formatCount(perAddressMax, 'redeem', 'redeems')} per wallet.`;
+  return `${windowLine} ${capLine}`;
+}
+
+/**
+ * Step 2 line. A ratio of 1 on every card is the campaign's burn price.
+ * `maxCredits` is omitted while token supply is still unknown.
+ */
+export function getBurnRecipeNotice(editionsPerCredit: readonly number[], maxCredits: number | null): string {
+  const ratios = editionsPerCredit.map(count => Math.max(1, Math.floor(count) || 1));
+  if (ratios.length === 0) return '';
+  const shared = ratios[0];
+  const same = ratios.every(count => count === shared);
+  const ratioLine = same
+    ? `${formatCount(shared, 'edition', 'editions')} ${shared === 1 ? 'burns' : 'burn'} for 1 credit.`
+    : 'Editions per credit differ by token.';
+  if (maxCredits == null) return ratioLine;
+  return `${ratioLine} Up to ${formatCount(maxCredits, 'credit', 'credits')}.`;
+}
+
+/** Happy-path step 4 line: the redeem recipe, not only how many redeems the deposit covers. */
+export function getRewardRecipeNotice(input: RewardRecipeInput): string {
+  const credits = Math.max(1, Math.floor(input.creditsPerRedeem) || 1);
+  const editions = Math.max(1, Math.floor(input.editionsPerRedeem) || 1);
+  const redeems = Math.max(0, Math.floor(input.redeemsByDeposit) || 0);
+  const verb = credits === 1 ? 'redeems' : 'redeem';
+  const recipe = `${formatCount(credits, 'credit', 'credits')} ${verb} ${formatCount(editions, 'edition', 'editions')}. Deposit covers ${formatCount(redeems, 'redeem', 'redeems')}.`;
+  if (!input.collectorPaysLabel) return recipe;
+  return `${recipe} Collector pays ${input.collectorPaysLabel}.`;
+}
+
 export function getRewardDepositError(rewardAmount: number, rewardDeposit: number): string | null {
   if (rewardAmount < 1) return 'Editions per redeem must be at least 1.';
   if (rewardDeposit < 1) return 'Reward deposit must be at least 1 edition.';
@@ -234,6 +329,7 @@ export type WizardNoticeCode =
   | 'reward-deposit'
   | 'reward-capacity'
   | 'capacity'
+  | 'limits'
   | 'name'
   | 'slug'
   | 'time'

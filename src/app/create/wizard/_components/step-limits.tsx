@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { QuantityStepper } from '@/components/forms/shared-cards';
 import { DetailsHelp, StepConfigDropdown, StepHeader, useWizardAccordion, WizardHighlightSection, WizardStepShell } from './step-layout';
-import { getTimeWindowInputBounds } from '../_lib/wizard-validation';
+import { formatLimitsWindowSummary, formatPerAddressSummary, getTimeWindowInputBounds } from '../_lib/wizard-validation';
 import { LCD_HINT_TEXT, LCD_INPUT } from '@/lib/lcd-chrome';
 import { validateCampaignName, validateSlugBase } from '@/lib/campaign-slug';
 
@@ -182,9 +182,7 @@ export function StepLimits({
   const slugError = validateSlugBase(slugBase);
   const visibleNameError = nameError && (showIssues || campaignName.length > 0) ? nameError : null;
   const visibleSlugError = slugError && (showIssues || slugBase.length > 0) ? slugError : null;
-  const timeWindowSummary = !startTime && !endTime
-    ? 'No limits'
-    : `${startTime ? 'Start set' : 'No start'} · ${endTime ? 'End set' : 'No end'}`;
+  const timeWindowSummary = formatLimitsWindowSummary(startTime, endTime);
   const nameNeedsAttention = !campaignName || !!visibleNameError;
   const slugNeedsAttention = !slugBase || !!visibleSlugError;
   const windowNeedsAttention = !!timeWindowError;
@@ -258,7 +256,7 @@ export function StepLimits({
             <StepConfigDropdown
               id="max"
               label="Max per address"
-              summary={perAddressMax === 0 ? 'Unlimited' : String(perAddressMax)}
+              summary={formatPerAddressSummary(perAddressMax)}
               body="detached"
               defaultOpen={!nameNeedsAttention && !slugNeedsAttention && !windowNeedsAttention}
             >

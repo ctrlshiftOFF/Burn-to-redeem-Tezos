@@ -11,7 +11,7 @@ import {
   LCD_CHROME_LINK,
 } from '@/lib/lcd-chrome';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
-import type { WizardNotice } from '../_lib/wizard-validation';
+import { formatLimitsWindowSummary, formatPerAddressSummary, type WizardNotice } from '../_lib/wizard-validation';
 
 function CampaignCreatedLink({ slug }: { slug: string }) {
   const [copied, setCopied] = useState(false);
@@ -222,6 +222,9 @@ export function StepReview({
   const showBatchExample =
     canBatchExample &&
     redeemCostQuantityFive.totalMutez !== redeemCostQuantityOne.totalMutez;
+  const youEarn = redeemCostQuantityOne.usesDefaultFee
+    ? 'None'
+    : formatTezAmount(redeemFeeTez);
   const issueCodes = new Set(stepIssues.map(issue => issue.code));
   const identityAttention = issueCodes.has('name') || issueCodes.has('slug');
   const limitsAttention = issueCodes.has('time');
@@ -243,10 +246,10 @@ export function StepReview({
             : termsAttention
               ? 'terms'
               : 'identity';
-  const limitsSummary = `${!startTime && !endTime ? 'No limits' : 'Window set'} · ${perAddressMax === 0 ? 'Unlimited' : perAddressMax}`;
+  const limitsSummary = `${formatLimitsWindowSummary(startTime, endTime)} · ${formatPerAddressSummary(perAddressMax)}`;
   const burnSummary = selectedBurnTokens.length === 0 ? 'None' : `${selectedBurnTokens.length} selected`;
   const rewardSummary = rewardToken?.name?.trim() || (redeemTokenId ? `#${redeemTokenId}` : 'Unset');
-  const termsSummary = `${redeemAmount} ed · ${maxRedeems} redeems`;
+  const termsSummary = `${creditsPerRedeem} cr · ${redeemAmount} ed · ${maxRedeems} redeems`;
   const feeSummary = isLoadingFee
     ? 'Loading'
     : platformFee !== null
@@ -304,8 +307,7 @@ export function StepReview({
                 rows={[
                   { label: 'Start', value: startTime || 'None' },
                   { label: 'End', value: endTime || 'None' },
-                  { label: 'Per address', value: perAddressMax === 0 ? 'Unlimited' : perAddressMax },
-                  { label: 'Credits', value: creditsPerRedeem },
+                  { label: 'Per address', value: formatPerAddressSummary(perAddressMax) },
                 ]}
               />
             </StepConfigDropdown>
@@ -350,9 +352,18 @@ export function StepReview({
             >
               <DashRows
                 rows={[
+                  { label: 'Credits', value: creditsPerRedeem },
                   { label: 'Editions', value: redeemAmount },
                   { label: 'Deposit', value: rewardDeposit },
                   { label: 'Redeems', value: maxRedeems },
+                  { label: 'You earn', value: youEarn },
+                  { label: 'Collector pays', value: formatTezLabelFromMutez(redeemCostQuantityOne.totalMutez) },
+                  ...(showBatchExample
+                    ? [{
+                        label: `Collector ×${batchExampleQuantity}`,
+                        value: formatTezLabelFromMutez(redeemCostQuantityFive.totalMutez),
+                      }]
+                    : []),
                 ]}
               />
             </StepConfigDropdown>
@@ -509,8 +520,7 @@ function ReviewSections({
           rows={[
             { label: 'Start', value: startTime || 'None' },
             { label: 'End', value: endTime || 'None' },
-            { label: 'Per address', value: perAddressMax === 0 ? 'Unlimited' : perAddressMax },
-            { label: 'Credits', value: creditsPerRedeem },
+            { label: 'Per address', value: formatPerAddressSummary(perAddressMax) },
           ]}
         />
       </WizardHighlightSection>
@@ -523,6 +533,7 @@ function ReviewSections({
       <WizardHighlightSection active={openId === 'terms'} label="Reward terms">
         <ul className="flex flex-col border border-[#65ff63]/20 bg-black/40">
           {[
+            { label: 'Credits', value: creditsPerRedeem },
             { label: 'Editions', value: redeemAmount },
             { label: 'Deposit', value: rewardDeposit },
             { label: 'Redeems', value: maxRedeems },
