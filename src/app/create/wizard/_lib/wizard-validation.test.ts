@@ -6,6 +6,7 @@ import {
   getSubmitValidationError,
   getTimeWindowError,
   getWizardStepIssues,
+  guideNotice,
   maxCreditsFromBurnSupply,
   MAX_BURN_TOKENS,
   normalizeNat,
@@ -275,6 +276,49 @@ describe('reward capacity', () => {
       'slug',
     ]);
     expect(issues.every(issue => issue.level === 'err')).toBe(true);
+  });
+
+  it('hints the first open gap, then only the menu that is open', () => {
+    const issues = getWizardStepIssues(readyStep({
+      burnContract: '',
+      burnTokenCount: 0,
+      campaignName: '',
+      slugBase: '',
+    }));
+    expect(guideNotice(1, null, issues, false)).toMatchObject({
+      level: 'hint',
+      code: 'guide',
+      message: 'Select a burn collection.',
+    });
+    expect(guideNotice(1, 'selection', issues, false)?.message).toBe('Select a burn collection.');
+    expect(guideNotice(5, null, issues, false)?.message).toBe('Campaign name is required');
+    expect(guideNotice(5, 'slug', issues, false)?.message).toBe('Slug must be 3–40 characters');
+    expect(guideNotice(5, 'max', issues, false)).toBeNull();
+    expect(guideNotice(5, 'window', issues, false)).toBeNull();
+  });
+
+  it('drops the hint when the step is valid or its error is already revealed', () => {
+    const missingCollection = getWizardStepIssues(readyStep({ burnContract: '' }));
+    expect(guideNotice(1, null, missingCollection, true)).toBeNull();
+    expect(guideNotice(1, 'selection', missingCollection, true)).toBeNull();
+
+    const ready = getWizardStepIssues(readyStep({ maxCredits: null }));
+    expect(guideNotice(1, null, ready, false)).toBeNull();
+    expect(guideNotice(4, 'fee', ready, false)).toBeNull();
+    expect(guideNotice(6, null, missingCollection, false)).toBeNull();
+  });
+
+  it('hints the open fee row only when that fee is the problem', () => {
+    const issues = getWizardStepIssues(readyStep({
+      redeemFeeTez: 1,
+      redeemFeeDefaultTez: 5,
+      maxCredits: null,
+      rewardDeposit: 1,
+    }));
+    expect(guideNotice(4, null, issues, false)?.message).toContain('at least');
+    expect(guideNotice(4, 'fee', issues, false)?.message).toContain('at least');
+    expect(guideNotice(4, 'credits', issues, false)).toBeNull();
+    expect(guideNotice(4, 'editions', issues, false)).toBeNull();
   });
 
   it('flags redeem fee below default on step 4', () => {

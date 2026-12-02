@@ -37,7 +37,7 @@ import { StepRewardCollection } from './_components/step-reward-collection';
 import { StepRewardToken } from './_components/step-reward-token';
 import { StepLimits } from './_components/step-limits';
 import { StepReview } from './_components/step-review';
-import { guideNotices, WizardLog, WizardMobileAlertBanner, WizardReviewActions, WizardStepActions } from './_components/step-layout';
+import { WizardFocusReporter, WizardLog, WizardMobileAlertBanner, WizardReviewActions, WizardStepActions } from './_components/step-layout';
 import { TxConfirmDialog } from '@/components/ui/tx-confirm-dialog';
 import { AppChrome } from '@/components/layout/app-chrome';
 import { ChromeWalletControl } from '@/components/layout/chrome-wallet';
@@ -47,6 +47,7 @@ import {
   getRewardCapacityNotice,
   getTimeWindowError,
   getWizardStepIssues,
+  guideNotice,
   computeRewardCapacity,
   maxCreditsFromBurnSupply,
   normalizeNat,
@@ -190,6 +191,7 @@ export default function CreateWizardPage() {
   const [step, setStep] = useState(1);
   /** Steps the user has opened. Tabs stay quiet until then; review reveals every step. */
   const [revealedSteps, setRevealedSteps] = useState<number[]>([]);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   /** Submit, preview, or deploy failure that is not already a step issue. */
   const [actionNotice, setActionNotice] = useState<WizardNotice | null>(null);
 
@@ -566,17 +568,38 @@ export default function CreateWizardPage() {
         message: 'Creating campaign on-chain…',
       });
     }
-    const hints = isSubmitting ? [] : guideNotices(step);
+    if (
+      step === 6
+      && !isSubmitting
+      && !createdCampaignSlug
+      && actionNotice == null
+      && stepIssues.length === 0
+    ) {
+      infos.push({
+        step: 6,
+        code: 'ready',
+        level: 'info',
+        message: 'Ready to create.',
+      });
+    }
+    const stepHasAlert = revealed.some(issue => issue.step === step)
+      || runtime.some(issue => issue.step === step);
+    const guide = isSubmitting || stepHasAlert
+      ? null
+      : guideNotice(step, openMenuId, stepIssues, revealedSet.has(step));
+    const hints = guide ? [guide] : [];
     return [...revealed, ...runtime, ...infos, ...hints];
   }, [
     actionNotice,
     burnSelectionWarning,
     burnTokensError,
     collectionsError,
+    createdCampaignSlug,
     formData.redeemAmount,
     formData.redeemTokenId,
     formData.rewardDeposit,
     isSubmitting,
+    openMenuId,
     redeemTokensError,
     revealedSet,
     rewardCapacity,
@@ -1138,7 +1161,9 @@ export default function CreateWizardPage() {
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden xl:border xl:border-[#65ff63]/20 xl:bg-black/50 xl:px-6 xl:pb-3 xl:pt-6 xl:backdrop-blur-sm">
-            {renderStep()}
+            <WizardFocusReporter onChange={setOpenMenuId}>
+              {renderStep()}
+            </WizardFocusReporter>
           </div>
         </div>
 

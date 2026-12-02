@@ -69,15 +69,13 @@ export function StepRewardCollection({
             leading
             label="Selection status"
             summary={selected ? (selected.name ?? selected.contract) : 'Not selected'}
-            defaultOpen={!selected}
+            defaultOpen
           >
             {selected ? (
               <p className={LCD_HINT_TEXT}>
                 Contract: <span className="text-[#65ff63]">{selected.contract}</span>
               </p>
-            ) : (
-              <p className="text-xs text-zinc-500">Select a collection from the list to continue.</p>
-            )}
+            ) : null}
             <div className="xl:hidden">{renderList()}</div>
           </StepConfigDropdown>
         </>

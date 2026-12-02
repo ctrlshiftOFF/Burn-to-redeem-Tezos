@@ -9,6 +9,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -28,11 +29,33 @@ interface WizardAccordionApi {
   isOpen: (id: string) => boolean;
   /** Closes other rows that share `parentId`. A nested row does not close its parent. */
   toggle: (id: string, parentId?: string | null) => void;
-  /** Opens this root panel only when nothing else is open yet. */
-  claimDefault: (id: string) => void;
+  /** Opens this panel when nothing else is open yet. A nested id also opens its parent. */
+  claimDefault: (id: string, parentId?: string | null) => void;
 }
 
 const WizardAccordionContext = createContext<WizardAccordionApi | null>(null);
+
+/** The shell reports the open row so the log can hint for that row only. */
+const WizardFocusContext = createContext<(menuId: string | null) => void>(() => {});
+
+export function WizardFocusReporter({
+  onChange,
+  children,
+}: {
+  onChange: (menuId: string | null) => void;
+  children: ReactNode;
+}) {
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const report = useCallback((menuId: string | null) => {
+    onChangeRef.current(menuId);
+  }, []);
+  return (
+    <WizardFocusContext.Provider value={report}>
+      {children}
+    </WizardFocusContext.Provider>
+  );
+}
 
 export function useWizardAccordion(): WizardAccordionApi {
   const api = useContext(WizardAccordionContext);
@@ -42,8 +65,19 @@ export function useWizardAccordion(): WizardAccordionApi {
   return api;
 }
 
+function focusedMenuId(openByParent: Record<string, string | null>): string | null {
+  const root = openByParent.root ?? null;
+  if (root == null) return null;
+  return openByParent[root] ?? root;
+}
+
 function WizardAccordion({ children }: { children: ReactNode }) {
   const [openByParent, setOpenByParent] = useState<Record<string, string | null>>({});
+  const reportFocus = useContext(WizardFocusContext);
+  useLayoutEffect(() => {
+    reportFocus(focusedMenuId(openByParent));
+  }, [openByParent, reportFocus]);
+  useEffect(() => () => reportFocus(null), [reportFocus]);
   const toggle = useCallback((id: string, parentId?: string | null) => {
     const key = parentId ?? 'root';
     setOpenByParent(current => ({
@@ -51,8 +85,16 @@ function WizardAccordion({ children }: { children: ReactNode }) {
       [key]: current[key] === id ? null : id,
     }));
   }, []);
-  const claimDefault = useCallback((id: string) => {
-    setOpenByParent(current => (current.root == null ? { ...current, root: id } : current));
+  const claimDefault = useCallback((id: string, parentId?: string | null) => {
+    setOpenByParent(current => {
+      if (parentId) {
+        if (current.root != null && current.root !== parentId) return current;
+        if (current[parentId] != null) return current;
+        return { ...current, root: parentId, [parentId]: id };
+      }
+      if (current.root != null) return current;
+      return { ...current, root: id };
+    });
   }, []);
   const isOpen = useCallback((id: string) => Object.values(openByParent).includes(id), [openByParent]);
   const openId = openByParent.root ?? null;
@@ -120,41 +162,6 @@ export function WizardHighlightSection({
   );
 }
 
-/** Fill-in lines for the current step. They stay under errors instead of replacing them. */
-export const WIZARD_STEP_GUIDES: Record<number, readonly string[]> = {
-  1: [
-    'Connect the wallet that holds the burn tokens.',
-    'Choose the collection users will burn from.',
-    'Only collections linked to that wallet are listed.',
-  ],
-  2: [
-    'Select the tokens users must burn.',
-    'Set how many editions of each token equal one credit.',
-    'Up to 20 tokens. Users can mix them in one burn.',
-  ],
-  3: [
-    'Connect the wallet that holds the reward tokens.',
-    'Choose a collection where you own at least one edition.',
-    'Next you pick the token and how many editions to deposit.',
-  ],
-  4: [
-    'Select the reward token.',
-    'Set editions per redeem, credits per redeem, and the deposit.',
-    'The deposit must be a multiple of the editions per redeem.',
-    'Leave the fee on the platform default, or set your own.',
-  ],
-  5: [
-    'Name the campaign. The slug follows the name until you edit it.',
-    'Time window is optional. A time you set must be between now and 10 years from now, and the end must be after the start.',
-    'Max per address: 0 means unlimited redeems per wallet.',
-  ],
-  6: [
-    'Read each section. The left row highlights it.',
-    'An alert here opens the step that needs a fix.',
-    'Preview the page, then create and pay the deploy fee.',
-  ],
-};
-
 const NOTICE_LEVEL_LABEL: Record<WizardNoticeLevel, string> = {
   err: 'ERR',
   warn: 'WARN',
@@ -168,15 +175,6 @@ const NOTICE_LEVEL_CLASS: Record<WizardNoticeLevel, string> = {
   info: 'text-[#65ff63]',
   hint: 'text-zinc-500',
 };
-
-export function guideNotices(step: number): WizardNotice[] {
-  return (WIZARD_STEP_GUIDES[step] ?? []).map(message => ({
-    step,
-    code: 'guide',
-    level: 'hint',
-    message,
-  }));
-}
 
 function noticeKey(notice: WizardNotice): string {
   return `${notice.step}:${notice.level}:${notice.code}:${notice.message}`;
@@ -198,7 +196,7 @@ export function WizardLog({
 }) {
   if (notices.length === 0) return null;
   return (
-    <div className="flex flex-col font-mono text-[11px] leading-[14px] tabular-nums">
+    <div className="my-auto flex w-full flex-col font-mono text-[11px] leading-[14px] tabular-nums">
       {notices.map(notice => {
         const canJump = Boolean(onGoToStep) && notice.level !== 'hint' && notice.step !== currentStep;
         const line = (
@@ -250,10 +248,14 @@ function AmberBracketFrame({ children }: { children: ReactNode }) {
   );
 }
 
+function noticeLead(notice: WizardNotice): string {
+  return `> ${String(notice.step).padStart(2, '0')}  ${NOTICE_LEVEL_LABEL[notice.level]}  ${notice.code}  ${notice.message}`;
+}
+
 /**
  * Mobile reading of the same log the desktop prompt shows.
- * Hidden while the log is only fill-in hints. The rail stays one row.
- * A tap opens every line, including hints, wrapped inside the sheet.
+ * A lone hint is one quiet line. Errors open the amber rail.
+ * A tap on that rail shows every line.
  */
 export function WizardMobileAlertBanner({
   notices,
@@ -273,10 +275,18 @@ export function WizardMobileAlertBanner({
     setOpen(false);
   }, [alertKey]);
 
-  if (attention.length === 0) return null;
+  if (attention.length === 0) {
+    const hint = notices.find(notice => notice.level === 'hint');
+    if (!hint) return null;
+    return (
+      <p className="relative z-30 mt-4 truncate border border-[#65ff63]/20 bg-black/40 px-3 py-1 font-mono text-[11px] leading-4 text-zinc-400 xl:hidden">
+        {noticeLead(hint)}
+      </p>
+    );
+  }
 
   const lead = attention[0];
-  const leadLine = `> ${String(lead.step).padStart(2, '0')}  ${NOTICE_LEVEL_LABEL[lead.level]}  ${lead.code}  ${lead.message}`;
+  const leadLine = noticeLead(lead);
 
   return (
     <>
@@ -396,7 +406,7 @@ function cloneFooter(node: ReactNode) {
 }
 
 const mobileActionButton =
-  'inline-flex h-11 min-h-11 flex-1 items-center justify-center !px-2 text-center text-[10px] leading-tight xl:h-20 xl:min-h-20 xl:flex-none xl:!px-4 xl:text-sm';
+  'inline-flex h-11 min-h-11 flex-1 items-center justify-center !px-2 text-center text-[10px] leading-tight xl:h-10 xl:min-h-10 xl:flex-none xl:!px-4 xl:text-sm';
 
 /** Viewport-fixed so a scrolling step cannot push Back/Next below the fold. Portaled so overflow:hidden ancestors do not clip it. */
 function MobileStepFooter({ children }: { children: ReactNode }) {
@@ -436,7 +446,7 @@ export function WizardStepShell({ left, center, right, footerActions, help }: Wi
         {(right || footerActions) && (
           <div className="mt-2 hidden shrink-0 items-center gap-2 xl:flex">
             {right ? (
-              <div className={`hidden h-20 min-h-20 min-w-0 flex-1 overflow-y-auto border border-[#65ff63]/20 bg-black/40 px-2 py-1 font-mono text-[11px] leading-[14px] text-zinc-300 xl:flex xl:flex-col [&_p]:text-[11px] [&_p]:leading-[14px] ${LCD_SCROLLBAR}`}>
+              <div className={`hidden h-10 min-h-10 min-w-0 flex-1 overflow-y-auto border border-[#65ff63]/20 bg-black/40 px-2 font-mono text-[11px] leading-[14px] text-zinc-300 xl:flex xl:flex-col [&_p]:text-[11px] [&_p]:leading-[14px] ${LCD_SCROLLBAR}`}>
                 {right}
               </div>
             ) : null}
@@ -556,17 +566,18 @@ export function StepConfigDropdown({
   const panelId = id ?? autoId;
   const { isOpen, toggle, claimDefault } = useWizardAccordion();
   const open = isOpen(panelId);
+  const rowRef = useRef<HTMLDivElement>(null);
   const claimed = useRef(false);
 
   useEffect(() => {
     if (!defaultOpen || claimed.current) return;
-    if (window.matchMedia('(max-width: 1279px)').matches) return;
+    if (rowRef.current?.offsetParent == null) return;
     claimed.current = true;
-    claimDefault(panelId);
-  }, [claimDefault, defaultOpen, panelId]);
+    claimDefault(panelId, parentId);
+  }, [claimDefault, defaultOpen, panelId, parentId]);
 
   return (
-    <div className={`min-w-0 border-b border-[#65ff63]/20 py-1 ${leading ? 'mt-6 border-t' : ''}`}>
+    <div ref={rowRef} className={`min-w-0 border-b border-[#65ff63]/20 py-1 ${leading ? 'mt-6 border-t' : ''}`}>
       <button
         type="button"
         aria-expanded={open}

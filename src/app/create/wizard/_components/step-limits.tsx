@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from 'react';
+import { QuantityStepper } from '@/components/forms/shared-cards';
 import { DetailsHelp, StepConfigDropdown, StepHeader, useWizardAccordion, WizardHighlightSection, WizardStepShell } from './step-layout';
 import { getTimeWindowInputBounds } from '../_lib/wizard-validation';
 import { LCD_HINT_TEXT, LCD_INPUT } from '@/lib/lcd-chrome';
@@ -79,9 +80,6 @@ function LimitsEditor({
   startTime,
   endTime,
   perAddressMax,
-  timeWindowError,
-  visibleNameError,
-  visibleSlugError,
   onSetCampaignName,
   onSetSlugBase,
   onSetStartTime,
@@ -93,9 +91,6 @@ function LimitsEditor({
   startTime: string;
   endTime: string;
   perAddressMax: number;
-  timeWindowError?: string | null;
-  visibleNameError: string | null;
-  visibleSlugError: string | null;
   onSetCampaignName: (val: string) => void;
   onSetSlugBase: (val: string) => void;
   onSetStartTime: (val: string) => void;
@@ -116,11 +111,6 @@ function LimitsEditor({
           placeholder="Summer Drop Edition 1"
           className={LCD_INPUT}
         />
-        {visibleNameError ? (
-          <p className="font-mono text-[11px] leading-[14px] text-amber-400">{visibleNameError}</p>
-        ) : (
-          <p className="text-xs text-zinc-500">Display title on listings and the burn page (max 64 characters).</p>
-        )}
       </WizardHighlightSection>
       <WizardHighlightSection active={openId === 'slug'} label="URL slug base">
         <input
@@ -132,11 +122,6 @@ function LimitsEditor({
           className={LCD_INPUT}
         />
         <p className={LCD_HINT_TEXT}>Campaign URL: {campaignUrl(slugBase)}</p>
-        {visibleSlugError ? (
-          <p className="font-mono text-[11px] leading-[14px] text-amber-400">{visibleSlugError}</p>
-        ) : (
-          <p className="text-xs text-zinc-500">Lowercase letters, numbers, and single hyphens (3–40 chars).</p>
-        )}
       </WizardHighlightSection>
       <WizardHighlightSection active={openId === 'window'} label="Time window">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -163,21 +148,15 @@ function LimitsEditor({
             />
           </label>
         </div>
-        {timeWindowError ? (
-          <p className="font-mono text-[11px] leading-[14px] text-amber-400">{timeWindowError}</p>
-        ) : (
-          <p className="text-xs text-zinc-500">Optional. Empty means no time limit. A time you set must be between now and 10 years from now.</p>
-        )}
       </WizardHighlightSection>
       <WizardHighlightSection active={openId === 'max'} label="Max per address">
-        <input
-          type="number"
+        <QuantityStepper
           value={perAddressMax}
-          onChange={e => onSetPerAddressMax(Number(e.target.value) || 0)}
           min={0}
-          className={`w-32 ${LCD_INPUT}`}
+          onChange={onSetPerAddressMax}
+          inputLabel="Max redeems per address"
+          align="start"
         />
-        <p className="text-xs text-zinc-500">0 = unlimited. Caps redeems per wallet.</p>
       </WizardHighlightSection>
     </div>
   );
@@ -283,12 +262,12 @@ export function StepLimits({
               body="detached"
               defaultOpen={!nameNeedsAttention && !slugNeedsAttention && !windowNeedsAttention}
             >
-              <input
-                type="number"
+              <QuantityStepper
                 value={perAddressMax}
-                onChange={e => onSetPerAddressMax(Number(e.target.value) || 0)}
                 min={0}
-                className={`w-32 max-w-full ${LCD_INPUT}`}
+                onChange={onSetPerAddressMax}
+                inputLabel="Max redeems per address"
+                align="start"
               />
             </StepConfigDropdown>
           </div>
@@ -301,9 +280,6 @@ export function StepLimits({
           startTime={startTime}
           endTime={endTime}
           perAddressMax={perAddressMax}
-          timeWindowError={timeWindowError}
-          visibleNameError={visibleNameError}
-          visibleSlugError={visibleSlugError}
           onSetCampaignName={onSetCampaignName}
           onSetSlugBase={onSetSlugBase}
           onSetStartTime={onSetStartTime}

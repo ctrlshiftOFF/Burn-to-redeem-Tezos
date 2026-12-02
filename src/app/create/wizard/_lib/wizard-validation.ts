@@ -242,7 +242,8 @@ export type WizardNoticeCode =
   | 'deploy'
   | 'wallet'
   | 'platform-fee'
-  | 'guide';
+  | 'guide'
+  | 'ready';
 
 export interface WizardNotice {
   step: number;
@@ -398,4 +399,55 @@ export function getPreviewValidationError(
   input: Omit<SubmitValidationInput, 'platformFee' | 'maxCredits'>,
 ): string | null {
   return getSubmitValidationError({ ...input, platformFee: 0 });
+}
+
+/**
+ * Issue codes owned by a config row. A row that is absent here has no fill-in
+ * hint: optional values (max per address, default fee) and always-set numbers
+ * (credits, editions) are already valid.
+ */
+const MENU_ISSUE_CODES: Record<number, Record<string, readonly WizardNoticeCode[]>> = {
+  1: { selection: ['burn-collection'] },
+  2: { capacity: ['burn-tokens'] },
+  3: { selection: ['reward-collection'] },
+  4: {
+    'reward-select': ['reward-token', 'reward-deposit', 'reward-capacity'],
+    fee: ['redeem-fee'],
+  },
+  5: {
+    name: ['name'],
+    slug: ['slug'],
+    window: ['time'],
+  },
+};
+
+/**
+ * One fill-in line for the wizard log.
+ * No menu open: the first open issue on this step.
+ * A menu open: that menu's issue only.
+ * Nothing when the step is already valid, the open menu has nothing to fix,
+ * or the step's errors are already in the log.
+ */
+export function guideNotice(
+  step: number,
+  openMenuId: string | null,
+  issues: readonly WizardNotice[],
+  stepRevealed: boolean,
+): WizardNotice | null {
+  if (stepRevealed) return null;
+  const pending = issues.filter(issue => issue.step === step);
+  if (pending.length === 0) return null;
+
+  const match = openMenuId == null
+    ? pending[0]
+    : pending.find(issue => MENU_ISSUE_CODES[step]?.[openMenuId]?.includes(issue.code));
+  if (openMenuId != null && MENU_ISSUE_CODES[step]?.[openMenuId] == null) return null;
+  if (!match) return null;
+
+  return {
+    step,
+    code: 'guide',
+    level: 'hint',
+    message: match.message,
+  };
 }

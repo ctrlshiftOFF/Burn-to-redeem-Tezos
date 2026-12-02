@@ -109,16 +109,13 @@ export function StepBurnTokens({
               leading
               label="Credit capacity"
               summary={burnTokenIds.length > 0 ? `${totalMaxCredits} max` : 'No tokens selected'}
-              defaultOpen={burnTokenIds.length > 0}
+              defaultOpen
             >
               {burnTokenIds.length > 0 ? (
                 <p className={LCD_HINT_TEXT}>
-                  These tokens can generate up to <span className="font-semibold text-[#65ff63]">{totalMaxCredits}</span> credits
-                  {' '}(credits are earned by burning and spent to redeem).
+                  These tokens can generate up to <span className="font-semibold text-[#65ff63]">{totalMaxCredits}</span> credits.
                 </p>
-              ) : (
-                <p className="text-xs text-zinc-500">Choose at least one token to estimate max credits.</p>
-              )}
+              ) : null}
               <div className="xl:hidden">{renderList()}</div>
             </StepConfigDropdown>
           </div>

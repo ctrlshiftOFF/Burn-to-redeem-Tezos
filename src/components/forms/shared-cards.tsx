@@ -49,52 +49,76 @@ export function wizardTokenGridClass(tokenCount: number): string {
   return 'grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3'
 }
 
-function clampQuantity(value: number, min: number, max: number): number {
-  if (!Number.isFinite(value)) return min
-  return Math.min(max, Math.max(min, Math.floor(value)))
+function decimalsForStep(step: number): number {
+  const text = String(step)
+  const dot = text.indexOf('.')
+  return dot === -1 ? 0 : text.length - dot - 1
 }
 
-function QuantityStepper({
+function clampQuantity(value: number, min: number, max: number, step = 1): number {
+  if (!Number.isFinite(value)) return min
+  const places = decimalsForStep(step)
+  const factor = 10 ** places
+  const snapped = step >= 1 ? Math.floor(value) : Math.round(value * factor) / factor
+  const capped = Math.min(max, Math.max(min, snapped))
+  return places === 0 ? capped : Math.round(capped * factor) / factor
+}
+
+function sanitizeQuantityDraft(raw: string, decimals: number): string {
+  if (decimals === 0) return raw.replace(/\D/g, '')
+  const cleaned = raw.replace(/[^\d.]/g, '')
+  const dot = cleaned.indexOf('.')
+  if (dot === -1) return cleaned
+  return `${cleaned.slice(0, dot + 1)}${cleaned.slice(dot + 1).replace(/\./g, '').slice(0, decimals)}`
+}
+
+/** Minus on the left, value, plus on the right. Cards center it; forms align it to the start. */
+export function QuantityStepper({
   value,
   min,
   max = Infinity,
+  step = 1,
   onChange,
   label,
   inputLabel,
+  align = 'center',
 }: {
   value: number
   min: number
   max?: number
+  step?: number
   onChange: (value: number) => void
-  label: string
+  label?: string
   inputLabel: string
+  align?: 'center' | 'start'
 }) {
   const [draft, setDraft] = useState<string | null>(null)
+  const places = decimalsForStep(step)
   const shown = draft ?? String(value)
   const ceiling = Number.isFinite(max) ? max : Infinity
 
   function commit(next: number) {
-    onChange(clampQuantity(next, min, ceiling))
+    onChange(clampQuantity(next, min, ceiling, step))
     setDraft(null)
   }
 
-  const parsedDraft = draft == null || draft === '' ? null : Number(draft)
-  const effective = parsedDraft ?? value
+  const parsedDraft = draft == null || draft === '' || draft === '.' ? null : Number(draft)
+  const effective = parsedDraft != null && Number.isFinite(parsedDraft) ? parsedDraft : value
 
-  function step(direction: -1 | 1) {
-    commit(effective + direction)
+  function stepBy(direction: -1 | 1) {
+    commit(effective + direction * step)
   }
 
   const controlClass =
     'flex h-11 w-10 shrink-0 items-center justify-center border border-[#65ff63]/40 bg-black/40 text-lg leading-none text-[#65ff63] transition-colors hover:bg-[#65ff63]/15 disabled:cursor-not-allowed disabled:opacity-30 md:w-11'
 
   return (
-    <div className="flex w-full flex-col items-center gap-1 px-2 pb-2">
-      <span className="text-center text-xs text-zinc-500">{label}</span>
+    <div className={`flex flex-col gap-1 ${align === 'center' ? 'w-full items-center px-2 pb-2' : 'items-start'}`}>
+      {label ? <span className="text-center text-xs text-zinc-500">{label}</span> : null}
       <div className="flex items-center gap-1">
         <button
           type="button"
-          onClick={() => step(-1)}
+          onClick={() => stepBy(-1)}
           disabled={effective <= min}
           aria-label={`Decrease ${inputLabel}`}
           className={controlClass}
@@ -103,7 +127,7 @@ function QuantityStepper({
         </button>
         <input
           type="text"
-          inputMode="numeric"
+          inputMode={places === 0 ? 'numeric' : 'decimal'}
           aria-label={inputLabel}
           value={shown}
           onFocus={event => {
@@ -111,10 +135,10 @@ function QuantityStepper({
             const input = event.currentTarget
             requestAnimationFrame(() => input.select())
           }}
-          onChange={event => setDraft(event.target.value.replace(/\D/g, ''))}
+          onChange={event => setDraft(sanitizeQuantityDraft(event.target.value, places))}
           onBlur={event => {
-            const raw = event.target.value.replace(/\D/g, '')
-            commit(raw === '' ? min : Number(raw))
+            const raw = sanitizeQuantityDraft(event.target.value, places)
+            commit(raw === '' || raw === '.' ? min : Number(raw))
           }}
           onKeyDown={event => {
             if (event.key === 'Enter') event.currentTarget.blur()
@@ -123,7 +147,7 @@ function QuantityStepper({
         />
         <button
           type="button"
-          onClick={() => step(1)}
+          onClick={() => stepBy(1)}
           disabled={ceiling !== Infinity && effective >= ceiling}
           aria-label={`Increase ${inputLabel}`}
           className={controlClass}

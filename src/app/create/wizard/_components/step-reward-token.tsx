@@ -1,9 +1,9 @@
 "use client";
 
 import { useId, useState, type ReactNode } from 'react';
-import { TokenCard, SectionLoader, wizardTokenGridClass } from '@/components/forms/shared-cards';
+import { QuantityStepper, TokenCard, SectionLoader, wizardTokenGridClass } from '@/components/forms/shared-cards';
 import { DetailsHelp, StepConfigDropdown, StepHeader, WizardStepShell } from './step-layout';
-import { LCD_BUTTON_SECONDARY, LCD_HINT_TEXT, LCD_INPUT } from '@/lib/lcd-chrome';
+import { LCD_BUTTON_SECONDARY, LCD_HINT_TEXT } from '@/lib/lcd-chrome';
 import { formatTez, formatTezFromMutez, TEZ_SIGN, tezInputToMutez } from '@/lib/format-tez';
 import { computeRedeemAmountBreakdown } from '@/lib/factory';
 import { WIZARD_LINKS } from '../_constants/wizard-links';
@@ -167,7 +167,6 @@ export function StepRewardToken({
 }: StepRewardTokenProps) {
   const isDisabled = (tokenId: string) => disabledTokenIds.includes(String(tokenId));
   const [customFeeOpen, setCustomFeeOpen] = useState(() => redeemFeeTez > 0);
-  const [feeDraft, setFeeDraft] = useState(() => (redeemFeeTez > 0 ? String(redeemFeeTez) : ''));
   const usesDefaultFee = !customFeeOpen;
   const defaultFeeTez = redeemFeeDefaultTez != null ? Math.max(0, redeemFeeDefaultTez) : null;
   const defaultFeeLabel = defaultFeeTez != null ? formatTez(defaultFeeTez) : '...';
@@ -176,15 +175,12 @@ export function StepRewardToken({
     : `custom ${formatTez(redeemFeeTez)} ${TEZ_SIGN}`;
   const selectedReward = redeemTokens.find(token => token.tokenId === redeemTokenId);
   const rewardTokenSummary = selectedReward?.name || (redeemTokenId ? `#${redeemTokenId}` : 'Not selected');
-  const draftFee = Number(feeDraft);
-  const draftIsPartial = feeDraft.trim() === '' || feeDraft === '-' || feeDraft.endsWith('.');
-  const customFeeError = !usesDefaultFee && !draftIsPartial
-    ? getCustomRedeemFeeError(Number.isFinite(draftFee) ? draftFee : null, defaultFeeTez)
+  const customFeeError = !usesDefaultFee
+    ? getCustomRedeemFeeError(redeemFeeTez > 0 ? redeemFeeTez : null, defaultFeeTez)
     : null;
 
   function enableDefaultFeeMode() {
     setCustomFeeOpen(false);
-    setFeeDraft('');
     onSetRedeemFeeTez(0);
   }
 
@@ -192,26 +188,7 @@ export function StepRewardToken({
     if (customFeeOpen) return;
     const nextValue = defaultFeeTez != null && defaultFeeTez > 0 ? defaultFeeTez : 0.01;
     setCustomFeeOpen(true);
-    setFeeDraft(String(nextValue));
     onSetRedeemFeeTez(nextValue);
-  }
-
-  function handleFeeDraftChange(raw: string) {
-    setFeeDraft(raw);
-    if (raw.trim() === '' || raw === '-' || raw.endsWith('.')) return;
-    const parsed = Number(raw);
-    if (!Number.isFinite(parsed) || parsed <= 0) return;
-    onSetRedeemFeeTez(parsed);
-  }
-
-  function handleFeeBlur() {
-    const raw = feeDraft.trim();
-    const parsed = Number(raw);
-    if (raw === '' || !Number.isFinite(parsed) || parsed <= 0) {
-      enableDefaultFeeMode();
-      return;
-    }
-    onSetRedeemFeeTez(parsed);
   }
 
   const feeBreakdown: FeeBreakdown | null = (() => {
@@ -322,10 +299,13 @@ export function StepRewardToken({
     return (
       <>
             <StepConfigDropdown
+              id="fee"
               parentId={parentId}
               leading={parentId == null}
               label={`Creator fee per unit (${TEZ_SIGN})`}
               summary={creatorFeeSummary}
+              defaultOpen={!!customFeeError}
+              attention={!!customFeeError}
             >
               <div className="flex flex-col gap-2 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
@@ -346,14 +326,13 @@ export function StepRewardToken({
                 </div>
                 {!usesDefaultFee && (
                   <>
-                    <input
-                      type="number"
-                      value={feeDraft}
-                      onChange={e => handleFeeDraftChange(e.target.value)}
-                      onBlur={handleFeeBlur}
-                      min={0}
+                    <QuantityStepper
+                      value={redeemFeeTez > 0 ? redeemFeeTez : (defaultFeeTez ?? 0.01)}
+                      min={defaultFeeTez != null && defaultFeeTez > 0 ? defaultFeeTez : 0.01}
                       step={0.01}
-                      className={`w-32 ${LCD_INPUT}`}
+                      onChange={onSetRedeemFeeTez}
+                      inputLabel="Creator fee per redeem"
+                      align="start"
                     />
                     <p className="text-xs text-zinc-500">
                       Minimum: {defaultFeeLabel} {TEZ_SIGN}.
@@ -361,7 +340,7 @@ export function StepRewardToken({
                   </>
                 )}
                 {customFeeError && (
-                  <p className="font-mono text-[11px] leading-[14px] text-amber-400">{customFeeError}</p>
+                  <p className="font-mono text-[11px] leading-[14px] text-amber-400 xl:hidden">{customFeeError}</p>
                 )}
                 {feeBreakdown == null ? (
                   <p className="text-xs text-zinc-500">Loading fee…</p>
@@ -379,41 +358,33 @@ export function StepRewardToken({
             </StepConfigDropdown>
 
             <StepConfigDropdown
+              id="credits"
               parentId={parentId}
               label="Credits per redeem"
               summary={`${creditsPerRedeem}`}
             >
-              <label className="flex flex-col text-sm">
-                <input
-                  type="number"
-                  value={creditsPerRedeem}
-                  onChange={e => onSetCreditsPerRedeem(Math.max(1, Number(e.target.value) || 1))}
-                  min={1}
-                  className={`w-32 ${LCD_INPUT}`}
-                />
-                <span className="mt-1 text-xs text-zinc-500">
-                  Credits are earned by burning (Step 3) and spent here. More credits per redeem encourages more burns.
-                </span>
-              </label>
+              <QuantityStepper
+                value={creditsPerRedeem}
+                min={1}
+                onChange={onSetCreditsPerRedeem}
+                inputLabel="Credits per redeem"
+                align="start"
+              />
             </StepConfigDropdown>
 
             <StepConfigDropdown
+              id="editions"
               parentId={parentId}
               label="Editions per redeem"
               summary={`${redeemAmount}`}
             >
-              <label className="flex flex-col text-sm">
-                <input
-                  type="number"
-                  value={redeemAmount}
-                  onChange={e => onSetRedeemAmount(Number(e.target.value) || 1)}
-                  min={1}
-                  className={`w-32 ${LCD_INPUT}`}
-                />
-                <span className="mt-1 text-xs text-zinc-500">
-                  How many editions a user receives per redeem.
-                </span>
-              </label>
+              <QuantityStepper
+                value={redeemAmount}
+                min={1}
+                onChange={onSetRedeemAmount}
+                inputLabel="Editions per redeem"
+                align="start"
+              />
             </StepConfigDropdown>
       </>
     );
@@ -433,6 +404,7 @@ export function StepRewardToken({
               leading
               label="Selection status"
               summary={rewardTokenSummary}
+              defaultOpen={!redeemTokenId || !!customFeeError}
             >
               {renderTokenList()}
               {configRows('reward-select')}
