@@ -1,125 +1,128 @@
-# Distribuir o teste da comunidade sem abrir a porta
+# Distribute the community test without opening the door
 
-**Para quem:** quem vai convidar as pessoas. Não é a ficha que o tester preenche.  
-**Ficha:** [community-test-form.md](community-test-form.md) (em inglês, para quem testa).  
-**Idioma deste guia:** português. O restante da documentação do repositório continua em inglês.
+**For:** the person inviting testers. This is not the sheet a tester fills in.  
+**Sheet:** [community-test-form.md](community-test-form.md) (for testers).
 
 ---
 
-## 1. O que já dá para mostrar
+## 1. What you can already show
 
-A ficha cobre o fluxo de jogador e de criador: burn, redeem, página do celular sem scroll, e os casos visuais desta rodada.
+The sheet covers the player flow and the creator flow: burn, redeem, the phone page with no scroll, and the visual cases for this round.
 
-No celular, a pessoa olha:
+On a phone, the tester looks at:
 
-- cantos quadrados, sem pílulas
-- a faixa de texto no pé da janela de atividade (DEPLOY, INDEX, BATCH, STATUS, GUIDE)
-- o GIF animando na confirmação
-- o gesto que não gruda ao trocar Burn e Redeem
-- a grade de seleção, três por linha, barra de status no topo
-- o banner âmbar do wizard quando um passo está inválido
+- square corners, no pills
+- the text band at the foot of the activity window (DEPLOY, INDEX, BATCH, STATUS, GUIDE)
+- the GIF animating on confirm
+- the gesture that does not stick when switching Burn and Redeem
+- the selection grid, three per row, status bar on top
+- the wizard notice log when a step is invalid (one mono line: step, level, and code)
 
-No computador o terminal de três painéis está pronto para essa leitura. O celular tem um erro aberto: burn ou redeem pode fazer a carteira dizer que o contrato não existe. Isso entra no teste como falha conhecida, não como surpresa para esconder.
+On a computer the three-panel terminal is ready for that read. The phone has an open error: burn or redeem can make the wallet say the contract does not exist. That enters the test as a known failure, not as a surprise to hide.
 
-## 2. O que ainda bloqueia o convite
+## 2. What still blocks the invite
 
-A Factory desta rodada **não está implantada**. As configs de deploy ainda estão pendentes. O site pode já estar na Vercel. Um link no ar sem o contrato certo só produz erro de carteira e feedback inútil.
+The Factory for this round **is not originated**. Deploy configs are still pending. The site may already be on Vercel. A live link pointed at the wrong contract only produces a wallet error and useless feedback.
 
-Não mande ninguém queimar ou resgatar até:
+Do not ask anyone to burn or redeem until:
 
-1. A Factory nova estar no ar na Shadownet.
-2. `NEXT_PUBLIC_FACTORY_ADDRESS` (e o deploy da Vercel) apontarem para esse contrato.
-3. O endereço na ficha bater com esse contrato. Campanhas de um KT1 antigo não servem para esta rodada.
+1. The new Factory is live on Shadownet.
+2. `NEXT_PUBLIC_FACTORY_ADDRESS` (and the Vercel deploy) point at that contract.
+3. The address on the sheet matches that contract. Campaigns on an old KT1 do not count for this round.
 
-## 3. O que se quer desta rodada
+## 3. What this round is for
 
-As pessoas são profissionais e conhecidos com quem o contato é fino. O objetivo é o máximo de feedback útil, sem obrigar um formulário a cada toque.
+The people are professionals and acquaintances, and the contact is thin. The goal is as much useful feedback as possible, without forcing a form on every tap.
 
-Uma sessão boa é: a pessoa usa o produto, anota só o que quebrou, e no fim deixa um relato curto. A ficha inteira fica com quem quiser ir fundo. Não é lição de casa obrigatória.
+A good session: the person uses the product, notes only what broke, and leaves a short account at the end. The full sheet stays available for anyone who wants to go deep. It is not mandatory homework.
 
-## 4. Opções
+## 4. Options
 
-| Opção | A favor | Contra | Esforço | Encaixa aqui? |
-|-------|---------|--------|---------|----------------|
-| Link aberto | Zero atrito. Qualquer um entra. | O grupo tem cerca de 100 pessoas. O link vaza. Você não controla quem queima o quê, nem quem devolve feedback. | Baixo | Não como porta da frente |
-| Convite de 5 a 10 | Você escolhe quem responde. Dá para cobrar um relato no fim sem ser invasivo. | Pouca diversidade de celular. Alguém pode sumir. | Baixo | Sim, é o núcleo |
-| Whitelist: conectar a carteira e assinar | O endereço `tz1` vira a credencial. Compartilhar o link não basta. Você vê quem entrou. | Precisa de um portão no app e de uma lista. A pessoa precisa ter Temple e um pouco de tez de teste. | Médio | Sim, depois do deploy |
-| Janela com data para fechar | Cria prazo. O link velho morre. | Sozinha não impede vazamento enquanto está aberta. | Baixo | Sim, como complemento |
-| Código de acesso | Rápido de explicar. | Código vaza no mesmo grupo. Não amarra a pessoa. | Baixo | Fraco demais sozinho |
-| Teto de cerca de 20 pessoas | Cabe na sua capacidade de ler relato. | Exige contagem. Sem whitelist, o teto é honra. | Baixo | Sim, como limite |
+| Option | For | Against | Effort | Fits here? |
+|--------|-----|---------|--------|------------|
+| Open link | Zero friction. Anyone can enter. | The group is about 100 people. The link leaks. You do not control who burns what, or who sends feedback back. | Low | Not as the front door |
+| Invite 5 to 10 | You choose who answers. You can ask for an end note without being invasive. | Little phone diversity. Someone may disappear. | Low | Yes, this is the core |
+| Whitelist: connect the wallet and sign | The `tz1` becomes the credential. Sharing the link is not enough. You see who entered. | Needs a gate in the app and a list. The person needs Temple and a little test tez. | Medium | Yes, after deploy |
+| A window with a close date | Creates a deadline. The old link dies. | On its own it does not stop a leak while the window is open. | Low | Yes, as a complement |
+| Access code | Fast to explain. | The code leaks in the same group. It does not bind the person. | Low | Too weak alone |
+| Cap of about 20 people | Fits how many accounts you can read. | Needs a count. Without a whitelist, the cap is on trust. | Low | Yes, as a limit |
 
-## 5. Recomendação
+## 5. Recommendation
 
-Junte três coisas. Não use o link aberto como convite do grupo.
+Combine three things. Do not use the open link as the group invite.
 
-1. **Convite direto para 5 a 10 pessoas.** Mensagem pessoal, não post no grupo de 100. Se a primeira leva devolver relato, abra mais vagas até cerca de 20. Pare aí nesta rodada.
-2. **Whitelist por assinatura da carteira.** A pessoa conecta, assina um recado fixo (“quero entrar no teste”), e o app só libera burn, redeem e criar campanha se o `tz1` estiver na lista. O link da Vercel pode existir. Sem assinatura de um endereço autorizado, a ação on-chain não segue.
-3. **Um feedback só no fim da sessão.** Não um formulário por botão. Três perguntas, em texto livre: o que quebrou, em qual aparelho, e se faria de novo. Quem quiser, preenche a ficha. Quem não quiser, o relato curto já serve.
+1. **Direct invite for 5 to 10 people.** A personal message, not a post in the group of 100. If the first wave sends accounts back, open more seats up to about 20. Stop there for this round.
+2. **Whitelist by wallet signature.** The person connects and signs a fixed message (“I want to join the test”). The app only allows burn, redeem, and create campaign if that `tz1` is on the list. The Vercel link can exist. Without a signature from an allowed address, the on-chain action does not proceed.
+3. **One piece of feedback at the end of the session.** Not a form per button. Three free-text questions: what broke, on which device, and whether they would do it again. Whoever wants to fills the sheet. Whoever does not, the short account is enough.
 
-A janela de tempo entra por cima: a lista vale por uns sete dias. Depois o portão fecha, mesmo que o site continue no ar.
+The time window sits on top: the list is valid for about seven days. After that the gate closes, even if the site stays up.
 
-Código de acesso fica de fora. Ele não segura um grupo que já troca link.
+An access code stays out. It does not hold a group that already forwards links.
 
-## 6. O que pedir, sem formulário por ação
+## 6. What to ask, without a form per action
 
-Na mensagem do convite, deixe explícito:
+In the invite message, make this explicit:
 
-- É testnet. O tez é de faucet. Queimar some com o token de teste de propósito.
-- Desktop está liberado para o fluxo inteiro.
-- No celular, se a carteira disser que o contrato não existe, anote burn ou redeem e cole a frase. Não precisa insistir.
-- Não preencha a ficha item por item, a menos que queira. No fim, responda só isto:
-  1. O que quebrou ou confundiu?
-  2. Foi no computador ou no celular? Qual aparelho e navegador?
-  3. O que você olharia de novo?
+- It is testnet. The tez comes from a faucet. Burning removes the test token on purpose.
+- Desktop is open for the whole flow.
+- On a phone, if the wallet says the contract does not exist, note burn or redeem and paste the sentence. No need to keep trying.
+- Do not fill the sheet item by item unless you want to. At the end, answer only this:
+  1. What broke or confused you?
+  2. Computer or phone? Which device and browser?
+  3. What would you look at again?
 
-A ficha continua útil para você: os blocos D (celular), G (burn) e H (redeem) são o roteiro, não a obrigação de quem foi convidado.
+The sheet stays useful for you: blocks D (phone), G (burn), and H (redeem) are the script, not an obligation for the person you invited.
 
-## 7. Próximos passos
+## 7. Next steps
 
-### 7.1 Configs do deploy da Factory
+### 7.1 Factory deploy configs
 
-Antes de qualquer convite:
+Before any invite:
 
-- Fechar as configs de deploy que ainda estão pendentes e originar a Factory na Shadownet. O passo a passo está em [deploy-shadownet.md](deploy-shadownet.md).
-- Copiar o KT1 novo para `NEXT_PUBLIC_FACTORY_ADDRESS` no ambiente da Vercel e no `.env` local. Não reutilizar o KT1 de julho nem um endereço que a ficha cite só porque estava na máquina de desenvolvimento.
-- Atualizar o endereço e o link do explorer em [community-test-form.md](community-test-form.md) para o contrato desta rodada.
-- Confirmar no computador: criar uma campanha, burn e redeem. Só então o convite sai.
+- Close the deploy configs that are still pending and originate the Factory on Shadownet. The steps are in [deploy-shadownet.md](deploy-shadownet.md).
+- Copy the new KT1 into `NEXT_PUBLIC_FACTORY_ADDRESS` in the Vercel environment and in the local `.env`. Do not reuse the July KT1, or an address the sheet cites only because it was on a development machine.
+- Update the address and the explorer link in [community-test-form.md](community-test-form.md) to this round’s contract.
+- Confirm on a computer: create a campaign, burn, and redeem. Only then send the invite.
 
-### 7.2 Portão da whitelist
+### 7.2 Whitelist gate
 
-Quando o contrato estiver no ar:
+When the contract is live:
 
-- Lista curta de `tz1`, fora do código se der (variável de ambiente ou config), para você incluir e tirar gente sem novo deploy de contrato.
-- Na entrada, a carteira assina um recado fixo. O app guarda o endereço que assinou e compara com a lista.
-- Quem não está na lista vê a interface e uma frase clara: o teste está fechado. Não deixa a transação ir para a carteira.
-- Teto de cerca de 20 endereços. A lista nasce com 5 a 10.
-- Data de expiração na config. Passou o dia, o portão recusa mesmo um endereço que estava na lista.
+- A short list of `tz1` addresses, outside the code if possible (environment variable or config), so you can add and remove people without a new contract deploy.
+- On entry, the wallet signs a fixed message. The app stores the address that signed and compares it with the list.
+- Someone who is not on the list sees the interface and a clear sentence: the test is closed. The transaction never reaches the wallet.
+- Cap of about 20 addresses. The list starts with 5 to 10.
+- An expiry date in config. After that day, the gate refuses even an address that was on the list.
 
-Isso não substitui o deploy. Whitelist em cima de uma Factory inexistente só muda a frase do erro.
+This does not replace the deploy. A whitelist on top of a Factory that does not exist only changes the error sentence.
 
-### 7.3 Coletar o feedback
+### 7.3 Collect the feedback
 
-- Um único pedido no fim, as três perguntas da seção 6. Pode ser resposta na mesma conversa em que você convidou.
-- Não mande a ficha de centenas de linhas como primeiro passo. Ofereça o arquivo a quem disser que quer ir caso a caso.
-- Separe o que chegou do celular. O erro de contrato já é conhecido. O resto do relato do celular (faixa, GIF, gesto, grade, banner) é o que esta rodada ainda não viu num aparelho de verdade.
+- One request at the end, the three questions in section 6. A reply in the same conversation you used to invite is enough.
+- Do not send the hundreds-of-lines sheet as the first step. Offer the file to anyone who says they want to go case by case.
+- Separate what came from a phone. The contract error is already known. The rest of the phone account (band, GIF, gesture, grid, notice log) is what this round has not yet seen on a real device.
 
-## 8. O que não fazer nesta rodada
+## 8. What not to do this round
 
-- Postar o link da Vercel no grupo de cerca de 100 pessoas.
-- Pedir a ficha completa como condição para participar.
-- Tratar o erro de contrato no celular como falha nova de cada tester.
-- Convidar para burn e redeem antes do deploy da Factory e da troca do endereço no app e na ficha.
+- Post the Vercel link in the group of about 100 people.
+- Require the full sheet as a condition to take part.
+- Treat the phone contract error as a new failure from each tester.
+- Invite people to burn and redeem before the Factory deploy and before the address is updated in the app and on the sheet.
 
-## 9. Automação do kit de teste
+## 9. Test-kit automation
 
-A whitelist da seção 7.2 só abre a porta. O kit tira o resto do trabalho manual: a pessoa não espera você mandar token por token.
+The whitelist in section 7.2 only opens the door. The kit removes the rest of the manual work: the person does not wait for you to send token by token.
 
-O fluxo é um contrato simples, à parte da Factory:
+The flow is a simple contract, separate from the Factory:
 
-1. A pessoa conecta a carteira e assina.
-2. O contrato confere o `tz1` com a lista de autorizados. Quem está fora é recusado na entrada. A lista é um mapa de endereços, e a checagem acontece antes de qualquer envio — o mesmo papel de um mapping com modifier.
-3. Se o endereço passar, um único fluxo entrega o kit: mint ou transferência dos tokens de teste e dos NFTs para a carteira dela.
+1. The person connects the wallet and signs.
+2. The contract checks the `tz1` against the allowlist. Anyone outside is rejected at the door. The list is a map of addresses, and the check happens before any send — the same role as a mapping with a modifier.
+3. If the address passes, one flow delivers the kit: mint or transfer of the test tokens and the NFTs to their wallet.
 
-O botão na prática é “pegar o kit completo”. Numa ida só a pessoa fica com o que precisa para exercitar burn, redeem e a coleção visual (a grade, o GIF, a confirmação). Sem isso, cada convidado depende de você mintar no Objkt e transferir na mão.
+The button in practice is “get the full kit”. In one visit the person has what they need to exercise burn, redeem, and the visual collection (the grid, the GIF, the confirm step). Without that, each invite depends on you minting on Objkt and transferring by hand.
 
-Isso vem depois da Factory no ar. Kit sem campanha não dá burn nem redeem. O teto continua o mesmo: cerca de 20 endereços, começando por 5 a 10. Quem não está na lista não recebe o kit e não segue para a transação.
+This comes after the Factory is live. A kit without a campaign cannot burn or redeem. The cap stays the same: about 20 addresses, starting with 5 to 10. Anyone not on the list does not receive the kit and does not continue to the transaction.
+
+---
+
+*Burn-to-Redeem Tezos documentation · [ctrlshiftOFF](https://github.com/ctrlshiftOFF) · 2026-12-02*
