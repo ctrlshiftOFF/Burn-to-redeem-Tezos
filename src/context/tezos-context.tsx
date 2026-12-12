@@ -40,11 +40,6 @@ function isCustomNetwork(rpcUrl: string): boolean {
   return rpcUrl.includes('shadownet') || rpcUrl.includes('teztnets')
 }
 
-function networkName(rpcUrl: string): string {
-  if (rpcUrl.includes('shadownet')) return 'shadownet'
-  return 'custom'
-}
-
 /** App name per network so Beacon does not reuse connection from another network (e.g. mainnet). */
 function walletAppName(rpcUrl: string): string {
   const base = 'Burn-to-Redeem App'
@@ -53,11 +48,13 @@ function walletAppName(rpcUrl: string): string {
   return base
 }
 
-/** Beacon network config for the wallet constructor. Permission requests use that network. */
+/** Beacon network for the wallet constructor. Permission requests use that network. */
 function beaconNetwork(rpcUrl: string) {
-  return isCustomNetwork(rpcUrl)
-    ? { type: NetworkType.CUSTOM as const, name: networkName(rpcUrl), rpcUrl }
-    : { type: NetworkType.MAINNET as const }
+  const url = rpcUrl.toLowerCase()
+  if (url.includes('shadownet') || url.includes('teztnets')) {
+    return { type: NetworkType.SHADOWNET as const }
+  }
+  return { type: NetworkType.MAINNET as const }
 }
 
 async function clearBeaconAccount(wallet: BeaconWallet): Promise<void> {
