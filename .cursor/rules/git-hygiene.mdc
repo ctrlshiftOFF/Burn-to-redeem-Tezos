@@ -1,0 +1,74 @@
+---
+description: Organized versioning — commits, branches, and what not to commit
+alwaysApply: true
+---
+
+# Git hygiene
+
+## Commits
+
+- **Only commit when the user explicitly asks.** Never commit as a side effect of finishing a feature.
+- Messages in **English**. The subject says what changed (`type(scope): summary`); the body says why. Prefer **small, single-purpose commits** (one concern: feature, fix, docs, chore). Do not mix unrelated app + contract + docs dumps unless the user wants one commit.
+- Follow the user’s commit protocol (status/diff/log → stage → HEREDOC message → verify). No `--no-verify`, no amend unless the user’s amend rules all match.
+- **Never** update git config; never force-push `main`/`master`; never push unless asked.
+
+### Message style — Conventional Commits
+
+The subject line follows [Conventional Commits](https://www.conventionalcommits.org/) so `git log --oneline` and a future changelog can group changes. The body still explains why, like a teammate — symptom, cause, what we did.
+
+```text
+type(scope): imperative summary
+```
+
+| | Guidance |
+|--|----------|
+| Subject | `type(scope): summary`. English, imperative, lowercase type, no trailing period. One line, readable in `git log --oneline`. |
+| Scope | One area: `wallet`, `burn`, `redeem`, `factory`, `ui`, `docs`, `ci`. Omit the parentheses only when the change has no single area. |
+| Body | Optional but preferred for non-trivial work: symptom → cause → what we did. 2–4 short sentences. |
+| Breaking | `type(scope)!: summary` plus a `BREAKING CHANGE:` footer when callers must change. |
+| Tone | Clear and human. Skip file laundry lists, ticket IDs unless asked, and empty fillers (`update stuff`, `misc fixes`). |
+| Language | English (repo convention). Chat with the user stays pt-BR. |
+
+| Type | Use when | Changelog |
+|--|--|--|
+| `feat` | New behavior for someone using the app or a contract | Features; minor bump |
+| `fix` | A bug fix | Bug Fixes; patch bump |
+| `refactor` | Same behavior, structure changed | Refactors; no version bump on its own |
+| `perf` | Same behavior, faster or lighter | Performance; no version bump on its own |
+| `docs` | Documentation only | Omitted from release notes |
+| `test` | Tests only | Omitted from release notes |
+| `chore` | Tooling, dependencies, CI | Omitted from release notes |
+
+```text
+❌ fix wallet
+❌ Update tezos-context.tsx and mobile-strategy.md
+❌ Stop leaning on Beacon Matrix for desktop connect
+
+✅ fix(wallet): prefer the Temple extension over Beacon Matrix
+
+On Vercel the handshake died with "No server responded" after Temple had
+already opened. The SDK was starting P2P relays beside the extension path,
+and those papers.tech calls failed under CORS. Use the extension transport
+when it is present, fall back to the full Beacon flow on mobile, and recover
+an active account when permissions are already granted.
+```
+
+A tiny change can be a subject alone (`docs: note the Shadownet factory address`). Use the body when the why is not obvious from the subject.
+
+## What not to commit
+
+- `.env`, private keys, credentials, wallet secrets
+- Generated noise unless the project already tracks it: `.next/`, `__pycache__/`, large SmartPy `output/` artifacts unless the user wants them
+- Personal scratch notes outside `docs/`
+
+## Branches / PRs
+
+- Create PRs only when asked; use `gh`; summarize **all** commits on the branch.
+- Keep PR description in English; include Test plan checklist.
+
+## Parallel with docs
+
+If the user asks to commit after unfinished work, either:
+
+1. Update docs to “in progress / blocked” first, then commit, or  
+2. Ask whether docs should be included in the same commit.
