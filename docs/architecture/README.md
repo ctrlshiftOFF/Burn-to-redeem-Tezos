@@ -32,11 +32,11 @@ The backend (API Routes) uses objkt.com and, when applicable, TzKT or RPC for to
 | [Overview](overview.md) | Stack, flows, technical decisions |
 | [Shareable schemas and links](schemas-shareable-links.md) | Shareable links; DB option rejected for this project |
 | [UI ↔ Factory flow](flow-ui-factory.md) | Current UI state and flow with the Factory contract |
-| [Contracts](contracts/README.md) | Factory specification, security, fees/donation, bigmaps |
+| [Contracts](contracts/README.md) | Factory specification, security, fees/donation, bigmaps, [external review 2026-12-05](contracts/factory-external-review-2026-12-05.md) and [comparison](contracts/factory-external-review-2026-12-05-comparison.md) |
 | [Roadmap](roadmap/README.md) | Horizons A–D (Supabase Phase 2–3 rejected) |
 | [v1 production scope](../updates/v1-production-scope.md) | First release scope; build order B4 → A5 → A3 |
 | [Documentation and roadmap consolidation](documentation-and-roadmap-consolidation.md) | **Historical** (closed 2026-07-28): rationale behind the ADRs, horizons, leaderboard analysis, and doc governance model above |
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-11-25*
+*Burn-to-Redeem Tezos documentation · 2026-12-13*

@@ -1,10 +1,11 @@
 import { TezosToolkit } from '@taquito/taquito'
-import { getCampaignLifecycleStatus } from '@/lib/campaign-lifecycle'
+import { getCampaignLifecycleStatus, GRACE_PERIOD_SECONDS } from '@/lib/campaign-lifecycle'
 import {
   FACTORY_ADDRESS,
   computeRedeemAmountMutez,
   getCampaign,
   getCampaigns,
+  getGracePeriod,
   getRedeemFeeDefault,
   getRedeemPlatformSurcharge,
   getFactoryWallets,
@@ -381,6 +382,7 @@ function buildCampaignRevenueResponse(params: {
   metrics: AggregateRedeemMetricsResult
   redeemSeries: { date: string; quantity: number }[]
   computedAt: string
+  gracePeriodSeconds: number
 }): CampaignRevenueResponse {
   const {
     campaignId,
@@ -391,6 +393,7 @@ function buildCampaignRevenueResponse(params: {
     metrics,
     redeemSeries,
     computedAt,
+    gracePeriodSeconds,
   } = params
   const collectorCostAtQuantityOneMutez = computeRedeemAmountMutez({
     creatorFeeMutez: campaign.redeem_fee,
@@ -413,7 +416,7 @@ function buildCampaignRevenueResponse(params: {
     fees: metrics.fees,
     creationFeeMutez,
     redeemSeries,
-    lifecycleStatus: getCampaignLifecycleStatus(campaign),
+    lifecycleStatus: getCampaignLifecycleStatus(campaign, new Date(), gracePeriodSeconds),
     source: 'tzkt',
     computedAt,
   }
@@ -457,6 +460,7 @@ export async function getCampaignRevenueById(
   )
   const creationFeeMap = buildCreationFeeMap(createOperations)
 
+  const gracePeriodSeconds = await getGracePeriod(tezos).catch(() => GRACE_PERIOD_SECONDS)
   const computedAt = new Date().toISOString()
   return buildCampaignRevenueResponse({
     campaignId,
@@ -467,6 +471,7 @@ export async function getCampaignRevenueById(
     metrics,
     redeemSeries: buildRedeemDailySeries(redeemOperations, new Date(computedAt)),
     computedAt,
+    gracePeriodSeconds,
   })
 }
 
@@ -486,9 +491,10 @@ export async function getCampaignRevenueForAllCampaigns(
     fetchRedeemOperations(tzktBaseUrl, FACTORY_ADDRESS),
     fetchCreateOperations(tzktBaseUrl, FACTORY_ADDRESS),
   ])
-  const [redeemDefaultFeeMutez, redeemPlatformSurchargePerThousand] = await Promise.all([
+  const [redeemDefaultFeeMutez, redeemPlatformSurchargePerThousand, gracePeriodSeconds] = await Promise.all([
     getRedeemFeeDefault(tezos).catch(() => 0),
     getRedeemPlatformSurcharge(tezos).catch(() => 0),
+    getGracePeriod(tezos).catch(() => GRACE_PERIOD_SECONDS),
   ])
 
   const payoutByGroup = await fetchPayoutSummariesForRedeems(
@@ -523,6 +529,7 @@ export async function getCampaignRevenueForAllCampaigns(
       metrics,
       redeemSeries: buildRedeemDailySeries(campaignRedeems, new Date(computedAt)),
       computedAt,
+      gracePeriodSeconds,
     })
   })
 }

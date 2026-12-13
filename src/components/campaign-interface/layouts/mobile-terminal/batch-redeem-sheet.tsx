@@ -33,6 +33,8 @@ function buildSession(state: BurnRedeemState, campaign: CampaignProps | null): T
     effectiveRedeemTokensCount: state.effectiveRedeemTokens.length,
     effectiveBurnTokensCount: state.effectiveBurnTokens.length,
     hasRewardAvailable: state.hasRewardAvailable,
+    canBurn: state.canBurn,
+    gracePeriodSeconds: state.gracePeriodSeconds,
     canRedeem: state.canRedeem,
     burnedDisplayPhase: state.burnedDisplayPhase,
     selectedBurnCount: state.selectedBurnTokens.length,

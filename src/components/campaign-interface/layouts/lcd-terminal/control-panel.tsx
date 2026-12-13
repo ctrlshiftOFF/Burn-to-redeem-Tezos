@@ -22,6 +22,7 @@ import type { CampaignProps } from '@/lib/burn-redeem-types'
 import {
   campaignLifecycleLabel,
   getCampaignLifecycleStatus,
+  GRACE_PERIOD_SECONDS,
 } from '@/lib/campaign-lifecycle'
 import { getExplorerBaseUrl } from '@/lib/explorer-url'
 import { PANEL_TITLE_OPERATOR } from './terminal-messages'
@@ -44,6 +45,8 @@ interface ControlPanelProps {
   campaign: CampaignProps | null
   redeemCredits?: number
   hasRewardAvailable?: boolean
+  canBurn?: boolean
+  gracePeriodSeconds?: number
   isAdmin: boolean
   isPendingAdmin: boolean
   applyTextGlitch: (text: string) => string
@@ -102,6 +105,8 @@ export function ControlPanel({
   campaign,
   redeemCredits = 0,
   hasRewardAvailable = true,
+  canBurn = true,
+  gracePeriodSeconds = GRACE_PERIOD_SECONDS,
   isAdmin,
   isPendingAdmin,
   applyTextGlitch,
@@ -231,6 +236,8 @@ export function ControlPanel({
     effectiveRedeemTokensCount,
     effectiveBurnTokensCount,
     hasRewardAvailable,
+    canBurn,
+    gracePeriodSeconds,
     canRedeem,
     burnedDisplayPhase,
     selectedBurnCount,
@@ -346,7 +353,9 @@ export function ControlPanel({
 
   const campaignStatusLabel =
     campaign?.campaignData != null
-      ? campaignLifecycleLabel(getCampaignLifecycleStatus(campaign.campaignData))
+      ? campaignLifecycleLabel(
+          getCampaignLifecycleStatus(campaign.campaignData, new Date(), gracePeriodSeconds),
+        )
       : null
 
   const title = (

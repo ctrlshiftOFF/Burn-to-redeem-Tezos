@@ -15,6 +15,11 @@
  */
 
 import type { CampaignProps } from '@/lib/burn-redeem-types'
+import {
+  burnClosedMessage,
+  GRACE_PERIOD_SECONDS,
+  redeemClosedMessage,
+} from '@/lib/campaign-lifecycle'
 import type {
   BurnedDisplayPhase,
   BurnSelectionPhase,
@@ -53,6 +58,9 @@ export interface TerminalSession {
   effectiveRedeemTokensCount: number
   effectiveBurnTokensCount: number
   hasRewardAvailable: boolean
+  canBurn: boolean
+  /** On-chain grace, in seconds. Defaults to the contract default when omitted by older callers. */
+  gracePeriodSeconds?: number
   canRedeem: boolean
   burnedDisplayPhase: BurnedDisplayPhase
   selectedBurnCount: number
@@ -206,6 +214,14 @@ export function burnBlockedByRedeemLimit(s: TerminalSession): boolean {
 export function redeemUnavailableReason(s: TerminalSession): string {
   if (!s.isConnected) return 'ERROR: CONNECT WALLET FIRST'
   if (s.effectiveRedeemTokensCount === 0) return 'ERROR: NO REWARD TOKEN FOR THIS CAMPAIGN'
+  if (!s.hasRewardAvailable && s.campaign?.campaignData) {
+    const closed = redeemClosedMessage(
+      s.campaign.campaignData,
+      new Date(),
+      s.gracePeriodSeconds ?? GRACE_PERIOD_SECONDS,
+    )
+    if (closed) return closed
+  }
   if (!s.hasRewardAvailable) return 'ERROR: NO REWARD AVAILABLE'
   if (s.redeemCredits < s.creditsPerRedeem) return 'ERROR: INSUFFICIENT CREDITS — BURN TOKENS FIRST'
   if (Number.isFinite(s.redeemsRemaining) && s.redeemsRemaining <= 0) {
@@ -251,6 +267,7 @@ function printStatus(session: TerminalSession, actions: TerminalActions) {
     redeemsRemaining: session.redeemsRemaining,
     effectiveBurnTokensCount: session.effectiveBurnTokensCount,
     hasRewardAvailable: session.hasRewardAvailable,
+    gracePeriodSeconds: session.gracePeriodSeconds,
   })
   lines.forEach(line => actions.print(line))
 }
@@ -431,8 +448,15 @@ export function runTerminalCommand(
       actions.print(redeemUnavailableReason(session))
       return
     }
-    if (actionCmd === 'burn' && !session.hasRewardAvailable) {
-      actions.print('ERROR: NO REWARD AVAILABLE')
+    if (actionCmd === 'burn' && !session.canBurn) {
+      const closed = session.campaign?.campaignData
+        ? burnClosedMessage(
+            session.campaign.campaignData,
+            new Date(),
+            session.gracePeriodSeconds ?? GRACE_PERIOD_SECONDS,
+          )
+        : null
+      actions.print(closed ?? 'ERROR: CAMPAIGN CLOSED — BURN IS CLOSED')
       return
     }
     if (actionCmd === 'burn' && burnBlockedByRedeemLimit(session)) {

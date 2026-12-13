@@ -46,6 +46,8 @@ Detail and rationale: [factory-security.md §3](factory-security.md#3-risks-and-
 | Understand trust boundaries and threat model | [factory-security.md](factory-security.md) |
 | See what was found and fixed before Shadownet ship | [factory-pre-deploy-audit-2026-07-20.md](factory-pre-deploy-audit-2026-07-20.md) |
 | See the independent full-source audit (AR-1…AR-5) | [factory-audit-2026-07-22.md](factory-audit-2026-07-22.md) |
+| Read the external review of Factory `KT19fWVnFfCWg78N4pQnTAfY1Dd9BAssfqHr` (2026-12-05, Jack) | [factory-external-review-2026-12-05.md](factory-external-review-2026-12-05.md) — not a formal audit; IDs are `F-01`…`F-08`, not July `F-1`…`F-5` |
+| See which of those findings match decisions already made | [factory-external-review-2026-12-05-comparison.md](factory-external-review-2026-12-05-comparison.md) |
 | See gas/DRY/hygiene cleanup history (not correctness) | [factory-hygiene-optimization-backlog-2026-07-20.md](factory-hygiene-optimization-backlog-2026-07-20.md) |
 | Understand the fee model and design alternatives considered | [factory-fees-donation.md](factory-fees-donation.md) |
 | Understand why storage is flattened (nested big_map history) | [factory-bigmaps.md](factory-bigmaps.md) |
@@ -64,6 +66,8 @@ Detail and rationale: [factory-security.md §3](factory-security.md#3-risks-and-
 
 Audits and the hygiene backlog are **point-in-time** reports — they record what was true when written, not the current state. Fix status lines are updated in place; the narrative around them is not rewritten.
 
+The [2026-12-05 external review](factory-external-review-2026-12-05.md) is someone else's text (Jack, [jtez.xyz](https://jtez.xyz/)). It does not replace the pinned address above and it does not close [D-14](../decisions.md#d-ids). Later changes that come from it are cited in the [comparison note](factory-external-review-2026-12-05-comparison.md).
+
 ## References
 
 - [Tezos Docs](https://gitlab.com/tezos/docs/-/tree/main/docs) · [FA2 / TZIP-12](https://docs.tezos.com/architecture/tokens/FA2)
@@ -72,4 +76,4 @@ Audits and the hygiene backlog are **point-in-time** reports — they record wha
 
 ---
 
-*Burn-to-Redeem Tezos documentation · 2026-07-28*
+*Burn-to-Redeem Tezos documentation · 2026-12-13*

@@ -53,6 +53,8 @@ export interface CampaignData {
   total_max: number
   per_address_max: number
   total_redeems: number
+  /** Credits still owed across all holders. Redeem after creator close requires this to be > 0. */
+  credits_outstanding: number
   ended_at: string | null
   /** Creator-defined redeem fee per unit (mutez). 0 means default fee path. */
   redeem_fee: number
@@ -298,6 +300,7 @@ function parseCampaign(raw: any): CampaignData {
     total_max: num(raw.total_max),
     per_address_max: num(raw.per_address_max),
     total_redeems: num(raw.redeem_quantity_total),
+    credits_outstanding: num(raw.credits_outstanding),
     ended_at: optStr(raw.ended_at),
     redeem_fee: raw?.redeem_fee != null ? num(raw.redeem_fee) : 0,
     creatorGetsSplit: raw?.uses_custom_redeem_fee === true,

@@ -69,7 +69,7 @@ export function MobileTerminalLayout({ campaign, state }: CampaignLayoutProps) {
     state.isConnected &&
     state.totalCreditsFromSelection >= 1 &&
     state.burnSelectionPhase === 'confirm' &&
-    state.hasRewardAvailable &&
+    state.canBurn &&
     state.burnedDisplayPhase !== 'gone' &&
     !redeemLimitReached
 

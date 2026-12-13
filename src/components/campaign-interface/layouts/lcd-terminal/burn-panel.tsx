@@ -29,7 +29,7 @@ interface BurnPanelProps {
   burnedDisplayPhase: 'idle' | 'fragmenting' | 'gone'
   effectiveBurnTokens: NFTToken[]
   isCampaignMode: boolean
-  hasRewardAvailable?: boolean
+  canBurn?: boolean
   burnAmount: number
   burnAmountByTokenId: Record<string, number>
   totalCreditsFromSelection: number
@@ -60,7 +60,7 @@ export function BurnPanel({
   burnedDisplayPhase,
   effectiveBurnTokens,
   isCampaignMode,
-  hasRewardAvailable = true,
+  canBurn: campaignAcceptsBurn = true,
   burnAmount,
   burnAmountByTokenId,
   totalCreditsFromSelection,
@@ -109,7 +109,7 @@ export function BurnPanel({
     isConnected &&
     totalCreditsFromSelection >= 1 &&
     burnSelectionPhase === 'confirm' &&
-    hasRewardAvailable &&
+    campaignAcceptsBurn &&
     !redeemLimitReached
   const showLandingAttract = systemPowered && burnDisplayBooted && isConnected && !isCampaignMode
   const showAwaitingWallet = systemPowered && burnDisplayBooted && !isConnected
@@ -292,13 +292,13 @@ export function BurnPanel({
                 !isConnected ||
                 selectedBurnTokens.length === 0 ||
                 totalCreditsFromSelection < 1 ||
-                !hasRewardAvailable
+                !campaignAcceptsBurn
               }
               title={
                 showLandingAttract
                   ? 'No campaign loaded'
-                  : !hasRewardAvailable
-                    ? 'No reward available'
+                  : !campaignAcceptsBurn
+                    ? 'Burn is closed'
                     : undefined
               }
             >

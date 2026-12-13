@@ -10,6 +10,8 @@ Security documentation for the **Burn-to-Redeem Factory** contract (`contracts/s
 
 **Update (2026-07-28):** **AR-1 Fixed** — redeem-slot gate on pending+new credits vs `per_address_max` / `total_max`. **AR-2 Fixed** — `burn_batch` requires `floor((outstanding+new)/credits_per_redeem) × reward_amount <= reward_balance` so irreversible burns cannot mint unbacked credits. **AR-3/AR-4/AR-5 accepted for v1** — withdraw without mandatory time window when `end_time` is none; natural-end grace is creator-only; fee recipients (`platform_wallet`, `community_wallet`, `campaign.creator`) must accept tez — [rigorous audit](factory-audit-2026-07-22.md).
 
+**Update (2026-12-13):** External review of Factory `KT19fWVnFfCWg78N4pQnTAfY1Dd9BAssfqHr` recorded as received — [review](factory-external-review-2026-12-05.md) (Jack, [jtez.xyz](https://jtez.xyz/)). Comparison with AR-3/AR-4/AR-5, D-20, and this page: [comparison](factory-external-review-2026-12-05-comparison.md). No decision on this page was changed.
+
 ---
 
 ## 1. Executive summary

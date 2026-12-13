@@ -12,6 +12,7 @@ import {
 import {
   campaignLifecycleLabel,
   getCampaignLifecycleStatus,
+  GRACE_PERIOD_SECONDS,
   isCampaignClosed,
   type CampaignLifecycleStatus,
 } from '@/lib/campaign-lifecycle'
@@ -30,7 +31,9 @@ function statusBadgeClass(status: CampaignLifecycleStatus): string {
       return 'text-[#65ff63] bg-[#65ff63]/15 border-[#65ff63]/60 font-semibold'
     case 'scheduled':
       return 'text-sky-200 bg-sky-950/60 border-sky-400/60 font-semibold'
-    case 'grace':
+    case 'creator-grace':
+      return 'text-[#65ff63] bg-[#65ff63]/15 border-[#65ff63]/60 font-semibold'
+    case 'ended-grace':
       return 'text-amber-200 bg-amber-950/50 border-amber-400/60 font-semibold'
     case 'depleted':
       return 'text-orange-200 bg-orange-950/50 border-orange-400/60 font-semibold'
@@ -57,18 +60,24 @@ function formatLimit(n: number): string {
 interface AdminCampaignsTabProps {
   campaigns: { campaignId: number; data: CampaignData }[]
   filter: CampaignFilter
+  gracePeriodSeconds?: number
   onFilter: (f: CampaignFilter) => void
 }
 
-export function AdminCampaignsTab({ campaigns, filter, onFilter }: AdminCampaignsTabProps) {
-  const liveCampaigns = campaigns.filter(
-    (c) => getCampaignLifecycleStatus(c.data) === 'live',
-  )
+export function AdminCampaignsTab({
+  campaigns,
+  filter,
+  gracePeriodSeconds = GRACE_PERIOD_SECONDS,
+  onFilter,
+}: AdminCampaignsTabProps) {
+  const statusOf = (data: CampaignData) =>
+    getCampaignLifecycleStatus(data, new Date(), gracePeriodSeconds)
+  const liveCampaigns = campaigns.filter((c) => statusOf(c.data) === 'live')
   const filtered =
     filter === 'active'
-      ? campaigns.filter((c) => !isCampaignClosed(c.data))
+      ? campaigns.filter((c) => !isCampaignClosed(c.data, new Date(), gracePeriodSeconds))
       : filter === 'closed'
-        ? campaigns.filter((c) => isCampaignClosed(c.data))
+        ? campaigns.filter((c) => isCampaignClosed(c.data, new Date(), gracePeriodSeconds))
         : campaigns
   const campaignIdKey = useMemo(
     () => campaigns.map(({ campaignId }) => campaignId).join(','),
@@ -219,7 +228,7 @@ export function AdminCampaignsTab({ campaigns, filter, onFilter }: AdminCampaign
               </thead>
               <tbody>
                 {filtered.map(({ campaignId, data }) => {
-                  const status = getCampaignLifecycleStatus(data)
+                  const status = statusOf(data)
                   const revenue = revenueByCampaignId[campaignId]
                   return (
                     <tr

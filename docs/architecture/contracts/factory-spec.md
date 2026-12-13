@@ -86,6 +86,14 @@ end_time passes (campaign still open)
  else → claim_expired → all remaining → community
 ```
 
+The app uses the same split. `creator-grace` (label **Redeem window**) is creator close while `credits_outstanding > 0`, reward stock covers one redeem, and `now < ended_at + grace_period`: redeem stays on, burn stays off. After that window the status is `closed`. Natural end is `ended-grace` (label **Ended — creator cleanup**): redeem stays off (AR-4).
+
+```text
+Source: external review 2026-12-05 (Jack, jtez.xyz), finding F-02.
+Prior decision: this section and AR-4. The contract already allowed redeem after creator withdraw.
+This change: the app follows those windows. It does not reverse AR-4.
+```
+
 ---
 
 ## 4. Redeem eligibility

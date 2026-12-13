@@ -1,6 +1,6 @@
 import { TezosToolkit } from '@taquito/taquito'
-import { isCampaignClosed } from '@/lib/campaign-lifecycle'
-import { FACTORY_ADDRESS, getCampaign, getCampaigns } from '@/lib/factory'
+import { GRACE_PERIOD_SECONDS, isCampaignClosed } from '@/lib/campaign-lifecycle'
+import { FACTORY_ADDRESS, getCampaign, getCampaigns, getGracePeriod } from '@/lib/factory'
 import {
   type AdminLeaderboardResponse,
   type LeaderboardCreatorRow,
@@ -202,6 +202,7 @@ function buildParticipantRows(
 
 function buildCreatorRows(
   campaigns: Awaited<ReturnType<typeof getCampaigns>>,
+  gracePeriodSeconds: number,
 ): LeaderboardCreatorRow[] {
   const byCreator = new Map<string, CreatorAggregate>()
 
@@ -219,7 +220,7 @@ function buildCreatorRows(
     }
 
     existing.campaignCount += 1
-    if (isCampaignClosed(row.data)) existing.closedCampaignCount += 1
+    if (isCampaignClosed(row.data, new Date(), gracePeriodSeconds)) existing.closedCampaignCount += 1
     else existing.activeCampaignCount += 1
     existing.totalRedeems += row.data.total_redeems
     existing.totalRewardBalance += row.data.reward_balance
@@ -264,7 +265,10 @@ export async function getAdminLeaderboard(
     ? Math.min(200, options.creatorLimit)
     : 50
 
-  const campaigns = await getCampaigns(tezos)
+  const [campaigns, gracePeriodSeconds] = await Promise.all([
+    getCampaigns(tezos),
+    getGracePeriod(tezos).catch(() => GRACE_PERIOD_SECONDS),
+  ])
   const filteredCampaigns =
     campaignId == null ? campaigns : campaigns.filter((row) => row.campaignId === campaignId)
 
@@ -275,7 +279,7 @@ export async function getAdminLeaderboard(
   ])
 
   const participantRows = buildParticipantRows(burnOperations, redeemOperations)
-  const creatorRows = buildCreatorRows(filteredCampaigns)
+  const creatorRows = buildCreatorRows(filteredCampaigns, gracePeriodSeconds)
   const participants = participantRows.slice(0, participantLimit)
   const creators = creatorRows.slice(0, creatorLimit)
   const redeemQuantity = redeemOperations.reduce((sum, row) => sum + row.quantity, 0)

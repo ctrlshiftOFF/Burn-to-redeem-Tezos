@@ -15,6 +15,7 @@ import { fetchRewardTokenDisplay } from '@/lib/campaign-reward-display'
 import {
   getCampaigns,
   getCampaignsByCreator,
+  getGracePeriod,
   getRedeemFeeDefault,
   withdrawForCampaign,
   type CampaignData,
@@ -22,7 +23,7 @@ import {
 import {
   campaignLifecycleLabel,
   getCampaignLifecycleStatus,
-  isCampaignClosed,
+  GRACE_PERIOD_SECONDS,
   type CampaignLifecycleStatus,
 } from '@/lib/campaign-lifecycle'
 import { formatTezLabelFromMutez } from '@/lib/format-tez'
@@ -42,8 +43,8 @@ type RewardPreview = {
 const RPC_URL = getRpcUrl(process.env.NEXT_PUBLIC_TEZOS_RPC_URL)
 const OBJKT_URL = getObjktGraphqlUrl(RPC_URL)
 
-const PUBLIC_STATUSES: CampaignLifecycleStatus[] = ['live', 'scheduled']
-const HISTORY_STATUSES: CampaignLifecycleStatus[] = ['grace', 'closed']
+const PUBLIC_STATUSES: CampaignLifecycleStatus[] = ['live', 'scheduled', 'creator-grace']
+const HISTORY_STATUSES: CampaignLifecycleStatus[] = ['ended-grace', 'closed']
 
 function rewardPreviewFromToken(
   tokenId: number,
@@ -89,6 +90,7 @@ export default function CampaignsPageContent() {
   const [revenueLoadingByCampaignId, setRevenueLoadingByCampaignId] = useState<Record<number, boolean>>({})
   const [revenueErrorByCampaignId, setRevenueErrorByCampaignId] = useState<Record<number, string>>({})
   const [defaultFeeMutez, setDefaultFeeMutez] = useState<number | null>(null)
+  const [gracePeriodSeconds, setGracePeriodSeconds] = useState(GRACE_PERIOD_SECONDS)
 
   const readTezos = useMemo(
     () => (typeof window !== 'undefined' ? new TezosToolkit(RPC_URL) : null),
@@ -108,6 +110,13 @@ export default function CampaignsPageContent() {
       })
       .catch(() => {
         if (!cancelled) setDefaultFeeMutez(null)
+      })
+    getGracePeriod(readTezos)
+      .then(value => {
+        if (!cancelled) setGracePeriodSeconds(value)
+      })
+      .catch(() => {
+        if (!cancelled) setGracePeriodSeconds(GRACE_PERIOD_SECONDS)
       })
     return () => {
       cancelled = true
@@ -148,12 +157,10 @@ export default function CampaignsPageContent() {
     setError(null)
     try {
       const all = await getCampaigns(readTezos)
-      const active = all.filter(({ data }) =>
-        PUBLIC_STATUSES.includes(getCampaignLifecycleStatus(data)),
-      )
-      const history = all.filter(({ data }) =>
-        HISTORY_STATUSES.includes(getCampaignLifecycleStatus(data)),
-      )
+      const statusOf = (data: CampaignData) =>
+        getCampaignLifecycleStatus(data, new Date(), gracePeriodSeconds)
+      const active = all.filter(({ data }) => PUBLIC_STATUSES.includes(statusOf(data)))
+      const history = all.filter(({ data }) => HISTORY_STATUSES.includes(statusOf(data)))
       setActiveCampaigns(active)
       setHistoryCampaigns(history)
       void loadRewardPreviews([...active, ...history])
@@ -164,7 +171,7 @@ export default function CampaignsPageContent() {
     } finally {
       setLoadingActive(false)
     }
-  }, [readTezos, loadRewardPreviews])
+  }, [readTezos, loadRewardPreviews, gracePeriodSeconds])
 
   const loadCreatorCampaigns = useCallback(async () => {
     if (!tezos || !userAddress) {
@@ -303,6 +310,7 @@ export default function CampaignsPageContent() {
                     key={row.campaignId}
                     row={row}
                     preview={rewardPreviews[row.campaignId]}
+                    gracePeriodSeconds={gracePeriodSeconds}
                   />
                 ))}
               </ul>
@@ -315,13 +323,13 @@ export default function CampaignsPageContent() {
             aria-labelledby="campaigns-tab-history"
           >
             <p className="mb-6 text-[11px] leading-snug text-zinc-500">
-              Campaigns in the grace window or already closed. Open one to see the terminal.
+              Campaigns past their end time, or already closed. A creator-closed campaign still inside its redeem window stays on Active.
             </p>
 
             {loadingActive ? (
               <LoadingBlock label="Loading campaigns…" />
             ) : historyCampaigns.length === 0 ? (
-              <EmptyPanel>No grace or closed campaigns yet.</EmptyPanel>
+              <EmptyPanel>No ended or closed campaigns yet.</EmptyPanel>
             ) : (
               <ul className="space-y-3">
                 {historyCampaigns.map(row => (
@@ -329,6 +337,7 @@ export default function CampaignsPageContent() {
                     key={row.campaignId}
                     row={row}
                     preview={rewardPreviews[row.campaignId]}
+                    gracePeriodSeconds={gracePeriodSeconds}
                   />
                 ))}
               </ul>
@@ -358,6 +367,7 @@ export default function CampaignsPageContent() {
                       userAddress={userAddress}
                       preview={rewardPreviews[campaignId]}
                       defaultFeeMutez={defaultFeeMutez}
+                      gracePeriodSeconds={gracePeriodSeconds}
                       isWithdrawing={withdrawingId === campaignId}
                       showModeDropdown={withdrawModeOpen === campaignId}
                       showStatusDropdown={statusPanelOpen === campaignId}
@@ -425,12 +435,14 @@ function EmptyPanel({ children }: { children: React.ReactNode }) {
 function ActiveCampaignCard({
   row,
   preview,
+  gracePeriodSeconds,
 }: {
   row: CampaignRow
   preview?: RewardPreview
+  gracePeriodSeconds: number
 }) {
   const { campaignId, data } = row
-  const status = getCampaignLifecycleStatus(data)
+  const status = getCampaignLifecycleStatus(data, new Date(), gracePeriodSeconds)
   const imageCandidates = preview?.imageCandidates ?? [FALLBACK_REWARD_IMAGE]
 
   return (
@@ -473,6 +485,7 @@ function CreatorCampaignRow({
   userAddress,
   preview,
   defaultFeeMutez,
+  gracePeriodSeconds,
   isWithdrawing,
   showModeDropdown,
   showStatusDropdown,
@@ -489,6 +502,7 @@ function CreatorCampaignRow({
   userAddress: string | null
   preview?: RewardPreview
   defaultFeeMutez: number | null
+  gracePeriodSeconds: number
   isWithdrawing: boolean
   showModeDropdown: boolean
   showStatusDropdown: boolean
@@ -500,10 +514,9 @@ function CreatorCampaignRow({
   onToggleStatusMenu: () => void
   onWithdraw: (campaignId: number, mode: 0 | 1 | 2) => void
 }) {
-  const status = getCampaignLifecycleStatus(data)
-  const isClosed = isCampaignClosed(data)
+  const status = getCampaignLifecycleStatus(data, new Date(), gracePeriodSeconds)
   const canWithdraw =
-    !isClosed && data.reward_balance > 0 && data.creator === userAddress
+    data.ended_at == null && data.reward_balance > 0 && data.creator === userAddress
 
   return (
     <li
@@ -742,7 +755,7 @@ function RedeemActivityChart({ points }: { points: RedeemDayPoint[] }) {
 }
 
 function StatusBadge({ status }: { status: CampaignLifecycleStatus }) {
-  const isMuted = status === 'closed' || status === 'depleted'
+  const isMuted = status === 'closed' || status === 'depleted' || status === 'ended-grace'
   return (
     <span
       className={`px-2 py-0.5 text-xs font-medium uppercase tracking-wide ${

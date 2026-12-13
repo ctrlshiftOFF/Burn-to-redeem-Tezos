@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  burnClosedMessage,
+  canBurnInCampaign,
   canRedeemInCampaign,
   getCampaignLifecycleStatus,
   GRACE_PERIOD_SECONDS,
@@ -25,6 +27,7 @@ function base(overrides: Partial<CampaignData> = {}): CampaignData {
     total_max: 0,
     per_address_max: 0,
     total_redeems: 0,
+    credits_outstanding: 0,
     ended_at: null,
     redeem_fee: 0,
     creatorGetsSplit: false,
@@ -34,12 +37,50 @@ function base(overrides: Partial<CampaignData> = {}): CampaignData {
 
 describe('getCampaignLifecycleStatus', () => {
   const now = new Date('2026-06-15T12:00:00.000Z')
+  const grace = GRACE_PERIOD_SECONDS
 
-  it('returns closed when ended_at is set', () => {
+  it('returns creator-grace when ended_at is inside grace and credits remain', () => {
+    const endedAt = new Date(now.getTime() - 60_000).toISOString()
     expect(
       getCampaignLifecycleStatus(
-        base({ ended_at: '2026-06-01T00:00:00.000Z' }),
+        base({ ended_at: endedAt, credits_outstanding: 2 }),
         now,
+        grace,
+      ),
+    ).toBe('creator-grace')
+  })
+
+  it('returns closed when creator grace has elapsed', () => {
+    expect(
+      getCampaignLifecycleStatus(
+        base({
+          ended_at: '2026-06-01T00:00:00.000Z',
+          credits_outstanding: 4,
+        }),
+        now,
+        grace,
+      ),
+    ).toBe('closed')
+  })
+
+  it('returns closed at the exact grace boundary', () => {
+    const endedAt = new Date(now.getTime() - grace * 1000).toISOString()
+    expect(
+      getCampaignLifecycleStatus(
+        base({ ended_at: endedAt, credits_outstanding: 1 }),
+        now,
+        grace,
+      ),
+    ).toBe('closed')
+  })
+
+  it('returns closed inside grace when no credits are outstanding', () => {
+    const endedAt = new Date(now.getTime() - 60_000).toISOString()
+    expect(
+      getCampaignLifecycleStatus(
+        base({ ended_at: endedAt, credits_outstanding: 0 }),
+        now,
+        grace,
       ),
     ).toBe('closed')
   })
@@ -59,13 +100,13 @@ describe('getCampaignLifecycleStatus', () => {
     ).toBe('depleted')
   })
 
-  it('returns grace after end_time but before ended_at', () => {
+  it('returns ended-grace after natural end_time', () => {
     expect(
       getCampaignLifecycleStatus(
         base({ end_time: '2026-06-10T00:00:00.000Z' }),
         now,
       ),
-    ).toBe('grace')
+    ).toBe('ended-grace')
   })
 
   it('returns live when open and stocked', () => {
@@ -80,13 +121,51 @@ describe('getCampaignLifecycleStatus', () => {
 describe('canRedeemInCampaign', () => {
   const now = new Date('2026-06-15T12:00:00.000Z')
 
-  it('is true only for live campaigns', () => {
+  it('is true for live and creator-grace, false after natural end or elapsed grace', () => {
+    const insideGrace = new Date(now.getTime() - 60_000).toISOString()
     expect(canRedeemInCampaign(base(), now)).toBe(true)
+    expect(
+      canRedeemInCampaign(
+        base({ ended_at: insideGrace, credits_outstanding: 1 }),
+        now,
+      ),
+    ).toBe(true)
     expect(
       canRedeemInCampaign(base({ start_time: '2026-07-01T00:00:00.000Z' }), now),
     ).toBe(false)
     expect(
       canRedeemInCampaign(base({ end_time: '2026-06-10T00:00:00.000Z' }), now),
     ).toBe(false)
+    expect(
+      canRedeemInCampaign(
+        base({
+          ended_at: '2026-06-01T00:00:00.000Z',
+          credits_outstanding: 3,
+        }),
+        now,
+      ),
+    ).toBe(false)
+  })
+})
+
+describe('canBurnInCampaign', () => {
+  const now = new Date('2026-06-15T12:00:00.000Z')
+
+  it('is true only while the campaign is live', () => {
+    const insideGrace = new Date(now.getTime() - 60_000).toISOString()
+    expect(canBurnInCampaign(base(), now)).toBe(true)
+    expect(
+      canBurnInCampaign(
+        base({ ended_at: insideGrace, credits_outstanding: 1 }),
+        now,
+      ),
+    ).toBe(false)
+    expect(
+      canBurnInCampaign(base({ end_time: '2026-06-10T00:00:00.000Z' }), now),
+    ).toBe(false)
+    expect(
+      burnClosedMessage(base({ ended_at: insideGrace, credits_outstanding: 1 }), now),
+    ).toMatch(/BURN CLOSED/)
+    expect(burnClosedMessage(base(), now)).toBeNull()
   })
 })

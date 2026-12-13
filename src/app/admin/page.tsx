@@ -19,7 +19,7 @@ import {
   adminPageBg,
   truncateAddress,
 } from '@/components/admin/admin-ui'
-import { isCampaignClosed } from '@/lib/campaign-lifecycle'
+import { isCampaignClosed, GRACE_PERIOD_SECONDS } from '@/lib/campaign-lifecycle'
 import { TEZ_SIGN, tezInputToMutez } from '@/lib/format-tez'
 import { isValidKt1Address, isValidTezosAddress } from '@/lib/tezos-address'
 import {
@@ -728,8 +728,13 @@ export default function AdminPage() {
     )
   }
 
-  const openCount = campaigns.filter((c) => !isCampaignClosed(c.data)).length
-  const closedCount = campaigns.filter((c) => isCampaignClosed(c.data)).length
+  const graceSeconds = gracePeriodSeconds ?? GRACE_PERIOD_SECONDS
+  const openCount = campaigns.filter(
+    (c) => !isCampaignClosed(c.data, new Date(), graceSeconds),
+  ).length
+  const closedCount = campaigns.filter(
+    (c) => isCampaignClosed(c.data, new Date(), graceSeconds),
+  ).length
   const totalRedeems = campaigns.reduce((s, c) => s + c.data.total_redeems, 0)
   const totalRewardBalanceLocked = campaigns.reduce((s, c) => s + c.data.reward_balance, 0)
 
@@ -818,6 +823,7 @@ export default function AdminPage() {
         <AdminCampaignsTab
           campaigns={campaigns}
           filter={campaignFilter}
+          gracePeriodSeconds={graceSeconds}
           onFilter={setCampaignFilter}
         />
       )}

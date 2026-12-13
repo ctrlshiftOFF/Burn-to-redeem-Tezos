@@ -154,6 +154,7 @@ export function buildCampaignDataFromDraft(
     total_max: totalMax,
     per_address_max: form.perAddressMax,
     total_redeems: 0,
+    credits_outstanding: 0,
     ended_at: null,
     redeem_fee: redeemFeeMutez,
     creatorGetsSplit: false,

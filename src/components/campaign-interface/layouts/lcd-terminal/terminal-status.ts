@@ -30,6 +30,7 @@ export interface StatusInput {
   redeemsRemaining: number
   effectiveBurnTokensCount: number
   hasRewardAvailable: boolean
+  gracePeriodSeconds?: number
 }
 
 function shortAddress(addr: string): string {
@@ -67,7 +68,11 @@ export function buildStatusLines(input: StatusInput): string[] {
   )
   const label = (tokenId: string) => burnTokenNameById.get(String(tokenId)) || 'Unknown token'
 
-  const lifecycleStatus = getCampaignLifecycleStatus(d)
+  const lifecycleStatus = getCampaignLifecycleStatus(
+    d,
+    new Date(),
+    input.gracePeriodSeconds,
+  )
   const campaignName = (d.name || '').trim().toUpperCase()
   const campaignTitle = campaignName
     ? `CAMPAIGN #${campaign.campaignId}: ${campaignName}`
@@ -109,7 +114,7 @@ export function buildStatusLines(input: StatusInput): string[] {
 
   if (d.start_time) lines.push(titled('Start', d.start_time))
   if (d.end_time) lines.push(titled('End', d.end_time))
-  if (d.ended_at) lines.push(titled('Closed', d.ended_at))
+  if (d.ended_at) lines.push(titled('Ended at', d.ended_at))
 
   return lines
 }

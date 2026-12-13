@@ -10,10 +10,16 @@ import {
   computeGlobalRemaining,
   computeRewardsRemaining,
 } from '@/lib/redeem-math'
-import { canRedeemInCampaign } from '@/lib/campaign-lifecycle'
+import {
+  burnClosedMessage,
+  canBurnInCampaign,
+  canRedeemInCampaign,
+  GRACE_PERIOD_SECONDS,
+} from '@/lib/campaign-lifecycle'
 import {
   DEFAULT_MAX_BURN_BATCH_ITEMS,
   DEFAULT_MAX_REDEEM_QUANTITY,
+  getGracePeriod,
   getMaxBurnBatchItems,
   getMaxRedeemQuantity,
 } from '@/lib/factory'
@@ -102,6 +108,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
   const [selectedBurnTokens, setSelectedBurnTokens] = useState<SelectedBurnItem[]>([])
   const [maxBurnBatchItems, setMaxBurnBatchItems] = useState(DEFAULT_MAX_BURN_BATCH_ITEMS)
   const [maxRedeemQuantity, setMaxRedeemQuantity] = useState(DEFAULT_MAX_REDEEM_QUANTITY)
+  const [gracePeriodSeconds, setGracePeriodSeconds] = useState(GRACE_PERIOD_SECONDS)
   const [burnSelectionPhase, setBurnSelectionPhase] = useState<BurnSelectionPhase>('select')
   const [burnedDisplayPhase, setBurnedDisplayPhase] = useState<BurnedDisplayPhase>('idle')
   const [severeGlitchMode, setSevereGlitchMode] = useState(false)
@@ -230,9 +237,17 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     if (!tezos) {
       setMaxBurnBatchItems(DEFAULT_MAX_BURN_BATCH_ITEMS)
       setMaxRedeemQuantity(DEFAULT_MAX_REDEEM_QUANTITY)
+      setGracePeriodSeconds(GRACE_PERIOD_SECONDS)
       return
     }
     let cancelled = false
+    getGracePeriod(tezos)
+      .then(seconds => {
+        if (!cancelled) setGracePeriodSeconds(seconds)
+      })
+      .catch(() => {
+        if (!cancelled) setGracePeriodSeconds(GRACE_PERIOD_SECONDS)
+      })
     getMaxBurnBatchItems(tezos)
       .then(cap => {
         if (!cancelled) setMaxBurnBatchItems(cap)
@@ -483,6 +498,15 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
       return
     }
     if (isCampaignMode && campaign?.campaignData) {
+      const burnClosed = burnClosedMessage(
+        campaign.campaignData,
+        new Date(),
+        gracePeriodSeconds,
+      )
+      if (burnClosed) {
+        addToDisplay(burnClosed)
+        return
+      }
       const { reward_balance, reward_amount } = campaign.campaignData
       if (reward_balance < reward_amount) {
         addToDisplay('ERROR: NO REWARD AVAILABLE')
@@ -623,6 +647,7 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     burnAmount,
     totalCreditsFromSelection,
     maxBurnBatchItems,
+    gracePeriodSeconds,
   ])
 
   const creditsCostForSelection = redeemCount * creditsPerRedeem
@@ -650,7 +675,10 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     })
     : 1
   const hasRewardAvailable = isCampaignMode
-    ? !!campaign && canRedeemInCampaign(campaign.campaignData)
+    ? !!campaign && canRedeemInCampaign(campaign.campaignData, new Date(), gracePeriodSeconds)
+    : true
+  const canBurn = isCampaignMode
+    ? !!campaign && canBurnInCampaign(campaign.campaignData, new Date(), gracePeriodSeconds)
     : true
   const canRedeem =
     systemPowered &&
@@ -929,6 +957,8 @@ export function useBurnRedeemState(campaign?: CampaignProps | null) {
     effectiveRedeemTokens,
     hasRedeemCredits,
     hasRewardAvailable,
+    canBurn,
+    gracePeriodSeconds,
     canRedeem,
     redeemsRemaining,
     rewardsRemaining,

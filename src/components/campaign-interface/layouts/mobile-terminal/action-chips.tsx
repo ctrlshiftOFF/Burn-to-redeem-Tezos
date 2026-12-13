@@ -56,6 +56,8 @@ function buildSession(state: BurnRedeemState, campaign: CampaignProps | null): T
     effectiveRedeemTokensCount: state.effectiveRedeemTokens.length,
     effectiveBurnTokensCount: state.effectiveBurnTokens.length,
     hasRewardAvailable: state.hasRewardAvailable,
+    canBurn: state.canBurn,
+    gracePeriodSeconds: state.gracePeriodSeconds,
     canRedeem: state.canRedeem,
     burnedDisplayPhase: state.burnedDisplayPhase,
     selectedBurnCount: state.selectedBurnTokens.length,
@@ -118,8 +120,9 @@ export function ActionChips({
       redeemsRemaining: state.redeemsRemaining,
       effectiveBurnTokensCount: state.effectiveBurnTokens.length,
       hasRewardAvailable: state.hasRewardAvailable,
+      gracePeriodSeconds: state.gracePeriodSeconds,
     })
-    const skip = /^(Factory contract:|Campaign creator:|Network:|Start:|End:|Closed:)/i
+    const skip = /^(Factory contract:|Campaign creator:|Network:|Start:|End:|Ended at:)/i
     const compact = lines.filter((line) => !skip.test(line))
     print(compact.join('\n'))
   }

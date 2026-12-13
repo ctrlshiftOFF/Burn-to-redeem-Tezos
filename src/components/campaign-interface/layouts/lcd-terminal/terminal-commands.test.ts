@@ -32,6 +32,8 @@ function makeSession(overrides: Partial<TerminalSession> = {}): TerminalSession 
     effectiveRedeemTokensCount: 1,
     effectiveBurnTokensCount: 2,
     hasRewardAvailable: true,
+    canBurn: true,
+    gracePeriodSeconds: 259200,
     canRedeem: true,
     burnedDisplayPhase: 'idle',
     selectedBurnCount: 0,
